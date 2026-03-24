@@ -1,0 +1,95 @@
+{
+  "source": "research__devops-cicd__q3.txt",
+  "extracted_at": "2026-03-03T19:00:00Z",
+  "entities": [
+    {
+      "name": "GitHub Actions",
+      "type": "Technology",
+      "description": "GitHub-native CI/CD. Event-driven YAML. 10K+ marketplace. Blaze runners (3x speed). 68% OSS adoption. 2K free min/month."
+    },
+    {
+      "name": "GitLab CI",
+      "type": "Technology",
+      "description": "All-in-one DevOps CI/CD. Built-in SAST/DAST/SCA. Auto DevOps. +34% YoY enterprise growth. Container-native."
+    },
+    {
+      "name": "Jenkins",
+      "type": "Technology",
+      "description": "Open-source automation. 2000+ plugins. Groovy Jenkinsfiles. 80% Fortune 500. Declining -8% YoY. Maximum flexibility, highest maintenance."
+    },
+    {
+      "name": "Tekton",
+      "type": "Technology",
+      "description": "Kubernetes-native CI/CD. CRD-based pipelines. CD Foundation / Linux Foundation. No vendor lock-in. Steeper K8s learning curve."
+    },
+    {
+      "name": "Argo CD",
+      "type": "Technology",
+      "description": "GitOps CD for Kubernetes. Git as source of truth. Auto-sync, drift detection. CNCF graduated."
+    },
+    {
+      "name": "Argo Workflows",
+      "type": "Technology",
+      "description": "K8s-native DAG workflow engine. Complex orchestration. Parallel execution, retries, conditional logic."
+    },
+    {
+      "name": "Dagger",
+      "type": "Technology",
+      "description": "Portable CI engine. Go/Python/TS pipelines. Runs on any CI platform. Content-addressed caching. v0.x (2025)."
+    },
+    {
+      "name": "CircleCI",
+      "type": "Technology",
+      "description": "Cloud-native CI/CD. Orbs (reusable). Docker Layer Caching. SOC 2, PCI DSS, GDPR compliance."
+    },
+    {
+      "name": "Buildkite",
+      "type": "Technology",
+      "description": "Agent-based CI/CD. Own infrastructure. Fast at scale."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "GitHub Actions",
+      "target": "Continuous Integration",
+      "relation": "implements",
+      "description": "GitHub Actions implements CI/CD (68% OSS market share)."
+    },
+    {
+      "source": "GitLab CI",
+      "target": "Continuous Integration",
+      "relation": "implements",
+      "description": "GitLab CI implements CI/CD with built-in security scanning."
+    },
+    {
+      "source": "Jenkins",
+      "target": "Continuous Integration",
+      "relation": "implements",
+      "description": "Jenkins implements CI/CD with 2000+ plugins (Fortune 500 backbone)."
+    },
+    {
+      "source": "Tekton",
+      "target": "Kubernetes",
+      "relation": "uses",
+      "description": "Tekton runs CI/CD natively on Kubernetes via CRDs."
+    },
+    {
+      "source": "Argo CD",
+      "target": "GitOps",
+      "relation": "implements",
+      "description": "Argo CD implements GitOps CD for Kubernetes."
+    },
+    {
+      "source": "Argo Workflows",
+      "target": "Argo CD",
+      "relation": "extends",
+      "description": "Argo Workflows + Argo CD provides full Kubernetes CI/CD."
+    },
+    {
+      "source": "Dagger",
+      "target": "GitHub Actions",
+      "relation": "extends",
+      "description": "Dagger pipelines can run on GitHub Actions and other CI platforms."
+    }
+  ]
+}

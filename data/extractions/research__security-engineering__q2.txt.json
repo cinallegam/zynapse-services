@@ -1,0 +1,533 @@
+{
+  "source": "research__security-engineering__q2.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Application Security",
+      "type": "Concept",
+      "description": "Security domain focused on protecting applications from threats throughout their lifecycle. Encompasses OWASP Top 10, SAST, DAST, IAST, SCA, and RASP testing methods."
+    },
+    {
+      "name": "OWASP Top 10:2025",
+      "type": "Standard",
+      "description": "Industry standard ranking of top 10 web application security risks, 2025 edition. Analyzed 589 CWEs, up from ~400 in 2021."
+    },
+    {
+      "name": "Broken Access Control",
+      "type": "Concept",
+      "description": "OWASP A01:2025. #1 risk at 3.73% of apps tested. SSRF integrated into this category. Functions allowing access beyond intended permissions."
+    },
+    {
+      "name": "Security Misconfiguration",
+      "type": "Concept",
+      "description": "OWASP A02:2025. #2 risk at 3.00% of apps. Includes default configs, open cloud storage, unnecessary features enabled. Rose from #5."
+    },
+    {
+      "name": "Software Supply Chain Failures",
+      "type": "Concept",
+      "description": "OWASP A03:2025. NEW expanded scope from vulnerable components to broader supply chain compromises including dependency attacks."
+    },
+    {
+      "name": "Cryptographic Failures",
+      "type": "Concept",
+      "description": "OWASP A04:2025. Weak encryption, exposed sensitive data, improper certificate validation. Dropped from #2 to #4."
+    },
+    {
+      "name": "Injection",
+      "type": "Concept",
+      "description": "OWASP A05:2025. Includes SQL injection, XSS, command injection, LDAP injection. Mitigated by parameterized queries and input validation."
+    },
+    {
+      "name": "Insecure Design",
+      "type": "Concept",
+      "description": "OWASP A06:2025. Missing security controls at design level, business logic flaws requiring threat modeling and secure design patterns."
+    },
+    {
+      "name": "Authentication Failures",
+      "type": "Concept",
+      "description": "OWASP A07:2025. Broken authentication, credential stuffing, weak session management vulnerabilities."
+    },
+    {
+      "name": "Software or Data Integrity Failures",
+      "type": "Concept",
+      "description": "OWASP A08:2025. CI/CD pipeline integrity issues, unsigned updates, insecure deserialization."
+    },
+    {
+      "name": "Security Logging and Alerting Failures",
+      "type": "Concept",
+      "description": "OWASP A09:2025. Insufficient logging, missing audit trails, no alerting for active attacks."
+    },
+    {
+      "name": "Mishandling of Exceptional Conditions",
+      "type": "Concept",
+      "description": "OWASP A10:2025. NEW category covering 24 CWEs for improper error handling, logical errors, failing open."
+    },
+    {
+      "name": "SAST",
+      "type": "Method",
+      "description": "Static Application Security Testing. Code analysis before runtime. Tools: Semgrep, SonarQube, Checkmarx."
+    },
+    {
+      "name": "DAST",
+      "type": "Method",
+      "description": "Dynamic Application Security Testing. Tests running applications for vulnerabilities. Tools: OWASP ZAP, Burp Suite."
+    },
+    {
+      "name": "IAST",
+      "type": "Method",
+      "description": "Interactive Application Security Testing. Runtime instrumentation combining SAST and DAST. Tool: Contrast Security."
+    },
+    {
+      "name": "SCA",
+      "type": "Method",
+      "description": "Software Composition Analysis. Dependency scanning for known vulnerabilities in third-party libraries. Tools: Snyk, Dependabot, Trivy."
+    },
+    {
+      "name": "RASP",
+      "type": "Method",
+      "description": "Runtime Application Self-Protection. Embedded runtime defense that detects and blocks attacks from within the application."
+    },
+    {
+      "name": "Network Security",
+      "type": "Concept",
+      "description": "Security domain protecting network infrastructure. Covers firewalls, IDS/IPS, segmentation, VPN, ZTNA, DNS security, DDoS protection."
+    },
+    {
+      "name": "Next-Gen Firewall",
+      "type": "Technology",
+      "description": "Advanced firewall with deep packet inspection, application awareness, and integrated IPS. Vendors: Palo Alto, Fortinet, Check Point."
+    },
+    {
+      "name": "IDS/IPS",
+      "type": "Technology",
+      "description": "Intrusion Detection/Prevention Systems. Monitors and blocks malicious network traffic. Tools: Snort, Suricata."
+    },
+    {
+      "name": "Network Segmentation",
+      "type": "Concept",
+      "description": "Dividing networks into isolated segments to limit lateral movement. Includes micro-segmentation for granular workload-level isolation."
+    },
+    {
+      "name": "Zero Trust Network Access",
+      "type": "Concept",
+      "description": "ZTNA. Identity-based network access replacing traditional VPN. Verifies every request regardless of network location."
+    },
+    {
+      "name": "DNS Security",
+      "type": "Concept",
+      "description": "Protecting DNS infrastructure via DNSSEC (authentication of DNS data) and DNS filtering to block malicious domains."
+    },
+    {
+      "name": "DDoS Protection",
+      "type": "Technology",
+      "description": "Services mitigating distributed denial-of-service attacks. Providers: Cloudflare, AWS Shield, Akamai."
+    },
+    {
+      "name": "Network Detection and Response",
+      "type": "Technology",
+      "description": "NDR. Monitors network traffic for threats using traffic analysis, anomaly detection, NetFlow/sFlow analysis, and deep packet inspection."
+    },
+    {
+      "name": "Cloud Security",
+      "type": "Concept",
+      "description": "Security domain for cloud environments. Encompasses shared responsibility model, CSPM, CWPP, CNAPP, and container security."
+    },
+    {
+      "name": "Shared Responsibility Model",
+      "type": "Concept",
+      "description": "Cloud security framework. Provider secures OF the cloud (physical, network, hypervisor). Customer secures IN the cloud (data, IAM, config, app)."
+    },
+    {
+      "name": "CSPM",
+      "type": "Technology",
+      "description": "Cloud Security Posture Management. Continuously monitors cloud configurations for misconfigurations and compliance violations. Tools: Prisma Cloud, AWS Security Hub, Wiz, Orca."
+    },
+    {
+      "name": "CWPP",
+      "type": "Technology",
+      "description": "Cloud Workload Protection Platform. Protects workloads across VMs, containers, and serverless. Tools: CrowdStrike, Aqua Security."
+    },
+    {
+      "name": "CNAPP",
+      "type": "Technology",
+      "description": "Cloud-Native Application Protection Platform. Unified platform combining CSPM + CWPP + code security. Tools: Wiz, Palo Alto Prisma Cloud, Orca."
+    },
+    {
+      "name": "Container Security",
+      "type": "Concept",
+      "description": "Securing container lifecycle: image scanning (Trivy, Grype), runtime security (Falco, Sysdig), Kubernetes security (kube-bench, OPA Gatekeeper, Kyverno)."
+    },
+    {
+      "name": "Service Mesh Security",
+      "type": "Concept",
+      "description": "Securing service-to-service communication via service mesh with mTLS. Implementations: Istio, Linkerd."
+    },
+    {
+      "name": "Identity and Access Management",
+      "type": "Concept",
+      "description": "IAM. Security domain covering authentication, authorization, identity governance, and privileged access management."
+    },
+    {
+      "name": "RBAC",
+      "type": "Concept",
+      "description": "Role-Based Access Control. Authorization model granting permissions based on assigned roles."
+    },
+    {
+      "name": "ABAC",
+      "type": "Concept",
+      "description": "Attribute-Based Access Control. Authorization model using attributes (user, resource, environment) for fine-grained access decisions."
+    },
+    {
+      "name": "Privileged Access Management",
+      "type": "Concept",
+      "description": "PAM. Securing administrative and privileged accounts with extra controls. Tools: CyberArk, HashiCorp Vault."
+    },
+    {
+      "name": "Passwordless Authentication",
+      "type": "Concept",
+      "description": "Modern authentication trend eliminating passwords. Uses FIDO2, WebAuthn, and passkeys for phishing-resistant login."
+    },
+    {
+      "name": "FIDO2",
+      "type": "Standard",
+      "description": "Authentication standard enabling passwordless login via public key cryptography. Supports biometrics and security keys. Part of WebAuthn."
+    },
+    {
+      "name": "Identity Threat Detection and Response",
+      "type": "Technology",
+      "description": "ITDR. Detects and responds to identity-based attacks such as credential theft, privilege escalation, and lateral movement."
+    },
+    {
+      "name": "Non-Human Identity Security",
+      "type": "Concept",
+      "description": "OWASP NHI Top 10 2025. Addresses risks of service accounts, secret sprawl, overly permissive NHI roles, and long-lived API keys."
+    },
+    {
+      "name": "Just-in-Time Access",
+      "type": "Concept",
+      "description": "JIT access provisioning. Grants temporary, time-limited access only when needed, reducing standing privilege risk."
+    },
+    {
+      "name": "OWASP",
+      "type": "Organization",
+      "description": "Open Worldwide Application Security Project. Publishes the Top 10, NHI Top 10, and security cheat sheets. Industry standard security guidance."
+    },
+    {
+      "name": "Semgrep",
+      "type": "Technology",
+      "description": "Open-source SAST tool for static code analysis. Supports custom rules for pattern-based vulnerability detection."
+    },
+    {
+      "name": "Snyk",
+      "type": "Technology",
+      "description": "Developer security platform providing SCA dependency scanning and container image scanning."
+    },
+    {
+      "name": "Trivy",
+      "type": "Technology",
+      "description": "Open-source vulnerability scanner for containers, filesystems, and dependencies. Used in both SCA and container image scanning."
+    },
+    {
+      "name": "Wiz",
+      "type": "Technology",
+      "description": "Cloud security platform providing CSPM and CNAPP capabilities. Agentless scanning of cloud environments."
+    },
+    {
+      "name": "Falco",
+      "type": "Technology",
+      "description": "Open-source cloud-native runtime security tool. Detects anomalous activity in containers and Kubernetes using system call monitoring."
+    },
+    {
+      "name": "OPA Gatekeeper",
+      "type": "Technology",
+      "description": "Kubernetes admission controller using Open Policy Agent for policy enforcement on cluster resources."
+    },
+    {
+      "name": "Okta",
+      "type": "Technology",
+      "description": "Cloud identity provider platform for SSO, MFA, and lifecycle management."
+    },
+    {
+      "name": "HashiCorp Vault",
+      "type": "Technology",
+      "description": "Secrets management and privileged access management tool. Manages credentials, API keys, and encryption keys."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "OWASP",
+      "relation": "defines",
+      "target": "OWASP Top 10:2025"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Broken Access Control"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Security Misconfiguration"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Software Supply Chain Failures"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Cryptographic Failures"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Injection"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Insecure Design"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Authentication Failures"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Software or Data Integrity Failures"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Security Logging and Alerting Failures"
+    },
+    {
+      "source": "OWASP Top 10:2025",
+      "relation": "contains",
+      "target": "Mishandling of Exceptional Conditions"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "OWASP Top 10:2025"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "SAST"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "DAST"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "IAST"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "SCA"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "RASP"
+    },
+    {
+      "source": "SAST",
+      "relation": "uses",
+      "target": "Semgrep"
+    },
+    {
+      "source": "SCA",
+      "relation": "uses",
+      "target": "Snyk"
+    },
+    {
+      "source": "SCA",
+      "relation": "uses",
+      "target": "Trivy"
+    },
+    {
+      "source": "Network Security",
+      "relation": "uses",
+      "target": "Next-Gen Firewall"
+    },
+    {
+      "source": "Network Security",
+      "relation": "uses",
+      "target": "IDS/IPS"
+    },
+    {
+      "source": "Network Security",
+      "relation": "uses",
+      "target": "Network Segmentation"
+    },
+    {
+      "source": "Network Security",
+      "relation": "uses",
+      "target": "Zero Trust Network Access"
+    },
+    {
+      "source": "Network Security",
+      "relation": "uses",
+      "target": "DNS Security"
+    },
+    {
+      "source": "Network Security",
+      "relation": "uses",
+      "target": "DDoS Protection"
+    },
+    {
+      "source": "Network Security",
+      "relation": "uses",
+      "target": "Network Detection and Response"
+    },
+    {
+      "source": "Zero Trust Network Access",
+      "relation": "enables",
+      "target": "Network Segmentation"
+    },
+    {
+      "source": "Cloud Security",
+      "relation": "implements",
+      "target": "Shared Responsibility Model"
+    },
+    {
+      "source": "Cloud Security",
+      "relation": "uses",
+      "target": "CSPM"
+    },
+    {
+      "source": "Cloud Security",
+      "relation": "uses",
+      "target": "CWPP"
+    },
+    {
+      "source": "Cloud Security",
+      "relation": "uses",
+      "target": "CNAPP"
+    },
+    {
+      "source": "Cloud Security",
+      "relation": "uses",
+      "target": "Container Security"
+    },
+    {
+      "source": "CNAPP",
+      "relation": "contains",
+      "target": "CSPM"
+    },
+    {
+      "source": "CNAPP",
+      "relation": "contains",
+      "target": "CWPP"
+    },
+    {
+      "source": "CSPM",
+      "relation": "uses",
+      "target": "Wiz"
+    },
+    {
+      "source": "Container Security",
+      "relation": "uses",
+      "target": "Trivy"
+    },
+    {
+      "source": "Container Security",
+      "relation": "uses",
+      "target": "Falco"
+    },
+    {
+      "source": "Container Security",
+      "relation": "uses",
+      "target": "OPA Gatekeeper"
+    },
+    {
+      "source": "Container Security",
+      "relation": "uses",
+      "target": "Service Mesh Security"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "uses",
+      "target": "RBAC"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "uses",
+      "target": "ABAC"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "uses",
+      "target": "Privileged Access Management"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "uses",
+      "target": "Passwordless Authentication"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "uses",
+      "target": "Just-in-Time Access"
+    },
+    {
+      "source": "Passwordless Authentication",
+      "relation": "implements",
+      "target": "FIDO2"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "uses",
+      "target": "Identity Threat Detection and Response"
+    },
+    {
+      "source": "OWASP",
+      "relation": "defines",
+      "target": "Non-Human Identity Security"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "contains",
+      "target": "Non-Human Identity Security"
+    },
+    {
+      "source": "Privileged Access Management",
+      "relation": "uses",
+      "target": "HashiCorp Vault"
+    },
+    {
+      "source": "Identity and Access Management",
+      "relation": "uses",
+      "target": "Okta"
+    },
+    {
+      "source": "Authentication Failures",
+      "relation": "prevents",
+      "target": "Passwordless Authentication"
+    },
+    {
+      "source": "Security Misconfiguration",
+      "relation": "prevents",
+      "target": "CSPM"
+    },
+    {
+      "source": "Software Supply Chain Failures",
+      "relation": "prevents",
+      "target": "SCA"
+    },
+    {
+      "source": "Injection",
+      "relation": "prevents",
+      "target": "RASP"
+    }
+  ]
+}

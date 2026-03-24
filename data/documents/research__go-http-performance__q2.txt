@@ -1,0 +1,834 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: High-Performance Go HTTP APIs
+SUB-QUESTION: JSON serialization optimization and memory allocation avoidance
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. encoding/json (v1) Performance Limitations
+
+Go's standard library encoding/json relies heavily on runtime reflection to inspect
+struct types, field tags, and value kinds during both marshaling and unmarshaling.
+This reflection-based approach has several inherent performance costs:
+
+- **Runtime type inspection**: Every marshal/unmarshal call uses reflect.Type and
+  reflect.Value to discover struct fields, their JSON tags, and types at runtime.
+  While the standard library caches some type information, the initial discovery
+  and the indirection through interfaces remain costly.
+
+- **Case-insensitive field matching**: The v1 API defaults to case-insensitive
+  matching of JSON object names to Go struct fields during unmarshaling. This
+  prevents the use of simple map lookups and requires more expensive string
+  comparison logic.
+
+- **Non-addressable value limitations**: Due to how reflection works, MarshalJSON
+  and UnmarshalJSON methods cannot be called on non-addressable values (e.g.,
+  values retrieved from maps or interfaces), leading to surprising behavior.
+
+- **Allocation overhead**: The standard encoder allocates intermediate buffers,
+  creates temporary strings, and boxes values into interface{} during encoding,
+  leading to significant GC pressure under high throughput.
+
+### encoding/json/v2 (Experimental, Go 1.25+)
+
+The Go team has developed an experimental v2 JSON API (go.dev/blog/jsonv2-exp)
+structured as two packages:
+
+- **jsontext**: Low-level syntactic JSON processing with minimal dependencies
+- **json**: High-level semantic marshaling/unmarshaling built on jsontext
+
+Performance improvements in v2 over v1:
+- Marshaling: ~2.6x faster, 1 allocation vs 5 allocations
+- Unmarshaling: ~2.5x faster with fewer memory allocations
+- Case-sensitive matching by default (more performant and secure)
+- Better type analysis that reduces reflection overhead
+
+Reference: https://github.com/golang/go/discussions/63397
+Reference: https://go.dev/blog/jsonv2-exp
+Reference: https://github.com/golang/go/issues/71497
+
+## 2. Alternative JSON Libraries: Benchmark Comparisons
+
+### 2.1 Library Overview
+
+**sonic (ByteDance)**: Uses JIT (Just-In-Time) compilation to generate machine code
+specialized for specific Go types at runtime. Leverages SIMD instructions for
+parsing. Notably does not validate JSON strings for UTF-8 by default, trading
+correctness for speed. Requires amd64 architecture for full JIT benefits.
+Repository: github.com/bytedance/sonic
+
+**easyjson (Mail.ru)**: Code generation approach -- runs a tool at build time that
+generates specialized MarshalJSON/UnmarshalJSON methods for annotated structs.
+Produces zero-reflection marshaling code. Requires a build step but delivers
+the most dramatic performance improvements.
+Repository: github.com/mailru/easyjson
+
+**go-json (goccy)**: Drop-in replacement for encoding/json that uses code generation
+internally at runtime and various optimization techniques. Compatible API with
+better performance.
+Repository: github.com/goccy/go-json
+
+**jsoniter (json-iterator)**: Config-compatible drop-in for encoding/json. Uses a
+stream-based approach to reduce allocations. Supports both standard-compatible
+and fastest modes.
+Repository: github.com/json-iterator/go
+
+**segmentio/encoding**: Drop-in replacement focused on reduced allocations. Provides
+encoding/json compatible API with better memory efficiency.
+Repository: github.com/segmentio/encoding
+
+### 2.2 Marshal Benchmarks (Simple Struct, 100 objects)
+
+| Library        | ns/op   | B/op    | allocs/op | Speedup vs stdlib |
+|----------------|---------|---------|-----------|-------------------|
+| easyjson       | 75      | 128     | 1         | 363x              |
+| jsoniter       | 8,949   | 16,927  | 102       | 3.1x              |
+| go-json        | 19,413  | 16,928  | 102       | 1.4x              |
+| sonic          | 19,256  | 17,249  | 103       | 1.4x              |
+| segmentio      | 25,327  | 20,128  | 202       | 1.1x              |
+| encoding/json  | 27,325  | 16,933  | 102       | 1.0x (baseline)   |
+
+### 2.3 Marshal Benchmarks (Nested Struct, 100 objects)
+
+| Library        | ns/op    | B/op     | allocs/op | Speedup vs stdlib |
+|----------------|----------|----------|-----------|-------------------|
+| easyjson       | 658      | 960      | 8         | 280x              |
+| jsoniter       | 76,442   | 115,907  | 802       | 2.4x              |
+| sonic          | 106,749  | 119,282  | 803       | 1.7x              |
+| go-json        | 116,918  | 115,898  | 802       | 1.6x              |
+| segmentio      | 152,342  | 127,108  | 902       | 1.2x              |
+| encoding/json  | 183,988  | 117,974  | 803       | 1.0x (baseline)   |
+
+### 2.4 Marshal Benchmarks (Complex Struct, 50 objects)
+
+| Library        | ns/op    | B/op     | allocs/op | Speedup vs stdlib |
+|----------------|----------|----------|-----------|-------------------|
+| easyjson       | 2,450    | 2,204    | 15        | 158x              |
+| jsoniter       | 117,440  | 168,021  | 753       | 3.3x              |
+| sonic          | 183,264  | 172,705  | 754       | 2.1x              |
+| go-json        | 222,197  | 168,003  | 753       | 1.7x              |
+| segmentio      | 312,088  | 177,607  | 803       | 1.2x              |
+| encoding/json  | 387,108  | 173,381  | 753       | 1.0x (baseline)   |
+
+### 2.5 Unmarshal Benchmarks (Simple Struct, 100 objects)
+
+| Library        | ns/op   | B/op    | allocs/op | Speedup vs stdlib |
+|----------------|---------|---------|-----------|-------------------|
+| easyjson       | 100     | 80      | 3         | 448x              |
+| fastjson       | 6,049   | 0       | 0         | 7.4x              |
+| go-json        | 21,966  | 9,961   | 201       | 2.0x              |
+| segmentio      | 23,734  | 1,056   | 100       | 1.9x              |
+| sonic          | 28,976  | 10,574  | 203       | 1.6x              |
+| jsoniter       | 32,681  | 12,565  | 737       | 1.4x              |
+| encoding/json  | 44,933  | 1,224   | 103       | 1.0x (baseline)   |
+
+### 2.6 Unmarshal Benchmarks (Complex Struct, 50 objects)
+
+| Library        | ns/op    | B/op     | allocs/op | Speedup vs stdlib |
+|----------------|----------|----------|-----------|-------------------|
+| easyjson       | 143      | 208      | 4         | 3,681x            |
+| fastjson       | 55,149   | 28       | 0         | 9.6x              |
+| go-json        | 257,463  | 191,653  | 2,251     | 2.0x              |
+| sonic          | 276,056  | 194,849  | 2,253     | 1.9x              |
+| segmentio      | 277,387  | 76,494   | 2,200     | 1.9x              |
+| jsoniter       | 355,029  | 164,246  | 5,818     | 1.5x              |
+| encoding/json  | 527,415  | 76,778   | 2,205     | 1.0x (baseline)   |
+
+### 2.7 Key Observations
+
+- easyjson dominates all benchmarks by orders of magnitude because it generates
+  specialized code at build time, eliminating all reflection overhead.
+- sonic excels particularly with Unicode-heavy data (4,243 MB/s vs 540 MB/s for
+  easyjson in string_unicode benchmarks) due to SIMD-accelerated processing.
+- jsoniter offers the best balance of performance improvement with zero code changes.
+- fastjson (unmarshal only) achieves zero allocations but returns a DOM-like
+  structure rather than populating Go structs.
+- All high-performance libraries except segmentio use unsafe internally.
+
+Reference: https://saraikin.com/posts/golang-json-marshalling/
+Reference: https://github.com/go-json-experiment/jsonbench
+Reference: https://github.com/sugawarayuuta/benchmark
+
+## 3. sync.Pool for Buffer Reuse
+
+### 3.1 Core Pattern
+
+sync.Pool is a concurrent-safe object pool in Go's standard library designed to
+amortize allocation costs by reusing objects across goroutines:
+
+```go
+var bufferPool = sync.Pool{
+    New: func() interface{} {
+        return new(bytes.Buffer)
+    },
+}
+
+func handler(w http.ResponseWriter, r *http.Request) {
+    buf := bufferPool.Get().(*bytes.Buffer)
+    buf.Reset()
+    defer bufferPool.Put(buf)
+
+    // Use buf for JSON encoding, response building, etc.
+    json.NewEncoder(buf).Encode(response)
+    w.Write(buf.Bytes())
+}
+```
+
+### 3.2 HTTP Server Buffer Pooling Strategy
+
+A practical implementation uses multiple pools for different buffer sizes:
+
+- **Request buffers**: 8KB pool for reading HTTP request bodies
+- **Chunk buffers**: 256-byte pool for smaller parsing operations
+- **Response buffers**: bytes.Buffer pool for building HTTP responses
+
+### 3.3 Real-World Performance Impact
+
+In a documented benchmark of an HTTP server:
+| Metric              | Without Pool | With Pool | Improvement |
+|---------------------|-------------|-----------|-------------|
+| Peak RPS            | 4,000       | 7,721     | +93%        |
+| Response Time       | 0.250ms     | 0.130ms   | 48% faster  |
+| Memory Allocations  | Constant    | Minimal   | ~95% fewer  |
+
+At 4,000 RPS without pooling, the server was allocating and discarding ~32 MB/s
+of buffer memory, creating enormous GC pressure.
+
+### 3.4 Standard Library Usage
+
+Go's net/http package itself uses sync.Pool extensively:
+- bufioReaderPool, bufioWriter2kPool, bufioWriter4kPool for I/O operations
+- The HTTP/2 implementation uses frame buffer pools
+
+fasthttp uses sync.Pool in 35 distinct locations to reduce GC stress.
+
+### 3.5 Best Practices and Pitfalls
+
+- Always Reset() buffers before reuse (stale data risk)
+- Use sync.Pool when objects are predictable in size, short-lived, and created
+  at high frequency
+- Be cautious with variable-size objects -- the pool may retain large objects and
+  reuse them for small requests, causing memory bloat
+- Pool contents may be cleared by the GC at any time; never rely on pool for
+  persistent storage
+- Only use pooling when profiling shows GC is a bottleneck
+
+Reference: https://wundergraph.com/blog/golang-sync-pool
+Reference: https://victoriametrics.com/blog/go-sync-pool/
+Reference: https://dev.to/uthman_dev/how-buffer-pooling-doubled-my-http-servers-throughput-4000-7721-rps-3i0g
+
+## 4. Escape Analysis and Stack Allocation
+
+### 4.1 What is Escape Analysis?
+
+Escape analysis is a compile-time static analysis that determines whether a variable
+can safely remain on the stack or must be heap-allocated. Stack allocations are
+dramatically faster because they require no garbage collection and are automatically
+freed when the function returns.
+
+### 4.2 Inspecting Escape Decisions
+
+```bash
+go build -gcflags="-m" ./path/to/pkg      # Basic escape analysis output
+go build -gcflags="-m -m" ./path/to/pkg    # Verbose with reasoning
+go run -gcflags="-m" main.go               # Run with escape analysis
+```
+
+Output messages include:
+- "moved to heap: x" -- variable escapes to heap
+- "does not escape" -- variable stays on stack
+- "leaking param: p" -- parameter escapes the function
+
+### 4.3 Common Escape Triggers
+
+1. **Returning pointers to local variables**: The most common cause
+   ```go
+   func escape() *int {
+       x := 10
+       return &x // x escapes to heap
+   }
+   ```
+
+2. **Interface boxing**: Assigning to interface{}/any forces heap allocation
+   ```go
+   func box(x int) interface{} {
+       return x // x escapes due to interface boxing
+   }
+   ```
+
+3. **Closures capturing variables**: Variables captured by closures often escape
+
+4. **Storing in global/package variables**: Any value stored globally escapes
+
+5. **Large composite literals**: Arrays/slices exceeding a threshold escape
+
+6. **Sending pointers through channels**: Values sent to channels escape
+
+### 4.4 Performance Impact
+
+Benchmark comparison:
+- Stack allocation: 0.26 ns/op, 0 B/op, 0 allocs/op
+- Heap allocation (escaped): 10.55 ns/op, 24 B/op, 1 allocs/op
+- Heap allocation is ~40x slower than stack allocation
+
+In HTTP services specifically:
+- Reducing heap allocations through escape analysis awareness can improve
+  performance by 20-50%
+- Using concrete types over interface{} cut heap allocations 25% in a JSON
+  microservice, reducing serialization latency from 50us to 40us
+- Heap allocations dropped ~40% and GC time fell from 200ms/s to 140ms/s
+  when optimizing pointer returns at 10k QPS
+
+### 4.5 Optimization Strategies for HTTP Handlers
+
+- Return values instead of pointers when possible
+- Use concrete types instead of interface{} in hot paths
+- Pre-allocate slices with known capacity
+- Avoid unnecessary closures in request handlers
+- Use sync.Pool for objects that must be heap-allocated
+- Keep small, short-lived objects on the stack by not taking their address
+
+Reference: https://goperf.dev/01-common-patterns/stack-alloc/
+Reference: https://syntactic-sugar.dev/blog/nested-route/go-escape-analysis
+Reference: https://www.ardanlabs.com/blog/2018/01/escape-analysis-flaws.html
+
+## 5. Zero-Allocation Routing Patterns
+
+High-performance routers avoid allocations in the routing hot path:
+
+### 5.1 Radix Tree Routers
+
+Routers like httprouter (used by Gin) use compressed radix trees (tries) for
+route matching. The tree structure is built once at startup and route matching
+involves traversing pre-allocated tree nodes with no per-request allocation.
+Parameters are extracted using pre-allocated slices rather than map allocations.
+
+### 5.2 fasthttp Request Context
+
+fasthttp's RequestCtx is allocated once per connection (not per request) and
+reused across keep-alive requests on the same connection. This eliminates the
+per-request allocation overhead of net/http's Request struct.
+
+### 5.3 Pre-allocated Parameter Slices
+
+Instead of allocating a new map or slice for URL parameters on each request,
+zero-allocation routers use a fixed-size array embedded in the request context:
+
+```go
+type Params struct {
+    params [maxParams]Param  // Fixed array, no heap allocation
+    count  int
+}
+```
+
+## 6. Pre-allocated Response Buffers
+
+### 6.1 Pattern
+
+Pre-allocate response buffers at initialization time and reuse them via sync.Pool:
+
+```go
+var responsePool = sync.Pool{
+    New: func() interface{} {
+        b := make([]byte, 0, 4096) // Pre-allocate 4KB capacity
+        return bytes.NewBuffer(b)
+    },
+}
+```
+
+### 6.2 JSON Response Optimization
+
+Combine buffer pooling with JSON encoding for zero-allocation responses:
+
+```go
+func writeJSON(w http.ResponseWriter, v interface{}) {
+    buf := responsePool.Get().(*bytes.Buffer)
+    buf.Reset()
+    defer responsePool.Put(buf)
+
+    if err := json.NewEncoder(buf).Encode(v); err != nil {
+        http.Error(w, err.Error(), 500)
+        return
+    }
+    w.Header().Set("Content-Type", "application/json")
+    w.Write(buf.Bytes())
+}
+```
+
+### 6.3 io.CopyBuffer for Streaming
+
+For streaming responses, use io.CopyBuffer with a reusable buffer:
+
+```go
+func StreamData(src io.Reader, dst io.Writer) error {
+    buf := make([]byte, 4096) // or get from pool
+    _, err := io.CopyBuffer(dst, src, buf)
+    return err
+}
+```
+
+## 7. Avoiding interface{} Boxing
+
+### 7.1 The Problem
+
+When a value is assigned to an interface{} (or any), the Go compiler must create
+a heap allocation to box the value (store it alongside its type information).
+This is especially costly in JSON serialization paths where values are frequently
+converted to interface{} for generic processing.
+
+### 7.2 Solutions
+
+- **Use concrete types**: Define explicit struct types rather than map[string]interface{}
+- **Use generics (Go 1.18+)**: Generic functions avoid interface boxing entirely
+  ```go
+  func encode[T any](w io.Writer, v T) error {
+      return json.NewEncoder(w).Encode(v)
+  }
+  ```
+- **Use type switches**: When interfaces are necessary, type switches are more
+  efficient than reflection
+- **Code generation**: Libraries like easyjson generate type-specific code that
+  never touches interface{}
+
+### 7.3 Impact
+
+Using concrete types over interface{} cut heap allocations 25% in JSON
+microservice benchmarks, reducing serialization from 50us to 40us.
+
+## 8. Struct Field Alignment for Cache Efficiency
+
+### 8.1 Alignment Rules (64-bit systems)
+
+| Type    | Size    | Alignment |
+|---------|---------|-----------|
+| bool    | 1 byte  | 1 byte    |
+| int8    | 1 byte  | 1 byte    |
+| int16   | 2 bytes | 2 bytes   |
+| int32   | 4 bytes | 4 bytes   |
+| int64   | 8 bytes | 8 bytes   |
+| float64 | 8 bytes | 8 bytes   |
+| pointer | 8 bytes | 8 bytes   |
+| string  | 16 bytes| 8 bytes   |
+| slice   | 24 bytes| 8 bytes   |
+
+### 8.2 Padding Example
+
+```go
+// PoorlyAligned: 24 bytes (7 bytes padding)
+type PoorlyAligned struct {
+    Active  bool    // 1 byte + 7 bytes padding
+    Score   int64   // 8 bytes
+    Grade   byte    // 1 byte + 7 bytes padding
+}
+
+// WellAligned: 16 bytes (no wasted padding)
+type WellAligned struct {
+    Score   int64   // 8 bytes
+    Active  bool    // 1 byte
+    Grade   byte    // 1 byte + 6 bytes padding (end padding)
+}
+```
+
+### 8.3 Performance Impact
+
+With 10 million struct instances:
+- WellAligned uses 80 MB less memory than PoorlyAligned
+- ~4% faster execution time
+- Better cache line utilization (64 bytes per cache line on modern CPUs)
+
+### 8.4 False Sharing
+
+When multiple goroutines access different fields on the same cache line,
+performance degrades due to cache invalidation. Adding padding separates
+hot fields onto different cache lines:
+
+```go
+type PaddedCounters struct {
+    a   int64
+    _   [56]byte  // Pad to separate cache line
+    b   int64
+}
+```
+
+This yields ~3.8% faster execution in concurrent access patterns.
+
+### 8.5 Tools
+
+- `fieldalignment` linter: Automatically detects suboptimal struct layouts
+  ```bash
+  go install golang.org/x/tools/go/analysis/passes/fieldalignment/cmd/fieldalignment@latest
+  fieldalignment ./...
+  ```
+
+Reference: https://goperf.dev/01-common-patterns/fields-alignment/
+
+## 9. String Interning
+
+String interning deduplicates identical strings by maintaining a pool of unique
+strings and reusing references instead of allocating new copies:
+
+```go
+var internPool sync.Map
+
+func intern(s string) string {
+    if v, ok := internPool.Load(s); ok {
+        return v.(string)
+    }
+    internPool.Store(s, s)
+    return s
+}
+```
+
+This is particularly useful in JSON parsing where the same field names appear
+repeatedly across thousands of requests (e.g., "id", "name", "status"). By
+interning these strings, each unique value is allocated only once and all
+subsequent occurrences reuse the same memory.
+
+## 10. []byte vs string Conversions
+
+### 10.1 The Cost
+
+Standard Go conversions between []byte and string always allocate and copy:
+
+```go
+s := string(b)  // allocates new string, copies bytes
+b := []byte(s)  // allocates new slice, copies bytes
+```
+
+### 10.2 Unsafe Zero-Copy Conversions
+
+```go
+// []byte to string without allocation (fasthttp pattern)
+func UnsafeString(b []byte) string {
+    return *(*string)(unsafe.Pointer(&b))
+}
+
+// string to []byte without allocation
+func UnsafeBytes(s string) []byte {
+    return unsafe.Slice(unsafe.StringData(s), len(s))
+}
+```
+
+Performance: 140x faster string-to-byte and byte-to-string conversions with
+zero allocation. However, the converted value MUST NOT be mutated, as this
+violates Go's string immutability guarantee and causes undefined behavior.
+
+### 10.3 Go 1.22+ Compiler Optimization
+
+Starting from Go 1.22, the compiler can optimize string-to-[]byte conversions
+automatically when:
+- The resulting byte slice does not escape to the heap
+- The byte slice is only read, never written to
+
+This eliminates the need for unsafe in some cases, but does not apply to
+[]byte-to-string conversions.
+
+### 10.4 Practical Guidance
+
+- Use unsafe conversions only in performance-critical, well-audited code
+- Prefer the compiler optimization by keeping byte slices local and read-only
+- In HTTP handlers, avoid unnecessary string/byte conversions by working with
+  the native type throughout the pipeline
+
+Reference: https://goperf.dev/01-common-patterns/zero-copy/
+Reference: https://josestg.medium.com/140x-faster-string-to-byte-and-byte-to-string-conversions-with-zero-allocation-in-go-200b4d7105fc
+
+## 11. fasthttp Zero-Copy Techniques
+
+### 11.1 Design Philosophy
+
+fasthttp (github.com/valyala/fasthttp) is built around zero-copy and zero-allocation
+principles. It claims to be up to 10x faster than net/http.
+
+### 11.2 Key Techniques
+
+1. **Per-connection context reuse**: RequestCtx objects are allocated per connection
+   and reused across keep-alive requests, rather than per-request allocation.
+
+2. **Byte slice-based API**: All header values, paths, query parameters, and body
+   content are returned as []byte slices referencing the original read buffer,
+   avoiding string allocations entirely.
+
+3. **sync.Pool everywhere**: 35 pool instances for various object types (workerChan,
+   per-host clients, TLS connections, bufio readers/writers).
+
+4. **Slice reuse**: Request and response headers use pre-allocated slices that are
+   Reset() and reused rather than reallocated.
+
+5. **Avoiding string conversions**: Methods like `ctx.Request.URI().Path()` return
+   []byte, not string. String conversions are deferred until absolutely necessary.
+
+6. **Buffer growing strategy**: Buffers grow by doubling capacity, and once grown,
+   maintain their capacity for future reuse through the pool.
+
+### 11.3 Performance Characteristics
+
+- Zero memory allocations in hot paths (routing, header parsing, response writing)
+- 10% reduction in parsing latency from zero-copy string/byte conversions
+- sync.Pool in 35 locations reduces GC stress dramatically
+- Handles 100K+ concurrent connections with minimal GC pauses
+
+### 11.4 Trade-offs
+
+- Non-standard API (not compatible with net/http handlers/middleware)
+- Request data is only valid during the handler execution (buffers are recycled)
+- Cannot safely pass []byte values to goroutines without copying
+- Not suitable for all workloads (e.g., websockets, HTTP/2)
+
+Reference: https://github.com/valyala/fasthttp
+
+## 12. Arena Allocation (Go 1.20 Experiment)
+
+### 12.1 Concept
+
+Memory arenas provide an alternative to Go's per-object garbage collection for
+specific use cases. Rather than the runtime tracking thousands of individual
+allocations, a large contiguous chunk of memory (an arena) is allocated upfront.
+All objects are placed within the arena, and the entire arena is freed at once
+when no longer needed, bypassing GC entirely for those objects.
+
+### 12.2 API (Experimental, behind GOEXPERIMENT=arenas)
+
+```go
+import "arena"
+
+a := arena.NewArena()
+defer a.Free()
+
+// Allocate a single object in the arena
+obj := arena.New[MyStruct](a)
+
+// Allocate a slice in the arena
+slice := arena.MakeSlice[MyStruct](a, 0, 100)
+```
+
+Build with: `GOEXPERIMENT=arenas go build`
+
+### 12.3 Performance Results
+
+Pyroscope (continuous profiling platform) measured arena allocation in production:
+- Approximately 8% CPU reduction in an already highly-optimized service
+- One code path allocated 533.30M objects (65% of total allocations) -- arena
+  batched all of these into a single allocation unit
+- GC overhead reduced by roughly 50% in flamegraph analysis
+- In allocation-heavy workloads, time differences of around 20% were observed
+
+### 12.4 HTTP API Use Case
+
+Arenas are particularly well-suited for request-scoped allocations in HTTP handlers:
+
+```go
+func handler(w http.ResponseWriter, r *http.Request) {
+    a := arena.NewArena()
+    defer a.Free()
+
+    // All response-building objects allocated in the arena
+    resp := arena.New[Response](a)
+    items := arena.MakeSlice[Item](a, 0, 100)
+
+    // Process request, populate response...
+    // When handler returns, a.Free() releases everything at once
+    // No GC tracking of individual objects needed
+}
+```
+
+This avoids GC tracking thousands of small objects per request. The entire arena
+is freed in a single operation when the response is sent.
+
+### 12.5 Critical Limitations and Current Status
+
+- **Memory safety risks**: Accessing freed arena objects causes crashes (use-after-free).
+  There is no compiler enforcement preventing dangling references.
+- **Manual lifecycle management**: Must explicitly call Free(). No automatic cleanup
+  by the garbage collector.
+- **Experimental/Unsupported**: The Go team states: "The API and implementation is
+  completely unsupported and [we make] no guarantees about compatibility or whether
+  it will even continue to exist in any future release."
+- **Proposal on indefinite hold**: The arena proposal (golang/go#51317) is on
+  indefinite hold due to serious API design concerns.
+- **As of 2026**: The experiment has NOT been promoted to a stable package and is
+  NOT recommended for production use.
+- **Recommendation**: Use build tags to isolate arena code for easy removal. Only
+  apply to critical paths where profiling confirms significant allocation overhead.
+
+Reference: https://pyroscope.io/blog/go-1-20-memory-arenas/
+Reference: https://github.com/golang/go/issues/51317
+Reference: https://uptrace.dev/blog/golang-memory-arena
+
+## 13. String Interning (Expanded) and Go 1.23 unique Package
+
+### 13.1 The unique Package (Go 1.23+)
+
+Go 1.23 introduced the `unique` package as a standard library solution for
+canonical value interning, replacing the need for custom implementations:
+
+```go
+import "unique"
+
+h1 := unique.Make("Content-Type")
+h2 := unique.Make("Content-Type")
+// h1 == h2 is true -- same Handle, pointer comparison
+// h1.Value() returns the canonical string
+```
+
+The `unique.Handle[T]` type provides:
+- **Canonical storage**: Only one copy of each unique value is stored
+- **Fast equality**: Handle comparison is pointer-based (O(1)) regardless of
+  string length
+- **GC-friendly**: Unlike custom sync.Map interners, the unique package integrates
+  with the garbage collector to clean up values no longer referenced
+
+### 13.2 The []byte Map Key Optimization
+
+Go's compiler recognizes the pattern `m[string(b)]` where b is []byte and performs
+the map lookup without allocating a new string. This is critical for HTTP header
+parsing where incoming data arrives as []byte but map keys are strings:
+
+```go
+var headerPool = map[string]string{
+    "Content-Type": "Content-Type",
+    "Accept":       "Accept",
+}
+
+func internHeader(b []byte) string {
+    if v, ok := headerPool[string(b)]; ok {  // No allocation here!
+        return v
+    }
+    return string(b)  // Allocates only for unknown headers
+}
+```
+
+### 13.3 Standard Library Usage
+
+Go's `net/textproto` package (used internally by net/http) already interns common
+HTTP header names (Content-Type, Host, User-Agent, Accept, etc.) to avoid repeated
+allocations when parsing HTTP requests with identical header names.
+
+### 13.4 Benchmark: Interned vs Non-Interned String Comparison
+
+- Interned string comparison: ~2.60 ns/op (constant, regardless of string length)
+- Non-interned comparison: scales linearly with string length
+- Memory reduction in text processing: 483,016 bytes to 119,628 bytes (4x reduction)
+  when processing text with many repeated strings
+
+Reference: https://josephwoodward.co.uk/2024/08/performance-improvements-unique-package-go-1-23
+Reference: https://victoriametrics.com/blog/go-unique-package-intern-string/
+Reference: https://artem.krylysov.com/blog/2018/12/12/string-interning-in-go/
+
+## 14. sync.Pool Internals (Deep Dive)
+
+### 14.1 P-Local Architecture
+
+sync.Pool uses a processor-local (P-local) design based on Go's GMP scheduling
+model. Each logical processor (P) maintains its own pool data, minimizing
+contention between goroutines.
+
+Each P-local pool contains two components:
+1. **Private object slot**: Single object accessible only by the owning P's
+   goroutine. Zero synchronization required. Padded to 128-byte alignment to
+   prevent false sharing (CPU cache line issues).
+2. **Shared pool chain**: Linked list of lock-free ring buffer dequeues for
+   overflow and cross-P stealing operations.
+
+### 14.2 Pool Dequeue Implementation
+
+Each node in the shared chain is a lock-free ring buffer:
+- 64-bit headTail atomic value packing head/tail indices
+- Circular vals array (power-of-two sized) storing interface{} values
+- Producer updates head; consumers update tail atomically
+- When the head dequeue fills, a new dequeue with double the size is created
+
+### 14.3 Victim Cache (GC Survival)
+
+Objects persist through a two-cycle victim mechanism:
+1. Before each GC cycle: current pool contents move to "victim" cache
+2. Previous victim cache is cleared
+3. Result: an object takes at least 2 GC cycles to be fully removed
+
+This prevents sudden performance drops from empty pools after GC. However, a
+low GOGC value may clear pools prematurely.
+
+Reference: https://victoriametrics.com/blog/go-sync-pool/
+
+## 15. Zero-Copy Slicing and Memory Mapping
+
+### 15.1 Slice-Based Zero Copy
+
+Go slices inherently provide zero-copy views into underlying arrays:
+
+```go
+func process(buffer []byte) []byte {
+    return buffer[128:256] // reference without copying
+}
+```
+
+Benchmark comparison:
+- BenchmarkCopy:  4,246 ns/op, 65,536 B allocated
+- BenchmarkSlice: 0.592 ns/op, 0 B allocated
+
+### 15.2 Memory Mapping (mmap)
+
+For large file processing in HTTP servers:
+
+```go
+data, err := unix.Mmap(int(f.Fd()), 0, size,
+    unix.PROT_READ, unix.MAP_SHARED)
+defer unix.Munmap(data)
+```
+
+Performance for memory-bound workloads (XXHash):
+- ReadAt + Copy: 539,512 ns/op
+- Mmap direct access: 281,249 ns/op (~2x improvement)
+
+For compute-bound workloads (SHA256), the improvement is modest (~13%).
+
+Reference: https://goperf.dev/01-common-patterns/zero-copy/
+
+## 16. Summary of Optimization Hierarchy
+
+For maximum impact in Go HTTP APIs, apply optimizations in this order:
+
+1. **Choose the right JSON library**: easyjson (code-gen) or sonic (JIT) for
+   orders-of-magnitude improvement over encoding/json
+2. **Use sync.Pool for buffers**: 93% throughput improvement documented in
+   real-world HTTP servers
+3. **Avoid interface{} in hot paths**: 25% allocation reduction
+4. **Understand escape analysis**: Use -gcflags="-m" to identify unnecessary
+   heap allocations; 20-50% improvement possible
+5. **Optimize struct field alignment**: Free optimization, 4% speedup, 33%
+   memory reduction per struct
+6. **Use zero-copy []byte/string patterns**: 140x faster conversions where safe
+7. **Consider fasthttp for extreme performance**: 10x faster than net/http but
+   with API compatibility trade-offs
+8. **Apply string interning**: Deduplicate repeated strings across requests
+9. **Pre-allocate slices and buffers**: Avoid grow-and-copy patterns
+
+## References
+
+- https://saraikin.com/posts/golang-json-marshalling/
+- https://github.com/go-json-experiment/jsonbench
+- https://github.com/golang/go/discussions/63397
+- https://go.dev/blog/jsonv2-exp
+- https://github.com/bytedance/sonic
+- https://github.com/mailru/easyjson
+- https://github.com/goccy/go-json
+- https://github.com/json-iterator/go
+- https://github.com/segmentio/encoding
+- https://goperf.dev/01-common-patterns/zero-copy/
+- https://goperf.dev/01-common-patterns/stack-alloc/
+- https://goperf.dev/01-common-patterns/fields-alignment/
+- https://wundergraph.com/blog/golang-sync-pool
+- https://victoriametrics.com/blog/go-sync-pool/
+- https://dev.to/uthman_dev/how-buffer-pooling-doubled-my-http-servers-throughput-4000-7721-rps-3i0g
+- https://github.com/valyala/fasthttp
+- https://josestg.medium.com/140x-faster-string-to-byte-and-byte-to-string-conversions-with-zero-allocation-in-go-200b4d7105fc
+- https://syntactic-sugar.dev/blog/nested-route/go-escape-analysis
+- https://www.ardanlabs.com/blog/2018/01/escape-analysis-flaws.html
+- https://pyroscope.io/blog/go-1-20-memory-arenas/
+- https://github.com/golang/go/issues/51317
+- https://uptrace.dev/blog/golang-memory-arena
+- https://josephwoodward.co.uk/2024/08/performance-improvements-unique-package-go-1-23
+- https://victoriametrics.com/blog/go-unique-package-intern-string/
+- https://artem.krylysov.com/blog/2018/12/12/string-interning-in-go/
+- https://github.com/fasthttp/router
+- https://bunrouter.uptrace.dev/

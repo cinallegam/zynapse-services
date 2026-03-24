@@ -1,0 +1,351 @@
+{
+  "source": "research__gateway-api-edge-architecture__q1.txt",
+  "extracted_at": "2026-02-22T18:00:00Z",
+  "entities": [
+    {
+      "name": "Gateway API",
+      "type": "Standard",
+      "description": "Next-generation Kubernetes networking API designed to replace the frozen Ingress resource, providing a role-oriented, expressive, extensible, and portable approach to service networking. Active development with v1.4 GA as of October 2025."
+    },
+    {
+      "name": "Kubernetes Ingress",
+      "type": "Resource",
+      "description": "Original Kubernetes resource for HTTP/HTTPS L7 routing. Development is frozen — no new features are being added. Uses a single flat resource model with vendor-specific annotations for advanced features."
+    },
+    {
+      "name": "GatewayClass",
+      "type": "Resource",
+      "description": "Cluster-scoped Gateway API resource that defines a set of Gateways with common configuration and behavior, handled by a single controller. Analogous to IngressClass or StorageClass. GA in Standard Channel since v0.5.0. In v1.4, status includes supportedFeatures for declaring capabilities."
+    },
+    {
+      "name": "Gateway",
+      "type": "Resource",
+      "description": "Namespace-scoped Gateway API resource representing a traffic translation point (load balancer or proxy). Binds Addresses (IPs or domain names) to Listeners. GA in Standard Channel since v0.5.0."
+    },
+    {
+      "name": "HTTPRoute",
+      "type": "Resource",
+      "description": "Layer 7 route type for HTTP/HTTPS traffic. Supports routing based on headers, paths, methods, and query parameters. GA since v0.5.0. The primary route type for web traffic in Gateway API."
+    },
+    {
+      "name": "GRPCRoute",
+      "type": "Resource",
+      "description": "Layer 7 route type for gRPC traffic. Supports routing based on gRPC service/method and headers. GA since v1.1.0."
+    },
+    {
+      "name": "TLSRoute",
+      "type": "Resource",
+      "description": "Layer 4-7 route type for TLS traffic, routing based on SNI hostname. Experimental since v0.3.0."
+    },
+    {
+      "name": "TCPRoute",
+      "type": "Resource",
+      "description": "Layer 4 route type for TCP traffic with no routing discriminators — only a single route per listener. Experimental since v0.3.0."
+    },
+    {
+      "name": "UDPRoute",
+      "type": "Resource",
+      "description": "Layer 4 route type for UDP traffic with no routing discriminators — only a single route per listener. Experimental since v0.3.0."
+    },
+    {
+      "name": "Listener",
+      "type": "Concept",
+      "description": "A component of a Gateway that defines a port, protocol, optional hostname, and optional TLS config. Listeners must be distinct within a Gateway. Traffic must match exactly one Listener. Distinctiveness rules vary by protocol."
+    },
+    {
+      "name": "Listener Distinctiveness",
+      "type": "Concept",
+      "description": "Rules ensuring each Listener in a Gateway is unique. TCP/UDP: distinct by protocol + port. TLS: protocol + port + hostname (SNI). HTTP: protocol + port + hostname. HTTPS: protocol + port + hostname + TLS Secret."
+    },
+    {
+      "name": "ReferenceGrant",
+      "type": "Resource",
+      "description": "Gateway API resource that provides explicit cross-namespace permission, enabling routes to reference Gateways or backends in different namespaces. Enables multi-team, shared-Gateway architectures."
+    },
+    {
+      "name": "BackendTLSPolicy",
+      "type": "Resource",
+      "description": "Policy resource for configuring TLS from Gateway to backend pods. GA in v1.4."
+    },
+    {
+      "name": "BackendLBPolicy",
+      "type": "Resource",
+      "description": "Policy resource for load balancing configuration applied to backends."
+    },
+    {
+      "name": "Route Attachment Model",
+      "type": "Pattern",
+      "description": "The mechanism by which routes bind to Gateways via parentRefs stanza. Acceptance depends on hostname overlap, namespace restrictions (Same, All, Selector), and kind restrictions controlling which route types a Listener accepts."
+    },
+    {
+      "name": "parentRefs",
+      "type": "Concept",
+      "description": "The stanza in a Route resource that references one or more Gateways, optionally targeting a specific Listener via sectionName or port number."
+    },
+    {
+      "name": "Infrastructure Provider Persona",
+      "type": "Concept",
+      "description": "One of three Gateway API design personas (nicknamed Ian). Manages GatewayClass implementations and the underlying infrastructure."
+    },
+    {
+      "name": "Cluster Operator Persona",
+      "type": "Concept",
+      "description": "One of three Gateway API design personas (nicknamed Chihiro). Deploys Gateway instances, defines attachment policies, and manages network infrastructure."
+    },
+    {
+      "name": "Application Developer Persona",
+      "type": "Concept",
+      "description": "One of three Gateway API design personas (nicknamed Ana). Creates Routes (HTTPRoute, GRPCRoute) to expose and control application traffic without needing cluster-level permissions."
+    },
+    {
+      "name": "Role-Oriented Design",
+      "type": "Pattern",
+      "description": "Gateway API design pattern that separates concerns across three personas — Infrastructure Provider, Cluster Operator, and Application Developer — ensuring clear responsibility boundaries."
+    },
+    {
+      "name": "Conformance System",
+      "type": "Concept",
+      "description": "Gateway API's system for ensuring implementation compatibility. Comprises two channels (Standard, Experimental) and three conformance levels (Core, Extended, Implementation-specific). Implementations run official test suites to prove compliance."
+    },
+    {
+      "name": "Standard Channel",
+      "type": "Concept",
+      "description": "Gateway API conformance channel containing stable, GA resources: Gateway, GatewayClass, HTTPRoute, and GRPCRoute."
+    },
+    {
+      "name": "Experimental Channel",
+      "type": "Concept",
+      "description": "Gateway API conformance channel containing alpha resources: TLSRoute, TCPRoute, UDPRoute, and mesh features."
+    },
+    {
+      "name": "HTTPRouteFilter",
+      "type": "Concept",
+      "description": "Extension point in Gateway API that allows modification of the request/response lifecycle, including redirect, rewrite, and mirror operations."
+    },
+    {
+      "name": "Policy Attachment",
+      "type": "Pattern",
+      "description": "Gateway API's extensibility mechanism that attaches policy resources (like BackendTLSPolicy, BackendLBPolicy) to Gateway API objects, replacing Ingress's non-portable vendor annotations."
+    },
+    {
+      "name": "Cross-Namespace References",
+      "type": "Pattern",
+      "description": "Gateway API capability allowing routes to reference Gateways and backends in different Kubernetes namespaces. Requires explicit permission via ReferenceGrant resources."
+    },
+    {
+      "name": "GAMMA Initiative",
+      "type": "Concept",
+      "description": "Gateway API initiative for service mesh support, enabling east-west (mesh) traffic management in addition to north-south (ingress) traffic. Not available in Kubernetes Ingress."
+    },
+    {
+      "name": "backendRefs",
+      "type": "Concept",
+      "description": "Field in route resources used to forward matched traffic to backend Services. Supports weighted traffic splitting and can reference non-Service backends like S3 or Lambda."
+    },
+    {
+      "name": "extensionRef",
+      "type": "Concept",
+      "description": "Gateway API extension point that allows referencing implementation-specific custom filters, providing portable extensibility beyond annotations."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Gateway API",
+      "target": "Kubernetes Ingress",
+      "relation": "replaces",
+      "description": "Gateway API is the next-generation replacement for the frozen Kubernetes Ingress resource. All new Kubernetes networking features go to Gateway API."
+    },
+    {
+      "source": "Gateway API",
+      "target": "Role-Oriented Design",
+      "relation": "implements",
+      "description": "Gateway API implements a role-oriented design pattern separating concerns across three personas."
+    },
+    {
+      "source": "Role-Oriented Design",
+      "target": "Infrastructure Provider Persona",
+      "relation": "defines",
+      "description": "Defines the Infrastructure Provider persona responsible for GatewayClass and underlying infrastructure."
+    },
+    {
+      "source": "Role-Oriented Design",
+      "target": "Cluster Operator Persona",
+      "relation": "defines",
+      "description": "Defines the Cluster Operator persona responsible for deploying and managing Gateway instances."
+    },
+    {
+      "source": "Role-Oriented Design",
+      "target": "Application Developer Persona",
+      "relation": "defines",
+      "description": "Defines the Application Developer persona who creates Routes to expose application traffic."
+    },
+    {
+      "source": "Infrastructure Provider Persona",
+      "target": "GatewayClass",
+      "relation": "manages",
+      "description": "The Infrastructure Provider persona manages GatewayClass implementations."
+    },
+    {
+      "source": "Cluster Operator Persona",
+      "target": "Gateway",
+      "relation": "manages",
+      "description": "The Cluster Operator persona deploys and configures Gateway instances."
+    },
+    {
+      "source": "Application Developer Persona",
+      "target": "HTTPRoute",
+      "relation": "manages",
+      "description": "The Application Developer persona creates HTTPRoute resources to expose applications."
+    },
+    {
+      "source": "Application Developer Persona",
+      "target": "GRPCRoute",
+      "relation": "manages",
+      "description": "The Application Developer persona creates GRPCRoute resources for gRPC services."
+    },
+    {
+      "source": "Gateway API",
+      "target": "GatewayClass",
+      "relation": "defines",
+      "description": "Gateway API defines the cluster-scoped GatewayClass resource for grouping Gateways with common configuration."
+    },
+    {
+      "source": "Gateway API",
+      "target": "Gateway",
+      "relation": "defines",
+      "description": "Gateway API defines the namespace-scoped Gateway resource representing traffic translation points."
+    },
+    {
+      "source": "Gateway API",
+      "target": "HTTPRoute",
+      "relation": "defines",
+      "description": "Gateway API defines HTTPRoute for L7 HTTP/HTTPS traffic routing."
+    },
+    {
+      "source": "Gateway API",
+      "target": "GRPCRoute",
+      "relation": "defines",
+      "description": "Gateway API defines GRPCRoute for L7 gRPC traffic routing."
+    },
+    {
+      "source": "Gateway API",
+      "target": "TLSRoute",
+      "relation": "defines",
+      "description": "Gateway API defines TLSRoute (experimental) for TLS traffic routing based on SNI."
+    },
+    {
+      "source": "Gateway API",
+      "target": "TCPRoute",
+      "relation": "defines",
+      "description": "Gateway API defines TCPRoute (experimental) for L4 TCP traffic routing."
+    },
+    {
+      "source": "Gateway API",
+      "target": "UDPRoute",
+      "relation": "defines",
+      "description": "Gateway API defines UDPRoute (experimental) for L4 UDP traffic routing."
+    },
+    {
+      "source": "GatewayClass",
+      "target": "Gateway",
+      "relation": "configures",
+      "description": "A GatewayClass defines common configuration and behavior for a set of Gateway instances. At least one GatewayClass must exist for Gateways to function."
+    },
+    {
+      "source": "Gateway",
+      "target": "Listener",
+      "relation": "contains",
+      "description": "A Gateway binds Addresses to one or more Listeners, each with port, protocol, optional hostname, and optional TLS configuration."
+    },
+    {
+      "source": "Listener",
+      "target": "Listener Distinctiveness",
+      "relation": "enforces",
+      "description": "Listeners within a Gateway must satisfy distinctiveness rules to ensure traffic matches exactly one Listener."
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "Gateway",
+      "relation": "attaches_to",
+      "description": "HTTPRoute resources attach to Gateways via the parentRefs stanza, following the Route Attachment Model."
+    },
+    {
+      "source": "Route Attachment Model",
+      "target": "parentRefs",
+      "relation": "uses",
+      "description": "The Route Attachment Model uses parentRefs stanza for routes to reference Gateways, optionally targeting specific Listeners."
+    },
+    {
+      "source": "Route Attachment Model",
+      "target": "Cross-Namespace References",
+      "relation": "enables",
+      "description": "The Route Attachment Model supports cross-namespace references, enabling multi-team shared-Gateway architectures."
+    },
+    {
+      "source": "Cross-Namespace References",
+      "target": "ReferenceGrant",
+      "relation": "uses",
+      "description": "Cross-namespace references require explicit permission via ReferenceGrant resources."
+    },
+    {
+      "source": "Gateway API",
+      "target": "Conformance System",
+      "relation": "defines",
+      "description": "Gateway API defines a conformance system with channels and levels to ensure implementation compatibility."
+    },
+    {
+      "source": "Conformance System",
+      "target": "Standard Channel",
+      "relation": "defines",
+      "description": "The Conformance System defines the Standard Channel containing stable, GA resources."
+    },
+    {
+      "source": "Conformance System",
+      "target": "Experimental Channel",
+      "relation": "defines",
+      "description": "The Conformance System defines the Experimental Channel containing alpha resources."
+    },
+    {
+      "source": "Gateway API",
+      "target": "Policy Attachment",
+      "relation": "uses",
+      "description": "Gateway API uses the Policy Attachment pattern for extensibility, replacing Ingress's non-portable vendor annotations."
+    },
+    {
+      "source": "Policy Attachment",
+      "target": "BackendTLSPolicy",
+      "relation": "enables",
+      "description": "Policy Attachment enables BackendTLSPolicy for configuring TLS from Gateway to backend pods."
+    },
+    {
+      "source": "Policy Attachment",
+      "target": "BackendLBPolicy",
+      "relation": "enables",
+      "description": "Policy Attachment enables BackendLBPolicy for backend load balancing configuration."
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "backendRefs",
+      "relation": "uses",
+      "description": "HTTPRoute uses backendRefs to forward matched traffic to backends, supporting weighted traffic splitting."
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "HTTPRouteFilter",
+      "relation": "uses",
+      "description": "HTTPRoute uses filters for request/response modification including redirect, rewrite, and mirror operations."
+    },
+    {
+      "source": "Gateway API",
+      "target": "GAMMA Initiative",
+      "relation": "includes",
+      "description": "Gateway API includes the GAMMA initiative for service mesh support, enabling east-west traffic management not available in Ingress."
+    },
+    {
+      "source": "HTTPRouteFilter",
+      "target": "extensionRef",
+      "relation": "supports",
+      "description": "HTTPRouteFilter supports extensionRef for referencing implementation-specific custom filters."
+    }
+  ]
+}

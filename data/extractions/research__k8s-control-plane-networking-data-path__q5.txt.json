@@ -1,0 +1,273 @@
+{
+  "source": "research__k8s-control-plane-networking-data-path__q5.txt",
+  "extracted_at": "2026-02-22T22:35:00Z",
+  "entities": [
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "The most widely adopted eBPF-based CNI for Kubernetes. It replaces kube-proxy entirely by implementing service load balancing in the kernel using eBPF programs at socket, TC, and XDP attachment points."
+    },
+    {
+      "name": "eBPF",
+      "type": "Technology",
+      "description": "Extended Berkeley Packet Filter, a Linux kernel technology that allows programs to run in kernel space for networking, security, and observability without modifying the kernel or loading kernel modules."
+    },
+    {
+      "name": "Socket-Level Load Balancing",
+      "type": "Method",
+      "description": "Cilium's connect-time translation technique that intercepts socket syscalls (connect, sendmsg, recvmsg, getpeername) via cgroup v2 hooks to rewrite destinations at connection setup, eliminating per-packet DNAT overhead."
+    },
+    {
+      "name": "XDP",
+      "type": "Technology",
+      "description": "eXpress Data Path, a Linux kernel framework for high-performance packet processing. eBPF programs run directly in the network device driver before sk_buff allocation, enabling near-hardware-speed processing."
+    },
+    {
+      "name": "Direct Server Return",
+      "type": "Method",
+      "description": "A load balancing technique where reply traffic from backend pods bypasses the original receiving node, going directly to the external client. Eliminates the extra hop required by normal SNAT mode."
+    },
+    {
+      "name": "Maglev Consistent Hashing",
+      "type": "Method",
+      "description": "A consistent hashing algorithm used by Cilium for backend selection across nodes without state synchronization. The same 5-tuple always maps to the same backend, with minimal redistribution (~1%) on backend changes."
+    },
+    {
+      "name": "eBPF Maps",
+      "type": "Concept",
+      "description": "Kernel-space data structures used by Cilium to store load balancing state. Include LB Service Map, Backend Map, Affinity Map, Connection Tracking Map, and Maglev Lookup Tables with a default capacity of 65,536 entries."
+    },
+    {
+      "name": "LB Service Map",
+      "type": "Concept",
+      "description": "An eBPF map in Cilium that maps service Virtual IPs (VIPs) to their corresponding backend lists for load balancing decisions."
+    },
+    {
+      "name": "Backend Map",
+      "type": "Concept",
+      "description": "An eBPF map in Cilium storing backend endpoint details including IPs, ports, and health status for load balancing."
+    },
+    {
+      "name": "Affinity Map",
+      "type": "Concept",
+      "description": "An eBPF map in Cilium that maintains session affinity state with a default 3-hour TTL, ensuring clients stick to the same backend."
+    },
+    {
+      "name": "Istio Ambient Mesh",
+      "type": "Technology",
+      "description": "A sidecar-less service mesh architecture introduced in Istio 1.18+ that replaces per-pod Envoy sidecars with a two-layer design: ztunnel for L4 and waypoint proxy for L7, achieving over 90% memory reduction."
+    },
+    {
+      "name": "ztunnel",
+      "type": "Technology",
+      "description": "Zero-Trust Tunnel, a lightweight Rust-based agent deployed as a DaemonSet in Istio ambient mesh. Handles mTLS, L4 authorization, TCP metrics, and logging without L7 processing overhead."
+    },
+    {
+      "name": "Waypoint Proxy",
+      "type": "Technology",
+      "description": "An optional Envoy-based proxy in Istio ambient mesh deployed as a separate Kubernetes Deployment. Provides full L7 processing (HTTP routing, retries, traffic splitting) and scales independently from application pods."
+    },
+    {
+      "name": "HBONE",
+      "type": "Protocol",
+      "description": "HTTP-Based Overlay Network Environment, the tunneling protocol used by ztunnel in Istio ambient mesh. Implements HTTP CONNECT tunneling with mTLS for secure transparent communication."
+    },
+    {
+      "name": "Cilium Service Mesh",
+      "type": "Technology",
+      "description": "Cilium's eBPF-native service mesh that uses per-node Envoy proxy instead of per-pod sidecars. eBPF handles L3/L4 in kernel space while Envoy handles L7 only when needed."
+    },
+    {
+      "name": "cgroup v2 Hooks",
+      "type": "Concept",
+      "description": "Linux kernel attachment points at the cgroup level where Cilium attaches eBPF programs to intercept socket system calls before packets are constructed, enabling connect-time load balancing."
+    },
+    {
+      "name": "TC Layer",
+      "type": "Concept",
+      "description": "Traffic Control layer in the Linux kernel where Cilium attaches eBPF programs for per-packet processing of external traffic, positioned between the socket and XDP layers."
+    },
+    {
+      "name": "Envoy Proxy",
+      "type": "Technology",
+      "description": "A high-performance L7 proxy used by both Istio and Cilium for HTTP routing, retries, circuit breaking, mTLS termination, and observability. In traditional Istio it runs as a per-pod sidecar."
+    },
+    {
+      "name": "Hubble",
+      "type": "Technology",
+      "description": "Cilium's eBPF-powered observability platform that provides network flow visibility, DNS awareness, and L7 protocol visibility without requiring proxy injection."
+    },
+    {
+      "name": "Geneve Encapsulation",
+      "type": "Method",
+      "description": "A DSR dispatch mode in Cilium that wraps packets in Geneve headers containing service metadata to encode the original service IP and port for direct server return."
+    },
+    {
+      "name": "Istio Sidecar Mode",
+      "type": "Pattern",
+      "description": "Traditional Istio service mesh architecture where every pod gets an Envoy sidecar proxy injected, with traffic intercepted via iptables REDIRECT rules. Incurs ~50MB memory per sidecar and ~10ms additional latency."
+    },
+    {
+      "name": "Istiod",
+      "type": "Technology",
+      "description": "The Istio control plane component that provides xDS configuration to Envoy sidecars or waypoint proxies, managing service discovery, certificates, and traffic policy distribution."
+    },
+    {
+      "name": "conntrack",
+      "type": "Concept",
+      "description": "Linux connection tracking subsystem used by kube-proxy/iptables for NAT state. Cilium's socket-level load balancing eliminates the need for conntrack entries by performing translation at connect time."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Cilium",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Cilium is built on eBPF technology to implement networking, load balancing, and security in the Linux kernel."
+    },
+    {
+      "source": "Cilium",
+      "target": "Socket-Level Load Balancing",
+      "relation": "implements",
+      "description": "Cilium implements socket-level load balancing via cgroup v2 hooks for zero per-packet overhead east-west traffic."
+    },
+    {
+      "source": "Socket-Level Load Balancing",
+      "target": "cgroup v2 Hooks",
+      "relation": "uses",
+      "description": "Socket-level load balancing attaches eBPF programs to cgroup v2 hooks to intercept connect, sendmsg, recvmsg, and getpeername syscalls."
+    },
+    {
+      "source": "Socket-Level Load Balancing",
+      "target": "conntrack",
+      "relation": "replaces",
+      "description": "Socket-level translation at connect time eliminates the need for conntrack entries required by traditional per-packet DNAT."
+    },
+    {
+      "source": "Cilium",
+      "target": "XDP",
+      "relation": "uses",
+      "description": "Cilium uses XDP for accelerated north-south traffic processing at wire speed for NodePort, LoadBalancer, and ExternalIP services."
+    },
+    {
+      "source": "XDP",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "XDP runs eBPF programs directly in the network device driver before sk_buff allocation for maximum performance."
+    },
+    {
+      "source": "Cilium",
+      "target": "Direct Server Return",
+      "relation": "implements",
+      "description": "Cilium implements DSR to allow backend pods to reply directly to external clients without routing through the original receiving node."
+    },
+    {
+      "source": "Direct Server Return",
+      "target": "Geneve Encapsulation",
+      "relation": "uses",
+      "description": "DSR can use Geneve encapsulation as a dispatch mode to encode original service IP/port in Geneve headers."
+    },
+    {
+      "source": "Cilium",
+      "target": "Maglev Consistent Hashing",
+      "relation": "implements",
+      "description": "Cilium implements Maglev consistent hashing for deterministic backend selection across nodes for north-south traffic."
+    },
+    {
+      "source": "Cilium",
+      "target": "eBPF Maps",
+      "relation": "uses",
+      "description": "Cilium uses eBPF maps (LB Service, Backend, Affinity, Connection Tracking, Maglev) to store load balancing state in kernel space."
+    },
+    {
+      "source": "eBPF Maps",
+      "target": "LB Service Map",
+      "relation": "contains",
+      "description": "The eBPF map collection includes the LB Service Map for mapping service VIPs to backend lists."
+    },
+    {
+      "source": "eBPF Maps",
+      "target": "Backend Map",
+      "relation": "contains",
+      "description": "The eBPF map collection includes the Backend Map for storing endpoint details."
+    },
+    {
+      "source": "eBPF Maps",
+      "target": "Affinity Map",
+      "relation": "contains",
+      "description": "The eBPF map collection includes the Affinity Map for session affinity state."
+    },
+    {
+      "source": "Istio Ambient Mesh",
+      "target": "ztunnel",
+      "relation": "contains",
+      "description": "Istio ambient mesh uses ztunnel as its Layer 1 component for L4 security, mTLS, and TCP metrics on every node."
+    },
+    {
+      "source": "Istio Ambient Mesh",
+      "target": "Waypoint Proxy",
+      "relation": "contains",
+      "description": "Istio ambient mesh uses optional waypoint proxies as its Layer 2 component for L7 processing when needed."
+    },
+    {
+      "source": "Istio Ambient Mesh",
+      "target": "Istio Sidecar Mode",
+      "relation": "replaces",
+      "description": "Ambient mesh replaces the traditional sidecar model, achieving over 90% memory reduction and over 50% CPU reduction."
+    },
+    {
+      "source": "ztunnel",
+      "target": "HBONE",
+      "relation": "uses",
+      "description": "ztunnel uses the HBONE protocol (HTTP CONNECT tunneling with mTLS) for secure transparent inter-node communication."
+    },
+    {
+      "source": "Waypoint Proxy",
+      "target": "Envoy Proxy",
+      "relation": "uses",
+      "description": "Waypoint proxies are Envoy-based, providing full L7 capabilities including HTTP routing, retries, and traffic splitting."
+    },
+    {
+      "source": "Istio Sidecar Mode",
+      "target": "Envoy Proxy",
+      "relation": "uses",
+      "description": "Traditional Istio sidecar mode injects an Envoy proxy container into every pod for traffic interception and L7 processing."
+    },
+    {
+      "source": "Istiod",
+      "target": "Envoy Proxy",
+      "relation": "enables",
+      "description": "Istiod provides xDS configuration to Envoy proxies for service discovery, certificate management, and traffic policy."
+    },
+    {
+      "source": "Cilium Service Mesh",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Cilium service mesh handles L3/L4 processing natively in eBPF kernel space, only delegating L7 to Envoy when needed."
+    },
+    {
+      "source": "Cilium Service Mesh",
+      "target": "Envoy Proxy",
+      "relation": "uses",
+      "description": "Cilium service mesh integrates a per-node Envoy proxy into the Cilium agent for L7 traffic management when required."
+    },
+    {
+      "source": "Cilium",
+      "target": "Hubble",
+      "relation": "contains",
+      "description": "Cilium includes Hubble as its eBPF-powered observability platform for network flow visibility and protocol awareness."
+    },
+    {
+      "source": "Cilium",
+      "target": "TC Layer",
+      "relation": "uses",
+      "description": "Cilium attaches eBPF programs at the TC layer for per-packet processing of external traffic."
+    },
+    {
+      "source": "Maglev Consistent Hashing",
+      "target": "eBPF Maps",
+      "relation": "uses",
+      "description": "Maglev consistent hashing stores its per-service lookup tables in eBPF maps with prime-sized hash tables."
+    }
+  ]
+}

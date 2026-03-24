@@ -1,0 +1,516 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Production-Grade Go Backend Architecture
+SUB-QUESTION: Scalability, security, and performance for Go backends
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. CONNECTION POOLING
+
+### database/sql (Standard Library)
+- Go's database/sql package provides built-in connection pooling for any database driver.
+- Key configuration methods: SetMaxOpenConns (max simultaneous connections), SetMaxIdleConns (idle connections kept alive), SetConnMaxLifetime (max duration a connection can be reused), SetConnMaxIdleTime (max idle duration before closing).
+- Default behavior: unlimited open connections, 2 idle connections — these defaults are dangerous in production and must be explicitly tuned.
+- Rule of thumb: MaxOpenConns should match or be slightly below the database's max_connections divided by the number of application instances.
+
+### pgxpool (PostgreSQL-Specific)
+- pgxpool (github.com/jackc/pgx/v5/pgxpool) provides a PostgreSQL-specific connection pool with superior performance to database/sql for PostgreSQL workloads.
+- Supports PostgreSQL-specific features: COPY protocol, LISTEN/NOTIFY, binary format, custom types.
+- Production-recommended settings:
+  - MaxConns: 25 (adjust based on workload and database capacity)
+  - MinConns: 5 (pre-warmed connections for immediate availability)
+  - MaxConnLifetime: 1 hour (recycle connections to handle DNS changes, server restarts)
+  - MaxConnIdleTime: 30 minutes (reclaim idle resources)
+  - HealthCheckPeriod: 1 minute (detect stale connections proactively)
+- pgxpool.New() accepts connection strings in URL or DSN format, supporting PostgreSQL, pgx, and pool-specific parameters.
+- Connections are lazily created up to MaxConns and returned to the pool after use.
+
+### Connection Pooling Best Practices
+- Always set connection limits explicitly; unbounded pools can exhaust database resources.
+- Use connection health checks to detect and replace broken connections before they cause query failures.
+- In containerized environments, account for multiple replicas sharing the same database — total connections = MaxConns x number_of_pods.
+- Consider external poolers (PgBouncer, Pgpool-II) for very high connection counts or multi-tenant scenarios.
+
+References:
+- https://pkg.go.dev/github.com/jackc/pgx/v5/pgxpool
+- https://hexacluster.ai/postgresql/postgresql-client-side-connection-pooling-in-golang-using-pgxpool/
+- https://oneuptime.com/blog/post/2026-01-07-go-postgresql-connection-pooling/view
+- https://tillitsdone.com/blogs/pgx-connection-pooling-guide/
+
+
+## 2. GRACEFUL SHUTDOWN PATTERNS
+
+### Core Pattern
+- Use os/signal.NotifyContext or signal.Notify to capture SIGTERM and SIGINT signals.
+- Call http.Server.Shutdown(ctx) which stops accepting new connections and waits for in-flight requests to complete.
+- Apply a context with timeout (e.g., 15-30 seconds) to bound the shutdown duration.
+- Clean up resources (database connections, message queues, file handles) after server shutdown.
+
+### Standard Implementation
+```
+ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
+defer stop()
+
+go func() { server.ListenAndServe() }()
+
+<-ctx.Done()
+
+shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+defer cancel()
+server.Shutdown(shutdownCtx)
+// close DB, flush logs, etc.
+```
+
+### Kubernetes-Specific Considerations
+- After a pod receives SIGTERM, it may still receive traffic for several seconds until the Endpoints controller updates.
+- Best practice: add a short delay (2-5 seconds) before calling Shutdown to allow load balancers to drain.
+- Set terminationGracePeriodSeconds in the pod spec to be longer than the application's shutdown timeout.
+- Readiness probe should immediately start failing on SIGTERM to stop new traffic sooner.
+
+### Advanced Patterns
+- Use errgroup or WaitGroup to coordinate shutdown of multiple goroutines (background workers, consumers).
+- Implement shutdown hooks as a stack (LIFO order) — last resource opened is first to close.
+- For WebSocket or long-lived connections, implement per-connection context cancellation.
+
+References:
+- https://victoriametrics.com/blog/go-graceful-shutdown/
+- https://dev.to/yanev/a-deep-dive-into-graceful-shutdown-in-go-484a
+- https://rafalroppel.medium.com/graceful-shutdown-in-go-explained-signals-contexts-and-the-correct-shutdown-sequence-f24fd9ef8fac
+- https://www.backendbytes.com/go/go-graceful-http-shutdown-zero-downtime/
+
+
+## 3. RATE LIMITING
+
+### golang.org/x/time/rate
+- Implements a token bucket algorithm: bucket of size b (burst), refilled at rate r tokens per second.
+- Three consumption methods:
+  - Wait(ctx): blocks until a token is available (most common for HTTP middleware).
+  - Allow(): returns true/false immediately — useful for non-blocking checks.
+  - Reserve(): returns a Reservation with delay information.
+- Thread-safe (safe for concurrent goroutine access).
+- Per-client rate limiting requires a map of IP/user to *rate.Limiter, typically with a sync.Map or mutex-protected map and periodic cleanup.
+
+### Tollbooth
+- Higher-level HTTP middleware built on golang.org/x/time/rate.
+- Features: per-IP limiting, custom key extraction (headers, paths), configurable HTTP status codes on rejection.
+- Sends standard RateLimit headers: RateLimit-Limit, RateLimit-Reset, RateLimit-Remaining.
+- No external storage required (in-memory), which simplifies deployment but limits to single-instance enforcement.
+
+### Production Rate Limiting Strategies
+- Per-IP limiting for public APIs to prevent abuse.
+- Per-user/API-key limiting for authenticated endpoints with tiered plans.
+- Global rate limiting for protecting downstream services (use Redis-backed solutions like go-redis/redis_rate for distributed enforcement).
+- Sliding window algorithms for smoother rate distribution vs. fixed windows.
+- Return 429 Too Many Requests with Retry-After header for well-behaved clients.
+
+References:
+- https://pkg.go.dev/golang.org/x/time/rate
+- https://github.com/didip/tollbooth
+- https://www.alexedwards.net/blog/how-to-rate-limit-http-requests
+- https://go.dev/wiki/RateLimiting
+
+
+## 4. AUTHENTICATION PATTERNS
+
+### JWT (JSON Web Tokens)
+- Stateless authentication: token contains claims (user ID, roles, expiration) signed with HMAC or RSA.
+- Popular libraries: golang-jwt/jwt (v5), lestrrat-go/jwx.
+- Access tokens: short-lived (5-15 minutes), used for API authorization.
+- Refresh tokens: longer-lived (days/weeks), stored securely, used to obtain new access tokens.
+- Best practices:
+  - Store tokens in HttpOnly, Secure, SameSite cookies (not localStorage) to prevent XSS.
+  - Implement token rotation on refresh.
+  - Maintain a blocklist (Redis) for immediate token revocation on logout/compromise.
+  - Use RS256 (asymmetric) for microservices so services can verify without the signing key.
+
+### OAuth2
+- golang.org/x/oauth2 provides the standard OAuth2 client implementation.
+- Supports Authorization Code, Client Credentials, and other grant types.
+- Common for "Login with Google/GitHub" flows — delegates authentication to identity providers.
+- Use PKCE (Proof Key for Code Exchange) for public clients (SPAs, mobile apps).
+
+### Session-Based Authentication
+- Traditional approach: server stores session data, client holds a session ID cookie.
+- Libraries: gorilla/sessions for cookie and filesystem/Redis-backed stores.
+- Advantages: easy revocation (delete server-side session), smaller cookie size.
+- Disadvantages: requires server-side storage, harder to scale horizontally without shared session store (Redis).
+- Best for server-rendered applications or when immediate revocation is critical.
+
+### Production Authentication Best Practices
+- Always hash passwords with bcrypt (golang.org/x/crypto/bcrypt) with cost >= 12.
+- Implement account lockout or exponential backoff after failed login attempts.
+- Log authentication events for security monitoring.
+- Use middleware to extract and validate credentials before handler execution.
+- Consider dedicated identity services (Keycloak, Auth0, Ory) for complex requirements.
+
+References:
+- https://neon.com/guides/golang-jwt
+- https://useful.codes/authentication-and-session-management-in-go/
+- https://sanjaygoraniya.dev/blog/2025/11/modern-authentication
+- https://developers-heaven.net/blog/authentication-and-authorization-in-go-web-services-jwts-oauth/
+
+
+## 5. AUTHORIZATION (RBAC, ABAC, Casbin)
+
+### Role-Based Access Control (RBAC)
+- Users are assigned roles (admin, editor, viewer); roles map to permissions.
+- Simple to implement: check user.Role against required role in middleware or handler.
+- Limitation: role explosion in complex systems with fine-grained permissions.
+
+### Attribute-Based Access Control (ABAC)
+- Decisions based on attributes of the subject (user), object (resource), action, and environment (time, IP).
+- More flexible than RBAC but more complex to implement and reason about.
+- Example: "Users in the 'engineering' department can edit documents they own during business hours."
+
+### Casbin
+- Open-source authorization library supporting ACL, RBAC, ABAC, ReBAC (Relationship-Based Access Control).
+- Model-policy architecture: authorization logic defined in a CONF file using PERM metamodel (Policy, Effect, Request, Matchers).
+- Switching authorization models requires only changing the configuration, not the application code.
+- Storage adapters for MySQL, PostgreSQL, MongoDB, Redis, AWS S3, and 50+ backends.
+- Distributed support via Watchers (etcd, Kafka, Redis Pub/Sub) to propagate policy changes across nodes.
+- Can combine RBAC and ABAC in a single model for hybrid authorization.
+- Casbin Server exposes gRPC-based "Authorization-as-a-Service" for polyglot environments.
+- Performance: in-memory policy evaluation is microsecond-level; supports caching for frequent decisions.
+
+### Production Authorization Best Practices
+- Enforce authorization at the API/handler level, not just the UI.
+- Use middleware chains: authenticate first, then authorize.
+- Audit all authorization decisions for compliance and debugging.
+- Separate policy from code — externalized policies are easier to update without redeployment.
+- Test authorization rules explicitly: write unit tests for every role/permission combination.
+
+References:
+- https://github.com/casbin/casbin
+- https://casbin.org/
+- https://www.aserto.com/blog/building-rbac-in-go
+- https://casbin.org/blog/casbin-2025-ai-agent-era/
+
+
+## 6. TLS CONFIGURATION
+
+### Production TLS Settings
+- Minimum TLS version: TLS 1.2; prefer TLS 1.3 (stronger ciphers, faster handshake, no vulnerable cipher suites).
+- Go's crypto/tls package configuration:
+  ```
+  tlsConfig := &tls.Config{
+      MinVersion:       tls.VersionTLS13,
+      CurvePreferences: []tls.CurveID{tls.X25519, tls.CurveP256},
+  }
+  ```
+- For TLS 1.2 compatibility, explicitly set cipher suites to exclude weak ones (RC4, 3DES, CBC-mode ciphers without AEAD).
+- PreferServerCipherSuites is deprecated in Go 1.22+ (Go automatically prefers server cipher order for TLS 1.2).
+
+### Certificate Management
+- Use certificates from trusted CAs (Let's Encrypt via autocert package for automatic provisioning).
+- golang.org/x/crypto/acme/autocert provides automatic TLS certificate management with Let's Encrypt.
+- Implement certificate rotation without downtime using tls.Config.GetCertificate callback.
+- Never set InsecureSkipVerify: true in production — it disables certificate verification and enables MITM attacks.
+
+### HTTPS Server Best Practices
+- Set ReadTimeout, WriteTimeout, and IdleTimeout on http.Server to prevent slowloris and resource exhaustion.
+- Enable HTTP/2 automatically (Go's net/http supports HTTP/2 over TLS by default).
+- Use HSTS headers (Strict-Transport-Security) to enforce HTTPS in browsers.
+- Redirect HTTP to HTTPS with a separate listener on port 80.
+
+References:
+- https://go-cookbook.com/snippets/security/https-and-tls-configuration
+- https://pkg.go.dev/crypto/tls
+- https://eli.thegreenplace.net/2021/go-https-servers-with-tls/
+- https://www.slingacademy.com/article/securing-go-applications-with-https-and-tls/
+
+
+## 7. INPUT VALIDATION AND SQL INJECTION PREVENTION
+
+### Input Validation
+- Validate all user input at the handler boundary before passing to business logic.
+- Use strconv package for type conversion (string to int, float, etc.) with error checking.
+- Regular expressions (regexp package) for format validation (email, phone, etc.).
+- Struct tag validation with libraries like go-playground/validator: supports required, min, max, email, url, and custom validators.
+- Whitelist acceptable input patterns rather than blacklisting dangerous ones.
+
+### SQL Injection Prevention
+- PRIMARY DEFENSE: Use parameterized queries (prepared statements) — Go's database/sql sends the query template and parameters separately to the DBMS.
+- NEVER use fmt.Sprintf or string concatenation to build SQL queries with user input.
+- database/sql example: `db.QueryRow("SELECT * FROM users WHERE id = $1", userID)`
+- The sql package automatically escapes parameters, preventing injection.
+
+### sqlc (Compile-Time Safe SQL)
+- sqlc generates type-safe Go code from SQL queries at compile time.
+- Write standard SQL queries in .sql files, sqlc generates Go functions with proper parameter binding.
+- All generated queries use parameterized statements — SQL injection is structurally impossible.
+- Catches SQL syntax errors at build time rather than runtime.
+- Supports PostgreSQL (pgx, lib/pq), MySQL (go-sql-driver/mysql), and SQLite.
+
+### ORM Safety
+- GORM, Ent, sqlboiler all use parameterized queries internally.
+- Beware of raw query methods — even in ORMs, raw SQL strings can introduce injection if misused.
+- Prefer query builders or generated code over raw SQL strings.
+
+References:
+- https://go.dev/doc/database/sql-injection
+- https://www.stackhawk.com/blog/golang-sql-injection-guide-examples-and-prevention/
+- https://dev.to/wiliamvj/preventing-sql-injection-with-golang-41m5
+- https://haykot.dev/blog/4-tips-for-working-with-sqlc-in-go/
+
+
+## 8. CORS AND CSRF PROTECTION
+
+### CORS (Cross-Origin Resource Sharing)
+- Libraries: rs/cors, go-chi/cors, jub0bs/fcors.
+- NEVER use wildcard (*) origin in production — specify allowed origins explicitly.
+- Configure AllowedMethods, AllowedHeaders, and AllowCredentials based on actual API requirements.
+- jub0bs/fcors follows "Fearless CORS" design philosophy — rejects misconfiguration at initialization rather than silently failing.
+- Preflight caching: set MaxAge to reduce OPTIONS request overhead (e.g., 300 seconds).
+
+### CSRF Protection
+- gorilla/csrf: HTTP middleware providing CSRF tokens via double-submit cookie pattern.
+- Generates per-session CSRF tokens, validates on state-changing requests (POST, PUT, DELETE).
+- csrf.Protect wraps router/sub-router; csrf.Token() provides the token for forms/AJAX.
+- Must set csrf.Secure(true) in production (requires HTTPS for cookie security).
+
+### Go 1.25+ Native Protection
+- Go 1.25 introduced http.CrossOriginProtection middleware in the standard library.
+- Uses Sec-Fetch-Site and Origin headers to determine request origin.
+- Automatically rejects non-safe cross-origin requests.
+- Reduces dependency on third-party CSRF libraries for new projects.
+
+### Production Best Practices
+- Use SameSite=Lax or SameSite=Strict on session cookies for baseline CSRF protection.
+- Combine CSRF tokens with SameSite cookies for defense in depth.
+- For SPAs: use custom request headers (e.g., X-Requested-With) as an additional CSRF defense layer.
+- Set appropriate Content-Security-Policy headers to mitigate XSS (which can bypass CSRF protections).
+
+References:
+- https://github.com/gorilla/csrf
+- https://www.alexedwards.net/blog/preventing-csrf-in-go
+- https://github.com/go-chi/cors
+- https://jub0bs.com/posts/2023-02-08-fearless-cors/
+
+
+## 9. PERFORMANCE BENCHMARKS (Go vs Node.js vs Java vs Rust)
+
+### TechEmpower Framework Benchmarks (Round 23, February 2025)
+- Measures JSON serialization, database queries (single, multiple, updates), plaintext throughput, and composite scores.
+- Compiled languages (Go, Java, Rust, C#) consistently outperform interpreted languages (Node.js, Python, Ruby, PHP).
+
+### Go Performance Position
+- Go (with Fiber, fasthttp, or net/http) achieves 20.1x baseline performance in throughput benchmarks.
+- Rust (Actix-web) achieves 19.1x — Rust has a consistent ~30% runtime speed advantage in optimized scenarios due to zero-cost abstractions and no GC.
+- Java (with virtual threads, Netty, or Vert.x) competes closely, often matching or exceeding Go in throughput for database-heavy workloads due to JIT optimization.
+- Node.js (with Fastify or uWebSockets.js) is significantly behind compiled languages but competitive for I/O-bound workloads.
+
+### Go's Performance Advantages
+- Goroutine model: lightweight (2-8 KB initial stack) vs OS threads (1-8 MB), enabling millions of concurrent connections.
+- Fast compilation: seconds rather than minutes, enabling rapid iteration.
+- Static linking: single binary deployment with no runtime dependencies.
+- Predictable latency: GC pauses are sub-millisecond (typically <500 microseconds) since Go 1.8+.
+
+### Go's Performance Limitations
+- GC pauses exist (Rust has none) — for extreme latency-sensitive workloads (HFT, real-time systems), Rust is preferred.
+- No generics-based monomorphization means some abstractions carry runtime cost (improved significantly since Go 1.18+ generics).
+- Memory usage is higher than Rust/C due to GC overhead and runtime.
+
+### Development Velocity Trade-off
+- Go: "productive in a week, proficient in a month" — simpler language with faster development cycles.
+- Rust: 30%+ faster runtime but significantly steeper learning curve and longer compile times.
+- For most production backends, Go's performance is more than sufficient; optimize bottlenecks rather than premature language choice.
+
+References:
+- https://www.techempower.com/benchmarks/
+- https://dev.to/tuananhpham/popular-backend-frameworks-performance-benchmark-1bkh
+- https://www.index.dev/skill-vs-skill/backend-java-spring-vs-go-vs-rust
+- https://byteiota.com/rust-vs-go-2026-backend-performance-benchmarks/
+
+
+## 10. PROFILING TOOLS (pprof, trace)
+
+### pprof
+- Built into Go runtime and standard library (runtime/pprof, net/http/pprof).
+- Profile types: CPU, heap (memory), goroutine, mutex contention, block, threadcreate.
+- HTTP endpoint: import _ "net/http/pprof" exposes /debug/pprof/* endpoints.
+- CLI: `go tool pprof http://localhost:6060/debug/pprof/heap` for interactive analysis.
+- Visualization: generates flame graphs, call graphs, and top function lists.
+- CPU profiling: captures stack traces at configurable intervals (default 100 Hz); identifies hot functions.
+- Memory profiling: shows allocation rates (alloc_space) and current retention (inuse_space).
+
+### Execution Trace (go tool trace)
+- Captures fine-grained events: goroutine creation, blocking, scheduling, GC events, system calls.
+- Reveals WHY goroutines aren't running (mutex contention, channel blocking, insufficient CPU).
+- Browser-based visualization at localhost after `go tool trace trace.out`.
+- Use for latency analysis — shows exact timeline of request processing.
+
+### Profile-Guided Optimization (PGO)
+- Available since Go 1.21, enhanced in 2025 with online PGO capabilities.
+- Collect CPU profile from production, feed it to compiler: `go build -pgo=default.pgo`.
+- Typically yields 2-7% performance improvement by optimizing hot paths (inlining, devirtualization).
+
+### Production Profiling Best Practices
+- NEVER expose /debug/pprof publicly — restrict to internal network or use port-forwarding.
+- Use continuous profiling services (Parca, Pyroscope, Datadog Continuous Profiler) for always-on production profiling.
+- Memory leak detection: if inuse_space grows linearly over time, it indicates retention issues, not allocation spikes.
+- CPU profiling overhead is ~5%; safe for production use in short bursts.
+- Goroutine profiles help detect goroutine leaks — a common Go production issue.
+
+References:
+- https://go.dev/doc/diagnostics
+- https://www.infoq.com/articles/debugging-go-programs-pprof-trace/
+- https://blog.oodle.ai/go-profiling-in-production/
+- https://dasroot.net/posts/2025/12/go-performance-optimization-profiling-benchmarking/
+
+
+## 11. MEMORY OPTIMIZATION
+
+### Allocation Reduction Strategies
+- Use sync.Pool for frequently allocated/deallocated objects (buffers, temporary structs).
+- Pre-allocate slices with make([]T, 0, expectedCap) to avoid repeated growth/copy.
+- Use arrays instead of slices for fixed-size data.
+- Avoid unnecessary pointer indirection — small structs are cheaper to copy than to heap-allocate.
+- String interning for repeated string values (e.g., HTTP headers, status codes).
+
+### Escape Analysis
+- Go compiler determines whether variables escape to the heap via escape analysis.
+- Use `go build -gcflags="-m"` to see escape analysis decisions.
+- Variables that don't escape stay on the stack (zero GC cost).
+- Common escape triggers: returning a pointer, storing in an interface, closure capture, large objects.
+
+### Memory Layout
+- Struct field ordering affects padding: order fields from largest to smallest alignment to minimize padding.
+- Use unsafe.Sizeof and unsafe.Alignof to inspect struct sizes.
+- Consider using arrays of structs (AoS) vs structs of arrays (SoA) based on access patterns.
+
+### Buffer Management
+- Use bytes.Buffer or strings.Builder for string concatenation (avoid += in loops).
+- bufio.Reader/Writer for I/O buffering — reduces system calls.
+- Reuse buffers across requests using sync.Pool.
+
+
+## 12. GARBAGE COLLECTOR TUNING (GOGC, GOMEMLIMIT)
+
+### GOGC (Garbage Collection Percentage)
+- Controls GC frequency: GC triggers when heap grows by GOGC% since last collection.
+- Default: GOGC=100 (heap doubles before GC runs).
+- GOGC=50: more frequent GC, lower memory, higher CPU — good for latency-sensitive APIs.
+- GOGC=200: less frequent GC, higher memory, lower CPU — good for batch processing.
+- GOGC=off: disables percentage-based triggering (use only with GOMEMLIMIT).
+
+### GOMEMLIMIT (Introduced in Go 1.19)
+- Soft memory limit: runtime tries to keep total heap under this value.
+- Triggers GC more aggressively as memory approaches the limit.
+- Critical for containerized environments with fixed memory budgets.
+- Example: container with 512MB limit -> GOMEMLIMIT=400MiB (leave headroom for stacks, non-heap memory).
+- Prevents OOM kills by keeping memory within bounds.
+
+### Combined Tuning Strategy
+- GOGC=off + GOMEMLIMIT=X: GC runs only when approaching memory limit — maximum CPU efficiency.
+- Used by Uber across their Go fleet, saving tens of thousands of CPU cores.
+- Cloudflare achieved 22x performance gains tuning GOGC=11300 for specific low-allocation workloads.
+
+### Production GC Tuning Process
+1. Profile first: use pprof to confirm GC is actually a bottleneck (check runtime.MemStats.PauseTotalNs).
+2. Monitor GC metrics: GODEBUG=gctrace=1 or runtime.ReadMemStats for GC frequency, pause times, heap size.
+3. Change incrementally: e.g., GOGC=100 -> 150 -> 200, measuring impact at each step.
+4. Set GOMEMLIMIT to ~80% of container memory limit in Kubernetes.
+5. Test under production-like load — GC behavior varies significantly between benchmarks and real traffic.
+
+References:
+- https://go.dev/doc/gc-guide
+- https://goperf.dev/01-common-patterns/gc/
+- https://dev.to/jones_charles_ad50858dbc0/taming-gos-garbage-collector-for-blazing-fast-low-latency-apps-24an
+- https://dev.to/jones_charles_ad50858dbc0/tuning-gos-gogc-a-practical-guide-with-real-world-examples-4a00
+
+
+## 13. HORIZONTAL SCALING PATTERNS
+
+### Stateless Application Design
+- Store no per-request state in the application process — externalize to Redis, databases, or object storage.
+- Session data in Redis/Memcached enables any instance to serve any user.
+- File uploads to object storage (S3, GCS) rather than local filesystem.
+- Configuration via environment variables or config services, not local files.
+
+### Load Balancing
+- Kubernetes Services provide L4 load balancing across pods.
+- Ingress controllers (NGINX, Envoy, Traefik) provide L7 load balancing with path/host routing.
+- Client-side load balancing with gRPC (built-in round-robin, pick-first, or custom balancers).
+- Use connection draining during deployments to avoid dropped requests.
+
+### Auto-scaling
+- Kubernetes Horizontal Pod Autoscaler (HPA): scale based on CPU, memory, or custom metrics.
+- KEDA (Kubernetes Event-Driven Autoscaling): scale based on queue depth, message count, or external metrics.
+- Go applications should expose Prometheus metrics (/metrics endpoint) for custom HPA scaling decisions.
+
+### Database Scaling
+- Read replicas for read-heavy workloads (route SELECT queries to replicas).
+- Connection pooling per-instance, with total connections budgeted across all pods.
+- Caching layer (Redis) to reduce database load — cache frequently accessed, rarely changed data.
+- For write-heavy workloads: sharding, event sourcing, or CQRS patterns.
+
+
+## 14. HEALTH CHECKS AND READINESS PROBES
+
+### Kubernetes Probe Types
+- **Liveness Probe**: "Is the process alive?" — failure triggers pod restart.
+  - Keep simple: HTTP 200 from a /healthz endpoint, or TCP socket check.
+  - Should NOT check external dependencies (database, cache) — only process health.
+  - Checking dependencies in liveness can cause cascading restarts during transient failures.
+
+- **Readiness Probe**: "Can this pod serve traffic?" — failure removes pod from Service endpoints.
+  - Should check critical dependencies: database connectivity, cache availability, required config loaded.
+  - Failed readiness = no traffic routed, but pod stays running (can recover).
+  - Use for graceful startup and controlled degradation.
+
+- **Startup Probe**: "Has the application finished initializing?" — failure prevents liveness/readiness from running.
+  - Use for slow-starting applications (large caches, migration checks).
+  - Prevents liveness probe from killing pods during initialization.
+
+### Go Implementation Pattern
+```
+// Liveness — simple process check
+http.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
+    w.WriteHeader(http.StatusOK)
+})
+
+// Readiness — dependency checks
+http.HandleFunc("/readyz", func(w http.ResponseWriter, r *http.Request) {
+    if err := db.PingContext(r.Context()); err != nil {
+        http.Error(w, "db unhealthy", http.StatusServiceUnavailable)
+        return
+    }
+    if err := redis.Ping(r.Context()).Err(); err != nil {
+        http.Error(w, "cache unhealthy", http.StatusServiceUnavailable)
+        return
+    }
+    w.WriteHeader(http.StatusOK)
+})
+```
+
+### Libraries
+- heptiolabs/healthcheck (VMware): provides structured health check framework with liveness and readiness registries.
+- InVisionApp/go-health: async health checking library with configurable check intervals.
+- alexliesenfeld/health: composable health check middleware.
+
+### Production Best Practices
+- Set appropriate timeouts: probe timeout should be shorter than interval (e.g., timeout=3s, period=10s).
+- Use failureThreshold > 1 to avoid flapping (e.g., failureThreshold=3 means 3 consecutive failures before action).
+- Readiness probes should run on a separate HTTP server/port from the main application to avoid blocking under load.
+- Health check endpoints should be excluded from authentication middleware.
+- Include version/build info in health responses for operational visibility.
+
+References:
+- https://oneuptime.com/blog/post/2026-01-07-go-health-checks-kubernetes/view
+- https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/
+- https://github.com/vmware-archive/healthcheck
+- https://cloud.google.com/blog/products/containers-kubernetes/kubernetes-best-practices-setting-up-health-checks-with-readiness-and-liveness-probes
+
+
+## KEY RELATIONSHIPS AND CROSS-CUTTING CONCERNS
+
+- CONNECTION POOLING <-> HEALTH CHECKS: Readiness probes should verify database pool health; unhealthy pool = not ready.
+- GRACEFUL SHUTDOWN <-> HEALTH CHECKS: On SIGTERM, immediately fail readiness probe, then drain in-flight requests.
+- RATE LIMITING <-> AUTHENTICATION: Apply rate limiting per authenticated user (API key) for fair usage; stricter limits for unauthenticated requests.
+- AUTHORIZATION <-> INPUT VALIDATION: Validate input first, then authorize — prevents processing unauthorized requests.
+- TLS <-> CSRF: CSRF cookies must have Secure flag, requiring TLS. SameSite cookies provide baseline protection.
+- GC TUNING <-> MEMORY OPTIMIZATION: Reduce allocations first (sync.Pool, pre-allocation), then tune GOGC/GOMEMLIMIT for remaining GC pressure.
+- PROFILING <-> GC TUNING: Always profile with pprof before adjusting GC settings — confirm GC is the actual bottleneck.
+- HORIZONTAL SCALING <-> CONNECTION POOLING: Total database connections = MaxConns x pod_count; must stay under database max_connections.
+- HORIZONTAL SCALING <-> RATE LIMITING: Per-instance rate limiting is insufficient; use distributed rate limiting (Redis) for cluster-wide enforcement.
+- HEALTH CHECKS <-> HORIZONTAL SCALING: Proper readiness probes ensure new pods receive traffic only after full initialization during scale-up events.

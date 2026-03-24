@@ -1,0 +1,422 @@
+{
+  "source": "research__backend-architecture-clean-architecture-ddd__q2.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Domain-Driven Design",
+      "type": "Pattern",
+      "description": "Software development approach introduced by Eric Evans in 2003 that centers design on a rich domain model. Consists of two phases: Strategic Design (the 'why' and 'where') and Tactical Design (the 'how')."
+    },
+    {
+      "name": "Strategic Design",
+      "type": "Concept",
+      "description": "The phase of DDD that defines the big picture — how to decompose a large system into manageable parts using patterns like bounded contexts, ubiquitous language, context mapping, and subdomain classification."
+    },
+    {
+      "name": "Tactical Design",
+      "type": "Concept",
+      "description": "The phase of DDD that provides building blocks for implementing the domain model within a bounded context, including entities, value objects, aggregates, domain events, services, repositories, and factories."
+    },
+    {
+      "name": "Core Domain",
+      "type": "Concept",
+      "description": "The primary area of business value and competitive advantage in DDD subdomain classification. This is where the most investment and best talent should go."
+    },
+    {
+      "name": "Supporting Subdomain",
+      "type": "Concept",
+      "description": "A DDD subdomain necessary for the business but not a differentiator. Could potentially be outsourced or use simpler implementation approaches."
+    },
+    {
+      "name": "Generic Subdomain",
+      "type": "Concept",
+      "description": "Commodity functionality (authentication, email, payments) in DDD that can use off-the-shelf solutions without custom domain modeling."
+    },
+    {
+      "name": "Ubiquitous Language",
+      "type": "Concept",
+      "description": "A shared, unambiguous vocabulary developed within each bounded context, used consistently in code, conversations, documentation, and domain models. Bridges the gap between domain experts and developers."
+    },
+    {
+      "name": "Bounded Context",
+      "type": "Concept",
+      "description": "Explicit boundaries indicating where a particular model and language apply. Each bounded context encapsulates a subset of the ubiquitous language. The same term can mean different things in different bounded contexts. Ideal mapping: one bounded context = one microservice."
+    },
+    {
+      "name": "Context Mapping",
+      "type": "Concept",
+      "description": "The practice of explicitly documenting inter-context relationships using patterns including Partnership, Shared Kernel, Customer-Supplier, Conformist, Anti-Corruption Layer, Open Host Service, Published Language, and Separate Ways."
+    },
+    {
+      "name": "Partnership",
+      "type": "Pattern",
+      "description": "Context mapping pattern where two teams coordinate development toward common goals with no upstream/downstream hierarchy."
+    },
+    {
+      "name": "Shared Kernel",
+      "type": "Pattern",
+      "description": "Context mapping pattern where a small, explicitly shared subset of the domain model exists between two contexts. Changes require agreement from both teams."
+    },
+    {
+      "name": "Customer-Supplier",
+      "type": "Pattern",
+      "description": "Context mapping pattern where the upstream context (supplier) provides what the downstream context (customer) needs through formal negotiation of interfaces."
+    },
+    {
+      "name": "Conformist",
+      "type": "Pattern",
+      "description": "Context mapping pattern where the downstream context adopts the upstream's model as-is with no translation layer. Used when you cannot influence the upstream team."
+    },
+    {
+      "name": "Anti-Corruption Layer",
+      "type": "Pattern",
+      "description": "Explicit translation mechanism that protects a downstream bounded context from upstream changes. Acts as a boundary protection layer translating between external and internal domain models."
+    },
+    {
+      "name": "Open Host Service",
+      "type": "Pattern",
+      "description": "Context mapping pattern where the upstream context defines a well-defined protocol/API for others to consume."
+    },
+    {
+      "name": "Published Language",
+      "type": "Pattern",
+      "description": "Context mapping pattern using a shared language (JSON schema, Protobuf, etc.) for inter-context communication."
+    },
+    {
+      "name": "Event Storming",
+      "type": "Method",
+      "description": "Collaborative, workshop-based modeling technique where stakeholders, domain experts, and developers visualize domain events together. Uses orange sticky notes for domain events, blue for commands, yellow for aggregates. Helps discover subdomains, bounded contexts, and aggregate boundaries."
+    },
+    {
+      "name": "Entity",
+      "type": "Concept",
+      "description": "A DDD tactical pattern: objects with unique identity that persists over time. Identity is the distinguishing characteristic, not attributes. Should encapsulate behavior including validation, state transitions, and business rules to avoid the anemic domain model."
+    },
+    {
+      "name": "Value Object",
+      "type": "Concept",
+      "description": "A DDD tactical pattern: immutable objects defined entirely by their attribute values with no identity. Should be the default modeling choice over entities. Methods return new value objects instead of mutating state. Examples: Money, Address, DateRange, Email."
+    },
+    {
+      "name": "Aggregate",
+      "type": "Concept",
+      "description": "A DDD tactical pattern defining consistency boundaries around one or more entities. Has exactly one Aggregate Root as single entry point. All invariants enforced within a single transaction. Should be kept small, reference other aggregates by identity only, and use eventual consistency across boundaries."
+    },
+    {
+      "name": "Aggregate Root",
+      "type": "Concept",
+      "description": "The single entity within an aggregate that serves as the external entry point. External code can only reference the aggregate through its root. All modifications pass through it."
+    },
+    {
+      "name": "Domain Event",
+      "type": "Concept",
+      "description": "Represents domain-significant occurrences, not technical events. Published after aggregate state changes. Primary mechanism for coordination across aggregate boundaries. Internal events stay within bounded context; integration events cross boundaries via message broker."
+    },
+    {
+      "name": "Domain Service",
+      "type": "Concept",
+      "description": "Stateless objects implementing business logic that spans multiple entities or aggregates. Used when logic does not naturally belong to a single entity or value object. Should contain actual domain logic, not just orchestration."
+    },
+    {
+      "name": "Application Service",
+      "type": "Concept",
+      "description": "Orchestrates use cases by coordinating domain services and repositories. Manages transactions and cross-cutting concerns (auth, logging). Contains no business logic — a thin layer that retrieves domain objects, delegates to them, and persists results."
+    },
+    {
+      "name": "Repository",
+      "type": "Pattern",
+      "description": "Abstracts data access behind domain-driven interfaces. Defined as interfaces in the domain layer, implemented in infrastructure. Provides collection-like semantics for aggregate roots only, not for child entities."
+    },
+    {
+      "name": "Factory",
+      "type": "Pattern",
+      "description": "DDD tactical pattern that encapsulates complex object creation logic. Ensures aggregates are created in a valid state. Can be standalone or methods on aggregate roots."
+    },
+    {
+      "name": "Anemic Domain Model",
+      "type": "Concept",
+      "description": "Anti-pattern where entities are just data holders with getters/setters and all logic lives in services. Violates DDD's core principle of behavior-rich domain objects. Business rules should live inside entities and value objects."
+    },
+    {
+      "name": "Eventual Consistency",
+      "type": "Concept",
+      "description": "Consistency model used across aggregate boundaries in DDD where updates are propagated asynchronously via domain events rather than enforced in a single transaction."
+    },
+    {
+      "name": "Eric Evans",
+      "type": "Person",
+      "description": "Software designer who introduced Domain-Driven Design in his 2003 book 'Domain-Driven Design: Tackling Complexity in the Heart of Software'."
+    },
+    {
+      "name": "Vlad Khononov",
+      "type": "Person",
+      "description": "Author of 'Learning Domain-Driven Design' (2021), a modern reference on DDD strategic and tactical patterns."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Domain-Driven Design",
+      "target": "Strategic Design",
+      "relation": "contains",
+      "description": "DDD consists of Strategic Design which defines the big picture of system decomposition."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Tactical Design",
+      "relation": "contains",
+      "description": "DDD consists of Tactical Design which provides building blocks for implementing the domain model."
+    },
+    {
+      "source": "Strategic Design",
+      "target": "Core Domain",
+      "relation": "defines",
+      "description": "Strategic Design classifies subdomains starting with the core domain — the primary area of business value."
+    },
+    {
+      "source": "Strategic Design",
+      "target": "Supporting Subdomain",
+      "relation": "defines",
+      "description": "Strategic Design defines supporting subdomains as necessary but non-differentiating parts of the business."
+    },
+    {
+      "source": "Strategic Design",
+      "target": "Generic Subdomain",
+      "relation": "defines",
+      "description": "Strategic Design defines generic subdomains as commodity functionality suitable for off-the-shelf solutions."
+    },
+    {
+      "source": "Strategic Design",
+      "target": "Ubiquitous Language",
+      "relation": "defines",
+      "description": "Strategic Design establishes ubiquitous language as the shared vocabulary within each bounded context."
+    },
+    {
+      "source": "Strategic Design",
+      "target": "Bounded Context",
+      "relation": "defines",
+      "description": "Strategic Design defines bounded contexts as explicit boundaries where a particular model and language apply."
+    },
+    {
+      "source": "Strategic Design",
+      "target": "Context Mapping",
+      "relation": "defines",
+      "description": "Strategic Design uses context mapping to document inter-context relationships."
+    },
+    {
+      "source": "Strategic Design",
+      "target": "Event Storming",
+      "relation": "uses",
+      "description": "Event Storming is recommended as a precursor to tactical modeling, helping discover subdomains and bounded contexts."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Ubiquitous Language",
+      "relation": "contains",
+      "description": "Each bounded context encapsulates its own subset of the ubiquitous language. Different bounded contexts may have different ubiquitous languages."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Partnership",
+      "relation": "contains",
+      "description": "Partnership is a context mapping pattern where two teams coordinate without upstream/downstream hierarchy."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Shared Kernel",
+      "relation": "contains",
+      "description": "Shared Kernel is a context mapping pattern for small, explicitly shared model subsets between two contexts."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Customer-Supplier",
+      "relation": "contains",
+      "description": "Customer-Supplier is a context mapping pattern with formal negotiation of interfaces between upstream and downstream."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Conformist",
+      "relation": "contains",
+      "description": "Conformist is a context mapping pattern where downstream adopts upstream's model as-is."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Anti-Corruption Layer",
+      "relation": "contains",
+      "description": "Anti-Corruption Layer is a context mapping pattern providing explicit translation to protect downstream from upstream changes."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Open Host Service",
+      "relation": "contains",
+      "description": "Open Host Service is a context mapping pattern where upstream defines a well-defined API for consumers."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Published Language",
+      "relation": "contains",
+      "description": "Published Language is a context mapping pattern using shared schemas for cross-context communication."
+    },
+    {
+      "source": "Anti-Corruption Layer",
+      "target": "Bounded Context",
+      "relation": "enables",
+      "description": "The Anti-Corruption Layer protects a bounded context from external model corruption through explicit translation."
+    },
+    {
+      "source": "Event Storming",
+      "target": "Domain Event",
+      "relation": "discovers",
+      "description": "Event Storming's primary activity is visualizing domain events using orange sticky notes."
+    },
+    {
+      "source": "Event Storming",
+      "target": "Bounded Context",
+      "relation": "discovers",
+      "description": "Event Storming workshops help discover bounded context boundaries through collaborative domain modeling."
+    },
+    {
+      "source": "Event Storming",
+      "target": "Aggregate",
+      "relation": "discovers",
+      "description": "Event Storming helps identify aggregate boundaries using yellow sticky notes for aggregates."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Entity",
+      "relation": "defines",
+      "description": "Tactical Design defines entities as objects with unique identity that persist over time and encapsulate behavior."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Value Object",
+      "relation": "defines",
+      "description": "Tactical Design defines value objects as immutable objects identified entirely by their attribute values."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Aggregate",
+      "relation": "defines",
+      "description": "Tactical Design defines aggregates as consistency boundaries around entities with a single aggregate root."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Domain Event",
+      "relation": "defines",
+      "description": "Tactical Design defines domain events as representations of domain-significant occurrences."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Domain Service",
+      "relation": "defines",
+      "description": "Tactical Design defines domain services for business logic spanning multiple entities or aggregates."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Application Service",
+      "relation": "defines",
+      "description": "Tactical Design defines application services as orchestrators of use cases with no business logic."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Repository",
+      "relation": "defines",
+      "description": "Tactical Design defines repositories as domain-driven interfaces abstracting data access for aggregate roots."
+    },
+    {
+      "source": "Tactical Design",
+      "target": "Factory",
+      "relation": "defines",
+      "description": "Tactical Design defines factories for encapsulating complex object creation logic."
+    },
+    {
+      "source": "Aggregate",
+      "target": "Aggregate Root",
+      "relation": "contains",
+      "description": "Each aggregate has exactly one aggregate root that serves as the single external entry point."
+    },
+    {
+      "source": "Aggregate",
+      "target": "Entity",
+      "relation": "contains",
+      "description": "Aggregates define consistency boundaries around one or more entities."
+    },
+    {
+      "source": "Aggregate",
+      "target": "Value Object",
+      "relation": "contains",
+      "description": "Aggregates contain value objects alongside entities within their consistency boundary."
+    },
+    {
+      "source": "Aggregate",
+      "target": "Eventual Consistency",
+      "relation": "uses",
+      "description": "Aggregates use eventual consistency across their boundaries rather than single-transaction consistency."
+    },
+    {
+      "source": "Domain Event",
+      "target": "Eventual Consistency",
+      "relation": "enables",
+      "description": "Domain events are the primary mechanism enabling eventual consistency between aggregates."
+    },
+    {
+      "source": "Domain Event",
+      "target": "Aggregate",
+      "relation": "enables",
+      "description": "Domain events are published after aggregate state changes and enable coordination across aggregate boundaries."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Aggregate",
+      "relation": "contains",
+      "description": "Bounded contexts contain aggregates that define transactional consistency boundaries."
+    },
+    {
+      "source": "Repository",
+      "target": "Aggregate Root",
+      "relation": "uses",
+      "description": "Repositories provide collection-like semantics for aggregate roots only, not child entities."
+    },
+    {
+      "source": "Application Service",
+      "target": "Domain Service",
+      "relation": "uses",
+      "description": "Application services coordinate domain services when orchestrating use cases."
+    },
+    {
+      "source": "Application Service",
+      "target": "Repository",
+      "relation": "uses",
+      "description": "Application services use repositories to retrieve domain objects and persist results."
+    },
+    {
+      "source": "Factory",
+      "target": "Aggregate",
+      "relation": "creates",
+      "description": "Factories encapsulate complex creation logic to ensure aggregates are created in a valid state."
+    },
+    {
+      "source": "Entity",
+      "target": "Anemic Domain Model",
+      "relation": "prevents",
+      "description": "Behavior-rich entities with validation, state transitions, and business rules prevent the anemic domain model anti-pattern."
+    },
+    {
+      "source": "Value Object",
+      "target": "Anemic Domain Model",
+      "relation": "prevents",
+      "description": "Business rules living inside value objects prevent the anemic domain model anti-pattern."
+    },
+    {
+      "source": "Eric Evans",
+      "target": "Domain-Driven Design",
+      "relation": "creates",
+      "description": "Eric Evans introduced Domain-Driven Design in his 2003 book 'Domain-Driven Design: Tackling Complexity in the Heart of Software'."
+    },
+    {
+      "source": "Vlad Khononov",
+      "target": "Domain-Driven Design",
+      "relation": "extends",
+      "description": "Vlad Khononov authored 'Learning Domain-Driven Design' (2021), a modern reference expanding on Evans's original work."
+    }
+  ]
+}

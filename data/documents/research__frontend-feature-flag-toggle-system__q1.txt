@@ -1,0 +1,90 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Frontend Feature Flag Toggle System for Dynamic Enable/Disable of UI Features
+SUB-QUESTION: Q1 - What are feature flags/toggles — core concepts, types, and lifecycle management?
+PROCESSED: 2026-03-02
+============================================================
+
+## FEATURE FLAGS / FEATURE TOGGLES — CORE CONCEPTS
+
+A feature flag (also called feature toggle) is a software development technique that allows developers to turn features on or off in an application without deploying new code. Feature flags enable conditional code execution at runtime, decoupling feature release from code deployment.
+
+The seminal reference is Martin Fowler's "Feature Toggles" article, which establishes the foundational taxonomy and implementation patterns still used industry-wide.
+
+## FOUR PRIMARY TYPES OF FEATURE FLAGS
+
+### 1. Release Toggles
+- PURPOSE: Enable trunk-based development by shipping incomplete/latent code safely
+- LIFECYCLE: Short-lived (days to weeks) — should be removed within 30 days of 100% rollout
+- DYNAMISM: Static — configuration remains consistent per deployment
+- USE CASE: Product managers coordinate releases with marketing campaigns
+- RISK: Most common type and most dangerous for technical debt if not cleaned up
+- KEY PATTERN: Decouple feature release from code deployment
+
+### 2. Experiment Toggles
+- PURPOSE: A/B testing and multivariate analysis by routing users into consistent cohorts
+- LIFECYCLE: Medium-lived (2-8 weeks) — active for experiment duration, removed after winning variant chosen
+- DYNAMISM: Highly dynamic — each request evaluated per-user
+- USE CASE: Data-driven optimization of purchase flows, UI elements, conversion funnels
+- KEY PATTERN: Track aggregate behavior across user cohorts with statistical significance
+- REQUIREMENT: Configuration must remain stable during experiment to preserve statistical validity
+
+### 3. Ops Toggles (Operational Toggles)
+- PURPOSE: Control operational behavior; enable graceful degradation during system stress
+- LIFECYCLE: Typically short-lived, but "Kill Switches" may persist indefinitely
+- DYNAMISM: Require extremely fast reconfiguration without redeployment
+- USE CASE: Disable recommendation panels during peak demand, circuit breakers, logging levels
+- KEY PATTERN: Operators can disable/degrade features quickly in production
+- SPECIAL CASE: Kill switches — long-lived ops toggles for managing non-critical features during high load
+
+### 4. Permission Toggles (Permissioning Toggles)
+- PURPOSE: Control feature access based on user tier (premium, beta, internal), roles, licenses
+- LIFECYCLE: Long-lived (months to years) — may persist at the scale of multiple years
+- DYNAMISM: Highly dynamic per-request decisions based on user identity
+- USE CASE: Premium features, beta access, canary releases, champagne brunches (specific user sets)
+- KEY PATTERN: Route users consistently based on permissions/entitlements
+
+## CATEGORIZATION FRAMEWORK — TWO DIMENSIONS
+
+Martin Fowler presents toggles across two axes:
+
+### Dynamism Axis (Static ↔ Dynamic)
+- STATIC: Simple on/off; toggling at the edge/UI layer
+- DYNAMIC: Per-request routing based on user context; toggling in core systems
+
+### Longevity Axis (Transient ↔ Long-lived)
+- TRANSIENT: Release toggles and short-lived Ops Toggles (weeks)
+- LONG-LIVED: Permission toggles and evergreen Ops Toggles (months/years)
+
+KEY INSIGHT: Long-lived toggles demand sophisticated implementation (Strategy pattern, dependency injection); transient toggles tolerate simple if/else conditionals.
+
+## LIFECYCLE MANAGEMENT
+
+A feature flag lifecycle consists of stages: creation → testing → deployment → activation → monitoring → retirement.
+
+### Best Practices for Lifecycle:
+1. Set expiration dates at creation (calendar dates, not "someday maybe")
+2. Assign a designated owner responsible for management and removal
+3. Add flag removal tasks to sprint backlogs at creation time
+4. Schedule monthly or quarterly flag review meetings
+5. Archive removed flags for audit trails
+6. Different TTLs by type: release (2 weeks), experiment (1-2 months), ops (varies), permission (long-term)
+7. No flag should be truly permanent without explicit justification
+
+### Flag Configuration Metadata:
+- Human-readable descriptions
+- Creation dates
+- Developer/team contacts
+- Expiration dates
+- Success criteria
+- Definition of done (including flag removal)
+
+## CAUTIONARY TALE
+The Knight Capital Group "$460 million dollar mistake" is the canonical example of inadequate toggle management, highlighting the need for disciplined lifecycle governance.
+
+## REFERENCES
+- Martin Fowler, "Feature Toggles (aka Feature Flags)" — https://martinfowler.com/articles/feature-toggles.html
+- Octopus Deploy, "4 Types of Feature Flags" — https://octopus.com/devops/feature-flags/
+- CloudBees, "The Feature Flag Lifecycle: Best Practices" — https://www.cloudbees.com/blog/feature-flag-lifecycle
+- LaunchDarkly, "Feature Flags 101" — https://launchdarkly.com/blog/what-are-feature-flags/
+- Apwide, "Essential Guide to Feature Flags 2026" — https://www.apwide.com/what-are-feature-flags-guide/

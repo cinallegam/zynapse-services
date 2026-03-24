@@ -1,0 +1,342 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Designing Distributed Backend Systems in Golang
+PROCESSED: 2026-03-05
+============================================================
+
+## OVERVIEW
+
+Designing distributed backend systems in Go requires understanding fundamental trade-offs (CAP theorem, PACELC), communication patterns (event-driven architecture, message brokers), coordination primitives (distributed locks, leader election), and resilience patterns (retry, circuit breaker, bulkhead). Go's lightweight goroutines, channels, strong standard library, and static binaries make it exceptionally well-suited for building distributed systems — evidenced by etcd, CockroachDB, Consul, NATS, and Kubernetes all being written in Go.
+
+The CAP theorem forces architects to choose between consistency and availability during network partitions. CP systems (etcd, CockroachDB, Consul) use Raft consensus for strong consistency, while AP systems (Cassandra, DynamoDB) prioritize availability with eventual consistency. The PACELC extension adds the latency/consistency trade-off during normal operation, providing a more complete framework for real-world decisions.
+
+Event-driven architecture with Kafka or NATS enables loosely coupled microservices communicating through asynchronous events. Reliability patterns — exponential backoff with jitter, circuit breakers (sony/gobreaker), idempotency keys, the outbox pattern, and the Saga pattern — ensure systems remain resilient under failure. Go libraries like Watermill, confluent-kafka-go, nats.go, redsync, and avast/retry-go provide production-ready implementations of these patterns.
+
+## KEY CONCEPTS
+
+### CAP Theorem
+- **Description**: Distributed systems can simultaneously guarantee only two of three properties: Consistency, Availability, Partition Tolerance. Since partitions are inevitable, the practical choice is CP (consistency) or AP (availability).
+- **Why it matters**: Determines fundamental architecture decisions — financial systems need CP, social feeds tolerate AP. Eric Brewer clarified in 2012 that the choice only arises during actual partitions.
+
+### PACELC Theorem
+- **Description**: Extension by Daniel Abadi (2012): during Partition choose A or C; Else (no partition) choose Latency or Consistency. Classifies systems as PA/EL (Cassandra), PC/EC (etcd, CockroachDB), or PC/EL (MongoDB).
+- **Why it matters**: CAP ignores latency, the dominant real-world concern. Systems spend most time without partitions, making the E/L/C trade-off more practically relevant.
+
+### Raft Consensus Algorithm
+- **Description**: Understandable consensus algorithm (Ongaro & Ousterhout, 2014) with leader election, log replication, and safety guarantees. Go implementations: etcd/raft (most widely used), hashicorp/raft, dragonboat.
+- **Why it matters**: Foundation of CP systems in Go ecosystem. etcd/raft powers tens of thousands of production clusters daily.
+
+### Event-Driven Architecture
+- **Description**: Loosely coupled components communicate through immutable event records. Producers emit events without knowledge of consumers. Enables async communication, audit trails, and temporal queries.
+- **Why it matters**: Decouples microservices, enables independent scaling, and provides natural replay/audit capabilities.
+
+### CQRS (Command Query Responsibility Segregation)
+- **Description**: Separates write operations (commands) from read operations (queries). Write side optimizes for consistency, read side for performance. Combined with event sourcing, the event store bridges both sides.
+- **Why it matters**: Enables independent scaling of reads and writes, polyglot persistence, and natural fit with event-driven architecture.
+
+### Event Sourcing
+- **Description**: Every state change captured as an immutable event in an append-only store. Current state derived by replaying events. Provides complete audit trail and temporal queries.
+- **Why it matters**: Enables replay, debugging, and state reconstruction at any point in time. Foundation for CQRS read-side projections.
+
+### Distributed Locks
+- **Description**: Mutex across processes and machines. Two purposes: efficiency (prevent duplicate work) and correctness (prevent data corruption). Implementations: Redis/Redlock (efficiency), etcd/ZooKeeper (correctness).
+- **Why it matters**: Essential for coordinating shared resources in distributed systems. Choice of implementation depends on safety requirements.
+
+### Fencing Tokens
+- **Description**: Monotonically increasing numbers issued with each lock acquisition. Storage servers reject operations with stale tokens. Prevents corrupted writes from expired lock holders after GC pauses or network delays.
+- **Why it matters**: The only reliable way to prevent stale lock holders from corrupting data. etcd provides natural fencing via revision numbers; Redis/Redlock does NOT.
+
+### Circuit Breaker Pattern
+- **Description**: State machine (Closed → Open → Half-Open) that prevents cascading failures. When failure threshold exceeded, requests fail fast without calling downstream. sony/gobreaker is the standard Go implementation.
+- **Why it matters**: Prevents a failing downstream service from exhausting caller resources and cascading across the system.
+
+### Exponential Backoff with Jitter
+- **Description**: Retry strategy with exponentially growing delays plus randomness to prevent thundering herds. Full jitter (recommended by AWS), equal jitter, and decorrelated jitter strategies.
+- **Why it matters**: Without jitter, synchronized retries create correlated storms that overwhelm recovering services.
+
+### Idempotent APIs
+- **Description**: APIs that produce the same result regardless of how many times called. GET/PUT/DELETE are naturally idempotent; POST requires explicit idempotency keys (UUID in header) with server-side deduplication.
+- **Why it matters**: Essential for at-least-once delivery systems where duplicate messages are inevitable.
+
+### Outbox Pattern
+- **Description**: Store events in an outbox table within the same database transaction as business data. Separate relay process publishes to message broker. Guarantees at-least-once delivery.
+- **Why it matters**: Solves the dual-write problem (database + message broker) that causes inconsistency when either operation fails independently.
+
+### Saga Pattern
+- **Description**: Sequence of local transactions with compensating actions for rollback. Two approaches: orchestration (central coordinator) and choreography (event-driven). Each step must be idempotent.
+- **Why it matters**: Replaces distributed ACID transactions in microservices, enabling eventual consistency across service boundaries.
+
+## KEY RELATIONSHIPS
+
+- "CAP theorem forces choice between consistency and availability during network partitions"
+- "PACELC extends CAP by adding latency/consistency trade-off during normal operation"
+- "Raft consensus algorithm implements strong consistency for CP systems (etcd, CockroachDB, Consul)"
+- "etcd/raft is the most widely used Raft implementation, powering Kubernetes"
+- "Event-driven architecture enables loose coupling between microservices via async events"
+- "CQRS separates read and write models, naturally fitting event-driven and event-sourced architectures"
+- "Watermill provides CQRS/event bus abstraction over 12 pub/sub backends in Go"
+- "CloudEvents specification standardizes event envelopes across Kafka, NATS, HTTP"
+- "Kafka provides exactly-once semantics via transactions; NATS JetStream uses deduplication + double-ack"
+- "confluent-kafka-go is the only Go Kafka client supporting full transactions (requires CGO)"
+- "segmentio/kafka-go is the best pure-Go Kafka client (no transactions, simpler API)"
+- "NATS JetStream adds persistence and at-least-once delivery to NATS core's at-most-once model"
+- "Distributed locks use Raft consensus (etcd, Consul) or Redlock algorithm (Redis)"
+- "Fencing tokens prevent stale lock holders from corrupting data; etcd provides them natively, Redis does not"
+- "Martin Kleppmann recommends ZooKeeper over Redlock for correctness-critical distributed locks"
+- "Circuit breaker (sony/gobreaker) prevents cascading failures from downstream service outages"
+- "Exponential backoff with full jitter prevents thundering herd on retries"
+- "Idempotency keys make POST requests safe for at-least-once delivery systems"
+- "Outbox pattern solves dual-write problem between database and message broker"
+- "Saga pattern replaces distributed ACID transactions with compensating actions"
+- "Bulkhead pattern (semaphore) limits concurrency to prevent resource exhaustion"
+- "Resilience patterns layer: timeout → retry → circuit breaker → bulkhead → downstream call"
+
+## DETAILED FINDINGS
+
+### CAP Theorem and Consistency Models
+
+**CAP Theorem** (Eric Brewer, 2000; proved by Gilbert & Lynch, 2002): Distributed stores can guarantee only 2 of 3: Consistency, Availability, Partition Tolerance. Since partitions are inevitable, the practical choice is CP or AP.
+
+**Consistency Models**:
+- **Strong (Linearizable)**: Every read returns most recent write. Used by etcd, CockroachDB. Higher latency due to coordination.
+- **Eventual**: All replicas converge eventually. Cassandra returns fresh data ~86% immediately, ~99% within tens of ms (PBS analysis). Used for social feeds, catalogs.
+- **Causal**: Operations with cause-effect relationships seen in correct order. Implemented via vector clocks. MongoDB supports causal consistency sessions.
+- **Sequential**: All operations appear in some sequential order. CockroachDB provides sequential consistency in worst case.
+
+**PACELC Classifications**: Cassandra = PA/EL, DynamoDB = PA/EL, CockroachDB = PC/EC, etcd = PC/EC, MongoDB = PC/EL, Cosmos DB = Configurable.
+
+**CP Systems in Go**: etcd (Raft, Go-native, most widely used Raft implementation), CockroachDB (Raft, distributed SQL, lease-based reads for ~9s), Consul (Raft, service mesh + KV).
+
+**AP Systems**: Cassandra (gossip protocol, Merkle tree anti-entropy, tunable consistency), DynamoDB (Multi-Paxos internally, optional strongly consistent reads).
+
+**Consensus Algorithms**: Raft (leader-based, understandable, Go implementations: etcd/raft, hashicorp/raft, dragonboat) vs Paxos (more flexible but complex, prepare/promise/accept phases).
+
+### Event-Driven Architecture in Go
+
+**Core Principles**: Events are immutable facts about occurrences. Producers emit events without knowledge of consumers. Communication is inherently async through event intermediaries (brokers).
+
+**Event Sourcing**: Append-only event store as single source of truth. Current state derived by replaying events. Snapshots optimize replay. Go libraries: looplab/eventhorizon, mishudark/eventhus, jetbasrawi/go.cqrs.
+
+**CQRS**: Commands modify state (imperative: "ScheduleTraining"), queries read state. Application bus pattern centralizes command/query dispatch. Combined with event sourcing: write side produces events, read side builds projections.
+
+**Go Pipeline Patterns**: Stages connected by channels. Fan-out (multiple goroutines read same channel), fan-in (merge multiple channels). Context-based cancellation. Bounded parallelism with worker pools.
+
+**CloudEvents v1.0** (CNCF): Standard event envelope. Required attributes: id, source, specversion, type. Go SDK: cloudevents/sdk-go with HTTP, AMQP, Kafka, NATS protocol bindings.
+
+**Watermill** (ThreeDotsLabs): Production-ready event-driven Go library. 12 pub/sub backends (Kafka, NATS JetStream, RabbitMQ, PostgreSQL, AWS SNS/SQS, Google Cloud Pub/Sub). CQRS components: CommandBus, EventBus, CommandProcessor, EventProcessor. GoChannel in-memory: 315K msg/sec.
+
+**Message-Driven vs Event-Driven**: Messages are directed commands ("do this"); events are broadcast notifications ("this happened"). Message-driven: sender knows receiver, stateless. Event-driven: producer unaware of consumers, replayable log.
+
+**Event Schema Evolution**: Five strategies: version in metadata, upcasting (transform on read), weak schema (additive only), dual-write, schema registry. Backward compatibility: add optional fields with defaults.
+
+### Kafka and NATS Integration with Go
+
+**Kafka Go Clients**:
+- confluent-kafka-go: CGO/librdkafka wrapper. Full feature set including transactions/EOS. Gold standard for enterprise. Non-idiomatic Go API.
+- segmentio/kafka-go: Pure Go. Best pure-Go performance. No transactions. Modern Reader/Writer API with connection pooling.
+- IBM/sarama: Pure Go. Oldest client, broad Kafka version compatibility. Maintenance mode. Known message loss issues in earlier versions.
+
+**Kafka Exactly-Once Semantics**: Transactional producer with transactional.id for zombie fencing. Two-phase commit via Transaction Coordinator. Idempotent producer (PID + sequence numbers) prevents duplicates. Consumer: isolation.level=read_committed. Only confluent-kafka-go supports full EOS in Go.
+
+**Alternative to EOS**: At-least-once delivery + idempotent consumers. Disable auto-commit. Check deduplication key before processing. Store result + offset atomically.
+
+**Schema Registry**: Confluent (Avro, Protobuf, JSON Schema) and Apicurio (open-source alternative). Go clients: confluent-kafka-go/schemaregistry, riferrei/srclient.
+
+**NATS Core**: Ultra-low latency (sub-ms). At-most-once delivery. Subject-based addressing with wildcards. Queue groups for load balancing. Written in Go.
+
+**NATS JetStream**: Persistence engine. At-least-once and exactly-once delivery. RAFT-based replication (1-5 replicas). Pull consumers (recommended) and push consumers. Retention: Limits, WorkQueue, Interest policies. Exactly-once: Nats-Msg-Id header for publisher dedup + double-ack protocol for consumer.
+
+**Kafka vs NATS**: Kafka = higher throughput, full transactions, schema registry, log compaction, higher operational complexity. NATS = sub-ms latency, request-reply native, minimal resources (single binary), simpler operations, multi-tenancy.
+
+### Distributed Locks and Coordination
+
+**Redis Distributed Locks**: Single-instance SET NX PX (simple, SPOF). Redlock algorithm (N=5 independent masters, majority quorum, clock drift margin). Go library: go-redsync/redsync (v4). Martin Kleppmann criticism: unsafe timing assumptions, no fencing tokens, insufficient for correctness.
+
+**etcd Distributed Locks**: clientv3/concurrency package. Session wraps lease with auto-keepalive. Mutex built on sessions. FIFO fairness via revision ordering. No thundering herd (each waiter watches predecessor only). Natural fencing tokens via revision numbers. Go: concurrency.NewMutex(session, "/lock/").
+
+**ZooKeeper Locks**: Ephemeral sequential nodes. Lowest sequence number holds lock. FIFO fairness. No thundering herd. Automatic cleanup on session end. Fencing via zxid. Go: go-zookeeper/zk, nladuo/go-zk-lock, flier/curator.go.
+
+**Consul Locks**: Session-based with health check integration. Lock-delay (15s default) prevents premature reacquisition. Advisory only (no enforcement). Sequencer tuple (Key, LockIndex, Session) for fencing. Go: hashicorp/consul/api.
+
+**Fencing Tokens**: Monotonically increasing numbers. Storage rejects stale tokens. ZooKeeper: zxid. etcd: revision number. Consul: sequencer tuple. Redis/Redlock: NOT supported natively.
+
+**Leader Election**: etcd concurrency.NewElection (Campaign/Resign/Observe). Consul sessions + KV.Acquire. ZooKeeper sequential ephemeral nodes.
+
+**Comparison**: Redis = fastest, efficiency locks only. etcd = strongest correctness, Kubernetes environments, natural fencing. Consul = service discovery + coordination, multi-datacenter. ZooKeeper = strongest correctness guarantees, highest operational complexity.
+
+### Retry, Circuit Breaker, and Idempotent APIs
+
+**Exponential Backoff with Jitter**: Full jitter (recommended by AWS): random(0, min(cap, base * 2^attempt)). Equal jitter: guaranteed minimum half-backoff. Decorrelated jitter: incorporates previous sleep duration.
+
+**Go Retry Libraries**: avast/retry-go v5 (most popular, method API, built-in delay types including FullJitterBackoffDelay, error wrapping). cenkalti/backoff v4 (focused on backoff algorithm, MaxElapsedTime budget).
+
+**Circuit Breaker** (sony/gobreaker v2): Closed → Open (after ReadyToTrip, default >5 consecutive failures) → Half-Open (after Timeout, default 60s, MaxRequests=1 probe). Settings: Interval (count clearing), BucketPeriod (rolling window), IsSuccessful/IsExcluded callbacks. Thread-safe via mutex.
+
+**Other resilience libraries**: resilience4go (Java resilience4j inspired), goresilience (middleware-based, chaos injection), failsafe-go (composable policies).
+
+**Bulkhead Pattern**: Semaphore limiting concurrent calls. Go: golang.org/x/sync/semaphore or buffered channels. Size at ~2x steady-state concurrency. Complements circuit breakers.
+
+**Timeout Pattern**: context.WithTimeout propagates deadlines through call chains. Rule: upstream timeout > total downstream timeouts + retries.
+
+**Idempotency Keys**: Client-generated UUID in Idempotency-Key header. Server stores result keyed by UUID. Duplicate requests return cached response. Storage: Redis (fast + TTL) or PostgreSQL (unique constraint). Concurrent handling via distributed lock or SELECT FOR UPDATE.
+
+**Natural HTTP Idempotency**: GET (read-only), PUT (replace state), DELETE (no-op if absent). POST requires explicit idempotency keys. PATCH depends on operation type.
+
+**Outbox Pattern**: Store event in outbox table within same DB transaction as business data. Relay process polls pending records (FOR UPDATE SKIP LOCKED) and publishes to broker. Guarantees at-least-once. Alternative: CDC (Debezium) reads WAL for near-real-time.
+
+**Saga Pattern**: Sequence of local transactions with compensating actions. Orchestration (central coordinator) vs choreography (event-driven). All steps must be idempotent. Go libraries: itimofeev/go-saga, bongnv/saga.
+
+**Resilience Pattern Layering**: Timeout → Retry (with jitter) → Circuit Breaker → Bulkhead → Downstream Call.
+
+## TOOLS & TECHNOLOGIES
+
+| Tool/Library | Description |
+|---|---|
+| etcd | Distributed KV store written in Go, Raft consensus, CP, powers Kubernetes |
+| CockroachDB | Distributed SQL database in Go, Raft, sequential consistency |
+| Consul | Service mesh + KV store in Go, Raft consensus, multi-datacenter |
+| Apache Kafka | Distributed streaming platform, exactly-once transactions, high throughput |
+| NATS | High-performance messaging in Go, sub-ms latency, single binary |
+| NATS JetStream | NATS persistence engine, at-least-once/exactly-once, RAFT replication |
+| confluent-kafka-go | Go Kafka client (CGO/librdkafka), full transaction support |
+| segmentio/kafka-go | Pure Go Kafka client, best pure-Go performance, modern API |
+| IBM/sarama | Pure Go Kafka client, oldest, broad version compatibility |
+| nats.go | Official Go NATS client library |
+| Watermill | Go event-driven library (ThreeDotsLabs), 12 pub/sub backends, CQRS |
+| CloudEvents SDK Go | CNCF standard event envelope, HTTP/AMQP/Kafka/NATS bindings |
+| go-redsync/redsync | Go Redlock implementation for Redis distributed locks |
+| etcd clientv3/concurrency | Go package for etcd distributed locks, elections, sessions |
+| go-zookeeper/zk | Go ZooKeeper client library |
+| hashicorp/consul/api | Go Consul client for sessions, locks, KV, service discovery |
+| sony/gobreaker | Standard Go circuit breaker library (v2, generics) |
+| avast/retry-go | Most popular Go retry library (v5, full jitter, error wrapping) |
+| cenkalti/backoff | Go exponential backoff algorithm implementation |
+| failsafe-go | Modern Go fault tolerance (composable retry, breaker, bulkhead) |
+| goresilience | Middleware-based Go resilience (retry, breaker, bulkhead, chaos) |
+| golang.org/x/sync/semaphore | Go weighted semaphore for bulkhead pattern |
+| looplab/eventhorizon | Go CQRS/Event Sourcing toolkit |
+| etcd/raft | Most widely used Raft implementation in production |
+| hashicorp/raft | Raft library used by Consul, Nomad, Vault |
+| dragonboat | High-performance multi-group Raft library for Go |
+| Confluent Schema Registry | Schema management for Kafka (Avro, Protobuf, JSON Schema) |
+| Apicurio Registry | Open-source schema registry, Confluent API compatible |
+| Debezium | CDC platform for outbox pattern (reads database WAL) |
+
+## TRADE-OFFS & COMPARISONS
+
+### CP vs AP Systems
+
+| Aspect | CP Systems | AP Systems |
+|---|---|---|
+| During Partition | Refuse requests / return errors | Continue serving (potentially stale) |
+| Consistency | Strong (linearizable) | Eventual |
+| Latency | Higher (coordination overhead) | Lower |
+| Use Cases | Financial, inventory, coordination | Social feeds, analytics, caching |
+| Go Examples | etcd, CockroachDB, Consul | Cassandra (gocql), DynamoDB (AWS SDK) |
+
+### Kafka vs NATS
+
+| Aspect | Kafka | NATS JetStream |
+|---|---|---|
+| Latency | Higher (batching) | Sub-millisecond (core) |
+| Throughput | Very high | High (lower at extreme scale) |
+| Exactly-Once | Full transactions | Dedup + double-ack |
+| Request-Reply | Custom implementation | Native |
+| Resources | JVM, 64-128GB RAM | Single binary, minimal |
+| Schema Registry | Confluent, Apicurio | None (application-level) |
+| Go Ecosystem | 3 clients (confluent, kafka-go, sarama) | Official nats.go |
+
+### Distributed Lock Comparison
+
+| Aspect | Redis/Redlock | etcd | Consul | ZooKeeper |
+|---|---|---|---|---|
+| Consistency | Eventual/quorum | Strong (Raft) | Strong (Raft) | Strong (ZAB) |
+| Fencing Tokens | NOT supported | Revision number | Sequencer tuple | zxid |
+| Fairness | No (retry-based) | Yes (FIFO) | No | Yes (FIFO) |
+| Performance | Fastest | Moderate | Moderate | Moderate |
+| Best For | Efficiency locks | Correctness, K8s | Service mesh | Strongest correctness |
+
+### Go Kafka Client Comparison
+
+| Client | CGO | Transactions | Performance | API Style |
+|---|---|---|---|---|
+| confluent-kafka-go | Yes (librdkafka) | Full EOS | Highest throughput | Callback/poll |
+| segmentio/kafka-go | No | No | Best pure-Go | Reader/Writer |
+| IBM/sarama | No | No | Good | ConsumerGroup |
+
+## BEST PRACTICES
+
+### Distributed System Design
+1. Start with CAP/PACELC analysis: determine consistency requirements per subsystem
+2. Use CP for coordination (locks, config, leader election); AP for high-throughput data
+3. Prefer event-driven communication between bounded contexts
+4. Use the outbox pattern for reliable event publishing (never dual-write)
+5. Implement Saga pattern for cross-service transactions (not distributed ACID)
+
+### Message Broker Integration
+1. Kafka: Use acks=all, enable.idempotence=true, replication.factor=3, min.insync.replicas=2
+2. Kafka: Disable auto-commit for at-least-once guarantees
+3. NATS: Deploy 3+ nodes for HA, use pull consumers for backpressure
+4. NATS: Use Nats-Msg-Id header for publisher-side deduplication
+5. Always make consumers idempotent regardless of broker guarantees
+
+### Distributed Locking
+1. Prefer etcd/ZooKeeper for correctness-critical locks (fencing tokens)
+2. Use Redis locks only for efficiency (preventing duplicate work)
+3. Always set TTL on locks to prevent deadlocks from crashes
+4. Use fencing tokens for any operation that modifies shared state
+5. Design operations to be idempotent so duplicate execution is safe
+
+### Resilience Patterns
+1. Layer patterns: timeout → retry (with jitter) → circuit breaker → bulkhead
+2. Use full jitter for exponential backoff (AWS recommendation)
+3. Set upstream timeout > total downstream timeouts + retries
+4. Default circuit breaker: trip after >5 consecutive failures, 60s open timeout
+5. Size bulkheads at ~2x steady-state concurrency
+
+### Idempotent API Design
+1. Use UUID v4 idempotency keys in Idempotency-Key header for POST
+2. Store results keyed by idempotency key with TTL (24h)
+3. Only cache successful responses, not transient failures
+4. Use database unique constraint on idempotency key for race condition safety
+5. Return 409 Conflict for concurrent duplicate requests still processing
+
+## REFERENCES
+
+### CAP Theorem & Consistency
+- Brewer, E. (2000). "Towards Robust Distributed Systems" - CAP Theorem keynote
+- Gilbert & Lynch (2002). "Brewer's Conjecture" - formal proof
+- Abadi, D. (2012). "Consistency Tradeoffs in Modern Distributed Database System Design" - PACELC
+- CockroachDB Consistency Model - https://www.cockroachlabs.com/blog/consistency-model/
+- CockroachDB CAP Limits - https://www.cockroachlabs.com/blog/limits-of-the-cap-theorem/
+- ByteByteGo CAP/PACELC Guide - https://blog.bytebytego.com/p/cap-pacelc-acid-base-essential-concepts
+
+### Event-Driven Architecture
+- ThreeDotsLabs CQRS in Go - https://threedots.tech/post/basic-cqrs-in-go/
+- Watermill Documentation - https://watermill.io/docs/cqrs/
+- Go Blog Pipelines - https://go.dev/blog/pipelines
+- CloudEvents Specification v1.0 - https://github.com/cloudevents/spec/blob/v1.0/spec.md
+- CloudEvents Go SDK - https://github.com/cloudevents/sdk-go
+
+### Kafka & NATS
+- Confluent Kafka Go - https://docs.confluent.io/platform/current/clients/confluent-kafka-go
+- segmentio/kafka-go - https://github.com/segmentio/kafka-go
+- NATS Documentation - https://docs.nats.io
+- NATS JetStream - https://docs.nats.io/nats-concepts/jetstream
+
+### Distributed Locks
+- Redis Distributed Locks - https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/
+- Martin Kleppmann, "How to do distributed locking" - https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+- etcd Concurrency Package - https://pkg.go.dev/go.etcd.io/etcd/client/v3/concurrency
+- go-redsync/redsync - https://github.com/go-redsync/redsync
+
+### Resilience Patterns
+- AWS Exponential Backoff and Jitter - https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/
+- sony/gobreaker - https://github.com/sony/gobreaker
+- avast/retry-go - https://github.com/avast/retry-go
+- ThreeDotsLabs Distributed Transactions in Go - https://threedots.tech/post/distributed-transactions-in-go/
+
+### Consensus Algorithms
+- Ongaro & Ousterhout (2014). "In Search of an Understandable Consensus Algorithm" - Raft
+- Lamport (1998). "The Part-Time Parliament" - Paxos
+- etcd Raft Library - https://github.com/etcd-io/raft

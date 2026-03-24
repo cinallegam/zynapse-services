@@ -1,0 +1,283 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Database & Data Engineering
+PROCESSED: 2026-03-04
+============================================================
+
+## OVERVIEW
+
+Database and data engineering in 2025-2026 is defined by three converging trends: the rise of the data lakehouse as the dominant architecture, PostgreSQL's ascendance as the most widely adopted database (55% developer usage), and AI-native capabilities becoming standard across all database systems.
+
+The database landscape has fragmented into specialized paradigms — relational (PostgreSQL, MySQL), NoSQL (MongoDB, Redis, Cassandra), NewSQL/distributed SQL (CockroachDB, TiDB, Spanner), time-series (InfluxDB), graph (Neo4j), vector (Pinecone, pgvector), and OLAP (ClickHouse, DuckDB) — with organizations adopting polyglot persistence strategies to match databases to workloads. Cloud-native features like disaggregated storage-compute, serverless autoscaling, and HTAP (Hybrid Transactional/Analytical Processing) are eliminating traditional ETL pipelines.
+
+On the data engineering side, the lakehouse paradigm (combining lake scalability with warehouse reliability) has won, with Apache Iceberg emerging as the leading open table format. The medallion architecture (Bronze→Silver→Gold) provides the standard data organization pattern. Orchestration has shifted from task-centric (Airflow) to asset-centric (Dagster) approaches, while dbt has become the standard for SQL-based transformations. The industry saw massive consolidation in 2025: IBM acquired Confluent (~$11B), Databricks acquired Neon ($1B), Salesforce acquired Informatica ($8B), and Fivetran merged with dbt Labs.
+
+## KEY CONCEPTS
+
+1. **PostgreSQL**
+   - Description: Open-source relational database with 55% developer adoption in 2025. v18 added async I/O and skip scan. Extensions include pgvector, PostGIS, TimescaleDB.
+   - Why it matters: Most widely adopted database, becoming the "Linux of databases" with a massive ecosystem of cloud variants (Aurora, AlloyDB, Neon, Supabase).
+
+2. **Data Lakehouse**
+   - Description: Architecture combining data lake scalability/openness with warehouse transactional reliability. Five-layer model: storage, table format, ingestion, catalog/governance, consumption.
+   - Why it matters: Dominant data architecture pattern, unifying batch and streaming on open formats with ACID transactions.
+
+3. **Apache Iceberg**
+   - Description: Open table format with engine-agnostic design, hierarchical metadata, ACID transactions, schema evolution, time travel, and partition evolution.
+   - Why it matters: Emerging as the de facto lakehouse table format, tracked individual files in metadata rather than directories.
+
+4. **Medallion Architecture**
+   - Description: Bronze→Silver→Gold data organization pattern. Bronze: raw ingested data. Silver: cleaned/validated. Gold: business-ready, denormalized.
+   - Why it matters: Standard pattern for organizing data in lakehouses, progressively improving data quality.
+
+5. **Apache Kafka**
+   - Description: Distributed event streaming platform handling millions of events/sec with durable commit log, consumer groups, and Kafka Streams.
+   - Why it matters: Backbone of event-driven architectures and real-time data pipelines. Confluent acquired by IBM for ~$11B.
+
+6. **Apache Spark**
+   - Description: Unified analytics engine for large-scale batch + micro-batch processing. PySpark, Spark SQL, MLlib, Delta Lake integration.
+   - Why it matters: Most widely used big data processing engine, foundation of Databricks ecosystem.
+
+7. **Apache Flink**
+   - Description: True stream processing engine with event-time processing, exactly-once semantics, stateful computations, and advanced windowing.
+   - Why it matters: Gold standard for real-time stream processing where millisecond latency matters.
+
+8. **dbt (data build tool)**
+   - Description: SQL-based transformation framework using models with dependency tracking, built-in testing, and documentation. 5,000+ organizations on dbt Cloud.
+   - Why it matters: Standard for SQL-based ELT transformations. Merged with Fivetran in 2025.
+
+9. **Dagster**
+   - Description: Asset-centric data orchestration platform with global lineage, native dbt integration, data quality checks, and CI/CD support.
+   - Why it matters: Leading the shift from task-centric to asset-centric orchestration, emphasizing data quality and software engineering practices.
+
+10. **ClickHouse**
+    - Description: Columnar OLAP database with vectorized execution, aggressive compression, standard SQL. $350M Series C in 2025.
+    - Why it matters: Fastest-growing analytical database for web analytics, observability, and user-facing analytics.
+
+11. **DuckDB**
+    - Description: In-process analytical database requiring no server. Reads Parquet/CSV directly. Columnar storage with vectorized execution.
+    - Why it matters: "The SQLite of analytics" — transforming local data analysis, CI/CD testing, and embedded analytics.
+
+12. **CockroachDB**
+    - Description: Open-source distributed SQL with PostgreSQL wire protocol, automatic sharding, multi-region consistency, Raft consensus.
+    - Why it matters: Leading open-source NewSQL database enabling SQL+ACID at global scale.
+
+13. **Distributed SQL**
+    - Description: Database architecture clustering multiple nodes as one logical SQL database with horizontal scale-out, ACID transactions, and global distribution.
+    - Why it matters: Solves the SQL vs scale trade-off. Products: Spanner, CockroachDB, TiDB, YugabyteDB, Aurora DSQL.
+
+14. **HTAP (Hybrid Transactional/Analytical Processing)**
+    - Description: Databases combining OLTP and OLAP in one system. AlloyDB (columnar+vectorized), TiDB (TiKV+TiFlash), MySQL HeatWave.
+    - Why it matters: Eliminates ETL pipelines between operational and analytical systems, enabling real-time analytics.
+
+15. **Serverless Databases**
+    - Description: Auto-scaling databases with pay-per-use, scale-to-zero capability. Aurora Serverless v2, Neon, PlanetScale, Turso.
+    - Why it matters: Eliminates capacity planning. Neon's branching innovation (git-like database branches) transforms development workflows.
+
+16. **Data Mesh**
+    - Description: Decentralized data architecture where domain teams own data products with federated governance and self-serve infrastructure.
+    - Why it matters: Enables organizational scaling of data platforms beyond centralized team bottlenecks.
+
+17. **Open Table Formats**
+    - Description: Metadata-driven formats (Iceberg, Delta Lake, Hudi, Paimon) enabling ACID transactions, schema evolution, and time travel on data lakes.
+    - Why it matters: The key innovation that made lakehouses possible by tracking files individually in metadata.
+
+18. **Vector Databases**
+    - Description: Databases optimized for high-dimensional embedding vectors with ANN search. Pinecone, Milvus, Weaviate, Qdrant, pgvector.
+    - Why it matters: Standard infrastructure for AI applications, RAG pipelines, and semantic search in 2026.
+
+19. **Apache Airflow**
+    - Description: Industry-standard workflow orchestration platform using Python DAGs. Most widely deployed orchestrator.
+    - Why it matters: Battle-tested at enterprise scale with the largest community, though being challenged by asset-centric alternatives.
+
+20. **Schema Migrations**
+    - Description: Version-controlled database schema changes using tools like Flyway, Alembic, Atlas, pgroll. Expand-contract pattern for zero-downtime.
+    - Why it matters: Critical for CI/CD in database-backed applications. Online DDL tools prevent downtime during changes.
+
+## KEY RELATIONSHIPS
+
+- Data Lakehouse depends on Open Table Formats (Iceberg, Delta Lake, Hudi) for ACID transactions on lakes
+- Medallion Architecture organizes data within Data Lakehouse (Bronze→Silver→Gold layers)
+- Apache Kafka feeds streaming data into Data Lakehouse and Apache Flink
+- Apache Spark processes batch data within Data Lakehouse ecosystems
+- Apache Flink processes streaming data with exactly-once guarantees feeding lakehouses
+- dbt transforms data within the Silver and Gold layers of Medallion Architecture (ELT)
+- Dagster orchestrates dbt models as first-class assets with lineage tracking
+- Apache Airflow orchestrates Spark jobs, dbt runs, and data pipeline tasks
+- ClickHouse and DuckDB serve OLAP workloads that complement lakehouse architecture
+- CockroachDB implements Distributed SQL using PostgreSQL wire protocol
+- TiDB implements HTAP by combining TiKV (row) and TiFlash (columnar) stores
+- Neon implements Serverless PostgreSQL with disaggregated storage-compute
+- pgvector extends PostgreSQL with vector search capabilities for AI workloads
+- AlloyDB implements HTAP with columnar storage and ML-driven caching
+- Data Mesh decentralizes ownership while Medallion Architecture organizes within domains
+- Apache Iceberg is engine-agnostic, working with Spark, Flink, Trino, DuckDB
+- Zero-ETL (Aurora→Redshift) competes with traditional Kafka-based ETL pipelines
+- Confluent (acquired by IBM) provides managed Kafka and Schema Registry
+- Fivetran (merged with dbt Labs) combines ingestion with transformation
+
+## DETAILED FINDINGS
+
+### Database Paradigm Evolution
+
+PostgreSQL has become the "Linux of databases" — the default choice that other products build on or emulate. Aurora, AlloyDB, Neon, Supabase, CockroachDB, YugabyteDB, and Aurora DSQL all use PostgreSQL's wire protocol or are built on PostgreSQL. The ecosystem saw Databricks acquiring Neon ($1B) and Snowflake acquiring CrunchyData ($250M) in 2025.
+
+Vector databases became standard infrastructure in 2026 for AI applications. Rather than standalone products, the trend is integration: pgvector in PostgreSQL, vector search in ClickHouse, and AlloyDB's native vector capabilities.
+
+Graph databases are growing (29.05% CAGR) with PuppyGraph's innovation of querying graph structures directly on lakehouse data without duplication.
+
+### Data Engineering Architecture
+
+The lakehouse has won the data architecture debate. The five-layer reference model (storage → table format → ingestion → catalog → consumption) provides a standard blueprint. Apache Iceberg is emerging as the dominant table format due to engine-agnostic design.
+
+Streaming-by-default is becoming reality: Confluent, Redpanda, and RisingWave write directly into transactional table formats, collapsing the batch/streaming divide. Zero-ETL features (Aurora→Redshift, Synapse Link) are eliminating traditional batch pipelines.
+
+### Processing and Orchestration
+
+The orchestration space is shifting from Airflow's task-centric DAGs to Dagster's asset-centric model. FreeAgent's evaluation found Dagster superior for dbt integration, data lineage, and software engineering practices. Airflow remains the safe enterprise choice.
+
+dbt has become non-negotiable for SQL-based transformations with 5,000+ organizations. Its merger with Fivetran creates an integrated ingest+transform stack.
+
+### Modern Database Innovations
+
+Disaggregated storage-compute (Aurora, AlloyDB, Neon) enables independent scaling and serverless. Neon's database branching is particularly innovative — creating instant database clones for development like git branches.
+
+HTAP is converging OLTP and OLAP: AlloyDB's columnar engine, TiDB's dual-engine, and Zero-ETL features are all eliminating the traditional gap between operational and analytical databases.
+
+### Best Practices
+
+Modern data engineering emphasizes: data quality at every layer (dbt tests, Great Expectations, Dagster Checks), zero-downtime migrations (expand-contract pattern, pgroll), keyset pagination over OFFSET, connection pooling (PgBouncer), and comprehensive observability (pg_stat_statements, OpenTelemetry).
+
+## TOOLS & TECHNOLOGIES
+
+### Databases
+- **PostgreSQL**: Leading open-source RDBMS (v18, pgvector, JSONB)
+- **MySQL**: Second most popular RDBMS, HeatWave for HTAP
+- **MongoDB**: Leading document database
+- **Redis**: Leading key-value store / cache
+- **CockroachDB**: Open-source distributed SQL
+- **TiDB**: MySQL-compatible distributed SQL + HTAP
+- **ClickHouse**: Columnar OLAP for real-time analytics
+- **DuckDB**: In-process analytical database
+- **Neo4j**: Leading graph database
+- **Pinecone**: Leading managed vector database
+- **InfluxDB**: Leading time-series database
+
+### Cloud Databases
+- **Aurora**: AWS managed MySQL/PostgreSQL (Serverless v2, DSQL)
+- **AlloyDB**: Google managed PostgreSQL with HTAP
+- **Neon**: Serverless PostgreSQL with branching (Databricks)
+- **Snowflake**: Cloud data warehouse
+- **BigQuery**: Google serverless data warehouse
+
+### Data Engineering
+- **Apache Kafka**: Event streaming platform (Confluent/IBM)
+- **Apache Spark**: Batch/micro-batch processing (Databricks)
+- **Apache Flink**: Stream processing engine
+- **dbt**: SQL transformation framework (merged with Fivetran)
+- **Apache Airflow**: Workflow orchestration
+- **Dagster**: Asset-centric orchestration
+- **Prefect**: Python-native orchestration
+
+### Lakehouse
+- **Apache Iceberg**: Open table format (leading)
+- **Delta Lake**: Databricks table format
+- **Apache Hudi**: Streaming-optimized table format
+- **Apache Paimon**: Streaming-first table format
+- **Trino**: Distributed SQL query engine
+- **Dremio**: Lakehouse query engine
+
+### Data Quality & Ingestion
+- **Fivetran**: Managed data ingestion (merged with dbt)
+- **Airbyte**: Open-source data ingestion
+- **Great Expectations**: Data validation framework
+- **Soda**: Data quality monitoring
+- **Monte Carlo**: Data observability platform
+
+## TRADE-OFFS & COMPARISONS
+
+### Database Paradigm Trade-offs
+
+| Paradigm | Consistency | Scalability | Flexibility | Query Power | Best For |
+|----------|------------|-------------|-------------|-------------|----------|
+| Relational | Strong (ACID) | Vertical | Low (schema) | Excellent (SQL) | Transactions, complex queries |
+| Document NoSQL | Tunable | Horizontal | High | Good | Flexible schemas, APIs |
+| Key-Value | Tunable | Horizontal | None | Minimal | Caching, sessions |
+| Wide-Column | Tunable | Massive | Medium | Limited | Write-heavy, time-series |
+| Graph | Strong | Medium | High | Graph queries | Relationships, networks |
+| NewSQL | Strong (ACID) | Horizontal | Low | Good (SQL) | Global scale + SQL |
+| Time-Series | Tunable | Horizontal | Low | Time queries | Metrics, IoT |
+| Vector | Eventual | Horizontal | Medium | ANN search | AI/ML, semantic search |
+| OLAP | N/A | Horizontal | Low | Excellent (analytics) | BI, analytics |
+
+### Orchestration Trade-offs
+
+| Feature | Airflow | Dagster | Prefect |
+|---------|---------|---------|---------|
+| Approach | Task-centric | Asset-centric | Flow-centric |
+| dbt Integration | Poor | Excellent | Fair |
+| Data Lineage | Limited | Excellent | Limited |
+| Community | Largest | Growing | Growing |
+| Enterprise Proven | Yes | Yes | Yes |
+| Learning Curve | Medium | Medium-High | Low |
+
+### Processing Engine Trade-offs
+
+| Feature | Spark | Flink | DuckDB |
+|---------|-------|-------|--------|
+| Batch | Excellent | Good | Excellent |
+| Streaming | Micro-batch | True streaming | None |
+| Latency | 100ms+ | Milliseconds | N/A (embedded) |
+| Scale | Massive clusters | Massive clusters | Single machine |
+| Ease of Use | Medium | Hard | Very easy |
+| Best For | Large-scale ETL | Real-time events | Local analytics |
+
+## BEST PRACTICES
+
+### Architecture
+1. Use Data Lakehouse as the default architecture for new data platforms
+2. Adopt Apache Iceberg for engine-agnostic open table format
+3. Use Medallion Architecture (Bronze→Silver→Gold) for data organization
+4. ELT over ETL — load raw to Bronze, transform in Silver/Gold
+5. Stream where freshness matters, batch where it doesn't
+
+### Database Selection
+1. Default to PostgreSQL for relational workloads
+2. Use distributed SQL (CockroachDB) when you need SQL + horizontal scale
+3. Use pgvector before reaching for standalone vector databases
+4. Match database to workload — don't use one database for everything
+5. Consider serverless (Neon, Aurora Serverless) for variable workloads
+
+### Data Engineering
+1. Treat data pipelines as products with SLAs and monitoring
+2. Use dbt for SQL-based transformations with built-in testing
+3. Adopt asset-centric orchestration (Dagster) for better lineage and quality
+4. Implement data quality checks at every layer (Bronze, Silver, Gold)
+5. Use data contracts between producers and consumers
+
+### Performance
+1. Index columns in WHERE, JOIN, ORDER BY — remove unused indexes
+2. Use keyset pagination, never OFFSET for large datasets
+3. Connection pooling (PgBouncer) for all production PostgreSQL
+4. Monitor with pg_stat_statements and EXPLAIN ANALYZE
+5. Partition large tables, use BRIN indexes for time-series data
+
+### Operations
+1. Version control all schema migrations — never manual DDL in production
+2. Use expand-contract pattern for zero-downtime schema changes
+3. Automate VACUUM, ANALYZE, and index maintenance
+4. Test backup restoration regularly — untested backups are not backups
+5. Monitor replication lag, connection count, cache hit ratio, disk I/O
+
+## REFERENCES
+
+- Andy Pavlo 2025 Database Retrospective: https://www.cs.cmu.edu/~pavlo/blog/2026/01/2025-databases-retrospective.html
+- Ultimate Guide to Data Lakehouse 2025-2026: https://dev.to/alexmercedcoder/the-2025-2026-ultimate-guide-to-the-data-lakehouse-and-the-data-lakehouse-ecosystem-dig
+- Data Orchestration Tools Comparison: https://engineering.freeagent.com/2025/05/29/decoding-data-orchestration-tools-comparing-prefect-dagster-airflow-and-mage/
+- OLAP Databases 2026: https://www.tinybird.co/blog/best-database-for-olap
+- Cloud RDBMS Innovations 2025: https://www.rapydo.io/blog/cloud-rdbms-innovations-in-2025-serverless-distributed-sql-and-beyond
+- Databricks Medallion Architecture: https://www.databricks.com/glossary/medallion-architecture
+- SQL vs NoSQL (ByteByteGo): https://blog.bytebytego.com/p/sql-vs-nosql-choosing-the-right-database
+- Database Optimization Techniques: https://nextnative.dev/blog/database-optimization-techniques
+- Data Engineering Trends 2025: https://data-guide.github.io/data-engineering-trends/
+- 8 Data Engineering Design Patterns 2026: https://www.ismtech.net/it-topics-trends/8-data-engineering-design-patterns-you-must-know-in-2026/

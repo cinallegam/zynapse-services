@@ -1,0 +1,58 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes networking
+SUB-QUESTION: What are the fundamental networking model and concepts in Kubernetes (Pod networking, CNI, cluster networking requirements)?
+PROCESSED: 2026-02-22T00:00:00Z
+============================================================
+
+## Kubernetes Networking Model Fundamentals
+
+### The Four Networking Problems
+Kubernetes networking addresses 4 distinct problems:
+1. Container-to-container communications - solved by Pods and localhost
+2. Pod-to-Pod communications - the primary focus of the networking model
+3. Pod-to-Service communications - handled by Services
+4. External-to-Service communications - also handled by Services
+
+### Core Networking Requirements
+Kubernetes enforces three foundational networking principles:
+- **Pod-to-Pod Communication**: Every Pod can communicate directly with any other Pod across nodes without NAT
+- **Node-to-Pod Communication**: Nodes can reach every Pod and Pods can reach nodes without NAT
+- **Pod IP Consistency**: A Pod's self-perceived IP is identical to what other Pods see externally
+
+### Pod Networking Architecture
+- Each Pod gets its own unique IP address - no port coordination needed between applications
+- Each Pod gets its own Linux network namespace, isolating its network stack (interfaces, routes, iptables rules)
+- A veth (virtual ethernet) pair connects each Pod: one end inside the Pod's network namespace, the other connected to a bridge on the host
+- Port coordination happens at the cluster level, not at the application level
+
+### IP Address Allocation
+Kubernetes requires non-overlapping IP addresses allocated to three entity types:
+| Component | Responsibility |
+|-----------|---------------|
+| Network Plugin (CNI) | Assigns IP addresses to Pods |
+| kube-apiserver | Assigns IP addresses to Services |
+| kubelet/cloud-controller-manager | Assigns IP addresses to Nodes |
+
+### IP Family Support
+- IPv4 only
+- IPv6 only
+- Dual-stack (IPv4/IPv6) - all components must agree on the configured primary IP family
+
+### Container Network Interface (CNI)
+- Kubernetes adopted the CNI specification for network resource management
+- CNI consists of a specification and libraries for writing plugins to configure network interfaces in Linux containers
+- When a new Pod is scheduled, kubelet invokes the CNI plugin which:
+  1. Allocates an IP address through an IP Address Management (IPAM) plugin
+  2. Ensures the Pod's network namespace is correctly wired into the broader cluster network
+- Plugins vary in sophistication from basic (add/remove interfaces) to advanced (multi-plugin orchestration, sophisticated IPAM)
+
+### Key Architecture Points
+- The network model is implemented by the container runtime via CNI plugins
+- Network namespaces isolate Pod networks
+- Dynamic IP allocation is handled internally, simplifying application deployment
+
+REFERENCES:
+- https://kubernetes.io/docs/concepts/cluster-administration/networking/
+- https://spacelift.io/blog/kubernetes-networking
+- https://www.tigera.io/learn/guides/kubernetes-networking/

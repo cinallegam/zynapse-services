@@ -1,0 +1,186 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced CNI & eBPF
+SUB-QUESTION: How does eBPF enable advanced observability and security in CNIs?
+PROCESSED: 2026-02-22
+============================================================
+
+## eBPF OBSERVABILITY AND SECURITY
+
+### 1. Hubble (Cilium's Observability Platform)
+
+**Architecture:**
+- Hubble server runs integrated into the Cilium agent on each node
+- Collects visibility data directly from eBPF data path — zero instrumentation overhead
+- Hubble Relay aggregates data across the cluster
+- Hubble UI provides graphical visualization
+- Hubble CLI (hubble observe) for command-line flow inspection
+
+**Capabilities:**
+
+**Flow Visibility:**
+- Real-time packet/flow monitoring with identity-aware metadata
+- Source/destination Pod, namespace, labels, identity attached to every flow
+- TCP flags, HTTP status codes, DNS queries visible
+- Configurable ring buffer size for historical flow retention
+
+**Service Map & Dependency Discovery:**
+- Automatic L3/L4 service dependency graph generation
+- L7 protocol-aware dependency mapping (HTTP, gRPC, Kafka, DNS)
+- Zero-effort discovery — no application instrumentation needed
+- Visual service map in Hubble UI
+
+**DNS Monitoring:**
+- Intercepts and logs all DNS queries/responses
+- Shows DNS latency, error rates, cache hit/miss
+- Identity-aware: which Pod queried which domain
+- Enabled via CiliumNetworkPolicy L7 DNS rules
+
+**L7 Protocol Visibility:**
+- HTTP: Method, URL, status code, latency
+- gRPC: Service, method, status
+- Kafka: Topic, API key, correlation ID
+- DNS: Query type, response code, TTL
+- Requires CiliumNetworkPolicy L7 rules to activate
+
+**Metrics Export:**
+- Prometheus-compatible metrics export
+- Flow-level, policy-level, and endpoint-level metrics
+- Grafana dashboards available out of the box
+
+---
+
+### 2. Tetragon (eBPF Runtime Security)
+
+**Overview:**
+- Created by Isovalent (Cilium team)
+- CNCF sandbox project
+- eBPF-based security observability AND runtime enforcement
+- Kubernetes-aware: understands namespaces, pods, labels
+
+**Architecture:**
+- Deploys as DaemonSet on each Kubernetes node
+- eBPF programs attach to kernel hooks (tracepoints, kprobes, LSM hooks)
+- In-kernel filtering and aggregation — minimal data sent to userspace
+- TracingPolicy CRD for defining custom security policies
+
+**What Tetragon Monitors:**
+
+| Domain | Examples |
+|--------|---------|
+| Process | exec, exit, setuid, ptrace, capabilities |
+| File | open, read, write, chmod on sensitive paths (/etc/shadow, /proc) |
+| Network | connect, accept, bind, sendmsg — with socket details |
+| Syscall | Any syscall via kprobes/tracepoints |
+| Kernel | Module loading, namespace operations, privilege escalation |
+
+**Runtime Enforcement (unique capability):**
+- Can BLOCK operations in real-time, not just detect
+- Actions: Sigkill (kill process), Override (return error), Notify (alert only)
+- Example: Kill any process that opens /etc/shadow in a web server pod
+- In-kernel enforcement — no userspace delay
+- <1% performance overhead
+
+**TracingPolicy Example:**
+```yaml
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: detect-sensitive-file-access
+spec:
+  kprobes:
+  - call: "fd_install"
+    syscall: false
+    args:
+    - index: 1
+      type: "file"
+    selectors:
+    - matchArgs:
+      - index: 1
+        operator: "Prefix"
+        values: ["/etc/shadow", "/etc/passwd"]
+      matchActions:
+      - action: Sigkill
+```
+
+---
+
+### 3. Falco (CNCF Graduated Runtime Security)
+
+**Architecture:**
+- CNCF graduated project (most mature runtime security tool)
+- Two driver modes: kernel module or eBPF
+- eBPF mode: BPF programs at syscall tracepoints
+- Rule engine in userspace processes events from kernel
+- Plugins architecture for additional data sources
+
+**Detection Capabilities:**
+- Syscall monitoring (500+ rules out of the box)
+- Container escape detection
+- Privilege escalation detection
+- Cryptomining detection
+- File integrity monitoring
+- Network anomaly detection
+
+**Falco vs Tetragon:**
+| Aspect | Falco | Tetragon |
+|--------|-------|----------|
+| Mode | Detection only (alerting) | Detection + Enforcement |
+| Overhead | 5-10% (userspace rule processing) | <1% (in-kernel filtering) |
+| Enforcement | No (alert only) | Yes (Sigkill, Override, Notify) |
+| Rule engine | Userspace (flexible, Lua-based) | In-kernel (eBPF, less flexible) |
+| Kubernetes-aware | Via plugins | Native |
+| Ecosystem | Mature, 500+ rules, Falcosidekick | Growing, TracingPolicy CRD |
+| CNCF status | Graduated | Sandbox |
+| Maturity | Production-proven since 2016 | Newer but rapidly maturing |
+
+---
+
+### 4. Other eBPF Security Tools
+
+**KubeArmor:**
+- eBPF-based runtime security with enforcement
+- Focuses on container/pod-level policy (process, file, network)
+- Complements network policies with system-level policies
+- CNCF sandbox project
+
+**Tracee (Aqua Security):**
+- eBPF-based runtime security and forensics
+- Deep kernel tracing (higher overhead: 2-4x Tetragon)
+- Rich event capture for forensic analysis
+- CNCF sandbox project
+
+**ARMO (Kubescape):**
+- eBPF-based runtime vulnerability detection
+- Maps runtime behavior to CVEs
+- Identifies which vulnerabilities are actually exploitable
+
+---
+
+### 5. eBPF for Network Policy Enforcement
+
+**Traditional approach (iptables):**
+- Network policies compiled to iptables rules
+- O(n) rule matching, rule explosion at scale
+- No identity awareness — uses IP addresses
+
+**eBPF approach (Cilium):**
+- Policies compiled to eBPF map lookups
+- O(1) identity-based lookup
+- Identity = numeric label hash (not IP address)
+- Identity survives Pod rescheduling (IP can change, identity stays)
+- L7 policies via integrated Envoy proxy
+
+**Cilium Identity-Based Policy:**
+1. Each Pod gets a numeric security identity based on its labels
+2. Identity stored in eBPF endpoint map
+3. Policy rules expressed as: identity A → identity B: allow/deny
+4. eBPF program at TC ingress checks source identity against policy map
+5. O(1) constant-time lookup regardless of policy count
+
+### References
+- https://github.com/cilium/hubble
+- https://tetragon.io/docs/overview/
+- https://falco.org/docs/
+- https://docs.cilium.io/en/stable/observability/visibility/
+- https://www.armosec.io/blog/best-ebpf-security-solutions-runtime-protection/

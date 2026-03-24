@@ -1,0 +1,240 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Writing high-performance reverse proxy in Go
+PROCESSED: 2026-03-03T23:00:00Z
+============================================================
+
+## OVERVIEW
+
+Writing a high-performance reverse proxy in Go leverages the language's excellent concurrency model, built-in HTTP library, and connection pooling. The standard library's `httputil.ReverseProxy` (with Go 1.20+ Rewrite API) provides a solid foundation, but achieving production-grade performance requires careful optimization of Transport settings (especially `MaxIdleConnsPerHost`, which defaults to only 2), buffer pooling via `sync.Pool`, and proper timeout configuration. The `DisableCompression: true` setting avoids unnecessary CPU overhead when proxying pre-compressed responses.
+
+For extreme performance requirements, `valyala/fasthttp` achieves 5-10x better throughput than `net/http` through zero-allocation design, request/response object reuse, and worker pool patterns — at the cost of API incompatibility with the standard library ecosystem. Production Go proxies like Caddy and Traefik demonstrate that `net/http` is highly competitive for real-world workloads where backend I/O dominates, while fasthttp-based proxies excel in synthetic/low-latency scenarios handling 200K+ RPS.
+
+Load balancing, health checking, middleware chains (rate limiting, circuit breaking, retries), and observability are critical cross-cutting concerns. The vulcand/oxy library (used by Traefik) provides production-ready middleware components, while libraries like `golang.org/x/time/rate` and `sony/gobreaker` handle rate limiting and circuit breaking respectively.
+
+## KEY CONCEPTS
+
+- **httputil.ReverseProxy**: Go standard library reverse proxy handler. Rewrite API (Go 1.20+) replaces deprecated Director. BufferPool, ModifyResponse, ErrorHandler for customization.
+- **Transport Tuning**: http.Transport connection pool settings. MaxIdleConnsPerHost (default 2, raise to 32-100), DisableCompression, ForceAttemptHTTP2.
+- **Buffer Pooling (sync.Pool)**: Reuse byte buffers across requests via ReverseProxy.BufferPool interface. Reduces GC pressure by ~95%, doubles throughput.
+- **Zero-Copy**: io.CopyBuffer, sendfile/splice system calls, slice-based zero-copy. Avoids kernel-to-userspace-to-kernel data copies.
+- **fasthttp**: Alternative Go HTTP library with zero allocations in hot paths. 5-10x faster than net/http. Used by fiber framework. Not API-compatible.
+- **Load Balancing**: Algorithms for distributing requests: round-robin, least connections, weighted, consistent hashing, IP hash.
+- **Health Checking**: Active (periodic probes) and passive (error tracking) health checks for backend management.
+- **Middleware Chain**: Composable http.Handler wrappers for cross-cutting concerns. Order matters: rate limiting → auth → proxy.
+- **vulcand/oxy**: Production Go middleware library (used by Traefik) with buffer/retry, circuit breaker, rate limiter, round-robin.
+
+## KEY RELATIONSHIPS
+
+- "httputil.ReverseProxy uses http.Transport for backend connections, which controls connection pooling via MaxIdleConnsPerHost"
+- "BufferPool interface wraps sync.Pool to provide reusable byte buffers to ReverseProxy's internal io.CopyBuffer calls"
+- "fasthttp is an alternative to net/http, trading API compatibility for 5-10x performance through zero-allocation design"
+- "Caddy is built on net/http and achieves competitive performance through Go's goroutine model and automatic multi-threading"
+- "Traefik uses vulcand/oxy middleware library internally for buffer/retry, circuit breaking, and load balancing"
+- "golang.org/x/time/rate implements token bucket algorithm for rate limiting middleware in proxy chains"
+- "sony/gobreaker implements circuit breaker pattern that wraps http.RoundTripper for proxy Transport"
+- "Consistent hashing minimizes key redistribution when backends change, unlike round-robin which is simpler but not cache-friendly"
+- "Active health checks use periodic TCP/HTTP probes while passive checks monitor actual request failures via ErrorHandler"
+- "FlushInterval controls streaming behavior — negative value flushes immediately for SSE/streaming responses"
+
+## DETAILED FINDINGS
+
+### httputil.ReverseProxy Internals (Q1)
+
+#### Core Architecture
+- http.Handler implementation proxying requests to backends
+- Rewrite API (Go 1.20+): ProxyRequest with In (read-only) and Out (modifiable)
+- SetURL() routes to backend, SetXForwarded() sets forwarding headers
+- Hop-by-hop headers (Connection, Keep-Alive, etc.) removed per RFC 9110 § 7.6.1
+- ModifyResponse modifies backend response before forwarding to client
+- ErrorHandler handles backend failures (default: 502 Bad Gateway)
+
+#### Transport Configuration (Critical)
+```go
+transport := &http.Transport{
+    MaxIdleConns:          100,
+    MaxIdleConnsPerHost:   50,    // Default 2 is the PRIMARY BOTTLENECK
+    MaxConnsPerHost:       100,
+    IdleConnTimeout:       30 * time.Second,
+    TLSHandshakeTimeout:  10 * time.Second,
+    ResponseHeaderTimeout: 30 * time.Second,
+    DisableCompression:    true,  // Don't decompress/recompress in proxy
+    ForceAttemptHTTP2:     true,
+}
+```
+
+#### BufferPool Interface
+```go
+type BufferPool interface {
+    Get() []byte
+    Put([]byte)
+}
+// Implementation wraps sync.Pool with 32KB buffers
+```
+
+### Performance Optimization Techniques (Q2)
+
+#### Connection Pooling
+- MaxIdleConnsPerHost=2 default → raise to 32-100 for proxy use
+- Optimized: ~90-92% bandwidth utilization vs ~85% with defaults
+- TLS reuse: latency drops from ~200ms to ~50ms
+
+#### Buffer Pooling Results
+| Metric | Before | After | Improvement |
+|--------|--------|-------|-------------|
+| Peak RPS | 4,000 | 7,721 | +93% |
+| Response Time | 0.250ms | 0.130ms | 48% faster |
+| Memory Allocations | Constant | Minimal | ~95% reduction |
+
+#### Zero-Copy Benchmarks
+| Scenario | Time | Key Finding |
+|----------|------|-------------|
+| BenchmarkCopy 64KB | 4,246ns | Full copy |
+| BenchmarkSlice | 0.592ns | Zero-copy (7,000x faster) |
+| Mmap XXHash 4MB | 281μs | ~2x faster than read+copy |
+
+#### Timeout Strategy
+- Server: ReadTimeout, ReadHeaderTimeout (Slowloris), WriteTimeout, IdleTimeout
+- Transport: ResponseHeaderTimeout, TLSHandshakeTimeout, IdleConnTimeout
+- Per-request: context.WithTimeout
+
+#### HTTP/2
+- Auto-negotiated with TLS (no extra config)
+- ForceAttemptHTTP2: true for explicit HTTP/2
+- H2C (cleartext HTTP/2) via golang.org/x/net/http2/h2c
+- Multiplexed streams reduce connection pool needs
+
+### Load Balancing Algorithms (Q3)
+
+| Algorithm | Session Persist | Adaptive | Complexity | Best For |
+|-----------|----------------|----------|------------|----------|
+| Round Robin | No | No | O(1) | Homogeneous backends |
+| Weighted RR | No | No | O(1) | Heterogeneous capacity |
+| Least Connections | No | Yes | O(n) | Varying request times |
+| IP Hash | Yes | No | O(1) | Session affinity |
+| Consistent Hash | Yes | No | O(log n) | Cache-friendly, elastic |
+
+#### Health Checking
+- Active: periodic HTTP/TCP probes (5-30s interval)
+- Passive: ErrorHandler tracks failures, circuit breaker after N failures
+- Recovery: half-open state with limited test traffic
+
+### Middleware Patterns (Q4)
+
+#### Rate Limiting
+- golang.org/x/time/rate: standard token bucket
+- Per-client: map[string]*rate.Limiter with cleanup goroutine
+- Distributed: Redis-backed (ulule/limiter)
+
+#### Circuit Breaking
+- sony/gobreaker: Closed → Open → Half-Open states
+- Wraps http.RoundTripper for Transport integration
+- vulcand/oxy: Hystrix-style circuit breaker
+
+#### Retry Logic
+- Exponential backoff for idempotent requests only
+- Buffer request body for rewindability
+- Respect Retry-After header
+
+#### vulcand/oxy Components
+- Buffer (retry), Stream (chunked), Forward (rewrite), Roundrobin, CircuitBreaker, Connlimit, Ratelimit, Trace
+
+### Real-World Go Proxies and Benchmarks (Q5)
+
+#### Caddy vs Nginx (c5.xlarge, 4 cores, 30s tests)
+- 200 clients synthetic: Caddy 1,025K vs Nginx 1,016K requests (Caddy wins)
+- 200 clients reverse proxy: Nginx 580K vs Caddy 449K requests (Nginx wins)
+- 10K clients: Caddy 0% errors (degrades) vs Nginx 99%+ errors (refuses)
+- Go runtime tax: ~0.02ms latency penalty on synthetic
+
+#### fasthttp vs net/http
+| Metric | net/http | fasthttp | Speedup |
+|--------|----------|----------|---------|
+| Server (1 core) | 7,151 ns/op | 1,422 ns/op | 5.0x |
+| Server (4 cores) | 2,179 ns/op | 451.4 ns/op | 4.8x |
+| Allocations/op | 21-36 | 0 | ∞ |
+| Production | Standard | 200K RPS, 1.5M conns | — |
+
+#### Performance Hierarchy
+1. Nginx/HAProxy (C) — raw performance leaders
+2. fasthttp-based Go proxy — 5x net/http, zero alloc
+3. Caddy (Go, net/http) — competitive, graceful degradation
+4. Traefik (Go, net/http + oxy) — feature-rich, dynamic config
+
+## TOOLS & TECHNOLOGIES
+
+- **net/http/httputil.ReverseProxy**: Go standard library reverse proxy with Rewrite API
+- **http.Transport**: Connection pooling and keep-alive management
+- **sync.Pool**: Object pooling for buffer reuse and GC pressure reduction
+- **valyala/fasthttp**: Zero-allocation HTTP library, 5-10x faster than net/http
+- **vulcand/oxy**: Production middleware library (buffer, circuit breaker, rate limiter, round-robin)
+- **golang.org/x/time/rate**: Standard token bucket rate limiter
+- **sony/gobreaker**: Circuit breaker implementation for Go
+- **go-chi/httprate**: net/http rate limiter middleware with response headers
+- **ulule/limiter**: Rate limiting with multiple stores (memory, Redis)
+- **Caddy**: Go-based reverse proxy with automatic HTTPS (ACME)
+- **Traefik**: Go cloud-native ingress with auto-discovery (K8s, Docker)
+- **Zoraxy**: Go reverse proxy that documented Transport optimization
+- **wrk / k6 / hey**: HTTP benchmarking tools for proxy testing
+
+## TRADE-OFFS & COMPARISONS
+
+### net/http vs fasthttp
+| Aspect | net/http | fasthttp |
+|--------|----------|----------|
+| Performance | Baseline | 5-10x faster |
+| Allocations | 21-36/op | 0/op |
+| API Compatibility | Standard | Incompatible |
+| Ecosystem | Full Go ecosystem | Limited |
+| Goroutine Model | Per-request | Worker pool |
+| Safety | Standard | Careful lifetime mgmt |
+| Best For | Most applications | Extreme throughput |
+
+### Caddy vs Traefik vs Nginx
+| Aspect | Caddy | Traefik | Nginx |
+|--------|-------|---------|-------|
+| Language | Go | Go | C |
+| Auto-HTTPS | Yes | Yes | No (certbot) |
+| Config | Caddyfile/JSON | Labels/YAML | nginx.conf |
+| K8s Integration | Basic | Native | Ingress controller |
+| Performance | Good | Moderate | Best |
+| Memory | 30-100MB | 50-200MB | 15-50MB |
+| Market Share | 13% | 22% | 65% |
+
+### Load Balancing Algorithm Selection
+| Need | Algorithm |
+|------|-----------|
+| Simple, equal backends | Round Robin |
+| Different capacity backends | Weighted Round Robin |
+| Varying request duration | Least Connections |
+| Session persistence | IP Hash / Consistent Hash |
+| Cache-friendly routing | URL Hash / Consistent Hash |
+| Latency-sensitive | Least Response Time |
+
+## BEST PRACTICES
+
+1. **Always tune MaxIdleConnsPerHost**: Default 2 is the biggest bottleneck. Set to 32-100 for proxy use.
+2. **Set DisableCompression: true**: Avoid decompressing/recompressing in proxy — pass through directly.
+3. **Use BufferPool with sync.Pool**: Reduces GC pressure by ~95%, can double throughput.
+4. **Configure all timeouts**: ReadHeaderTimeout (Slowloris), ResponseHeaderTimeout, IdleConnTimeout. No timeout = resource leak.
+5. **Use Rewrite API, not Director**: Director is deprecated with security issues (hop-by-hop, X-Forwarded spoofing).
+6. **FlushInterval: -1 for streaming**: SSE, long-polling, and chunked responses need immediate flushing.
+7. **Implement both active and passive health checks**: Active catches slow degradation, passive catches sudden failures.
+8. **Retry only idempotent requests**: GET, HEAD, PUT, DELETE. Never auto-retry POST unless explicitly safe.
+9. **Use circuit breakers on Transport**: Wrap http.RoundTripper with gobreaker to protect backends.
+10. **Benchmark at multiple concurrency levels**: 10, 100, 1000, 10000 clients. Behavior changes dramatically.
+11. **Consider fasthttp only for extreme cases**: net/http is sufficient for most; fasthttp sacrifices ecosystem compatibility.
+12. **Monitor GC pause times**: Caddy benchmark showed GC stairsteps under load. Tune GOGC if needed.
+
+## REFERENCES
+- pkg.go.dev/net/http/httputil — Official ReverseProxy documentation
+- dev.to/tobychui — Hack ReverseProxy settings for more requests
+- goperf.dev — Zero-copy techniques in Go
+- dev.to/uthman_dev — Buffer pooling doubled HTTP server throughput
+- alexedwards.net — How to rate limit HTTP requests in Go
+- github.com/vulcand/oxy — Go middlewares for HTTP servers & proxies
+- github.com/valyala/fasthttp — fasthttp with benchmarks
+- blog.tjll.net — Benchmarking Caddy vs Nginx
+- dev.to/bmf_san — Implement a load balancer in Golang
+- codereliant.io — Build a load balancer with Go
+- victoriametrics.com — How HTTP/2 works in Go

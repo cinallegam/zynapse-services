@@ -1,0 +1,135 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Backend Architecture Design Clean Architecture & DDD
+SUB-QUESTION: Q2 - What are the key tactical and strategic patterns of Domain-Driven Design (DDD)?
+PROCESSED: 2026-03-03
+============================================================
+
+## Domain-Driven Design — Tactical and Strategic Patterns
+
+### Overview
+Domain-Driven Design (DDD) was introduced by Eric Evans in his 2003 book "Domain-Driven Design: Tackling Complexity in the Heart of Software." DDD is an approach to software development that centers the development on programming a domain model that has a rich understanding of the processes and rules of a domain. DDD has two distinct phases: Strategic Design (the "why" and "where") and Tactical Design (the "how").
+
+---
+
+## STRATEGIC DESIGN PATTERNS
+
+Strategic DDD defines the big picture — how to decompose a large system into manageable parts.
+
+### 1. Domain and Subdomains
+- **Core Domain**: The primary area of business value and competitive advantage. This is where the most investment and best talent should go.
+- **Supporting Subdomain**: Necessary for the business but not a differentiator. Could potentially be outsourced.
+- **Generic Subdomain**: Commodity functionality (authentication, email, payments) that can use off-the-shelf solutions.
+
+### 2. Ubiquitous Language
+- A shared, unambiguous vocabulary developed within each Bounded Context
+- Used consistently in code, conversations, documentation, and domain models
+- Bridges the gap between domain experts and developers
+- Every class, interface, method, and database table should use terms from the ubiquitous language
+- Different bounded contexts may have different ubiquitous languages (same word, different meaning)
+
+### 3. Bounded Contexts
+- Explicit boundaries that indicate where a particular model and language apply
+- Each bounded context encapsulates a subset of the ubiquitous language
+- Establishes clear borders around meaning and responsibilities
+- The same term (e.g., "Customer") can mean different things in different bounded contexts
+- Example: In Sales context, Customer has shopping history; in Fulfillment, Customer is a shipping address
+- Ideal mapping: one bounded context = one microservice (though not always)
+
+### 4. Context Mapping
+Context maps explicitly document inter-context relationships. Key patterns:
+
+- **Partnership**: Two teams coordinate development toward common goals; no upstream/downstream hierarchy
+- **Shared Kernel**: Small, explicitly shared subset of the domain model between two contexts; changes require agreement from both teams
+- **Customer-Supplier**: Upstream context (supplier) provides what downstream context (customer) needs; formal negotiation of interfaces
+- **Conformist**: Downstream context adopts upstream's model as-is; no translation layer; used when you can't influence the upstream team
+- **Anti-Corruption Layer (ACL)**: Explicit translation mechanism that protects downstream from upstream changes; acts as a boundary protection layer
+- **Open Host Service**: Upstream defines a well-defined protocol/API for others to consume
+- **Published Language**: A shared language (JSON schema, Protobuf, etc.) for inter-context communication
+- **Separate Ways**: Contexts have no significant relationship; independent development
+
+### 5. Event Storming
+- Collaborative, workshop-based modeling technique
+- Stakeholders, domain experts, and developers visualize domain events together
+- Helps discover subdomains, bounded contexts, and aggregate boundaries
+- Uses orange sticky notes for domain events, blue for commands, yellow for aggregates
+- Recommended as a precursor to tactical modeling (2024 best practice)
+
+---
+
+## TACTICAL DESIGN PATTERNS
+
+Tactical DDD provides building blocks for implementing the domain model within a bounded context.
+
+### 1. Entities
+- Objects with unique identity that persists over time
+- Identity is the distinguishing characteristic (not attributes)
+- Two entities with same attributes but different IDs are distinct
+- Should encapsulate behavior, not just carry data (avoid anemic domain model)
+- Include validation, state transitions, and business rules
+- Example: Order entity whose ID stays the same even if details change
+
+### 2. Value Objects
+- Immutable objects defined entirely by their attribute values
+- Have no identity — two value objects with same attributes are interchangeable
+- Should be the default modeling choice (prefer over entities when possible)
+- Can include methods that encapsulate domain logic (but no side effects)
+- Methods return new value objects instead of mutating state
+- Examples: Money(amount, currency), Address(street, city, zip), DateRange, Email
+
+### 3. Aggregates
+- Define consistency boundaries around one or more entities
+- Exactly one entity is the Aggregate Root — the single entry point
+- External code can only reference the aggregate through its root
+- All invariants within an aggregate are enforced within a single transaction
+- Design rules:
+  - Keep aggregates small — only include data that must stay consistent together
+  - Reference other aggregates by identity only (not direct object references)
+  - Use eventual consistency across aggregate boundaries
+  - Design for single-transaction consistency within the aggregate
+
+### 4. Domain Events
+- Represent domain-significant occurrences (not technical events)
+- "A delivery was canceled" qualifies; "a record was inserted" does not
+- Published after aggregate state changes
+- Primary mechanism for coordination across aggregate boundaries
+- Internal domain events stay within bounded context
+- Integration events cross bounded context boundaries via message broker
+- Enable eventual consistency between aggregates
+
+### 5. Domain Services
+- Stateless objects implementing business logic that spans multiple entities/aggregates
+- Used when logic doesn't naturally belong to a single entity or value object
+- Example: Scheduling logic involving drone availability, delivery windows, and route optimization
+- Should contain actual domain logic (not just orchestration)
+
+### 6. Application Services
+- Orchestrate use cases by coordinating domain services and repositories
+- Manage transactions and handle cross-cutting concerns (auth, logging)
+- Contain NO business logic themselves
+- Thin layer that retrieves domain objects, delegates to them, and persists results
+
+### 7. Repositories
+- Abstract data access behind domain-driven interfaces
+- Defined as interfaces in the domain layer, implemented in infrastructure
+- Provide collection-like semantics for aggregate roots
+- Should only exist for aggregate roots (not child entities)
+
+### 8. Factories
+- Encapsulate complex object creation logic
+- Ensure aggregates are created in a valid state
+- Can be standalone or methods on aggregate roots
+
+### Avoiding the Anemic Domain Model (Anti-Pattern)
+- When entities are just data holders with getters/setters, and all logic lives in services
+- Violates DDD's core principle of behavior-rich domain objects
+- Business rules should live inside entities and value objects
+- Services should only handle cross-entity coordination
+
+REFERENCES:
+- Eric Evans, "Domain-Driven Design: Tackling Complexity in the Heart of Software" (2003)
+- Vlad Khononov, "Learning Domain-Driven Design" (2021)
+- Microsoft Azure Architecture Center: https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd
+- Jakub Lambrych, "DDD Strategic Design Explained": https://medium.com/@lambrych/domain-driven-design-ddd-strategic-design-explained-55e10b7ecc0f
+- DZone, "Strategic Domain-Driven Design": https://dzone.com/articles/strategic-domain-driven-design
+- InfoQ, "Context Mapping": https://www.infoq.com/articles/ddd-contextmapping/

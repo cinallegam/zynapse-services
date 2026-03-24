@@ -1,0 +1,62 @@
+{
+  "source": "research__implementing-api-gateway-in-go__q1.txt",
+  "extracted_at": "2026-03-03T21:00:00Z",
+  "entities": [
+    {
+      "name": "API Gateway",
+      "type": "Pattern",
+      "description": "Single entry point for microservices. Reverse proxy + cross-cutting concerns. Routes/composes requests. Shields clients from topology."
+    },
+    {
+      "name": "Centralized Edge Gateway",
+      "type": "Pattern",
+      "description": "Single gateway at perimeter. Simplest. Risk: single point of failure, potential bottleneck."
+    },
+    {
+      "name": "Two-Tier Gateway",
+      "type": "Pattern",
+      "description": "Client-facing → backend gateway. Security separation. Extra latency."
+    },
+    {
+      "name": "Microgateway",
+      "type": "Pattern",
+      "description": "Per-service dedicated gateway. Granular config. Complex to manage (N gateways)."
+    },
+    {
+      "name": "BFF Pattern",
+      "type": "Pattern",
+      "description": "Backends for Frontends. Separate gateway per client type. Optimized payloads."
+    },
+    {
+      "name": "Request Aggregation",
+      "type": "Pattern",
+      "description": "Combine responses from multiple backends into single response. Reduces client round-trips."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "API Gateway",
+      "target": "Centralized Edge Gateway",
+      "relation": "contains",
+      "description": "Centralized edge is the simplest gateway deployment pattern."
+    },
+    {
+      "source": "API Gateway",
+      "target": "BFF Pattern",
+      "relation": "contains",
+      "description": "BFF creates client-specific gateway variants."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Request Aggregation",
+      "relation": "implements",
+      "description": "Gateway can aggregate responses from multiple backends."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Service Mesh",
+      "relation": "complements",
+      "description": "Gateway handles north-south traffic; service mesh handles east-west."
+    }
+  ]
+}

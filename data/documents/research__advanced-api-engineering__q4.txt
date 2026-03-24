@@ -1,0 +1,207 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced API Engineering
+SUB-QUESTION: Q4 - What are the critical API security practices (OWASP API Top 10, OAuth 2.1, mTLS, zero trust)?
+PROCESSED: 2026-03-03
+============================================================
+
+## OWASP API Security Top 10 (2023 Edition)
+
+### API1:2023 — Broken Object Level Authorization (BOLA)
+- **What**: Attacker manipulates object IDs in requests to access other users' data
+- **Example**: Changing `/api/users/123/orders` to `/api/users/456/orders`
+- **Prevention**: Implement object-level authorization checks on every endpoint; don't rely on client-sent IDs alone; use authorization middleware that validates resource ownership
+- **Impact**: Most common and most exploited API vulnerability
+
+### API2:2023 — Broken Authentication
+- **What**: Weak authentication mechanisms allow attackers to impersonate users
+- **Example**: Weak password policies, missing rate limiting on login, token not invalidated on logout
+- **Prevention**: Use established authentication frameworks (OAuth 2.1), enforce MFA, implement account lockout, rotate tokens, validate JWTs properly (algorithm, expiry, issuer)
+
+### API3:2023 — Broken Object Property Level Authorization (BOPLA)
+- **What**: API exposes or allows modification of object properties user shouldn't access
+- **Example**: User updates profile but includes `"role": "admin"` in request body (mass assignment)
+- **Prevention**: Explicitly whitelist allowed fields per operation; never blindly bind request body to data model; use separate DTOs for input/output
+
+### API4:2023 — Unrestricted Resource Consumption
+- **What**: API doesn't limit resource usage, enabling DoS or excessive costs
+- **Example**: No pagination limits, unbounded file uploads, expensive queries without cost controls
+- **Prevention**: Rate limiting, request size limits, pagination enforcement, query complexity limits (GraphQL), timeout enforcement
+
+### API5:2023 — Broken Function Level Authorization
+- **What**: Users access admin or privileged endpoints they shouldn't
+- **Example**: Regular user calls `/api/admin/users/delete`
+- **Prevention**: Default deny, RBAC/ABAC enforcement, centralized authorization middleware
+
+### API6:2023 — Unrestricted Access to Sensitive Business Flows
+- **What**: Business logic abuse (bot attacks, scraping, ticket scalping)
+- **Example**: Automated checkout bots buying all limited inventory
+- **Prevention**: Rate limiting per business operation, CAPTCHA, device fingerprinting, behavioral analysis
+
+### API7:2023 — Server Side Request Forgery (SSRF)
+- **What**: API fetches user-supplied URLs without validation, accessing internal resources
+- **Example**: `POST /api/fetch-image { "url": "http://169.254.169.254/latest/meta-data/" }`
+- **Prevention**: Validate and sanitize all user-supplied URLs, use allowlists, block private IP ranges, use network segmentation
+
+### API8:2023 — Security Misconfiguration
+- **What**: Insecure default configs, missing security headers, verbose errors, unnecessary HTTP methods
+- **Prevention**: Harden all environments, disable debug mode in production, CORS properly configured, security headers (HSTS, CSP), disable unnecessary HTTP methods
+
+### API9:2023 — Improper Inventory Management
+- **What**: Outdated or shadow APIs remain exposed without documentation or monitoring
+- **Example**: v1 API still accessible after v2 launch, with known vulnerabilities
+- **Prevention**: API inventory and discovery tools, sunset policies, API gateway enforcement, regular audit of exposed endpoints
+
+### API10:2023 — Unsafe Consumption of APIs
+- **What**: Application trusts data from third-party APIs without validation
+- **Example**: Processing payment webhook without verifying signature
+- **Prevention**: Validate all third-party API responses, verify webhook signatures, implement timeouts, use TLS for all external calls
+
+## OAuth 2.1
+
+### Key Changes from OAuth 2.0
+OAuth 2.1 consolidates security best practices into a single specification:
+
+1. **PKCE Mandatory**: Proof Key for Code Exchange required for ALL clients (public and confidential)
+   - Client generates cryptographic code_verifier (min 43 chars)
+   - Sends code_challenge (SHA-256 hash) with authorization request
+   - Proves possession with code_verifier during token exchange
+   - Prevents authorization code interception attacks
+
+2. **Implicit Flow Removed**: Tokens no longer exposed in URL fragments
+   - All client types use Authorization Code + PKCE
+   - SPAs, mobile apps, and servers all use same flow
+
+3. **ROPC Flow Removed**: Resource Owner Password Credentials deprecated
+   - Applications should never collect user passwords directly
+
+4. **Exact Redirect URI Matching**: No wildcards or partial matches
+   - Prevents open redirect vulnerabilities
+   - Each environment needs separate OAuth configuration
+
+5. **Bearer Tokens Prohibited in Query Strings**: Must use Authorization header or POST body
+   - Prevents token leakage via logs, browser history, referrer headers
+
+6. **Refresh Token Rotation**: New refresh token issued on each use, old one invalidated
+   - Limits damage from stolen refresh tokens
+   - Enables detection of token theft (reuse triggers revocation)
+
+### Migration Timeline (Recommended)
+- Week 1: Eliminate implicit flow, remove tokens from URLs
+- Weeks 2-3: Add PKCE to all authorization code flows, enforce exact redirect URIs
+- Weeks 4-6: Implement refresh token rotation, migrate to discovery endpoints
+
+### OAuth 2.1 + MCP
+- Anthropic mandated OAuth 2.1 for Model Context Protocol authentication
+- AI agents accessing APIs must use delegated, scoped OAuth tokens
+- Dynamic Client Registration for MCP servers
+
+## Mutual TLS (mTLS)
+
+### What It Is
+- Both client and server present X.509 certificates
+- Server authenticates client (in addition to client authenticating server)
+- Provides strong identity verification for service-to-service communication
+
+### How It Works
+1. Client sends TLS ClientHello
+2. Server responds with certificate AND CertificateRequest
+3. Client sends its certificate
+4. Both verify each other's certificates against trusted CA
+5. Encrypted channel established with mutual authentication
+
+### Use Cases
+- **Zero Trust Architecture**: Every service-to-service call mutually authenticated
+- **Service Mesh**: Istio, Linkerd automatically manage mTLS between sidecars
+- **API Gateway**: Client certificate authentication for B2B integrations
+- **Kubernetes**: Pod-to-pod mTLS via service mesh
+
+### Implementation Considerations
+- Certificate lifecycle management (rotation, revocation) is critical
+- Use short-lived certificates (hours, not years) — SPIFFE/SPIRE standard
+- Certificate pinning for additional security
+- Performance: TLS handshake overhead (mitigated by connection reuse)
+- Infrastructure: requires PKI (Public Key Infrastructure) or cert-manager
+
+## Zero Trust Architecture for APIs
+
+### Core Principles
+1. **Never Trust, Always Verify**: Every API request authenticated and authorized, regardless of network origin
+2. **Least Privilege Access**: Minimum necessary permissions via scoped tokens (RBAC/ABAC)
+3. **Micro-Segmentation**: Isolate API services; breach in one doesn't compromise others
+4. **Continuous Monitoring**: Real-time behavioral analytics and anomaly detection
+5. **Automated Enforcement**: Policy-as-code, automated incident response
+
+### Implementation Layers
+
+#### Layer 1: Identity
+- Strong authentication for every request (JWT, mTLS)
+- Short-lived tokens (15-60 min access tokens)
+- Token binding to prevent token theft
+- Device fingerprinting for additional context
+
+#### Layer 2: Network
+- mTLS for service-to-service communication
+- Network policies (Kubernetes NetworkPolicy, Calico)
+- API gateway as enforcement point
+- No implicit trust for internal network traffic
+
+#### Layer 3: Application
+- Object-level authorization (prevent BOLA)
+- Input validation at every boundary
+- Rate limiting and throttling
+- Request signing for integrity
+
+#### Layer 4: Data
+- Encryption at rest and in transit
+- Field-level encryption for sensitive data
+- Data masking in API responses
+- Audit logging for all data access
+
+### Three-Layer Defense Framework (2026)
+From Orbilon Technologies:
+1. **Zero Trust Architecture**: Continuous verification, least privilege, micro-segmentation
+2. **OAuth 2.0 + JWT Stack**: Delegated access, short-lived tokens, PKCE, mTLS
+3. **APIOps (Security as Code)**: Version-controlled security policies, automated CI/CD testing, continuous API discovery, runtime protection
+
+### Key Statistics (2025-2026)
+- 73% of data breaches originate from compromised APIs
+- 57% of organizations suffered API breaches in past 2 years
+- Only 21% of organizations can detect API attacks
+- 79% year-over-year growth in AI + API vulnerability overlap
+- 48% identify API sprawl as #1 security challenge
+
+## Additional Security Patterns
+
+### API Key Management
+- API keys for app identification, NOT user authentication
+- Rotate keys regularly
+- Scope keys to specific endpoints/operations
+- Never embed keys in client-side code
+- Use environment variables or secret management (Vault, AWS Secrets Manager)
+
+### Request Signing
+- HMAC-SHA256 signature over request body + timestamp
+- Prevents tampering and replay attacks
+- Used by: AWS Signature V4, Stripe webhooks, Slack
+
+### Content Security
+- Validate Content-Type headers strictly
+- Implement request size limits
+- Sanitize all input against injection attacks
+- Use parameterized queries for any data access
+
+### Security Headers for APIs
+- `Strict-Transport-Security` (HSTS)
+- `X-Content-Type-Options: nosniff`
+- `X-Frame-Options: DENY`
+- `Cache-Control: no-store` for sensitive responses
+- Proper CORS configuration (never `Access-Control-Allow-Origin: *` for authenticated APIs)
+
+REFERENCES:
+- OWASP API Security Top 10: https://owasp.org/API-Security/editions/2023/en/0x11-t10/
+- OAuth 2.1 specification: https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/
+- OAuth 2.1 migration guide: https://aembit.io/blog/oauth-2-1-guide-migration-security/
+- API Security Stack 2026: https://orbilontech.com/api-security-stack-zero-trust-oauth-apiops-2026/
+- MCP + OAuth 2.1: https://aembit.io/blog/mcp-oauth-2-1-pkce-and-the-future-of-ai-authorization/
+- SPIFFE/SPIRE: https://spiffe.io

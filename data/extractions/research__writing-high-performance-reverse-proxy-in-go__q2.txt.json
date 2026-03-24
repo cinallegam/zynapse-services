@@ -1,0 +1,57 @@
+{
+  "source": "research__writing-high-performance-reverse-proxy-in-go__q2.txt",
+  "extracted_at": "2026-03-03T23:00:00Z",
+  "entities": [
+    {
+      "name": "Buffer Pooling",
+      "type": "Pattern",
+      "description": "sync.Pool-based byte buffer reuse via ReverseProxy.BufferPool interface. +93% RPS, 48% faster latency, ~95% fewer allocations."
+    },
+    {
+      "name": "Zero-Copy",
+      "type": "Concept",
+      "description": "Techniques: io.CopyBuffer, slice references (0.59ns), sendfile/splice syscalls, mmap (2x faster for 4MB). Reduces CPU and GC."
+    },
+    {
+      "name": "Connection Pooling",
+      "type": "Pattern",
+      "description": "TCP connection reuse via http.Transport. MaxIdleConnsPerHost 2→50 for proxy. TLS reuse: 200ms→50ms latency."
+    },
+    {
+      "name": "HTTP/2 Proxying",
+      "type": "Concept",
+      "description": "Auto-negotiated with TLS. ForceAttemptHTTP2. H2C via golang.org/x/net/http2/h2c. Multiplexing reduces connection needs."
+    },
+    {
+      "name": "FlushInterval",
+      "type": "Concept",
+      "description": "ReverseProxy streaming control. -1=immediate flush (SSE), 0=buffered, positive=periodic. Critical for streaming responses."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Buffer Pooling",
+      "target": "sync.Pool",
+      "relation": "uses",
+      "description": "Buffer pooling wraps sync.Pool for concurrent-safe byte buffer reuse across requests."
+    },
+    {
+      "source": "Zero-Copy",
+      "target": "Buffer Pooling",
+      "relation": "complements",
+      "description": "Zero-copy and buffer pooling both reduce allocations and GC pressure in proxy hot paths."
+    },
+    {
+      "source": "Connection Pooling",
+      "target": "http.Transport",
+      "relation": "uses",
+      "description": "Connection pooling configured via http.Transport MaxIdleConns, MaxIdleConnsPerHost settings."
+    },
+    {
+      "source": "HTTP/2 Proxying",
+      "target": "Connection Pooling",
+      "relation": "complements",
+      "description": "HTTP/2 multiplexing reduces connection pool needs — many requests over single TCP connection."
+    }
+  ]
+}

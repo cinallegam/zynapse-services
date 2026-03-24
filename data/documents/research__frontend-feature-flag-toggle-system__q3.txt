@@ -1,0 +1,166 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Frontend Feature Flag Toggle System for Dynamic Enable/Disable of UI Features
+SUB-QUESTION: Q3 - Frontend implementation patterns in React/Vue/Angular — hooks, context providers, code splitting
+PROCESSED: 2026-03-02
+============================================================
+
+## REACT IMPLEMENTATION PATTERNS
+
+### Pattern 1: Context Provider + Custom Hooks (Most Common)
+
+The dominant pattern wraps the app root with a FlagsProvider context and provides flags via custom hooks.
+
+ARCHITECTURE:
+1. FeatureFlagProvider (React Context Provider) at app root
+2. Fetches/receives flag configuration on mount
+3. Stores flags in state, exposes via context
+4. Custom hooks (useFeatureFlag, useFlags) consume context
+5. Components use hooks to conditionally render features
+
+HOOK TYPES:
+- useFeatureFlag(flagName): Returns boolean for single flag check
+- useFlags(): Returns all flag values
+- useFeatureFlagEnabled(flagName): Boolean check with side-effect tracking
+- useFeatureFlagPayload(flagName): Returns flag value/variant data
+- useTrackedFeatureFlag(flagName): Tracks exposure for analytics (fires once per mount)
+- useFeatureFlagWithOverride(flagName): Allows localStorage overrides for dev/QA
+
+PROVIDER FEATURES:
+- Boolean flags, percentage rollouts (0-100), string variants
+- User-specific targeting via isEnabledForUser with consistent hashing
+- Automatic flag refreshing at configurable intervals
+- Centralized error handling and loading states
+
+### Pattern 2: Higher-Order Component (HOC)
+
+withFeatureFlag(WrappedComponent, flagName, FallbackComponent)
+- Wraps class or functional components
+- Renders FallbackComponent (or nothing) when flag disabled
+- Preserves display names for debugging
+- Legacy pattern — hooks preferred in modern React
+
+### Pattern 3: Declarative Feature Component
+
+<Feature flag="new-checkout">
+  <NewCheckout />
+</Feature>
+
+<Feature flag="new-checkout" fallback={<OldCheckout />}>
+  <NewCheckout />
+</Feature>
+
+- Renders children when enabled, fallback when disabled
+- Clean JSX-native syntax
+- Good for simple conditional rendering
+
+### Pattern 4: Feature Variant Component
+
+<FeatureVariant flag="checkout-style" variant="minimal">
+  <MinimalCheckout />
+</FeatureVariant>
+
+- A/B testing through variant-based rendering
+- Matches current flag variant to component implementation
+- Supports multivariate experiments
+
+### Pattern 5: Bootstrap / Server-Side Hydration
+
+Inject pre-computed flag values into global scope during SSR:
+- window.__FLAGS__ = { ... } or globalThis.statsigInitializeValues = "..."
+- Avoids initialization latency
+- Enables immediate evaluation without async network calls
+- Critical for preventing FOUC (Flash of Unstyled Content) / layout shifts
+
+## CODE SPLITTING INTEGRATION
+
+Combine flags with React.lazy() and Suspense for on-demand loading:
+
+const NewFeature = React.lazy(() => import('./NewFeature'));
+
+function App() {
+  const isEnabled = useFeatureFlag('new-feature');
+  return (
+    <Suspense fallback={<Loading />}>
+      {isEnabled ? <NewFeature /> : <OldFeature />}
+    </Suspense>
+  );
+}
+
+KEY CONSIDERATIONS:
+- Load only what users need based on flag state
+- Use prefetching to prepare features before they're enabled
+- Prevents downloading code for disabled features
+- Reduces initial bundle size
+
+## INITIALIZATION PATTERNS
+
+CRITICAL: Flags must be loaded before components render, or users see flashing/layout shifts.
+
+SOLUTIONS:
+1. Initialize flags in app entry point, delay initial render until ready
+2. Server-side rendering with flag injection (bootstrap pattern)
+3. Loading/skeleton states during flag initialization
+4. Stale-while-revalidate: use cached flags immediately, refresh in background
+
+## SDK-SPECIFIC IMPLEMENTATIONS
+
+### LaunchDarkly React SDK
+- Uses React Context API
+- Provides useFlags() and useLDClient() hooks
+- LDProvider wraps app root
+- Supports bootstrapping from server-side evaluation
+
+### OpenFeature React SDK
+- OpenFeatureProvider context provider
+- Binds OpenFeature client to all child evaluations
+- Vendor-neutral — swap providers without code changes
+- useBooleanFlagValue, useStringFlagValue, useNumberFlagValue hooks
+
+### PostHog React SDK
+- useFeatureFlagEnabled(flagName) hook
+- useFeatureFlagPayload(flagName) for variant data
+- PostHogProvider context wrapper
+
+### Flagged (Lightweight Library)
+- React-specific, hooks + HOC + render props
+- Minimal footprint
+- Good for custom/simple setups
+
+## ADVANCED PATTERNS
+
+### User Segmentation / Targeting Engine
+- TargetingEngine evaluates rules (equals, contains, gt, lt, in, notIn) against user context
+- Rules defined per flag with AND/OR logic
+- Evaluated client-side for performance
+
+### Percentage Rollouts
+- Consistent user bucketing using hash functions (e.g., murmurhash)
+- User ID hashed → bucket (0-100) → compared to rollout percentage
+- Same user always gets same bucket = consistent experience
+
+### Analytics Integration
+- Exposure tracking via custom hooks
+- Fires analytics events when user first sees a flagged feature
+- Prevents duplicate tracking across re-renders
+- Essential for A/B test statistical validity
+
+### Developer Tools
+- In-browser debug panel for inspecting active flags
+- localStorage overrides for dev/QA testing
+- Flag state visualization in React DevTools
+
+## TESTING APPROACHES
+
+1. Mock fetch responses for flag initialization
+2. TestFeatureFlagProvider with hardcoded test-specific flag states
+3. Helper utilities creating test wrappers (renderWithFlags)
+4. Unit tests verifying conditional rendering behavior
+5. Test both enabled and disabled states for each flag
+
+## REFERENCES
+- OneUpTime, "How to Implement Feature Flags in React" — https://oneuptime.com/blog/post/2026-01-15-feature-flags-react-applications/view
+- Reflag, "Best Feature Flags for React in 2025" — https://reflag.com/blog/feature-flags-react
+- Statsig, "JavaScript Feature Flags: Client-Side Patterns" — https://www.statsig.com/perspectives/javascript-feature-flags-client-patterns
+- GitHub sergiodxa/flagged — https://github.com/sergiodxa/flagged
+- OpenFeature React SDK — https://gofeatureflag.org/docs/sdk/client_providers/openfeature_react

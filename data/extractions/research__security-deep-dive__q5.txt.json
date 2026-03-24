@@ -1,0 +1,125 @@
+{
+  "source": "research__security-deep-dive__q5.txt",
+  "extracted_at": "2026-03-03T18:00:00Z",
+  "entities": [
+    {
+      "name": "TLS 1.3",
+      "type": "Protocol",
+      "description": "RFC 8446. 1-RTT handshake. PFS mandatory. AEAD only. Removed RSA transport, CBC, 3DES."
+    },
+    {
+      "name": "AES-GCM",
+      "type": "Concept",
+      "description": "Authenticated encryption. Confidentiality + integrity. Primary cipher in TLS 1.3."
+    },
+    {
+      "name": "ChaCha20-Poly1305",
+      "type": "Concept",
+      "description": "Stream cipher + MAC. Fast without AES hardware. TLS 1.3 alternative."
+    },
+    {
+      "name": "Post-Quantum Cryptography",
+      "type": "Concept",
+      "description": "NIST 2024: ML-KEM (Kyber), ML-DSA (Dilithium), SLH-DSA (SPHINCS+). Hybrid available."
+    },
+    {
+      "name": "Argon2",
+      "type": "Concept",
+      "description": "PHC winner 2015. Memory-hard. Argon2id recommended. Best password hash."
+    },
+    {
+      "name": "bcrypt",
+      "type": "Concept",
+      "description": "Adaptive password hash. Work factor. Max 72 bytes. Still recommended."
+    },
+    {
+      "name": "Ed25519",
+      "type": "Concept",
+      "description": "Edwards-curve digital signatures. Modern, fast, constant-time. For code signing, SSH."
+    },
+    {
+      "name": "X25519",
+      "type": "Concept",
+      "description": "ECDH key exchange on Curve25519. Used in TLS 1.3. Fast, secure."
+    },
+    {
+      "name": "HSM",
+      "type": "Concept",
+      "description": "Hardware Security Module. Tamper-resistant key storage. FIPS 140-2 Level 3+. Key never leaves."
+    },
+    {
+      "name": "GDPR",
+      "type": "Standard",
+      "description": "EU data protection. 72h breach notification. 4% turnover fines. Privacy by Design."
+    },
+    {
+      "name": "PCI DSS v4.0",
+      "type": "Standard",
+      "description": "Payment card security. 12 requirements. TLS 1.2+ required. Supply chain provisions."
+    },
+    {
+      "name": "SOC 2",
+      "type": "Standard",
+      "description": "Trust Service Criteria. Type I (point-in-time) and Type II (period). Security+4 criteria."
+    },
+    {
+      "name": "SIEM",
+      "type": "Concept",
+      "description": "Security Information & Event Management. Centralized logs, correlation, alerting. Splunk, Elastic, Sentinel."
+    },
+    {
+      "name": "Incident Response",
+      "type": "Concept",
+      "description": "NIST: Preparation → Detection → Containment → Eradication → Recovery → Lessons Learned."
+    },
+    {
+      "name": "Let's Encrypt",
+      "type": "Technology",
+      "description": "Free automated TLS certificates. ACME protocol. Certificate transparency."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "TLS 1.3",
+      "target": "AES-GCM",
+      "relation": "uses",
+      "description": "AES-GCM is primary AEAD cipher in TLS 1.3."
+    },
+    {
+      "source": "TLS 1.3",
+      "target": "ChaCha20-Poly1305",
+      "relation": "uses",
+      "description": "ChaCha20-Poly1305 is stream cipher option in TLS 1.3."
+    },
+    {
+      "source": "TLS 1.3",
+      "target": "X25519",
+      "relation": "uses",
+      "description": "X25519 is the primary key exchange curve in TLS 1.3."
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "target": "TLS 1.3",
+      "relation": "extends",
+      "description": "PQC hybrid key exchange extends TLS 1.3 for quantum resistance."
+    },
+    {
+      "source": "Let's Encrypt",
+      "target": "TLS 1.3",
+      "relation": "enables",
+      "description": "Let's Encrypt provides free automated TLS certificates."
+    },
+    {
+      "source": "SIEM",
+      "target": "Incident Response",
+      "relation": "enables",
+      "description": "SIEM provides detection for incident response workflow."
+    },
+    {
+      "source": "HSM",
+      "target": "TLS 1.3",
+      "relation": "enables",
+      "description": "HSMs securely store TLS private keys."
+    }
+  ]
+}

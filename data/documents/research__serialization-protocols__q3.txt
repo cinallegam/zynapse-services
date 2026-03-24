@@ -1,0 +1,149 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Serialization & Protocols
+SUB-QUESTION: Q3 - What are the major RPC frameworks (gRPC, Connect, Thrift, Twirp, JSON-RPC, tRPC) and how do they compare?
+PROCESSED: 2026-03-04
+============================================================
+
+## Overview
+
+RPC (Remote Procedure Call) frameworks abstract network communication into function-like interfaces. The landscape in 2025-2026 is dominated by gRPC, with specialized alternatives for different niches: Connect for browser-friendly gRPC, Twirp for simplicity, tRPC for TypeScript, and Thrift for multi-format flexibility.
+
+## Major RPC Frameworks
+
+### gRPC
+- **Creator**: Google (open-sourced 2015)
+- **Transport**: HTTP/2 (required)
+- **Serialization**: Protocol Buffers (default and primary)
+- **IDL**: `.proto` files with `protoc` compiler or `buf` toolchain
+- **Streaming**: Full support — unary, server streaming, client streaming, bidirectional streaming
+- **Language Support**: 10+ languages (Go, Java, Python, C++, Rust, C#, Ruby, Node.js, etc.)
+- **Performance**: Lowest latency among RPC frameworks due to HTTP/2 multiplexing + binary serialization. 2-5x lower latency than REST/JSON equivalents.
+- **Ecosystem**: grpc-go, grpc-java, interceptors, health checking, reflection, load balancing, service mesh integration
+- **Use Cases**: Microservice-to-microservice communication, polyglot environments, high-throughput systems, real-time streaming
+- **Limitations**: Poor browser support (requires proxy or Connect), HTTP/2 requirement complicates some infrastructure, binary payloads harder to debug
+
+### Connect (connectrpc.com)
+- **Creator**: Buf team
+- **Transport**: HTTP/1.1 and HTTP/2 (both supported)
+- **Serialization**: Protocol Buffers (Connect protocol + gRPC + gRPC-Web simultaneously)
+- **IDL**: Same `.proto` files as gRPC
+- **Streaming**: Supports all gRPC streaming patterns
+- **Language Support**: Go (connect-go), TypeScript/JavaScript (connect-web), Swift, Kotlin
+- **Performance**: Same as gRPC when using gRPC protocol; Connect protocol adds JSON support for debugging
+- **Key Innovation**: Three protocols simultaneously — Connect (HTTP-native, curl-friendly), gRPC, and gRPC-Web. Uses standard `net/http` in Go. Browser-compatible without Envoy proxy.
+- **Use Cases**: New gRPC projects wanting browser compatibility, teams wanting standard HTTP tooling, gradual gRPC adoption
+- **Advantages over grpc-go**: HTTP/1.1 support, standard net/http integration, browser-native, curl-friendly JSON mode
+- **Interoperability**: Fully interoperable with grpc-go clients and servers
+
+### Apache Thrift
+- **Creator**: Facebook (donated to Apache, 2007)
+- **Transport**: Flexible — TCP, HTTP, Kafka, named pipes, memory buffers
+- **Serialization**: Multiple formats — Binary (fastest), Compact (smallest), JSON (debuggable)
+- **IDL**: `.thrift` files with code generation for 20+ languages
+- **Streaming**: Limited (no native streaming like gRPC)
+- **Language Support**: 20+ languages (widest coverage)
+- **Performance**: Best throughput among protocol-based serialization in some benchmarks. Compact protocol competitive with Protobuf.
+- **Use Cases**: Multi-language distributed systems, organizations needing flexible serialization/transport options, legacy systems
+- **Limitations**: Less active development than gRPC, weaker streaming support, more complex setup, documentation gaps
+
+### Twirp
+- **Creator**: Twitch
+- **Transport**: HTTP/1.1 (standard)
+- **Serialization**: Protocol Buffers (binary) and JSON (for debugging)
+- **IDL**: Same `.proto` files as gRPC
+- **Streaming**: No streaming support (unary RPCs only)
+- **Language Support**: Go (primary), with community libraries for other languages
+- **Performance**: Slightly less than gRPC (HTTP/1.1 vs HTTP/2), but simpler and more predictable
+- **Key Design**: Intentionally simple — no streaming, no custom transports, standard HTTP/1.1. Integrates with standard Go `net/http` middleware, routers, and infrastructure.
+- **Use Cases**: Simple microservices not needing streaming, teams wanting Protobuf contracts without gRPC complexity, HTTP/1.1-only environments
+- **Advantages over gRPC**: Simpler setup, works with all HTTP infrastructure, JSON fallback for debugging, standard HTTP middleware
+- **Limitations**: No streaming, primarily Go ecosystem, no HTTP/2 multiplexing benefits
+
+### JSON-RPC
+- **Version**: 2.0 specification
+- **Transport**: Agnostic — HTTP, WebSocket, TCP, IPC
+- **Serialization**: JSON only
+- **IDL**: None (no schema or code generation)
+- **Streaming**: No native streaming (can use WebSocket transport for real-time)
+- **Language Support**: Universal (any language with JSON support)
+- **Performance**: Lowest among RPC frameworks (JSON overhead, no binary), but simplest to implement
+- **Key Design**: Extremely lightweight protocol. Request/response with method name, params, and ID. Supports batch requests. No schema enforcement.
+- **Use Cases**: Small projects, prototypes, blockchain APIs (Ethereum uses JSON-RPC), simple internal tools
+- **Advantages**: Zero setup, no code generation, human-readable, universal compatibility
+- **Limitations**: No type safety, no code generation, no schema validation, JSON overhead
+
+### tRPC
+- **Creator**: Community (TypeScript ecosystem)
+- **Transport**: HTTP (typically with adapters for Next.js, Express, Fastify)
+- **Serialization**: JSON (with superjson for rich types)
+- **IDL**: None — TypeScript types ARE the schema (end-to-end type inference)
+- **Streaming**: WebSocket subscriptions support
+- **Language Support**: TypeScript/JavaScript only (by design)
+- **Performance**: JSON-based, comparable to REST. Not designed for raw performance but for developer experience.
+- **Key Innovation**: End-to-end type safety from server to client without code generation or schema files. Server defines procedures, client gets full TypeScript autocompletion and type checking.
+- **Use Cases**: Full-stack TypeScript applications (Next.js, React), rapid prototyping, teams prioritizing DX over raw performance
+- **Advantages**: Zero code generation, zero schema files, instant type errors across client/server boundary
+- **Limitations**: TypeScript-only, not suitable for polyglot or high-performance scenarios
+
+## Other Notable RPC/Communication Frameworks
+
+### RSocket
+- **Creator**: Netflix
+- **Transport**: TCP, WebSocket, Aeron
+- **Features**: Built-in backpressure (Reactive Streams), fire-and-forget, request/response, streaming, bidirectional channels
+- **Use Cases**: Reactive microservices, systems needing backpressure control
+
+### ZeroMQ
+- **Type**: Messaging library (not traditional RPC)
+- **Patterns**: Pub/sub, push/pull, request/reply, router/dealer
+- **Design**: Peer-to-peer, no broker, "sockets on steroids"
+- **Use Cases**: Custom high-performance distributed systems
+
+### Akka gRPC
+- **Platform**: Scala/Java JVM
+- **Integration**: Built on Akka Streams for backpressure and scalability
+- **Use Cases**: Reactive JVM systems needing gRPC
+
+## RPC Framework Comparison Matrix
+
+| Feature | gRPC | Connect | Thrift | Twirp | JSON-RPC | tRPC |
+|---------|------|---------|--------|-------|----------|------|
+| Transport | HTTP/2 | HTTP/1.1+2 | Flexible | HTTP/1.1 | Any | HTTP |
+| Serialization | Protobuf | Protobuf+JSON | Multi-format | Protobuf+JSON | JSON | JSON |
+| IDL | .proto | .proto | .thrift | .proto | None | TypeScript |
+| Streaming | Full | Full | Limited | None | None | WS |
+| Code Gen | Yes | Yes | Yes | Yes | No | No |
+| Browser | Proxy needed | Native | No | No | Yes | Yes |
+| Type Safety | Strong | Strong | Strong | Strong | None | Strong |
+| Complexity | High | Medium | High | Low | Minimal | Low |
+| Performance | Excellent | Excellent | Excellent | Good | Fair | Fair |
+
+## Selection Guide
+
+| Scenario | Recommended Framework |
+|----------|----------------------|
+| High-performance microservices | gRPC |
+| Browser-friendly gRPC | Connect |
+| Simple Go microservices | Twirp |
+| Full-stack TypeScript | tRPC |
+| Multi-language legacy | Apache Thrift |
+| Simple APIs, prototypes | JSON-RPC |
+| Reactive JVM systems | Akka gRPC or RSocket |
+| Custom messaging | ZeroMQ |
+
+## Industry Trends (2025-2026)
+
+- gRPC dominates internal microservices communication
+- Connect-Go gaining rapid adoption as modern gRPC alternative
+- tRPC standard for full-stack TypeScript/Next.js applications
+- Thrift declining for new projects but still maintained in Facebook/Meta ecosystem
+- JSON-RPC remains niche (blockchain, simple tools)
+- Twirp stable but smaller community than gRPC/Connect
+
+REFERENCES:
+- gRPC Alternatives (PFLB): https://pflb.us/blog/grpc-alternatives/
+- gRPC vs Thrift Comparison: https://charleswan111.medium.com/grpc-vs-thrift-a-comprehensive-comparison-of-rpc-frameworks-6e96023ba9e6
+- gRPC vs Twirp (Leapcell): https://leapcell.io/blog/grpc-vs-twirp
+- Protobuf vs Apache Thrift Guide: https://jsontotable.org/blog/protobuf/protobuf-vs-thrift
+- gRPC vs RPC Formats Guide: https://tatum.io/blog/grpc-vs-rpc-json-avro

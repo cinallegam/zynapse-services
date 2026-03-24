@@ -1,0 +1,343 @@
+{
+  "source": "data/documents/research__go-backend-architecture__q4.txt",
+  "extracted_at": "2026-03-05T00:00:00Z",
+  "entities": [
+    {
+      "name": "Go Project Layout",
+      "type": "Concept",
+      "description": "Official Go team guidance on module and project organization, documented at go.dev/doc/modules/layout, scaling from basic packages to server projects"
+    },
+    {
+      "name": "internal/ Directory",
+      "type": "Pattern",
+      "description": "Go compiler-enforced directory that prevents external modules from importing packages placed under it, used for private application and library code"
+    },
+    {
+      "name": "cmd/ Directory",
+      "type": "Pattern",
+      "description": "Directory pattern for housing main applications/executables, where each subdirectory name matches the desired binary name and contains minimal main.go wiring code"
+    },
+    {
+      "name": "pkg/ Directory",
+      "type": "Pattern",
+      "description": "Directory convention signaling code intended for external consumption; widely criticized as unnecessary by Go team leads including Russ Cox"
+    },
+    {
+      "name": "golang-standards/project-layout",
+      "type": "Technology",
+      "description": "Most widely referenced Go project structure template on GitHub with 49k+ stars, proposing directories like cmd/, internal/, pkg/, api/, web/, configs/, etc."
+    },
+    {
+      "name": "Russ Cox",
+      "type": "Person",
+      "description": "Go tech lead who criticized golang-standards/project-layout in issue #117, stating it is not an official standard and the pkg/ pattern is not widely used"
+    },
+    {
+      "name": "Jaana Dogan",
+      "type": "Person",
+      "description": "Go maintainer who noted that despite disclaimers, the golang-standards/project-layout repo misleads people into thinking it is officially endorsed"
+    },
+    {
+      "name": "Feature-Based Organization",
+      "type": "Pattern",
+      "description": "Project structure organizing code by domain/feature (e.g., internal/user/, internal/order/) with high cohesion, encapsulation, and microservice readiness"
+    },
+    {
+      "name": "Layer-Based Organization",
+      "type": "Pattern",
+      "description": "Project structure organizing code by technical layer (handlers/, services/, repositories/, models/) providing clear separation of concerns but scattering domain logic"
+    },
+    {
+      "name": "Handler Layer",
+      "type": "Pattern",
+      "description": "Ports/controllers layer responsible for parsing HTTP requests, validating input, calling use cases, and formatting HTTP responses with no business logic"
+    },
+    {
+      "name": "UseCase Layer",
+      "type": "Pattern",
+      "description": "Application/service layer containing business logic, validation rules, and orchestration of multiple repositories and transaction management"
+    },
+    {
+      "name": "Repository Layer",
+      "type": "Pattern",
+      "description": "Data access layer defining interfaces in domain packages and implementing them in adapter/infrastructure packages for database operations"
+    },
+    {
+      "name": "Dependency Injection",
+      "type": "Pattern",
+      "description": "Pattern of wiring dependencies manually in cmd/main.go without frameworks; preferred approach in the Go community over DI containers"
+    },
+    {
+      "name": "GoFiber",
+      "type": "Technology",
+      "description": "Go web framework using a flat library structure with middleware subdirectories; its project template (fiber-go-template) uses cmd/internal pattern with modules"
+    },
+    {
+      "name": "Go-Kit",
+      "type": "Technology",
+      "description": "Go microservices toolkit following transport/endpoint/service layering per service, combining feature-based and layer-based organization approaches"
+    },
+    {
+      "name": "ThreeDotsLabs wild-workouts",
+      "type": "Technology",
+      "description": "Reference project demonstrating DDD + Clean Architecture + CQRS in Go with four-layer architecture: domain, application, adapters, and ports per bounded context"
+    },
+    {
+      "name": "Domain-Driven Design (DDD)",
+      "type": "Pattern",
+      "description": "Architectural approach where the domain layer contains pure business logic with zero infrastructure dependencies and dependencies flow inward"
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation pattern separating write operations (commands) from read operations (queries) in the application layer"
+    },
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Architecture with four layers per bounded context: domain (business logic), application (workflows), adapters (infrastructure), and ports (external interfaces)"
+    },
+    {
+      "name": "Go Workspaces",
+      "type": "Technology",
+      "description": "Go 1.18+ feature using go.work file to enable multi-module monorepo development with independent versioning and local development without publishing"
+    },
+    {
+      "name": "Middleware",
+      "type": "Concept",
+      "description": "Cross-cutting concerns (auth, logging, rate limiting, CORS, recovery) placed in internal/middleware/ for app-wide use or within feature packages for domain-specific use"
+    },
+    {
+      "name": "Database Migrations",
+      "type": "Concept",
+      "description": "Versioned SQL files (up/down) placed in db/migrations/ or migrations/, managed by tools like golang-migrate or goose; should be small, focused, and reversible"
+    },
+    {
+      "name": "golang-migrate",
+      "type": "Technology",
+      "description": "Database migration tool for Go that manages versioned up/down SQL migration files"
+    },
+    {
+      "name": "goose",
+      "type": "Technology",
+      "description": "Database migration tool by pressly for managing database schema changes in Go projects"
+    },
+    {
+      "name": "Monorepo Pattern",
+      "type": "Pattern",
+      "description": "Repository strategy housing multiple services/libraries in one repo, using either Go workspaces (multi-module) or single-module approaches"
+    },
+    {
+      "name": "Alex Edwards",
+      "type": "Person",
+      "description": "Experienced Go developer who published 11 practical tips for structuring Go projects, emphasizing flexibility, pragmatism, and avoiding patterns from other languages"
+    },
+    {
+      "name": "viper",
+      "type": "Technology",
+      "description": "Go configuration library commonly used for loading config from environment variables, YAML, TOML, and other sources"
+    },
+    {
+      "name": "koanf",
+      "type": "Technology",
+      "description": "Go configuration library used as an alternative to viper for loading application configuration"
+    },
+    {
+      "name": "chi",
+      "type": "Technology",
+      "description": "Lightweight Go HTTP router used in handler examples for URL parameter extraction and route registration"
+    },
+    {
+      "name": "Bazel",
+      "type": "Technology",
+      "description": "Build tool recommended for large Go monorepos with many services for efficient building and testing"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Project Layout",
+      "relation": "defines",
+      "target": "internal/ Directory"
+    },
+    {
+      "source": "Go Project Layout",
+      "relation": "defines",
+      "target": "cmd/ Directory"
+    },
+    {
+      "source": "internal/ Directory",
+      "relation": "prevents",
+      "target": "pkg/ Directory"
+    },
+    {
+      "source": "Russ Cox",
+      "relation": "criticizes",
+      "target": "golang-standards/project-layout"
+    },
+    {
+      "source": "Jaana Dogan",
+      "relation": "criticizes",
+      "target": "golang-standards/project-layout"
+    },
+    {
+      "source": "Russ Cox",
+      "relation": "criticizes",
+      "target": "pkg/ Directory"
+    },
+    {
+      "source": "golang-standards/project-layout",
+      "relation": "defines",
+      "target": "pkg/ Directory"
+    },
+    {
+      "source": "golang-standards/project-layout",
+      "relation": "defines",
+      "target": "cmd/ Directory"
+    },
+    {
+      "source": "golang-standards/project-layout",
+      "relation": "defines",
+      "target": "internal/ Directory"
+    },
+    {
+      "source": "Feature-Based Organization",
+      "relation": "enables",
+      "target": "Domain-Driven Design (DDD)"
+    },
+    {
+      "source": "Handler Layer",
+      "relation": "uses",
+      "target": "UseCase Layer"
+    },
+    {
+      "source": "UseCase Layer",
+      "relation": "uses",
+      "target": "Repository Layer"
+    },
+    {
+      "source": "Handler Layer",
+      "relation": "implements",
+      "target": "Layer-Based Organization"
+    },
+    {
+      "source": "UseCase Layer",
+      "relation": "implements",
+      "target": "Layer-Based Organization"
+    },
+    {
+      "source": "Repository Layer",
+      "relation": "implements",
+      "target": "Layer-Based Organization"
+    },
+    {
+      "source": "Dependency Injection",
+      "relation": "uses",
+      "target": "cmd/ Directory"
+    },
+    {
+      "source": "GoFiber",
+      "relation": "uses",
+      "target": "cmd/ Directory"
+    },
+    {
+      "source": "GoFiber",
+      "relation": "uses",
+      "target": "internal/ Directory"
+    },
+    {
+      "source": "Go-Kit",
+      "relation": "implements",
+      "target": "Feature-Based Organization"
+    },
+    {
+      "source": "Go-Kit",
+      "relation": "implements",
+      "target": "Layer-Based Organization"
+    },
+    {
+      "source": "ThreeDotsLabs wild-workouts",
+      "relation": "implements",
+      "target": "Domain-Driven Design (DDD)"
+    },
+    {
+      "source": "ThreeDotsLabs wild-workouts",
+      "relation": "implements",
+      "target": "Clean Architecture"
+    },
+    {
+      "source": "ThreeDotsLabs wild-workouts",
+      "relation": "implements",
+      "target": "CQRS"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Handler Layer"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "UseCase Layer"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Repository Layer"
+    },
+    {
+      "source": "Domain-Driven Design (DDD)",
+      "relation": "enables",
+      "target": "Clean Architecture"
+    },
+    {
+      "source": "Go Workspaces",
+      "relation": "enables",
+      "target": "Monorepo Pattern"
+    },
+    {
+      "source": "Middleware",
+      "relation": "part_of",
+      "target": "internal/ Directory"
+    },
+    {
+      "source": "Database Migrations",
+      "relation": "uses",
+      "target": "golang-migrate"
+    },
+    {
+      "source": "Database Migrations",
+      "relation": "uses",
+      "target": "goose"
+    },
+    {
+      "source": "Monorepo Pattern",
+      "relation": "uses",
+      "target": "Go Workspaces"
+    },
+    {
+      "source": "Bazel",
+      "relation": "enables",
+      "target": "Monorepo Pattern"
+    },
+    {
+      "source": "Alex Edwards",
+      "relation": "defines",
+      "target": "Go Project Layout"
+    },
+    {
+      "source": "Handler Layer",
+      "relation": "uses",
+      "target": "chi"
+    },
+    {
+      "source": "Feature-Based Organization",
+      "relation": "uses",
+      "target": "internal/ Directory"
+    },
+    {
+      "source": "CQRS",
+      "relation": "part_of",
+      "target": "Clean Architecture"
+    }
+  ]
+}

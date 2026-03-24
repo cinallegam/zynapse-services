@@ -1,0 +1,201 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Enterprise-Grade Topics
+SUB-QUESTION: What are enterprise authentication, authorization, and multi-tenancy patterns (SSO, SAML, SCIM, RBAC/ABAC, tenant isolation, data partitioning, licensing)?
+PROCESSED: 2026-03-03T20:00:00Z
+============================================================
+
+## Multi-Tenancy Models
+
+### Shared-Runtime Multi-Tenancy (Most Common)
+- Single app runtime, shared database schema
+- All tenants in same tables with tenant_id column
+- Tenant isolation enforced through application logic
+- Fast onboarding, cost-efficient
+- Risk: every bug that drops tenant_id becomes a data leak
+- Every query MUST filter by tenant_id
+- Include tenant_id in all hot-path indexes and uniqueness constraints
+
+### Multi-Instance (Standardized Pods)
+- Dedicated instance per tenant, standardized topology
+- Single codebase, stronger isolation, moderate cost increase
+- Smaller blast radius per tenant
+- Attractive for high-value enterprise customers
+
+### Single-Tenant (Bespoke)
+- Fully dedicated stack per customer
+- Maximum isolation and compliance strength
+- Linear operational costs
+- For regulated industries or top-tier enterprise
+
+### Hybrid/Tiered Strategy
+- Free/standard tenants in shared database (cost-efficient)
+- Premium/enterprise tenants get dedicated database (high-margin upsell)
+- Most mature SaaS platforms adopt this approach
+
+### Key Principle
+"Physical isolation can change later. Logical tenancy cannot." — Design tenant boundaries crisp from day one.
+
+## Data Isolation Strategies
+
+### Shared Database, Shared Schema
+- tenant_id column on every business table
+- Every query filters by tenant_id
+- Index: include tenant_id in all hot-path indexes
+- UNIQUE constraints include tenant_id
+- Simplest, most cost-effective. Most common starting point.
+
+### Shared Database, Separate Schemas
+- Each tenant gets own schema (tenant_a.projects, tenant_b.projects)
+- Stronger isolation, easier per-tenant backup/restore
+- Migration complexity increases with tenant count (N schemas to migrate)
+- Viable for dozens to hundreds of tenants
+
+### Separate Database Per Tenant
+- Dedicated DB instance per tenant
+- Maximum physical isolation
+- Required for data residency/compliance
+- Analytics becomes ETL work, higher infrastructure costs
+- Best for regulated industries
+
+## Tenant Context Propagation
+
+### Resolution Mechanisms
+- Subdomain routing (acme.yourapp.com)
+- Custom domain mapping
+- Explicit path (/tenants/:tenantId/...)
+- JWT tenant claim (tenant_id in token)
+- Tenant-bound API keys
+
+### Enforcement
+- Resolve tenant at request edge (middleware)
+- Never allow tenant-less access downstream
+- Tenant-scoped repositories (constructor takes tenantId)
+- Ownership guards on sensitive operations
+
+## Enterprise Authentication
+
+### Two-Phase Process
+1. Prove identity (user-level authentication)
+2. Enter tenant context (organization-level rules + membership)
+
+### Key Realities
+- Users can belong to multiple tenants (consultants, contractors)
+- Auth policies are tenant-owned, not global (SSO/MFA vary per org)
+- Authentication is global; authorization is tenant-scoped
+- Tokens minted per active tenant
+- Never infer tenant for multi-tenant user without explicit intent
+
+### Auth Flow
+1. Authenticate global identity (password, magic link, SSO)
+2. Resolve tenant memberships (lookup organizations)
+3. Choose active tenant (explicit for multi-tenant users)
+4. Issue tenant-scoped JWT with tenant_id claim
+
+### Enterprise SSO
+- SAML 2.0: XML-based, enterprise standard, complex. IdP-initiated and SP-initiated flows.
+- OIDC: Modern alternative to SAML. JSON/JWT-based. Simpler.
+- Route users to correct IdP based on email domain
+- Support SSO-only tenants that disable password login
+- Domain verification: DNS TXT to prove ownership
+- JIT provisioning: auto-create users on first SSO sign-in
+
+### SCIM (System for Cross-domain Identity Management)
+- Automated user provisioning/deprovisioning
+- Sync user directory from enterprise IdP to SaaS
+- SCIM 2.0: REST API for user/group management
+- Critical for enterprise: automate onboarding/offboarding
+
+### Tenant-Level MFA
+- MFA requirements vary per tenant
+- Step-up auth: authenticate → pick tenant → challenge if required
+- Avoid over-challenging or under-challenging tenants
+
+## Authorization: Tenant-Aware RBAC
+
+### Three Approaches
+1. **Global Roles**: Defined once, assignments tenant-scoped. Simple but inflexible.
+2. **Tenant-Scoped Roles**: Each tenant owns role namespace. Maximum flexibility, risk of sprawl.
+3. **Hybrid (Templates + Overrides)**: Ship defaults, allow customization. Mature SaaS pattern.
+
+### Core Invariant
+Authorization decisions NEVER occur without tenant context:
+- Always evaluate: can(userId, tenantId, action, resource)
+- Role check includes organization scope
+
+### ABAC (Attribute-Based Access Control)
+- Fine-grained policies based on user/resource/environment attributes
+- More flexible than RBAC for complex enterprise rules
+- Example: "Managers in EU region can approve invoices >$10K during business hours"
+
+### ReBAC (Relationship-Based Access Control)
+- Permissions based on relationships between entities
+- Google Zanzibar model (SpiceDB, OpenFGA)
+- Example: "User can view document if they're a member of the folder's team"
+
+## Runtime Isolation (Noisy Neighbor Prevention)
+
+### Symptoms
+- One tenant's bad queries spike DB CPU
+- Background job flood delays other tenants
+- Single integration causes global rate limiting
+
+### Mitigation
+- Per-tenant rate limiting and quotas
+- Per-tenant concurrency caps
+- Job queues partitioned or weighted by tenant
+- Autoscaling based on per-tenant load
+- Tenant-level kill switches
+
+## Regional Multi-Tenancy & Data Residency
+
+### Drivers
+- Data residency laws (GDPR, sector rules)
+- Operational blast radius reduction
+- Per-region scaling needs
+
+### Implementation
+- Region as first-class tenant field
+- Separate multi-tenant deployments per region
+- Each region: app runtime, DB cluster, caches, queues, observability
+- Global shared: billing, feature flags, tenant directory (control plane)
+- Routing by tenant, not user: resolve tenant → fetch region → route
+
+### Tenant Migration
+- Export consistent snapshot → import to target region
+- Dual-write or brief read-only window
+- Routing cutover → validation → decommission
+
+### Tenant-Scoped Encryption
+- Each tenant gets own DEK/KEK
+- BYOK (Bring Your Own Key) for enterprise tier
+- Encryption always in tenant context
+
+## Safe Schema Migrations
+- Expand → Backfill → Contract pattern
+- Add nullable columns first
+- Backfill gradually per tenant in batches
+- Then enforce constraints, remove old fields
+- Feature gates for breaking changes
+
+## Tenant-Aware Caching
+- Tenant scope in every cache key: tenant:{tenantId}:resource:{id}
+- Short TTL for auth/permission caches
+- Include role/permission versioning
+
+## Enterprise SaaS Checklist
+1. Explicit tenants table, global users, tenant-scoped memberships
+2. tenant_id on every business object (not optional)
+3. Resolve tenant at request edge, enforce everywhere downstream
+4. Per-tenant rate limits, quotas, queue shaping
+5. Tenant-specific SSO/MFA/SCIM policies
+6. Expand/backfill/contract migrations
+7. Tenant-aware caching (tenant in key)
+8. Regional placement for residency
+9. Tenant-scoped audit logs and encryption
+
+## References
+- workos.com — Developer's guide to SaaS multi-tenant architecture
+- shadecoder.com — Multi-tenant architecture guide 2025
+- redis.io — Data isolation in multi-tenant SaaS
+- frontegg.com — SaaS multitenancy best practices

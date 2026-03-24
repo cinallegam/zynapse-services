@@ -1,0 +1,190 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Service Mesh & Zero Trust (Layer 7)
+SUB-QUESTION: What is the future of L7 service mesh (Gateway API, ambient mode, convergence)?
+PROCESSED: 2026-02-22
+============================================================
+
+## THE FUTURE OF L7 SERVICE MESH
+
+### Kubernetes Gateway API
+
+**What It Is:**
+Gateway API is the next-generation Kubernetes API for service networking, replacing Ingress and vendor-specific CRDs. It provides a unified, role-oriented, portable API for both north-south (ingress) and east-west (mesh) traffic.
+
+**Current Status (v1.4.0, October 2025, GA):**
+
+Features graduated to GA (Standard Channel):
+1. **BackendTLSPolicy** — TLS configuration for Gateway-to-backend connections
+   - `validation.hostname` for SNI and certificate auth
+   - `validation.subjectAltNames` for SAN-based auth
+   - `validation.caCertificateRefs` for custom CA certificates
+   - `validation.wellKnownCACertificates: "System"` for system CAs
+2. **supportedFeatures in GatewayClass Status** — Implementations declare supported features
+3. **Named Rules for Routes** — Rules can be identified by name for status, observability, and policy targeting
+
+New Experimental Features (v1.4):
+1. **Mesh Resource** — Service mesh-specific configuration
+2. **Default Gateways** — Sensible defaults for common use cases
+3. **externalAuth filter for HTTPRoute** — External authentication integration
+
+**Key Resource Types:**
+- **GatewayClass**: Defines a class of Gateways (implementation-specific)
+- **Gateway**: Configures a load balancer or proxy
+- **HTTPRoute**: HTTP routing rules (path, header, method matching)
+- **GRPCRoute**: gRPC-specific routing (service/method matching)
+- **TCPRoute, TLSRoute, UDPRoute**: Protocol-specific routes
+- **BackendTLSPolicy**: Backend TLS configuration
+- **BackendLBPolicy**: Backend load balancing configuration
+
+---
+
+### GAMMA Initiative (Gateway API for Mesh Management and Administration)
+
+**What GAMMA Does:**
+Extends Gateway API to support service mesh use cases (east-west traffic) with minimal API changes. Part of Standard Channel since v1.1.0.
+
+**Key Innovation — Service as parentRef:**
+Instead of attaching routes to a Gateway, mesh routes attach directly to a Service:
+```yaml
+kind: HTTPRoute
+spec:
+  parentRefs:
+  - name: my-service
+    kind: Service
+    group: core
+    port: 80
+```
+
+This works because typically only one mesh is active per cluster, so the Gateway resource is unnecessary.
+
+**Service Facets:**
+GAMMA defines two facets of a Service:
+- **Frontend**: Service name and ClusterIP (what clients address)
+- **Backend**: Collection of endpoint IPs (where traffic goes)
+
+**Producer vs Consumer Routes:**
+- **Producer routes**: Same namespace as Service, define acceptable usage patterns (set by workload owners)
+- **Consumer routes**: Different namespace, customize client interaction (e.g., timeouts, retries)
+
+**GAMMA Request Flow:**
+1. Client requests target a Service address
+2. Mesh intercepts and identifies the Service
+3. Data plane locates attached Routes
+4. If no routes: request allowed, original Service is destination
+5. If routes match: use backendRefs to select destination
+6. If no match: request rejected
+7. Data plane forwards to destination workload
+
+**Implementation Support:**
+- Istio: Full GAMMA support (native Gateway API)
+- Linkerd: GAMMA support since v2.14
+- Cilium: Gateway API conformance for v1.4.0 (Cilium 1.19)
+- All three passing conformance tests
+
+---
+
+### Istio Ambient Mode (Sidecar-less Future)
+
+**Architecture:**
+Splits traditional sidecar proxy into two layers:
+
+**Layer 1 — ztunnel (Zero Trust Tunnel):**
+- Rust-based, purpose-built lightweight proxy
+- Deployed as DaemonSet (one per node, not per pod)
+- Handles L3/L4 functions: mTLS, L4 auth, TCP telemetry
+- Minimal resource footprint
+- Always active for all mesh workloads
+
+**Layer 2 — Waypoint Proxy:**
+- Envoy-based deployment (same engine as sidecar mode)
+- Optional: Only deployed when L7 features needed
+- Handles: L7 routing, authorization, traffic management, L7 telemetry
+- Per-service or per-namespace deployment
+- Can be shared across multiple workloads
+
+**HBONE Protocol (HTTP-Based Overlay Network Encapsulation):**
+- Secure tunneling protocol between Istio components
+- HTTP CONNECT establishes tunnel
+- HTTP/2 multiplexes application connections
+- mTLS-encrypted single connection carries multiple TCP streams
+- Enables pod-to-pod communication across nodes
+
+**Benefits vs Sidecar Mode:**
+- >90% memory reduction (no 50MB Envoy per pod)
+- >50% CPU reduction
+- No sidecar injection (no pod restarts needed)
+- Simpler lifecycle management
+- L7 features only where needed (pay-for-what-you-use)
+
+**Production Status:**
+- Graduated to stable in Istio 1.24 (2025)
+- Active production deployments on Red Hat OpenShift
+- Supported by all major cloud providers
+
+---
+
+### The Convergence of CNI and Service Mesh
+
+**Traditional Separation:**
+- CNI plugin: L3/L4 networking (Pod-to-Pod connectivity)
+- Service mesh: L7 features (routing, auth, observability)
+- Two separate systems with different control planes
+
+**Cilium's Unified Approach:**
+- Single platform: CNI + Service Mesh + Observability
+- eBPF handles L3/L4 in kernel (no iptables, no kube-proxy)
+- Per-node Envoy for L7 (not per-pod sidecar)
+- Hubble for observability across all layers
+- Gateway API for configuration
+
+**Why This Matters:**
+- Reduces operational complexity (one system vs two)
+- Eliminates redundant data plane processing
+- Better performance (kernel-level L4, user-space L7 only when needed)
+- Unified policy model from L3 to L7
+
+---
+
+### Future Trends (2025-2026)
+
+**1. Sidecar Decline:**
+Traditional per-pod sidecars are becoming unjustifiable at scale:
+- 1000 pods × 50MB Envoy = 50-100GB RAM just for proxies
+- Two extra user-space proxies per request (client + server)
+- Multiple kernel/user context switches per hop
+Both ambient mode and eBPF eliminate this overhead.
+
+**2. Gateway API as Universal Policy Surface:**
+- Replaces vendor-specific CRDs (VirtualService, DestinationRule, IngressRoute)
+- Portable across mesh implementations
+- Reduces lock-in, accelerates migration between meshes
+- Unified config for ingress, egress, and mesh traffic
+
+**3. Staged Adoption Pattern:**
+Recommended migration path:
+1. Adopt Gateway API first (portable config)
+2. Enable L4 mTLS uniformly (ambient or eBPF)
+3. Selectively apply L7 features where needed
+4. Measure ROI before full commitment
+
+**4. Service Mesh for AI/ML Workloads:**
+- GPU-aware traffic routing
+- Model serving with canary deployments
+- Inference load balancing (least-request for GPU utilization)
+- mTLS for model API security
+
+**5. Who Should Wait:**
+- Teams relying on niche per-pod L7 features
+- Running on older kernels (pre-5.10 for eBPF)
+- Windows environments (no mature eBPF alternative)
+- Strong organizational constraints on kernel-level changes
+
+### References
+- https://gateway-api.sigs.k8s.io/mesh/
+- https://kubernetes.io/blog/2025/11/06/gateway-api-v1-4/
+- https://istio.io/latest/docs/ambient/overview/
+- https://istio.io/latest/docs/ambient/architecture/data-plane/
+- https://debugg.ai/resources/sidecars-dying-ambient-mesh-ebpf-gateway-api-2025
+- https://reintech.io/blog/kubernetes-service-mesh-comparison-2026-istio-linkerd-cilium
+- https://devopscube.com/gateway-api-for-service-mesh/

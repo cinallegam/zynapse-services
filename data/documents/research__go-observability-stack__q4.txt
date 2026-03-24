@@ -1,0 +1,503 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Design an observability stack for Golang backend services
+SUB-QUESTION: Correlation ID and trace context propagation across Go microservices
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. W3C Trace Context Standard
+
+The W3C Trace Context specification (https://www.w3.org/TR/trace-context/) defines a standard for propagating distributed trace identity across service boundaries. It defines two HTTP headers:
+
+### traceparent Header
+
+The traceparent header is a single string with four dash-separated fields:
+
+    traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01
+                 |  |                                |                |- trace-flags
+                 |  |                                |- parent-id (span-id)
+                 |  |- trace-id
+                 |- version
+
+Field specifications:
+- Version: 8-bit value as 2 hex characters. Current version is "00". Version "ff" is reserved as invalid.
+- Trace-ID: 16-byte (128-bit) identifier encoded as 32 lowercase hex characters. Must remain constant across the entire distributed trace. Should be globally unique and randomly generated.
+- Parent-ID (Span-ID): 8-byte (64-bit) identifier encoded as 16 lowercase hex characters. Each service generates a new parent-id for its own span while maintaining the same trace-id.
+- Trace-Flags: 8-bit field encoded as 2 hex characters. Value "01" means the trace is sampled; "00" means not sampled.
+
+### tracestate Header
+
+The tracestate header extends traceparent with vendor-specific data. It is a comma-separated list of key-value pairs:
+
+    tracestate: vendor1=opaque_data,vendor2=sampling:0.1;id:xyz
+
+Rules:
+- Maximum 32 list-members.
+- All systems MUST forward entries unchanged even if they don't understand them.
+- When a system updates the parent-id, it must move its corresponding tracestate entry to the front (leftmost position).
+- Spaces and horizontal tabs surrounding list-members are ignored.
+
+### Propagation Guarantee
+
+Every service in the chain must propagate traceparent and tracestate headers. If even one service fails to propagate, the trace chain breaks, resulting in incomplete or fragmented traces.
+
+
+## 2. context.Context as the Propagation Mechanism in Go
+
+Go's context.Context is the fundamental propagation mechanism for trace context within a process. OpenTelemetry Go stores span context inside context.Context values, making it the carrier for trace identity across function calls, goroutines, and middleware chains.
+
+Key patterns:
+- trace.SpanFromContext(ctx) extracts the current span from context
+- tracer.Start(ctx, "operation") creates a child span and returns an updated context
+- r.WithContext(ctx) passes updated context to the next HTTP handler
+- If middleware does not forward context as-is, it breaks cancellation, deadlines, and tracing
+
+OpenTelemetry Go initialization requires configuring the global propagator:
+
+    otel.SetTextMapPropagator(
+        propagation.NewCompositeTextMapPropagator(
+            propagation.TraceContext{},
+            propagation.Baggage{},
+        ),
+    )
+
+This tells the SDK to use W3C Trace Context format for serialization/deserialization of trace context into HTTP headers, gRPC metadata, or message queue headers.
+
+
+## 3. HTTP Middleware Patterns for Go Frameworks
+
+### Gin Framework
+
+    import "go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
+
+    r := gin.Default()
+    r.Use(otelgin.Middleware(serviceName))
+
+Every incoming HTTP request is automatically traced with route, latency, status, and context propagation.
+
+### Echo Framework
+
+    import "go.opentelemetry.io/contrib/instrumentation/github.com/labstack/echo/otelecho"
+
+    e := echo.New()
+    e.Use(otelecho.Middleware(serviceName))
+
+### Chi Router
+
+    import "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
+    r := chi.NewRouter()
+    r.Use(func(next http.Handler) http.Handler {
+        return otelhttp.NewHandler(next, "chi-server")
+    })
+
+Chi uses the standard net/http-based otelhttp handler since there is no chi-specific contrib package.
+
+### Fiber Framework
+
+    import "github.com/gofiber/contrib/otelfiber"
+
+    app := fiber.New()
+    app.Use(otelfiber.Middleware())
+
+Note: Fiber uses fasthttp rather than net/http, so it requires its own adapter rather than otelhttp.
+
+### Outgoing HTTP Client Instrumentation
+
+For propagating context on outgoing HTTP calls:
+
+    client := &http.Client{
+        Transport: otelhttp.NewTransport(http.DefaultTransport),
+    }
+    req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+    resp, err := client.Do(req)
+
+The otelhttp.NewTransport wrapper automatically injects traceparent/tracestate headers into outgoing requests.
+
+
+## 4. gRPC Metadata and Interceptors for Context Propagation
+
+OpenTelemetry provides the otelgrpc contrib package (go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc) for automatic context propagation via gRPC metadata.
+
+### Server-Side
+
+    import "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+
+    server := grpc.NewServer(
+        grpc.StatsHandler(otelgrpc.NewServerHandler()),
+    )
+
+### Client-Side
+
+    conn, err := grpc.Dial(address,
+        grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+    )
+
+The StatsHandler approach (preferred over deprecated interceptors) automatically:
+- Extracts trace context from incoming gRPC metadata on the server side
+- Injects trace context into outgoing gRPC metadata on the client side
+- Creates spans for each RPC call with method name, status, and timing
+
+For gRPC streams, trace context propagation works on the initial metadata exchange. The otelgrpc handlers support configuration with WithPropagators() option for specifying composite propagators.
+
+
+## 5. Message Queue Header Propagation (Kafka, NATS, RabbitMQ)
+
+Message brokers require manual implementation of the TextMapCarrier interface since they don't natively carry OpenTelemetry context.
+
+### General Pattern
+
+The approach uses OpenTelemetry's Inject/Extract operations:
+- Producer: serialize trace context into message headers before publishing
+- Consumer: extract trace context from message headers and restore the distributed trace
+
+### NATS Implementation
+
+Producer-side injection:
+
+    func Publish(ctx context.Context, conn *nats.Conn, subject string, data []byte) error {
+        header := make(nats.Header)
+        propagator := propagation.TraceContext{}
+        propagator.Inject(ctx, propagation.HeaderCarrier(header))
+        return conn.PublishMsg(&nats.Msg{
+            Subject: subject,
+            Header:  header,
+            Data:    data,
+        })
+    }
+
+Consumer-side extraction:
+
+    conn.Subscribe(subject, func(msg *nats.Msg) {
+        ctx := context.Background()
+        propagator := propagation.TraceContext{}
+        ctx = propagator.Extract(ctx, propagation.HeaderCarrier(msg.Header))
+        // ctx now carries the trace context from the producer
+        processMessage(ctx, msg.Data)
+    })
+
+NATS headers implement a compatible interface with propagation.HeaderCarrier, so no custom carrier is needed.
+
+### Kafka Implementation
+
+For Kafka (using segmentio/kafka-go or Sarama), a custom TextMapCarrier adapter is needed:
+
+    type KafkaHeaderCarrier []kafka.Header
+
+    func (c *KafkaHeaderCarrier) Get(key string) string {
+        for _, h := range *c {
+            if h.Key == key {
+                return string(h.Value)
+            }
+        }
+        return ""
+    }
+
+    func (c *KafkaHeaderCarrier) Set(key, value string) {
+        *c = append(*c, kafka.Header{Key: key, Value: []byte(value)})
+    }
+
+    func (c *KafkaHeaderCarrier) Keys() []string {
+        keys := make([]string, len(*c))
+        for i, h := range *c {
+            keys[i] = h.Key
+        }
+        return keys
+    }
+
+Producer injects via propagator.Inject(ctx, &carrier) and consumer extracts via ctx = propagator.Extract(ctx, &carrier).
+
+### RabbitMQ Implementation
+
+For RabbitMQ (using amqp091-go), trace context is stored in AMQP message headers (the Headers map of amqp.Publishing). A custom carrier maps the amqp.Table type to the TextMapCarrier interface.
+
+### Key Insight
+
+The most effective strategy for message broker propagation is adding middleware/decorator functions around producers and consumers rather than modifying application internals. This keeps the propagation logic isolated and reusable.
+
+
+## 6. Request ID vs Trace ID vs Span ID vs Correlation ID
+
+### Trace ID
+- 128-bit (32 hex character) globally unique identifier
+- Identifies an entire distributed trace end-to-end
+- Generated once at the entry point and remains constant across all services
+- Part of the W3C Trace Context / OpenTelemetry standard
+- Provides rich structural data: timing hierarchy, parent-child relationships, metadata
+
+### Span ID
+- 64-bit (16 hex character) identifier
+- Represents a single unit of work within a trace (e.g., one HTTP handler, one database query)
+- Each service/operation generates a new span ID
+- Spans have parent-child relationships forming a tree structure
+- A span includes: operation name, start/end timestamps, attributes, events, status
+
+### Correlation ID
+- Typically a UUID (128-bit)
+- A simpler concept predating distributed tracing standards
+- Stays consistent throughout the entire lifecycle of a request across services, message queues, and async processes
+- No formal standard; implementations vary
+- Primarily used for connecting logs from a single request flow
+- Lower complexity, minimal overhead
+
+### Request ID
+- Functionally synonymous with correlation ID in most implementations
+- A single identifier passed through headers or message properties
+- Typically generated at the API gateway or edge service
+- Often exposed to clients (e.g., in response headers) for support purposes
+
+### Best Practice: Use Both Together
+
+The optimal strategy is to use trace IDs as correlation IDs. OpenTelemetry's trace ID fulfills the same purpose as a correlation ID while also providing richer structural data. For systems that predate OpenTelemetry adoption, maintain the existing correlation ID alongside trace context and plan migration.
+
+
+## 7. OpenTelemetry Baggage for Cross-Cutting Concerns
+
+OpenTelemetry Baggage provides a mechanism to propagate arbitrary key-value pairs across service boundaries alongside trace context. It follows the W3C Baggage specification (https://www.w3.org/TR/baggage/).
+
+### How Baggage Works
+
+- Baggage entries are injected into the "baggage" HTTP header as comma-separated key=value pairs
+- Unlike span attributes (which stay within a single service), baggage travels with requests through the entire distributed system
+- Baggage propagates automatically when using instrumented HTTP clients and servers
+
+### Go Implementation
+
+    import "go.opentelemetry.io/otel/baggage"
+
+    // Setting baggage
+    member, _ := baggage.NewMember("tenant.id", "acme-corp")
+    bag, _ := baggage.New(member)
+    ctx = baggage.ContextWithBaggage(ctx, bag)
+
+    // Reading baggage in a downstream service
+    bag := baggage.FromContext(ctx)
+    tenantID := bag.Member("tenant.id").Value()
+
+### Common Use Cases
+
+- Tenant/customer identification for multi-tenant systems
+- User identity propagation
+- Feature flags and A/B testing configuration
+- Request priority/routing hints
+- Environment or deployment metadata
+
+### Best Practices
+
+- Keep values small: use IDs and references, not full objects
+- Copy important baggage values to span attributes for searchability in tracing backends
+- Use consistent key naming conventions across the organization (e.g., "app.tenant.id")
+- Be mindful of header size limits; baggage adds to every request
+- Baggage is visible to all downstream services, so do not put sensitive data in it
+
+
+## 8. Custom Propagator Implementations
+
+OpenTelemetry Go allows implementing custom propagators for proprietary header formats or migration from legacy tracing systems.
+
+### TextMapPropagator Interface
+
+    type TextMapPropagator interface {
+        Inject(ctx context.Context, carrier TextMapCarrier)
+        Extract(ctx context.Context, carrier TextMapCarrier) context.Context
+        Fields() []string
+    }
+
+### TextMapCarrier Interface
+
+    type TextMapCarrier interface {
+        Get(key string) string
+        Set(key, value string)
+        Keys() []string
+    }
+
+### Built-in Propagators
+
+- propagation.TraceContext{} - W3C Trace Context (traceparent/tracestate)
+- propagation.Baggage{} - W3C Baggage
+- b3.New() - Zipkin B3 format (go.opentelemetry.io/contrib/propagators/b3)
+- jaeger.Jaeger{} - Jaeger native format
+- ot.OT{} - OpenTracing compatibility
+
+### Composite Propagators
+
+    propagator := propagation.NewCompositeTextMapPropagator(
+        propagation.TraceContext{},
+        propagation.Baggage{},
+        b3.New(),  // Also support B3 for Zipkin interop
+    )
+    otel.SetTextMapPropagator(propagator)
+
+### Auto-Detection via Environment Variable
+
+The autoprop package (go.opentelemetry.io/contrib/propagators/autoprop) allows selecting propagators via the OTEL_PROPAGATORS environment variable:
+
+    export OTEL_PROPAGATORS=tracecontext,baggage,b3
+
+Custom propagators can be registered with autoprop.RegisterTextMapPropagator() and referenced in the environment variable.
+
+### Migration Pattern
+
+When migrating from a proprietary tracing system, implement a custom propagator that reads both legacy headers and W3C Trace Context, preferring W3C when both are present. Use a composite propagator to write both formats during the transition period.
+
+
+## 9. Context Extraction/Injection Patterns
+
+### Injection (Outgoing Requests)
+
+Injection serializes the in-memory trace context from context.Context into a transport-specific carrier (HTTP headers, gRPC metadata, message queue headers).
+
+    propagator := otel.GetTextMapPropagator()
+
+    // For HTTP
+    propagator.Inject(ctx, propagation.HeaderCarrier(req.Header))
+
+    // For custom carriers
+    carrier := &MyCustomCarrier{msg: message}
+    propagator.Inject(ctx, carrier)
+
+### Extraction (Incoming Requests)
+
+Extraction deserializes trace context from the carrier back into context.Context:
+
+    propagator := otel.GetTextMapPropagator()
+
+    // For HTTP
+    ctx = propagator.Extract(r.Context(), propagation.HeaderCarrier(r.Header))
+
+    // For custom carriers
+    carrier := &MyCustomCarrier{msg: message}
+    ctx = propagator.Extract(context.Background(), carrier)
+
+### Middleware Pattern (Generic)
+
+    func TracingMiddleware(next http.Handler) http.Handler {
+        return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+            propagator := otel.GetTextMapPropagator()
+            ctx := propagator.Extract(r.Context(), propagation.HeaderCarrier(r.Header))
+            ctx, span := tracer.Start(ctx, r.URL.Path)
+            defer span.End()
+            next.ServeHTTP(w, r.WithContext(ctx))
+        })
+    }
+
+
+## 10. Logging Integration: Adding trace_id/span_id to Structured Logs
+
+### Pattern: Extract from Context
+
+The fundamental pattern is extracting span context from context.Context and adding trace_id and span_id as structured log fields.
+
+    span := trace.SpanFromContext(ctx)
+    if span.SpanContext().IsValid() {
+        traceID := span.SpanContext().TraceID().String()
+        spanID := span.SpanContext().SpanID().String()
+        // Add to log entry
+    }
+
+### Zap Integration
+
+    func WithTraceContext(ctx context.Context, logger *zap.Logger) *zap.Logger {
+        span := trace.SpanFromContext(ctx)
+        if !span.SpanContext().IsValid() {
+            return logger
+        }
+        return logger.With(
+            zap.String("trace_id", span.SpanContext().TraceID().String()),
+            zap.String("span_id", span.SpanContext().SpanID().String()),
+        )
+    }
+
+    // Usage
+    log := WithTraceContext(ctx, logger)
+    log.Info("processing request", zap.String("user_id", userID))
+
+OpenTelemetry also provides otelzap (go.opentelemetry.io/contrib/bridges/otelzap) which automatically bridges zap logs to OpenTelemetry log records with trace context.
+
+### Zerolog Integration
+
+The otelzerolog package (github.com/vincentfree/opentelemetry/otelzerolog) decorates zerolog.Event with trace metadata extracted from trace.SpanContext, injecting traceID, spanID, and additional information.
+
+### slog Integration
+
+OpenTelemetry provides otelslog as a bridge handler for Go's standard slog library. It intercepts log messages and injects trace context with minimal overhead (<1% in most applications).
+
+The slog-context library (github.com/veqryn/slog-context) with its slogotel extractor automatically extracts TraceID and SpanID from context and adds them to log records. It also annotates spans with error codes when logs are at error level.
+
+### Best Practices
+
+- Always include trace_id and span_id in every log statement by using context-aware logger wrappers
+- Update the logger context when creating new child spans
+- Use consistent field names across all services (trace_id, span_id, not traceID, traceId, etc.)
+- Consider using OpenTelemetry log bridges for automatic correlation rather than manual extraction
+
+
+## 11. Connecting Logs-Metrics-Traces via Exemplars and Trace IDs
+
+### Three Pillars Correlation Strategy
+
+OpenTelemetry provides explicit mechanisms to connect all three observability signals:
+
+1. Logs <-> Traces: Include trace_id and span_id in every log record (see section 10)
+2. Metrics <-> Traces: Use exemplars to attach trace references to metric data points
+3. Logs <-> Metrics: Shared resource attributes (service.name, service.version, host.name) and trace_id as the common key
+
+### Exemplars
+
+Exemplars attach sample trace references (trace_id, span_id) to metric measurements, typically histogram buckets. When recording a histogram of request durations, exemplars preserve trace IDs for sample measurements.
+
+Configuration in Go:
+
+    import (
+        "go.opentelemetry.io/otel/sdk/metric"
+        "go.opentelemetry.io/otel/sdk/metric/exemplar"
+    )
+
+    provider := metric.NewMeterProvider(
+        metric.WithExemplarFilter(exemplar.TraceBasedFilter),
+        metric.WithReader(reader),
+    )
+
+When the SDK records a histogram observation or counter increment, it stores the trace_id and span_id of the active span at that moment. When querying the metric later, the exemplar provides a direct link to a specific trace that contributed to that data point.
+
+### Practical Workflow
+
+1. Alert fires on high p99 latency metric
+2. Exemplar on the metric links to a specific trace_id
+3. Open trace in Jaeger/Tempo to see the full request flow
+4. Trace spans link to corresponding log entries via shared trace_id
+5. Full root cause analysis from metric anomaly to specific log messages
+
+### Resource Attributes
+
+All three signals share resource attributes when exported from the same service:
+
+    resource := resource.NewWithAttributes(
+        semconv.SchemaURL,
+        semconv.ServiceName("my-service"),
+        semconv.ServiceVersion("1.0.0"),
+        semconv.DeploymentEnvironment("production"),
+    )
+
+This shared resource identity enables backends (Grafana, Datadog, etc.) to correlate signals from the same service instance.
+
+
+## References
+
+- W3C Trace Context Specification: https://www.w3.org/TR/trace-context/
+- W3C Baggage Specification: https://www.w3.org/TR/baggage/
+- OpenTelemetry Go Propagation Package: https://pkg.go.dev/go.opentelemetry.io/otel/propagation
+- OpenTelemetry Go gRPC Instrumentation: https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc
+- OpenTelemetry Go Auto-Propagation: https://pkg.go.dev/go.opentelemetry.io/contrib/propagators/autoprop
+- OpenTelemetry Propagators API Spec: https://opentelemetry.io/docs/specs/otel/context/api-propagators/
+- OpenTelemetry Baggage Concept: https://opentelemetry.io/docs/concepts/signals/baggage/
+- Trace Context Propagation with Message Brokers (Tracetest): https://tracetest.io/blog/opentelemetry-trace-context-propagation-with-message-brokers-and-go
+- Trace ID vs Correlation ID (Last9): https://last9.io/blog/correlation-id-vs-trace-id/
+- W3C Trace Context Explained (Dash0): https://www.dash0.com/knowledge/w3c-trace-context-traceparent-tracestate
+- OpenTelemetry Go Complete Guide (SigNoz): https://signoz.io/opentelemetry/go/
+- Context Propagation and Logs Correlation (Vasconcellos): https://vasconcellos.dev/posts/2025-05-31-7-days-otel-day-6-context-propagation-and-logs-correlation
+- OpenTelemetry Slog Bridge (Uptrace): https://uptrace.dev/guides/opentelemetry-slog
+- OpenTelemetry Zap Bridge (Uptrace): https://uptrace.dev/guides/opentelemetry-zap
+- OpenTelemetry Context Propagation (Uptrace): https://uptrace.dev/opentelemetry/context-propagation
+- slog-context with OpenTelemetry: https://github.com/veqryn/slog-context
+- OpenTelemetry Go Context Propagation Design: https://github.com/open-telemetry/opentelemetry-go-instrumentation/blob/main/docs/design/context-propagation.md

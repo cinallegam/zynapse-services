@@ -1,0 +1,680 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Designing Distributed Backend Systems in Golang
+SUB-QUESTION: Retry patterns, circuit breakers, and idempotent APIs in Go
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. EXPONENTIAL BACKOFF WITH JITTER
+
+### Core Concept
+
+Exponential backoff is a retry strategy where wait times grow exponentially between
+attempts: the nth retry waits approximately 2^n * base_interval. Without jitter,
+synchronized clients create "thundering herd" problems where all retries converge
+on the same instant, overwhelming the recovering service.
+
+Jitter adds randomness to spread retry attempts across time, preventing correlated
+retry storms in distributed systems.
+
+### Jitter Strategies (from AWS Architecture Blog)
+
+**Full Jitter:**
+  Formula: sleep = random(0, min(cap, base * 2^attempt))
+  - Maximum randomization; delay chosen uniformly between 0 and calculated backoff
+  - Uses less work on the server but slightly more total time
+  - Best general-purpose choice for most distributed systems
+  - Recommended by AWS as the preferred strategy
+
+**Equal Jitter:**
+  Formula: temp = min(cap, base * 2^attempt); sleep = temp/2 + random(0, temp/2)
+  - Guarantees at least half the backoff time as minimum wait
+  - Balances predictability with randomization
+  - Range: [backoff/2, backoff]
+  - Good when you want some minimum spacing between retries
+
+**Decorrelated Jitter:**
+  Formula: sleep = min(cap, random(base, previous_sleep * 3))
+  - Incorporates the previous sleep duration, reducing correlation between
+    successive retries
+  - If previous is 0, it defaults to base delay
+  - Random duration generated in range [0, previous * 3), added to base
+  - Produces more varied retry timing patterns
+  - AWS analysis showed this performs well in practice
+
+### Comparison
+
+Both full jitter and decorrelated jitter substantially reduce client work and server
+load compared to plain exponential backoff. Full jitter tends to complete slightly
+slower but generates less total server load. Equal jitter provides a middle ground
+with guaranteed minimum delays.
+
+## 2. RETRY LIBRARIES IN GO
+
+### avast/retry-go (v5.0.0)
+
+The most popular Go retry library. V5 uses a method-based API design.
+
+**API:**
+  retry.New(opts...).Do(func() error)
+  retry.New(opts...).DoWithData(func() (T, error))
+
+**Configuration Options:**
+  - Attempts(uint)        -- retry count; 0 = infinite
+  - Delay(duration)       -- base delay (default: 100ms)
+  - MaxDelay(duration)    -- cap on maximum delay
+  - DelayType(func)       -- custom delay strategy
+  - Context(ctx)          -- cancellation via context.Context
+  - OnRetry(func)         -- callback per retry attempt
+  - RetryIf(func)         -- predicate for retry eligibility
+  - MaxJitter(duration)   -- random jitter ceiling
+  - LastErrorOnly(bool)   -- return only final error
+
+**Built-in Delay Types:**
+  - FixedDelay            -- constant intervals
+  - BackOffDelay          -- exponential growth
+  - RandomDelay           -- random up to maxJitter
+  - FullJitterBackoffDelay -- random(0, min(cap, base * 2^attempt))
+  - CombineDelay          -- compose multiple delay functions
+
+**Error Handling:**
+  - Returns retry.Error wrapping all failures
+  - Supports errors.Is() / errors.As() across wrapped errors
+  - Unrecoverable(err) wraps errors to stop retries immediately
+
+**Example:**
+  err := retry.New(
+    retry.Attempts(5),
+    retry.Delay(100*time.Millisecond),
+    retry.DelayType(retry.BackOffDelay),
+  ).Do(func() error {
+    resp, err := http.Get("https://api.example.com/resource")
+    if err != nil {
+      return err
+    }
+    defer resp.Body.Close()
+    if resp.StatusCode >= 500 {
+      return fmt.Errorf("server error: %d", resp.StatusCode)
+    }
+    return nil
+  })
+
+### cenkalti/backoff (v4)
+
+Focused specifically on exponential backoff algorithm implementation.
+
+**Key Formula:**
+  randomized_interval = RetryInterval * random_in_range(
+    1 - RandomizationFactor,
+    1 + RandomizationFactor
+  )
+
+**Features:**
+  - ExponentialBackOff with configurable parameters
+  - NextBackOff() returns duration or backoff.Stop
+  - Context-aware with backoff.WithContext()
+  - Supports permanent errors to stop retrying
+  - MaxElapsedTime for total retry budget
+  - Multiplier for controlling growth rate
+
+**Parameters:**
+  - InitialInterval     -- starting backoff duration
+  - RandomizationFactor -- jitter range (0.0 to 1.0)
+  - Multiplier          -- growth factor (typically 2.0)
+  - MaxInterval         -- ceiling for backoff duration
+  - MaxElapsedTime      -- total time budget for all retries
+
+## 3. CIRCUIT BREAKER PATTERN
+
+### State Machine
+
+The circuit breaker is a state machine with three states:
+
+**Closed (Normal Operation):**
+  - All requests pass through to the downstream service
+  - Monitors responses for failures (timeouts, errors, exceptions)
+  - Tracks failure counts/rates using Counts struct
+  - When ReadyToTrip condition is met, transitions to Open
+
+**Open (Fail Fast):**
+  - All requests are rejected immediately with ErrOpenState
+  - No calls made to the downstream service
+  - A Timeout timer starts (default: 60 seconds)
+  - After timeout expires, transitions to Half-Open
+
+**Half-Open (Testing Recovery):**
+  - Allows limited probe requests (MaxRequests, default: 1)
+  - If probes succeed, transitions back to Closed
+  - If any probe fails, transitions back to Open
+  - Used to test whether the downstream service has recovered
+
+### sony/gobreaker (v2)
+
+The standard Go circuit breaker library, maintained by Sony.
+
+**Constructor:**
+  cb := gobreaker.NewCircuitBreaker[T](gobreaker.Settings{...})
+
+**Settings Struct:**
+  Name           string              -- identifier for the breaker
+  MaxRequests    uint32              -- max requests in half-open (default: 1)
+  Interval       time.Duration       -- count clearing period in closed state
+  BucketPeriod   time.Duration       -- rolling window bucket duration
+  Timeout        time.Duration       -- open state duration (default: 60s)
+  ReadyToTrip    func(Counts) bool   -- trip condition (default: >5 consecutive failures)
+  OnStateChange  func(name, from, to State)  -- state transition callback
+  IsSuccessful   func(error) bool    -- classify request outcome
+  IsExcluded     func(error) bool    -- ignore specific errors from metrics
+
+**Counts Structure:**
+  type Counts struct {
+    Requests             uint32
+    TotalSuccesses       uint32
+    TotalFailures        uint32
+    TotalExclusions      uint32
+    ConsecutiveSuccesses uint32
+    ConsecutiveFailures  uint32
+  }
+
+**Execution:**
+  result, err := cb.Execute(func() (string, error) {
+    resp, err := http.Get("https://api.example.com/data")
+    if err != nil {
+      return "", err
+    }
+    defer resp.Body.Close()
+    body, _ := io.ReadAll(resp.Body)
+    return string(body), nil
+  })
+
+**Key Behaviors:**
+  - Default ReadyToTrip opens after >5 consecutive failures
+  - Rolling window (BucketPeriod) for gradual count reset
+  - Falls back to fixed windows if BucketPeriod <= 0
+  - Panics in request functions are treated as errors and re-panicked
+  - Thread-safe via internal mutex
+
+### resilience4go
+
+Lightweight fault tolerance library inspired by Java's resilience4j.
+
+**Features:**
+  - Retry with customizable delay strategies
+  - Circuit breaker based on error rate thresholds
+  - Fallback support for graceful degradation
+  - Composable pattern chaining
+
+### goresilience (slok)
+
+Comprehensive resilience library with middleware-based design.
+
+**Supported Patterns:**
+  - Retry runner with configurable attempts and backoff
+  - Bulkhead runner for concurrency control
+  - Circuit breaker with time-bucketed metrics
+  - Timeout runner
+  - Chaos injection for testing
+  - All runners are composable via middleware chain
+
+### failsafe-go
+
+Modern fault tolerance library for Go.
+
+**Features:**
+  - Composable policies (retry, circuit breaker, bulkhead, timeout, fallback)
+  - Context-aware with cancellation support
+  - Event listeners for monitoring
+  - Execution tracking and metrics
+
+## 4. BULKHEAD PATTERN
+
+### Concept
+
+Named after watertight compartments in ships. Isolates components so that a failure
+in one service does not cascade and exhaust shared resources (connection pools,
+goroutines, memory) across unrelated services.
+
+### Implementation in Go
+
+A bulkhead in Go is fundamentally a semaphore. Go's concurrency primitives make
+this pattern straightforward.
+
+**Using golang.org/x/sync/semaphore:**
+  sem := semaphore.NewWeighted(int64(maxConcurrent))
+
+  func handleRequest(ctx context.Context) error {
+    if err := sem.Acquire(ctx, 1); err != nil {
+      return fmt.Errorf("bulkhead full: %w", err)
+    }
+    defer sem.Release(1)
+    return callDownstream(ctx)
+  }
+
+**Using buffered channels (simple approach):**
+  bulkhead := make(chan struct{}, maxConcurrent)
+
+  func handleRequest() error {
+    select {
+    case bulkhead <- struct{}{}:
+      defer func() { <-bulkhead }()
+      return callDownstream()
+    default:
+      return ErrBulkheadFull
+    }
+  }
+
+**Sizing Guidelines:**
+  - Start at roughly 2x expected steady-state concurrency
+  - Monitor rejection rate and adjust accordingly
+  - Different bulkheads for different downstream dependencies
+  - Combine with circuit breakers for comprehensive protection
+
+### Relationship to Other Patterns
+
+Bulkheads and circuit breakers complement each other:
+  - Bulkhead limits concurrent access (prevents resource exhaustion)
+  - Circuit breaker prevents repeated calls to failing services
+  - Together they provide both proactive and reactive protection
+
+## 5. TIMEOUT PATTERN
+
+### Go's Context-Based Timeout System
+
+Go's context package provides the primary mechanism for timeout propagation across
+API boundaries in distributed systems.
+
+**Core Functions:**
+  ctx, cancel := context.WithTimeout(parentCtx, 5*time.Second)
+  defer cancel()  // ALWAYS call cancel to release resources
+
+  ctx, cancel := context.WithDeadline(parentCtx, deadline)
+  defer cancel()
+
+**Key Principle:**
+A context deadline is an absolute timestamp at which the context is "done" and
+work should be cancelled. This propagates naturally through function call chains.
+
+### Timeout Propagation in Microservices
+
+**Critical Rule:** The upstream timeout must always be longer than the total
+downstream timeouts including retries.
+
+  Client (10s) -> Gateway (8s) -> ServiceA (5s) -> ServiceB (3s)
+
+**Pattern for HTTP Servers:**
+  func handler(w http.ResponseWriter, r *http.Request) {
+    ctx := r.Context()  // carries incoming deadline
+    result, err := callDownstream(ctx)  // propagates deadline
+    if err != nil {
+      if ctx.Err() == context.DeadlineExceeded {
+        http.Error(w, "timeout", http.StatusGatewayTimeout)
+        return
+      }
+      http.Error(w, err.Error(), http.StatusInternalServerError)
+      return
+    }
+    json.NewEncoder(w).Encode(result)
+  }
+
+**Using select with channels:**
+  select {
+  case result := <-resultCh:
+    return result, nil
+  case <-ctx.Done():
+    return nil, ctx.Err()
+  }
+
+### Best Practices
+
+  - Always pass contexts through the call stack
+  - Always defer cancel() on contexts created with WithTimeout/WithDeadline
+  - Set HTTP client timeouts: http.Client{Timeout: 5*time.Second}
+  - Set per-request timeouts via context, not just client-level
+  - Log timeout occurrences for observability
+  - Budget timeouts: allocate time across the call chain
+
+## 6. IDEMPOTENCY KEY DESIGN
+
+### Core Concept
+
+An idempotency key is a unique identifier that clients include with requests.
+The server uses it to recognize duplicate requests and return cached results
+instead of re-executing the operation.
+
+### Key Generation
+
+  - Client responsibility to generate unique keys
+  - UUID v4 is the standard choice (sufficient randomness to avoid collisions)
+  - Passed via HTTP header: Idempotency-Key: <uuid>
+  - Some APIs use X-Idempotency-Key or X-Request-Id
+
+### Implementation Architecture
+
+**Request Flow:**
+  1. Client sends request with Idempotency-Key header
+  2. Server checks if key exists in store
+  3. If key is new: process request, store result with key, return response
+  4. If key exists: return stored result without re-executing
+  5. If key exists but processing is in-progress: return 409 Conflict or wait
+
+**Storage Options:**
+  - Redis (production): Fast lookups, TTL support for automatic cleanup
+  - PostgreSQL with unique constraint on idempotency_key column
+  - In-memory map (development/testing only)
+
+**Database Schema Example:**
+  CREATE TABLE idempotency_keys (
+    key         UUID PRIMARY KEY,
+    request_path VARCHAR(255) NOT NULL,
+    request_body JSONB,
+    response_code INTEGER,
+    response_body JSONB,
+    created_at  TIMESTAMPTZ DEFAULT NOW(),
+    locked_at   TIMESTAMPTZ,
+    locked_by   VARCHAR(255)
+  );
+
+  CREATE INDEX idx_idempotency_keys_created ON idempotency_keys(created_at);
+
+### Concurrent Request Handling
+
+  - Use distributed locks (Redis SETNX or SELECT ... FOR UPDATE)
+  - First request acquires lock, processes, stores result
+  - Concurrent duplicate requests wait or receive 409 Conflict
+  - Lock has a TTL to prevent deadlocks from crashed workers
+
+### Middleware Pattern in Go
+
+  func IdempotencyMiddleware(store IdempotencyStore) func(http.Handler) http.Handler {
+    return func(next http.Handler) http.Handler {
+      return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        key := r.Header.Get("Idempotency-Key")
+        if key == "" {
+          next.ServeHTTP(w, r)  // no key, proceed normally
+          return
+        }
+        if cached, ok := store.Get(key); ok {
+          w.WriteHeader(cached.StatusCode)
+          w.Write(cached.Body)
+          return
+        }
+        recorder := httptest.NewRecorder()
+        next.ServeHTTP(recorder, r)
+        store.Set(key, recorder.Result())
+        // copy recorded response to actual writer
+      })
+    }
+  }
+
+### Important Considerations
+
+  - Only cache successful responses (or permanent errors)
+  - Do NOT cache transient failures (network timeouts, 503s)
+  - Set TTL on stored results (e.g., 24 hours)
+  - Scope keys to the specific API endpoint and user/tenant
+
+## 7. MAKING APIs IDEMPOTENT
+
+### Natural Idempotency of HTTP Methods
+
+**GET:** Naturally idempotent (read-only, no side effects)
+**PUT:** Naturally idempotent (replaces entire resource state)
+  - PUT /users/123 { "name": "Alice" } always produces same state
+**DELETE:** Naturally idempotent (deleting already-deleted resource = no-op)
+  - Return 200/204 even if already deleted (not 404)
+**PATCH:** NOT inherently idempotent (depends on operation)
+  - { "op": "increment", "path": "/counter" } is not idempotent
+  - { "op": "replace", "path": "/name", "value": "Alice" } is idempotent
+
+### POST with Idempotency Keys
+
+POST is the main non-idempotent method that requires explicit handling:
+
+  POST /payments
+  Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
+  Content-Type: application/json
+  { "amount": 100, "currency": "USD", "to": "merchant_123" }
+
+**Implementation:**
+  1. Extract Idempotency-Key from header
+  2. Check database for existing key
+  3. If found: return stored response
+  4. If not found: within transaction, insert key + process + store response
+  5. Database unique constraint on idempotency_key prevents race conditions
+
+### Database Unique Constraint Approach
+
+  BEGIN;
+  INSERT INTO idempotency_keys (key, status) VALUES ($1, 'processing')
+    ON CONFLICT (key) DO NOTHING;
+  -- If rows affected = 0, key already exists -> return cached result
+  -- If rows affected = 1, proceed with operation
+  -- Store result in idempotency_keys table
+  COMMIT;
+
+## 8. OUTBOX PATTERN FOR RELIABLE EVENT PUBLISHING
+
+### The Problem
+
+When a service needs to update its database AND publish an event to a message
+broker, these are two separate operations that cannot be done atomically:
+
+  1. Database commit succeeds
+  2. Message broker publish fails (broker down, network glitch)
+  Result: Inconsistent state -- database updated but event never sent
+
+### How the Outbox Pattern Works
+
+Instead of publishing directly to the broker, store the event in an "outbox"
+table within the same database transaction as the business data:
+
+  BEGIN;
+  INSERT INTO orders (id, ...) VALUES (...);           -- business data
+  INSERT INTO outbox (id, topic, message, state)       -- event
+    VALUES (uuid, 'order.created', '{"order_id":...}', 'pending');
+  COMMIT;
+
+A separate Message Relay process asynchronously publishes events:
+  1. Query pending outbox messages (SELECT ... FOR UPDATE SKIP LOCKED)
+  2. Publish to broker (Kafka, RabbitMQ, NATS, Pub/Sub)
+  3. Mark record as processed (UPDATE outbox SET state='processed')
+  4. On failure, retry on next poll cycle
+
+### Database Schema
+
+  CREATE TABLE outbox (
+    id           UUID PRIMARY KEY,
+    topic        VARCHAR(255) NOT NULL,
+    message      JSONB NOT NULL,
+    state        VARCHAR(50) NOT NULL DEFAULT 'pending',
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at TIMESTAMPTZ
+  );
+
+  CREATE INDEX idx_outbox_pending ON outbox(state) WHERE state = 'pending';
+
+### Delivery Guarantees
+
+  - Guarantees at-least-once delivery
+  - Message may be sent more than once if relay publishes but fails before
+    marking record as processed
+  - Consumers MUST be idempotent to handle duplicate messages safely
+
+### Polling vs. Change Data Capture (CDC)
+
+**Polling Relay:**
+  - Simple: background goroutine queries outbox on interval (e.g., 1 second)
+  - Uses FOR UPDATE SKIP LOCKED for multi-instance safety
+  - Adds polling latency
+
+**CDC (e.g., Debezium):**
+  - Reads database transaction log (WAL in PostgreSQL)
+  - Near-real-time event propagation
+  - No polling overhead
+  - More complex infrastructure setup
+
+### Go Implementation Pattern
+
+  func (r *Relay) processOutbox(ctx context.Context) error {
+    tx, err := r.db.BeginTx(ctx, nil)
+    if err != nil {
+      return err
+    }
+    defer tx.Rollback()
+
+    rows, err := tx.QueryContext(ctx,
+      `SELECT id, topic, message FROM outbox
+       WHERE state = 'pending'
+       ORDER BY created_at
+       LIMIT 100
+       FOR UPDATE SKIP LOCKED`)
+    // ... iterate rows, publish to broker, mark processed
+    return tx.Commit()
+  }
+
+## 9. SAGA PATTERN FOR DISTRIBUTED TRANSACTIONS
+
+### Core Concept
+
+A Saga is a sequence of local transactions where each step updates its own
+database and triggers the next step. If any step fails, compensating transactions
+are executed in reverse order to undo previous changes.
+
+### Two Approaches
+
+**Orchestration (Centralized Coordinator):**
+  - A central Saga Orchestrator tells each service what to do
+  - Orchestrator maintains saga state and determines next step
+  - Handles failures by triggering compensating actions in reverse
+  - Advantages: centralized control, easier debugging, clear flow visibility
+  - Disadvantages: single point of failure, potential bottleneck
+
+  Example flow:
+    Orchestrator -> OrderService.CreateOrder()
+    Orchestrator -> PaymentService.ProcessPayment()
+    Orchestrator -> InventoryService.ReserveStock()
+    On failure at step 3:
+    Orchestrator -> PaymentService.RefundPayment()  // compensate step 2
+    Orchestrator -> OrderService.CancelOrder()       // compensate step 1
+
+**Choreography (Event-Driven):**
+  - No central coordinator; services communicate via events
+  - Each service listens for events and reacts independently
+  - Publishes new events to trigger next steps
+  - Advantages: decentralized, scalable, loose coupling
+  - Disadvantages: harder to trace, complex debugging, implicit flow
+
+  Example flow:
+    OrderService publishes "OrderCreated"
+    PaymentService listens -> processes -> publishes "PaymentSucceeded"
+    InventoryService listens -> reserves -> publishes "StockReserved"
+    On failure: InventoryService publishes "StockReservationFailed"
+    PaymentService listens -> refunds -> publishes "PaymentRefunded"
+    OrderService listens -> cancels order
+
+### Compensating Transactions
+
+  - Every forward action needs a corresponding compensation
+  - Compensations must be idempotent (safe to retry)
+  - Types: reversible (refund), compensating (cancel vs delete),
+    pessimistic (pre-allocate), optimistic (execute then compensate)
+
+### Go Implementation (Orchestration)
+
+  type SagaStep struct {
+    Name       string
+    Action     func(ctx context.Context) error
+    Compensate func(ctx context.Context) error
+  }
+
+  type Saga struct {
+    Steps []SagaStep
+  }
+
+  func (s *Saga) Execute(ctx context.Context) error {
+    var completed []int
+    for i, step := range s.Steps {
+      if err := step.Action(ctx); err != nil {
+        // Compensate in reverse order
+        for j := len(completed) - 1; j >= 0; j-- {
+          _ = s.Steps[completed[j]].Compensate(ctx)
+        }
+        return fmt.Errorf("saga failed at step %s: %w", step.Name, err)
+      }
+      completed = append(completed, i)
+    }
+    return nil
+  }
+
+### Go Libraries
+
+  - itimofeev/go-saga: Choreography-based, auto-compensation on error
+  - bongnv/saga: Orchestration via centralized state machine
+  - ruizu/go-saga: General saga pattern implementation
+  - rilder-almeida/sagas: Framework for saga pattern in Go
+
+### Best Practices
+
+  - Use event sourcing for complete audit trails
+  - Implement comprehensive distributed tracing
+  - Maintain idempotency keys for all operations and compensations
+  - Model sagas as explicit state machines
+  - Add timeout handling per step with context.WithTimeout
+  - Use exponential backoff for transient failure retries
+  - Log all state transitions for debugging
+
+### When to Use Sagas
+
+  Appropriate:
+  - Multi-service operations requiring eventual consistency
+  - Long-running business processes (order fulfillment, onboarding)
+  - Services with independent databases
+  - Avoiding distributed locks and two-phase commit
+
+  Not Appropriate:
+  - Strong (ACID) consistency requirements
+  - Simple, fast, single-service operations
+  - Shared database scenarios
+  - Cases where compensation logic is prohibitively complex
+
+## 10. COMBINING RESILIENCE PATTERNS
+
+In production distributed Go systems, these patterns are layered together:
+
+  Client Request
+    -> Timeout (context.WithTimeout)
+      -> Retry (avast/retry-go with full jitter backoff)
+        -> Circuit Breaker (sony/gobreaker)
+          -> Bulkhead (semaphore limiting concurrency)
+            -> Downstream Service Call
+
+The order matters:
+  - Timeout wraps everything to set an overall budget
+  - Retry handles transient failures with backoff
+  - Circuit breaker prevents hammering a known-failed service
+  - Bulkhead limits concurrent calls to protect resources
+
+Libraries like goresilience and failsafe-go provide composable middleware chains
+that combine these patterns in a single execution pipeline.
+
+## REFERENCES
+
+- avast/retry-go: https://github.com/avast/retry-go
+- cenkalti/backoff: https://github.com/cenkalti/backoff
+- sony/gobreaker: https://github.com/sony/gobreaker
+- slok/goresilience: https://github.com/slok/goresilience
+- failsafe-go: https://failsafe-go.dev/
+- GaruGaru/resilience4go: https://github.com/garugaru/resilience4go
+- golang.org/x/sync/semaphore: https://pkg.go.dev/golang.org/x/sync/semaphore
+- AWS Exponential Backoff and Jitter: https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/
+- Outbox Pattern in Go: https://packagemain.tech/p/how-to-implement-the-outbox-pattern-in-golang
+- Saga Pattern in Go: https://dev.to/rosgluk/saga-pattern-in-distributed-transactions-with-examples-in-go-2bgl
+- Three Dots Labs - Distributed Transactions: https://threedots.tech/post/distributed-transactions-in-go/
+- Idempotency in APIs with Go and Redis: https://itnext.io/idempotency-in-apis-handling-duplicate-requests-with-golang-and-redis-4b0921d6b3d6
+- Stripe-like Idempotency Keys with Go: https://medium.com/inheaden/stripe-like-idempotency-keys-with-go-and-postgres-part-1-b69e25e5b1f0
+- Context Deadlines (Grab Engineering): https://engineering.grab.com/context-deadlines-and-how-to-set-them
+- Go Timeouts Guide (Better Stack): https://betterstack.com/community/guides/scaling-go/golang-timeouts/
+- Bulkhead as Semaphore: https://www.tigraine.at/2022/04/12/a-bulkhead-in-go-is-really-just-a-semaphore
+- Go context package: https://pkg.go.dev/context
+- itimofeev/go-saga: https://github.com/itimofeev/go-saga
+- sklinkert/go-outbox: https://github.com/sklinkert/go-outbox

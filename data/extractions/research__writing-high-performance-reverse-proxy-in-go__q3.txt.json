@@ -1,0 +1,56 @@
+{
+  "source": "research__writing-high-performance-reverse-proxy-in-go__q3.txt",
+  "extracted_at": "2026-03-03T23:00:00Z",
+  "entities": [
+    {
+      "name": "Round Robin",
+      "type": "Concept",
+      "description": "Simplest LB: sequential cycling. O(1). atomic counter + modulo. Best for homogeneous backends."
+    },
+    {
+      "name": "Least Connections",
+      "type": "Concept",
+      "description": "Route to server with fewest active connections. O(n). Adaptive. sync.Mutex-protected counters."
+    },
+    {
+      "name": "Consistent Hashing",
+      "type": "Concept",
+      "description": "Hash ring minimizing redistribution. O(log n). ~1/N keys move on topology change. Cache-friendly. Maglev variant."
+    },
+    {
+      "name": "Active Health Check",
+      "type": "Pattern",
+      "description": "Periodic TCP/HTTP probes (5-30s). net.DialTimeout or GET /health. Mark unhealthy on failure/timeout."
+    },
+    {
+      "name": "Passive Health Check",
+      "type": "Pattern",
+      "description": "ErrorHandler tracks request failures. Mark unhealthy after N consecutive failures. No extra traffic."
+    },
+    {
+      "name": "IP Hash",
+      "type": "Concept",
+      "description": "Client IP hash → server index. Session persistence/sticky sessions. O(1). fnv.New32a hash."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Round Robin",
+      "target": "Least Connections",
+      "relation": "alternative_to",
+      "description": "RR is O(1) simple/static. Least Connections is O(n) but adaptive to varying durations."
+    },
+    {
+      "source": "Consistent Hashing",
+      "target": "IP Hash",
+      "relation": "extends",
+      "description": "Consistent hashing extends IP hash concept with minimal redistribution on topology changes."
+    },
+    {
+      "source": "Active Health Check",
+      "target": "Passive Health Check",
+      "relation": "complements",
+      "description": "Active (periodic probes) catches slow degradation. Passive (error tracking) catches sudden failures."
+    }
+  ]
+}

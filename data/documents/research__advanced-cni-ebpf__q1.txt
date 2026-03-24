@@ -1,0 +1,183 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced CNI & eBPF
+SUB-QUESTION: How does eBPF work internally for networking?
+PROCESSED: 2026-02-22
+============================================================
+
+## eBPF INTERNALS FOR NETWORKING
+
+### eBPF Architecture Overview
+eBPF (extended Berkeley Packet Filter) is a technology that allows running sandboxed programs in the Linux kernel without changing kernel source code or loading kernel modules. Programs are verified for safety, JIT-compiled to native machine code, and attached to kernel hook points.
+
+### eBPF Instruction Set
+- Register-based virtual machine with 11 64-bit registers (R0-R10)
+- R0: Return value from functions and program exit
+- R1-R5: Function arguments
+- R6-R9: Callee-saved registers
+- R10: Read-only stack frame pointer
+- 512-byte stack per program (MAX_BPF_STACK)
+- Instructions are 8 bytes (64-bit encoding), some 16 bytes
+
+---
+
+### Program Types for Networking
+
+**XDP (BPF_PROG_TYPE_XDP)**
+- Attaches to network driver (earliest hook in receive path)
+- Processes packets BEFORE sk_buff allocation
+- Return actions: XDP_PASS, XDP_DROP, XDP_TX, XDP_REDIRECT, XDP_ABORTED
+- Three modes: native (driver), generic (netif), offloaded (NIC hardware)
+- Context: struct xdp_md (data, data_end, data_meta, ingress_ifindex, rx_queue_index)
+- Use cases: DDoS mitigation, load balancing, packet forwarding
+
+**TC (BPF_PROG_TYPE_SCHED_CLS / tcx)**
+- Attaches to traffic control (tc) ingress and egress
+- Processes sk_buff after XDP but before higher layers
+- tcx (TC eXpress) is the modern replacement for tc classifiers (deprecated tc/classifier/action)
+- Return actions: TC_ACT_OK, TC_ACT_SHOT, TC_ACT_REDIRECT, TC_ACT_PIPE
+- Context: struct __sk_buff (full packet access + metadata)
+- Use cases: NAT, encapsulation/decapsulation, packet mangling, policy enforcement
+
+**Cgroup Socket Programs (multiple types)**
+- BPF_PROG_TYPE_CGROUP_SOCK_ADDR: Intercepts connect(), bind(), sendmsg() — Cilium's socket-level LB
+- BPF_PROG_TYPE_CGROUP_SOCK: Socket creation/release events
+- BPF_PROG_TYPE_CGROUP_SKB: Ingress/egress filtering at cgroup level
+- BPF_PROG_TYPE_CGROUP_SOCKOPT: Intercepts getsockopt/setsockopt
+- BPF_PROG_TYPE_CGROUP_SYSCTL: Intercepts sysctl access
+- Attach to cgroup v2 hierarchy
+
+**SK_MSG (BPF_PROG_TYPE_SK_MSG)**
+- Attaches to SOCKMAP/SOCKHASH maps
+- Invoked on sendmsg/sendfile syscalls for sockets in the map
+- Enables socket-to-socket redirect (bypassing entire network stack)
+- Return actions: SK_PASS, SK_DROP
+- Use cases: transparent proxying, L7 load balancing, mTLS acceleration
+
+**SK_SKB (BPF_PROG_TYPE_SK_SKB)**
+- Stream parser and verdict programs for socket data
+- Parses application-layer message boundaries
+- Redirects complete messages between sockets
+- Used for socket splicing and L7 proxying
+
+**SK_LOOKUP (BPF_PROG_TYPE_SK_LOOKUP)**
+- Intercepts socket lookup for incoming connections (since v5.9)
+- Can redirect incoming connections to specific sockets
+- Use cases: L4 load balancing, dispatching to multiple listeners
+
+**LWT (Lightweight Tunnel) Programs**
+- BPF_PROG_TYPE_LWT_IN, BPF_PROG_TYPE_LWT_OUT, BPF_PROG_TYPE_LWT_XMIT, BPF_PROG_TYPE_LWT_SEG6LOCAL
+- Attach to routing entries for encapsulation/decapsulation
+- Use cases: custom tunneling protocols, SRv6 processing
+
+---
+
+### Map Types for Networking
+
+**Lookup/Storage Maps:**
+- BPF_MAP_TYPE_HASH: Generic key-value hash table (Service→backend mappings)
+- BPF_MAP_TYPE_ARRAY: Fixed-size array, fastest lookup (indexed by integer)
+- BPF_MAP_TYPE_LRU_HASH: Hash with LRU eviction — ideal for connection tracking tables
+- BPF_MAP_TYPE_LPM_TRIE: Longest prefix match — ideal for IP routing tables
+- BPF_MAP_TYPE_PERCPU_HASH / PERCPU_ARRAY: Per-CPU variants — no locking, no cache bouncing
+
+**Socket Maps:**
+- BPF_MAP_TYPE_SOCKMAP: Array-backed socket references for redirect/steering
+- BPF_MAP_TYPE_SOCKHASH: Hash-backed socket references for flexible lookups
+- Enable bpf_sk_redirect_map() for socket-to-socket redirect without kernel stack
+
+**Program Maps:**
+- BPF_MAP_TYPE_PROG_ARRAY: Stores eBPF program references for tail calls
+- Enables composing complex logic from smaller verified programs
+
+**Data Streaming:**
+- BPF_MAP_TYPE_RINGBUF: Single-producer multi-consumer ring buffer for events
+- BPF_MAP_TYPE_PERF_EVENT_ARRAY: Per-CPU perf event buffers (older, less efficient)
+
+**Specialized:**
+- BPF_MAP_TYPE_DEVMAP / DEVMAP_HASH: Maps for XDP_REDIRECT between network devices
+- BPF_MAP_TYPE_CPUMAP: Maps for XDP_REDIRECT between CPUs
+- BPF_MAP_TYPE_XSKMAP: Maps for AF_XDP socket redirect (kernel bypass to userspace)
+
+---
+
+### Verifier
+
+The eBPF verifier statically analyzes programs before loading to guarantee safety:
+
+**What it checks:**
+- No unreachable instructions
+- No unbounded loops (must prove termination) — bounded loops allowed since v5.3
+- All memory accesses are safe (bounds-checked)
+- All map accesses use correct key/value sizes
+- No use of uninitialized registers or stack
+- No out-of-bounds stack access (512-byte limit)
+- Helper function calls match program type permissions
+- Return values are within valid range
+
+**Limits:**
+- Max instructions processed: 1,000,000 (BPF_COMPLEXITY_LIMIT_INSNS) for privileged programs
+- Max instructions: 4,096 (BPF_MAXINSNS) for unprivileged programs
+- Stack size: 512 bytes (MAX_BPF_STACK)
+- Max tail call depth: 33
+- Max subprogram nesting: 8 levels
+
+**Bounded Loops (since v5.3):**
+- Verifier can prove loop termination if bounds are deterministic
+- Each loop iteration counts toward complexity limit
+- bpf_loop() helper (v5.17): Allows up to 8 million iterations without verifier unrolling
+
+---
+
+### JIT Compilation
+
+- Translates eBPF bytecode to native machine instructions (x86_64, ARM64, RISC-V, etc.)
+- Nearly identical performance to native kernel code
+- Enabled by default on most architectures (net.core.bpf_jit_enable=1)
+- JIT hardening available for security (constant blinding)
+- All production-relevant architectures have JIT support
+
+---
+
+### Helper Functions for Networking
+
+Key networking helpers:
+- bpf_redirect(): Redirect packet to another interface
+- bpf_redirect_map(): Redirect via DEVMAP/CPUMAP/XSKMAP
+- bpf_sk_redirect_map(): Redirect between sockets via SOCKMAP
+- bpf_skb_store_bytes(): Modify packet contents
+- bpf_skb_load_bytes(): Read packet contents
+- bpf_l3_csum_replace() / bpf_l4_csum_replace(): Checksum updates for NAT
+- bpf_skb_change_proto(): Change L3 protocol (e.g., IPv4↔IPv6)
+- bpf_skb_adjust_room(): Add/remove encapsulation headers
+- bpf_fib_lookup(): Perform kernel FIB (routing) lookup
+- bpf_sk_lookup_tcp() / bpf_sk_lookup_udp(): Socket lookup
+- bpf_clone_redirect(): Clone and redirect packet
+- bpf_xdp_adjust_head(): Prepend/remove headers at XDP level
+- bpf_csum_diff(): Compute checksum difference for incremental updates
+
+---
+
+### Tail Calls and BPF-to-BPF Function Calls
+
+**Tail Calls:**
+- bpf_tail_call() transfers execution to another eBPF program in a BPF_MAP_TYPE_PROG_ARRAY
+- Never returns to the calling program (like execve)
+- Max chain depth: 33 programs
+- Used to compose complex networking logic from smaller verified programs
+- Key use case: Cilium uses tail calls to chain packet processing stages
+
+**BPF-to-BPF Function Calls (since v4.16):**
+- Regular function calls between eBPF functions (with return)
+- Function-by-function verification
+- Enables code reuse within a single program
+- Max nesting depth: 8 levels
+- Can be combined with tail calls (but combined depth still limited)
+
+### References
+- https://ebpf.io/what-is-ebpf/
+- https://docs.ebpf.io/linux/program-type/
+- https://docs.ebpf.io/linux/map-type/
+- https://docs.ebpf.io/linux/concepts/verifier/
+- https://docs.kernel.org/bpf/verifier.html
+- https://docs.ebpf.io/linux/concepts/functions/

@@ -1,0 +1,62 @@
+{
+  "source": "research__go-with-wasm__q1.txt",
+  "extracted_at": "2026-03-03T22:30:00Z",
+  "entities": [
+    {
+      "name": "GOOS=js GOARCH=wasm",
+      "type": "Concept",
+      "description": "Go browser WASM target since Go 1.11. Requires wasm_exec.js. syscall/js for JS interop. 2-10MB+ binaries."
+    },
+    {
+      "name": "GOOS=wasip1 GOARCH=wasm",
+      "type": "Concept",
+      "description": "Go WASI target since Go 1.21. Standalone binary, no JS glue. Runs on wazero/wasmtime/wasmer. GOWASIRUNTIME for test runtime."
+    },
+    {
+      "name": "go:wasmexport",
+      "type": "Concept",
+      "description": "Go 1.24 directive exporting Go functions from WASM module. Enables reactor mode for plugin systems."
+    },
+    {
+      "name": "go:wasmimport",
+      "type": "Concept",
+      "description": "Go directive importing host functions. Used internally for WASI syscalls. Developers import custom host functions."
+    },
+    {
+      "name": "Reactor Mode",
+      "type": "Concept",
+      "description": "Go 1.24 -buildmode=c-shared. Uses _initialize not _start. Module stays alive for repeated exported function calls."
+    },
+    {
+      "name": "wasm_exec.js",
+      "type": "Concept",
+      "description": "JavaScript glue for GOOS=js target. Provides Go runtime bridge in browser. Not needed for WASI."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "GOOS=js GOARCH=wasm",
+      "target": "wasm_exec.js",
+      "relation": "uses",
+      "description": "Browser WASM target requires wasm_exec.js glue code for Go runtime bridge."
+    },
+    {
+      "source": "GOOS=wasip1 GOARCH=wasm",
+      "target": "WASI Preview 1",
+      "relation": "implements",
+      "description": "Go 1.21+ wasip1 target compiles to WASI Preview 1 standalone binary."
+    },
+    {
+      "source": "go:wasmexport",
+      "target": "Reactor Mode",
+      "relation": "enables",
+      "description": "go:wasmexport makes Go functions callable from host, used with reactor mode for persistent modules."
+    },
+    {
+      "source": "go:wasmimport",
+      "target": "Host Functions",
+      "relation": "implements",
+      "description": "go:wasmimport wraps host functions for Go use, enabling custom host API access."
+    }
+  ]
+}

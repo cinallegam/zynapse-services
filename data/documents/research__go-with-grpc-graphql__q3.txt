@@ -1,0 +1,278 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with gRPC & GraphQL
+SUB-QUESTION: Q3 - How do you combine gRPC and GraphQL in Go? (GraphQL as BFF over gRPC microservices, gRPC-Gateway, architecture patterns)
+PROCESSED: 2026-03-04
+============================================================
+
+## Architecture: GraphQL BFF + gRPC Microservices
+
+### The Pattern
+
+The most common production architecture combining gRPC and GraphQL in Go:
+
+```
+┌─────────────────────────────┐
+│      Client (Web/Mobile)     │
+└──────────────┬──────────────┘
+               │ GraphQL (HTTP)
+┌──────────────▼──────────────┐
+│     GraphQL BFF (gqlgen)     │
+│   - Schema definition        │
+│   - Resolver logic           │
+│   - Authentication           │
+│   - Data aggregation         │
+└──────┬────────┬─────────────┘
+       │ gRPC   │ gRPC
+┌──────▼──┐  ┌──▼──────────┐
+│ User     │  │ Order       │
+│ Service  │  │ Service     │
+│ (gRPC)   │  │ (gRPC)      │
+└──────────┘  └─────────────┘
+```
+
+### How It Works
+1. **Client** sends GraphQL queries/mutations to the BFF
+2. **BFF (gqlgen)** parses the GraphQL request and calls resolver functions
+3. **Resolvers** use gRPC clients to call backend microservices
+4. **BFF** aggregates responses from multiple services and returns unified GraphQL response
+
+### Why This Pattern
+- **Frontend flexibility**: Clients get exactly the data they need via GraphQL
+- **Backend performance**: Services communicate via high-performance gRPC
+- **Separation of concerns**: BFF handles client-specific logic, services handle domain logic
+- **Team autonomy**: Backend teams own their gRPC APIs, frontend team owns the BFF
+- **Independent scaling**: Each service scales independently
+
+## Implementation in Go
+
+### Step 1: Define gRPC Services
+```protobuf
+// user/proto/user.proto
+service UserService {
+    rpc GetUser (GetUserRequest) returns (User);
+    rpc ListUsers (ListUsersRequest) returns (ListUsersResponse);
+}
+
+// order/proto/order.proto
+service OrderService {
+    rpc GetOrder (GetOrderRequest) returns (Order);
+    rpc ListOrdersByUser (ListOrdersByUserRequest) returns (ListOrdersResponse);
+}
+```
+
+### Step 2: Define GraphQL Schema
+```graphql
+type User {
+    id: ID!
+    name: String!
+    email: String!
+    orders: [Order!]!
+}
+
+type Order {
+    id: ID!
+    total: Float!
+    status: String!
+}
+
+type Query {
+    user(id: ID!): User
+    users: [User!]!
+}
+```
+
+### Step 3: Wire gRPC Clients into gqlgen Resolver
+```go
+// graph/resolver.go
+type Resolver struct {
+    UserClient  userpb.UserServiceClient
+    OrderClient orderpb.OrderServiceClient
+}
+
+// Initialize with gRPC connections
+func NewResolver() *Resolver {
+    userConn, _ := grpc.Dial("user-service:50051", grpc.WithInsecure())
+    orderConn, _ := grpc.Dial("order-service:50052", grpc.WithInsecure())
+    return &Resolver{
+        UserClient:  userpb.NewUserServiceClient(userConn),
+        OrderClient: orderpb.NewOrderServiceClient(orderConn),
+    }
+}
+```
+
+### Step 4: Implement Resolvers with gRPC Calls
+```go
+// graph/schema.resolvers.go
+func (r *queryResolver) User(ctx context.Context, id string) (*model.User, error) {
+    resp, err := r.UserClient.GetUser(ctx, &userpb.GetUserRequest{Id: id})
+    if err != nil {
+        return nil, err
+    }
+    return convertUser(resp), nil
+}
+
+func (r *userResolver) Orders(ctx context.Context, obj *model.User) ([]*model.Order, error) {
+    resp, err := r.OrderClient.ListOrdersByUser(ctx, &orderpb.ListOrdersByUserRequest{
+        UserId: obj.ID,
+    })
+    if err != nil {
+        return nil, err
+    }
+    return convertOrders(resp.Orders), nil
+}
+```
+
+### Step 5: Proto-to-GraphQL Model Conversion
+```go
+func convertUser(pb *userpb.User) *model.User {
+    return &model.User{
+        ID:    pb.Id,
+        Name:  pb.Name,
+        Email: pb.Email,
+    }
+}
+```
+
+## CQRS with GraphQL + gRPC
+
+The architecture naturally supports CQRS (Command Query Responsibility Segregation):
+
+- **Queries** (GraphQL Query): Read operations via gRPC Query Services
+- **Mutations** (GraphQL Mutation): Write operations via gRPC Command Services
+- **Subscriptions** (GraphQL Subscription): Real-time updates via gRPC streaming or event bus
+
+```
+GraphQL Query  → gRPC QueryService  → Read DB (optimized for reads)
+GraphQL Mutation → gRPC CommandService → Write DB (event sourcing)
+GraphQL Subscription → Event Bus (NATS/Kafka) → Real-time updates
+```
+
+## Project Structure
+
+```
+project/
+├── services/
+│   ├── user/
+│   │   ├── proto/
+│   │   │   └── user.proto
+│   │   ├── server/
+│   │   │   └── main.go          # gRPC server
+│   │   ├── handler/
+│   │   │   └── user_handler.go  # gRPC service implementation
+│   │   └── repository/
+│   │       └── user_repo.go     # Data access
+│   ├── order/
+│   │   ├── proto/
+│   │   │   └── order.proto
+│   │   ├── server/
+│   │   │   └── main.go
+│   │   └── ...
+│   └── bff/
+│       ├── graph/
+│       │   ├── schema.graphqls
+│       │   ├── resolver.go       # gRPC client connections
+│       │   ├── schema.resolvers.go
+│       │   └── model/
+│       ├── gqlgen.yml
+│       └── main.go               # GraphQL HTTP server
+├── proto/                         # Shared proto definitions
+│   └── buf.yaml
+└── docker-compose.yml
+```
+
+## gRPC-Gateway: REST + gRPC
+
+An alternative/complementary approach — expose gRPC services as REST APIs:
+
+```protobuf
+import "google/api/annotations.proto";
+
+service UserService {
+    rpc GetUser (GetUserRequest) returns (User) {
+        option (google.api.http) = {
+            get: "/v1/users/{id}"
+        };
+    }
+}
+```
+
+gRPC-Gateway generates a reverse proxy that translates REST HTTP/JSON to gRPC. This allows the same service to serve both gRPC clients (microservices) and REST clients (web, mobile, third-party).
+
+### When to Use gRPC-Gateway vs GraphQL BFF
+- **gRPC-Gateway**: When you need REST compatibility for a single service
+- **GraphQL BFF**: When you need to aggregate data from multiple services
+
+## Google Rejoiner (Deprecated Reference)
+
+Google's `rejoiner` library auto-generated a unified GraphQL schema from gRPC proto definitions. While no longer actively maintained, the concept influenced modern patterns of proto-to-GraphQL schema generation.
+
+## Advanced Patterns
+
+### Dataloader with gRPC Batch Endpoints
+Combine gqlgen dataloaders with gRPC batch methods:
+```protobuf
+rpc BatchGetUsers (BatchGetUsersRequest) returns (BatchGetUsersResponse);
+```
+The dataloader batches GraphQL resolver calls and sends a single `BatchGetUsers` gRPC call.
+
+### Error Mapping
+Map gRPC status codes to GraphQL errors:
+```go
+func grpcErrorToGraphQL(err error) error {
+    st, ok := status.FromError(err)
+    if !ok { return err }
+    switch st.Code() {
+    case codes.NotFound:
+        return gqlerror.Errorf("not found: %s", st.Message())
+    case codes.PermissionDenied:
+        return gqlerror.Errorf("forbidden: %s", st.Message())
+    default:
+        return gqlerror.Errorf("internal error")
+    }
+}
+```
+
+### Context Propagation
+Propagate metadata (auth tokens, trace IDs) from GraphQL context to gRPC:
+```go
+func (r *queryResolver) User(ctx context.Context, id string) (*model.User, error) {
+    // Extract auth token from GraphQL context
+    token := auth.TokenFromContext(ctx)
+    // Attach as gRPC metadata
+    md := metadata.Pairs("authorization", "Bearer "+token)
+    grpcCtx := metadata.NewOutgoingContext(ctx, md)
+    resp, err := r.UserClient.GetUser(grpcCtx, &userpb.GetUserRequest{Id: id})
+    ...
+}
+```
+
+### OpenTelemetry Integration
+Trace context propagates automatically when both gRPC and HTTP are instrumented with OTel:
+```
+Client → GraphQL (HTTP span) → BFF Resolver → gRPC (gRPC span) → Service
+```
+All spans share the same trace ID for end-to-end visibility.
+
+## Deployment Considerations
+
+### Kubernetes
+- Each gRPC service as a Deployment + Service (ClusterIP, port 50051)
+- BFF as a Deployment + Service (LoadBalancer/Ingress, port 8080)
+- gRPC requires HTTP/2; use `appProtocol: grpc` in Service spec
+
+### Service Discovery
+- Kubernetes DNS: `user-service.default.svc.cluster.local:50051`
+- Or use a service mesh (Istio) for advanced routing and mTLS
+
+### Connection Management
+- Use gRPC client-side load balancing with `grpc.WithDefaultServiceConfig()`
+- Or rely on service mesh for transparent load balancing
+- Reuse gRPC connections (don't create per-request)
+
+REFERENCES:
+- GraphQL BFF + gRPC tutorial: https://blog.stackademic.com/learn-grpc-graphql-and-kubernetes-by-building-microservices-in-go-part-2-graphql-bff-cefff3536591
+- gRPC + GraphQL microservices Part 1: https://moonorange.github.io/posts/projects_to_learn/go_microservices/part1/
+- GoArcc monolith reference: https://github.com/deqode/GoArcc
+- Google Rejoiner (historical): https://github.com/google/rejoiner
+- gRPC-Gateway: https://grpc-ecosystem.github.io/grpc-gateway/

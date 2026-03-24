@@ -1,0 +1,283 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Implementing API Gateway in Go
+SUB-QUESTION: What are production best practices for Go API gateways (performance optimization, graceful shutdown, health checks, observability, configuration management, plugin systems)?
+PROCESSED: 2026-03-03T21:00:00Z
+============================================================
+
+## Graceful Shutdown
+
+### Signal Handling
+- Catch SIGTERM (K8s termination) and SIGINT (Ctrl+C)
+- Use signal.NotifyContext (Go 1.16+) for context-based shutdown
+- Buffered channel with capacity 1 to avoid missing first signal
+
+### Three-Phase Shutdown Pattern
+1. **Readiness drain** (5 seconds): Mark unhealthy, let load balancer stop routing
+2. **Graceful shutdown** (15 seconds): server.Shutdown(ctx) — stop accepting new connections, finish existing
+3. **Forced cancellation** (3 seconds): cancelFn() — terminate remaining connections
+
+### HTTP Server Shutdown
+```go
+ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+defer stop()
+
+// Start server in goroutine
+go func() { server.ListenAndServe() }()
+
+<-ctx.Done()
+// Phase 1: fail readiness
+isShuttingDown.Store(true)
+time.Sleep(5 * time.Second) // readiness propagation
+
+// Phase 2: graceful shutdown
+shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+defer cancel()
+server.Shutdown(shutdownCtx)
+
+// Phase 3: cleanup resources
+```
+
+### BaseContext Pattern
+```go
+server := &http.Server{
+    BaseContext: func(_ net.Listener) context.Context {
+        return ongoingCtx // canceled during shutdown
+    },
+}
+```
+- All request contexts derive from BaseContext
+- When canceled, all in-flight requests see ctx.Done()
+
+### Resource Cleanup
+- Release in reverse initialization order
+- Database: commit/rollback transactions
+- Message queues: flush, commit offsets
+- OpenTelemetry: flush pending spans/metrics
+- Delay cleanup until after Shutdown timeout
+
+## Health Checks
+
+### Kubernetes Probes
+- **Liveness** (/livez or /healthz): Is the process alive? Returns 200.
+- **Readiness** (/readyz): Can it serve traffic? Check dependencies.
+- **Startup** (/startupz): Has it finished initializing?
+
+### Readiness Check Pattern
+```go
+func readinessHandler(w http.ResponseWriter, r *http.Request) {
+    if isShuttingDown.Load() {
+        w.WriteHeader(503)
+        return
+    }
+    // Check DB, Redis, backend services
+    if err := db.Ping(r.Context()); err != nil {
+        w.WriteHeader(503)
+        return
+    }
+    w.WriteHeader(200)
+}
+```
+
+### Gateway-Specific Health
+- Check backend service connectivity
+- Check config loading status
+- Report circuit breaker states
+- Include version and uptime info
+
+## Observability
+
+### OpenTelemetry Integration
+- **Traces**: Distributed tracing across gateway → backend services
+  - otel SDK with OTLP exporter (HTTP or gRPC)
+  - Create span per incoming request with service name, route, method
+  - Propagate trace context to backend (W3C Trace Context headers)
+  - Configurable sampling rate (0.05 production, 1.0 development)
+- **Metrics**: Request rate, latency, error rate
+  - Prometheus histograms for request duration
+  - Counter for requests by status code, route, method
+  - Gauge for active connections, circuit breaker state
+- **Logs**: Structured JSON logging
+  - slog (Go 1.21+) or zerolog/zap
+  - Include trace_id, span_id, request_id in every log
+  - Log level: DEBUG (dev) → INFO/WARN (prod)
+
+### Key Gateway Metrics
+- Request rate (per route, per backend)
+- Latency percentiles (P50, P95, P99) per route
+- Error rate (4xx, 5xx) per backend
+- Circuit breaker state changes
+- Rate limiter rejections
+- Cache hit/miss ratio
+- Active connections
+- Backend health status
+
+### Middleware for Observability
+```go
+func metricsMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        start := time.Now()
+        ww := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
+        next.ServeHTTP(ww, r)
+        duration := time.Since(start)
+
+        requestDuration.WithLabelValues(r.Method, r.URL.Path,
+            strconv.Itoa(ww.Status())).Observe(duration.Seconds())
+    })
+}
+```
+
+## Performance Optimization
+
+### Connection Pooling
+```go
+transport := &http.Transport{
+    MaxIdleConns:        100,
+    MaxIdleConnsPerHost: 20,
+    MaxConnsPerHost:     100,
+    IdleConnTimeout:     90 * time.Second,
+    TLSHandshakeTimeout: 10 * time.Second,
+    DisableKeepAlives:   false,
+}
+```
+- Reuse connections to backends (keep-alive)
+- Tune per-host limits based on backend count
+- Share transport across proxies to same backend
+
+### Buffer Pooling
+```go
+var bufferPool = sync.Pool{
+    New: func() interface{} {
+        return make([]byte, 32*1024) // 32KB buffers
+    },
+}
+// Use with httputil.ReverseProxy.BufferPool
+```
+
+### Response Streaming
+- Set FlushInterval on ReverseProxy for SSE/streaming
+- Use io.Copy instead of ioutil.ReadAll for large responses
+- Don't buffer entire response in memory
+
+### Go Runtime Tuning
+- GOMAXPROCS: set to CPU limit in container
+- GOGC: tune GC percentage (default 100). Higher = less GC, more memory.
+- uber-go/automaxprocs: auto-set GOMAXPROCS in K8s
+
+### Request Processing
+- Use context.WithTimeout for all backend calls
+- Set ReadTimeout, WriteTimeout, IdleTimeout on http.Server
+- MaxBytesReader to limit request body size
+- Avoid unnecessary allocations in hot path
+
+## Configuration Management
+
+### Configuration Approaches
+- **File-based**: YAML/JSON/TOML config files. Simple, version-controlled.
+- **Environment variables**: 12-factor app. Good for container deployment.
+- **Remote config**: etcd, Consul, Vault. Dynamic updates.
+- **CRD-based**: Kubernetes Custom Resources. K8s-native.
+
+### Go Config Libraries
+- **spf13/viper**: Most popular. YAML/JSON/TOML/env. Watch for changes. Remote config.
+- **koanf**: Lightweight alternative to Viper. Pluggable providers.
+- **kelseyhightower/envconfig**: Environment variable mapping to structs.
+
+### Hot Reload Pattern
+- Watch config file for changes (fsnotify)
+- Atomic swap of route table / middleware config
+- No restart required for route changes
+- Validate new config before applying
+
+### Example Config Structure (YAML)
+```yaml
+server:
+  port: 8080
+  read_timeout: 30s
+  write_timeout: 30s
+  graceful_timeout: 15s
+
+services:
+  users:
+    url: http://users-service:8080
+    timeout: 10s
+    circuit_breaker:
+      max_failures: 5
+      timeout: 30s
+    rate_limit:
+      requests_per_second: 100
+      burst: 50
+  orders:
+    url: http://orders-service:8080
+    timeout: 15s
+
+auth:
+  jwt_issuer: https://auth.example.com
+  jwks_url: https://auth.example.com/.well-known/jwks.json
+
+rate_limiting:
+  default:
+    requests_per_second: 50
+    burst: 100
+```
+
+## Plugin Systems
+
+### Go Plugin (plugin.Open)
+- Native Go plugin loading via shared objects (.so)
+- Limited: Linux only, same Go version required, no unloading
+- Used by Tyk for custom middleware
+- Not recommended for most use cases
+
+### Interface-Based Plugins
+```go
+type GatewayPlugin interface {
+    Name() string
+    Priority() int
+    HandleRequest(next http.Handler) http.Handler
+    HandleResponse(resp *http.Response) error
+}
+```
+- Define plugin interface
+- Compile plugins into gateway binary
+- Register at startup
+- More reliable than dynamic loading
+
+### Configuration-Driven Middleware
+- YAML config lists middleware per route
+- Gateway loads middleware by name from registry
+- KrakenD approach: JSON config drives middleware chain
+- No code deployment for middleware changes
+
+### Wasm Plugins (emerging)
+- WebAssembly for sandboxed plugin execution
+- Cross-platform, language-agnostic
+- Used by Envoy, APISIX
+- Go libraries: wazero (pure Go Wasm runtime)
+
+## Security Hardening
+
+### TLS Configuration
+```go
+tlsConfig := &tls.Config{
+    MinVersion:               tls.VersionTLS12,
+    PreferServerCipherSuites: true,
+    CurvePreferences:         []tls.CurveID{tls.X25519, tls.CurveP256},
+}
+```
+
+### Header Security
+- Remove internal headers before forwarding to client
+- Set security headers: X-Content-Type-Options, X-Frame-Options
+- Strip sensitive headers from backend responses
+
+### Input Validation
+- Validate Host header against whitelist
+- Limit URL length, header count, header size
+- Reject malformed requests early
+
+## References
+- victoriametrics.com — Graceful shutdown in Go: practical patterns
+- oneuptime.com — Graceful shutdown for OpenTelemetry in Go
+- betterstack.com — Monitoring Go apps with OpenTelemetry metrics
+- asyncsquadlabs.com — Building high-performance microservices with Go

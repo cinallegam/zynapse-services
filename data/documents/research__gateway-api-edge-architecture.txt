@@ -1,0 +1,174 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Gateway API & Edge Architecture
+PROCESSED: 2026-02-22
+============================================================
+
+## OVERVIEW
+
+The Kubernetes Gateway API is the next-generation standard for service networking, replacing the frozen Ingress resource with a role-oriented, expressive, extensible, and portable API. It introduces a hierarchical resource model (GatewayClass → Gateway → Route) that separates infrastructure provider, cluster operator, and application developer concerns. Gateway API v1.4 (GA, October 2025) supports HTTP, gRPC, TCP, TLS, and UDP routing with native traffic splitting, header matching, request mirroring, and a policy attachment model for extensibility.
+
+Edge architecture in cloud-native environments employs multiple layers: cloud edge (CDN, DDoS protection), external load balancers (TLS termination, WAF), Kubernetes gateways (API gateway features, routing), and service mesh (mTLS, authorization). Gateway API serves as the critical middle layer, providing standardized, portable configuration for both north-south ingress and east-west mesh traffic through the GAMMA initiative.
+
+The implementation landscape is competitive with 8+ fully conformant implementations (Istio, Envoy Gateway, Cilium, kgateway, NGINX Gateway Fabric, Traefik, and others). Benchmarks reveal significant differences in reliability, performance, and spec compliance. The ecosystem is expanding into multi-cluster gateways (Kuadrant), AI gateways (Envoy AI Gateway), and standalone non-Kubernetes deployments, while policy standardization continues through Gateway Enhancement Proposals (GEPs).
+
+## KEY CONCEPTS
+
+### Gateway API Resource Model
+- **Description**: Hierarchical model with GatewayClass (cluster-scoped, implementation config), Gateway (namespace-scoped, traffic entry point), and Route resources (HTTPRoute, GRPCRoute, etc.)
+- **Why it matters**: Replaces the single Ingress resource with role-oriented separation of concerns; eliminates vendor-specific annotations
+
+### Role-Oriented Design
+- **Description**: Three personas — Infrastructure Provider (GatewayClass), Cluster Operator (Gateway), Application Developer (Routes) — each with appropriate permissions
+- **Why it matters**: Enables multi-tenancy, prevents configuration conflicts, allows teams to work independently
+
+### Policy Attachment
+- **Description**: Pattern where separate policy resources (rate limiting, auth, TLS) attach to Gateway API resources via targetRef, with precedence rules (route > gateway > namespace)
+- **Why it matters**: Extends Gateway API without modifying core resources; enables standardized and vendor-specific policies
+
+### Edge Architecture Layers
+- **Description**: Multi-layer traffic handling: Cloud Edge (CDN/DDoS) → External LB (TLS/WAF) → K8s Gateway (routing/auth) → Service Mesh (mTLS/authz) → Application
+- **Why it matters**: Defense in depth; each layer handles its strengths; Gateway API standardizes the K8s gateway layer
+
+### Conformance System
+- **Description**: Standard and Experimental channels with Core/Extended/Implementation-specific conformance levels, verified by official test suite
+- **Why it matters**: Ensures interoperability and portability across implementations; published conformance results
+
+## KEY RELATIONSHIPS
+
+- "Gateway API replaces Ingress, which is now frozen with no new features"
+- "GatewayClass defines the implementation; Gateway creates instances; HTTPRoute defines routing rules"
+- "GAMMA extends Gateway API for service mesh by allowing routes to attach to Service resources"
+- "Policy attachment extends Gateway API without modifying core resources (BackendTLSPolicy, SecurityPolicy, etc.)"
+- "Envoy Gateway exposes Envoy Proxy features through Gateway API extensions (ClientTrafficPolicy, BackendTrafficPolicy, SecurityPolicy)"
+- "Kuadrant adds multi-cluster gateway support with DNSPolicy, TLSPolicy, RateLimitPolicy, AuthPolicy"
+- "Cloud load balancers provide the external edge layer; Gateway API provides the Kubernetes routing layer"
+- "cert-manager automates TLS certificate lifecycle for Gateway resources"
+- "Istio is the most reliable Gateway API implementation in benchmarks; Traefik and NGINX have scaling issues"
+- "ReferenceGrant enables cross-namespace references between routes and backends"
+
+## DETAILED FINDINGS
+
+### Gateway API Resource Model (Q1)
+
+**Core Resources (all GA):**
+- GatewayClass: Cluster-scoped, defines implementation. Similar to IngressClass/StorageClass.
+- Gateway: Namespace-scoped, binds addresses to listeners. Listeners have port, protocol, hostname, TLS.
+- HTTPRoute: L7 HTTP routing with path, header, method, query param matching (GA v0.5.0)
+- GRPCRoute: gRPC-specific routing with service/method matching (GA v1.1.0)
+
+**Experimental Routes:**
+- TLSRoute: SNI-based routing (v0.3.0)
+- TCPRoute: L4 TCP, single route per listener (v0.3.0)
+- UDPRoute: L4 UDP, single route per listener (v0.3.0)
+
+**Key Design Differences from Ingress:**
+- Hierarchical vs single resource
+- Native protocol support (HTTP, gRPC, TCP, UDP, TLS) vs HTTP-only
+- Built-in traffic splitting, header matching, mirroring vs annotation-based
+- Role-oriented multi-tenancy vs flat permissions
+- Cross-namespace via ReferenceGrant vs limited
+
+### Gateway API Implementations (Q2)
+
+**Fully Conformant (v1.4.0):** Cilium, Envoy Gateway, Istio, kgateway, NGINX Gateway Fabric, Traefik, Agent Gateway, Airlock Microgateway
+
+**Benchmark Results (gateway-api-bench):**
+- Most reliable: Istio (no issues), kgateway (minor)
+- Fastest setup: Cilium (1s for 1000 routes)
+- Worst scaling: Traefik (180s for 1000 routes), NGINX (crashes), Cilium (1.5MB etcd limit)
+- Highest CPU: Cilium (7.5x Istio), Envoy Gateway (2.9x)
+- Spec violations: Traefik/Kong (namespace collisions), Envoy Gateway (shared namespace)
+
+### Edge Architecture (Q3)
+
+**Four-Layer Model:**
+1. Cloud Edge: CDN, Anycast, DDoS protection
+2. External LB: TLS termination, WAF, IAP
+3. K8s Gateway: API gateway features, routing
+4. Service Mesh: mTLS, L7 authorization
+
+**WAF Options:** Cloud (AWS WAF, Cloud Armor), Gateway-integrated (Coraza, Edge Stack), Open source (ModSecurity)
+
+**TLS Management:** cert-manager with ACME (Let's Encrypt), cloud provider managed certs, BackendTLSPolicy for backend TLS
+
+### Advanced Features (Q4)
+
+**HTTPRoute Filters:** RequestHeaderModifier, ResponseHeaderModifier, RequestRedirect, URLRewrite (Core), RequestMirror (Extended), ExtensionRef (Implementation-specific)
+
+**Resilience:** Timeouts (Standard v1.2), Retries (Experimental v1.2), Session Persistence (Experimental via BackendLBPolicy)
+
+**Envoy Gateway Policies:** ClientTrafficPolicy, BackendTrafficPolicy (rate limiting, circuit breaking, retries), SecurityPolicy (JWT, OIDC, API keys, CORS, IP ACL, external auth), EnvoyExtensionPolicy, EnvoyPatchPolicy
+
+### Future Directions (Q5)
+
+**Multi-Cluster:** Kuadrant (hub/spoke with OCM), GKE multi-cluster gateway, DNSPolicy for geo-routing
+**AI Gateway:** Envoy AI Gateway for LLM routing, token-based rate limiting, model failover
+**Standalone:** Envoy Gateway file provider + host infrastructure for non-K8s
+**Policy Standardization:** XBackendTrafficPolicy graduation path, common rate limiting/auth specs
+**Mesh Maturity:** Mesh Resource graduating, more GAMMA adoption
+
+## TOOLS & TECHNOLOGIES
+
+- **Gateway API**: Next-gen K8s networking API (v1.4 GA, SIG-NETWORK)
+- **Envoy Gateway**: Envoy-based Gateway API implementation with rich policy CRDs
+- **Istio Gateway**: Most reliable implementation, full mesh + gateway support
+- **Cilium Gateway**: eBPF-based, unified CNI + gateway + mesh
+- **kgateway**: Solo.io's Envoy-based gateway (formerly Gloo), second most reliable
+- **NGINX Gateway Fabric**: F5/NGINX Gateway API implementation
+- **Traefik Proxy**: Simple gateway with auto-TLS and middleware ecosystem
+- **Kong Gateway**: Plugin-rich API gateway with management features
+- **Kuadrant**: Red Hat's multi-cluster gateway with DNS/TLS/RateLimit/Auth policies
+- **Edge Stack (Ambassador)**: Envoy-based API gateway with built-in WAF
+- **cert-manager**: K8s certificate lifecycle management (Let's Encrypt, Vault, custom CA)
+- **Coraza WAF**: Go-native WAF compatible with ModSecurity rules, Envoy filter
+- **Flagger**: Progressive delivery with Gateway API for canary deployments
+- **Argo Rollouts**: Advanced deployment patterns with Gateway API
+- **Envoy AI Gateway**: Extension for AI/LLM workload routing and management
+
+## TRADE-OFFS & COMPARISONS
+
+| Aspect | Envoy Gateway | Istio | Cilium | kgateway | Traefik | NGINX GW Fabric |
+|--------|--------------|-------|--------|----------|---------|-----------------|
+| Conformance | v1.4.0 | v1.4.0 | v1.4.0 | v1.4.0 | v1.4.0 | v1.4.1 |
+| Mesh support | No | Yes | Yes | No | No | No |
+| Reliability | Medium | Best | Medium | Good | Poor | Poor |
+| Setup speed | Medium | Medium | Fastest | Medium | Slowest | Medium |
+| CPU overhead | 2.9x Istio | 1x (baseline) | 7.5x | ~1x | ~1x | ~1x |
+| Policy CRDs | Rich (5 types) | Via Istio CRDs | Network policies | Limited | Middleware | Limited |
+| Best for | API gateway | Full platform | Unified CNI+GW | Reliability | Simple sites | NGINX users |
+
+**When to choose:**
+- **Istio**: Need gateway + mesh, reliability is top priority
+- **Envoy Gateway**: Need rich API gateway policies without full mesh
+- **Cilium**: Already using Cilium CNI, want unified platform
+- **kgateway**: Need reliable Envoy-based gateway without Istio overhead
+- **Traefik**: Simple deployments with auto-TLS, not at scale
+- **NGINX**: Existing NGINX expertise, simple routing needs
+
+## BEST PRACTICES
+
+1. **Use Gateway API over Ingress** — Ingress is frozen; Gateway API is the future
+2. **Separate infrastructure from application** — Operators manage Gateway, developers manage Routes
+3. **Use ReferenceGrant for cross-namespace** — Explicit permissions for multi-team architectures
+4. **Layer your edge** — Cloud LB for DDoS/WAF + Gateway API for routing + mesh for mTLS
+5. **Automate TLS** — cert-manager with ACME for public, internal CA for backend
+6. **Test conformance** — Run official conformance suite before choosing implementation
+7. **Start with Core features** — Use Standard channel features before Experimental
+8. **Policy attachment over annotations** — Portable, standardized, clear precedence rules
+9. **Plan for multi-cluster** — Consider Kuadrant or cloud-native multi-cluster gateways early
+10. **Monitor gateway performance** — Track route propagation time, error rates during updates
+
+## REFERENCES
+
+- [Gateway API Overview](https://gateway-api.sigs.k8s.io/concepts/api-overview/) — Core resource model and architecture
+- [Gateway API Implementations](https://gateway-api.sigs.k8s.io/implementations/) — Full list of conformant implementations
+- [Gateway API v1.4](https://kubernetes.io/blog/2025/11/06/gateway-api-v1-4/) — Latest features and graduation
+- [Gateway API Benchmarks](https://github.com/howardjohn/gateway-api-bench) — Performance comparison across implementations
+- [Envoy Gateway](https://gateway.envoyproxy.io/) — Envoy-based Gateway API with policy extensions
+- [Kong vs Ingress](https://konghq.com/blog/engineering/gateway-api-vs-ingress) — Gateway API vs Ingress comparison
+- [CNCF Gateway API Guide](https://www.cncf.io/blog/2025/05/02/understanding-kubernetes-gateway-api-a-modern-approach-to-traffic-management/) — Modern traffic management overview
+- [Policy Attachment](https://oneuptime.com/blog/post/2026-02-09-gateway-api-policy-attachment/view) — Policy attachment patterns and examples
+- [Kuadrant](https://www.redhat.com/en/blog/kuadrant-gateway-policies-kubernetes) — Multi-cluster gateway policies
+- [Edge-to-Mesh Architecture](https://docs.google.com/architecture/exposing-service-mesh-apps-through-gke-ingress) — Google Cloud reference architecture
+- [GEP Overview](https://gateway-api.sigs.k8s.io/geps/overview/) — Gateway Enhancement Proposals tracker

@@ -1,0 +1,216 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability & Reliability
+SUB-QUESTION: What are the state-of-the-art tools and platforms for observability?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## OPENTELEMETRY (OTel)
+
+The CNCF project that has become the de facto standard for observability instrumentation.
+
+### Key Stats:
+- 41% production usage (Grafana Survey 2025)
+- 45% year-over-year increase in GitHub code commits (2024)
+- 100% increase in Google search volume
+- 38% investigating or building POCs
+- 2nd most active CNCF project (after Kubernetes)
+
+### Components:
+- **OTel SDK** — language-specific libraries for manual instrumentation (Go, Java, Python, .NET, JS, Rust, C++, Ruby, Swift, PHP, Erlang)
+- **OTel API** — stable, vendor-neutral API for creating telemetry
+- **OTel Collector** — receives, processes, exports telemetry data (agent or gateway mode)
+- **Semantic Conventions** — standardized attribute names across services (http.request.method, db.system, etc.)
+- **OTLP (OpenTelemetry Protocol)** — native wire protocol for telemetry transport (gRPC and HTTP)
+
+### Signals Supported:
+- Traces (stable) — distributed tracing across services
+- Metrics (stable) — counters, gauges, histograms
+- Logs (stable as of 2024) — structured log correlation with traces
+- Profiling (experimental, introduced 2024) — continuous profiling standard
+
+### Collector Pipeline:
+```
+Receivers → Processors → Exporters
+(OTLP, Prometheus,  (batch, filter,    (Prometheus, Jaeger,
+ Jaeger, Zipkin)     transform, tail)    OTLP, vendor backends)
+```
+
+### Key 2025-2026 Updates:
+- Every major cloud provider now supports OTel natively
+- OpAMP (Open Agent Management Protocol) for remote collector management
+- OTel profiling signal maturation with eBPF integration
+- Gen AI observability semantic conventions (LLM spans, token metrics)
+
+## PROMETHEUS
+
+Open-source monitoring and alerting toolkit, CNCF graduated project.
+
+### Key Stats:
+- 67% production usage (Grafana Survey 2025)
+- 53% increased investment year-over-year
+- Version 3.9.0 (late 2025) with major improvements
+
+### Architecture:
+- Pull-based metric collection (scrapes HTTP /metrics endpoints)
+- Time-series database (TSDB) with labels
+- PromQL query language
+- Alertmanager for alert routing and deduplication
+- Service discovery (Kubernetes, Consul, DNS, EC2, etc.)
+
+### Key Features (v3.x):
+- Native histograms as standard feature
+- Experimental OTLP Metrics protocol support
+- Remote write/read for long-term storage
+- Recording rules for pre-computed queries
+- Federation for multi-cluster setups
+
+### Ecosystem:
+- Thanos — long-term storage, global view, downsampling
+- Cortex — horizontally scalable Prometheus
+- Mimir (Grafana) — scalable TSDB backend for Prometheus
+- VictoriaMetrics — high-performance Prometheus-compatible TSDB
+- Prometheus Operator — Kubernetes-native deployment
+
+## GRAFANA
+
+Open-source visualization and dashboarding platform.
+
+### Grafana Stack:
+- **Grafana** — visualization, dashboards, alerting (16 data sources average per user)
+- **Loki** — log aggregation (label-based, like Prometheus for logs)
+- **Tempo** — distributed tracing backend (stores traces by ID)
+- **Mimir** — scalable metrics backend (Prometheus-compatible)
+- **Pyroscope** — continuous profiling
+- **Alloy** — OpenTelemetry Collector distribution (replaced Grafana Agent)
+- **k6** — load testing
+- **OnCall** — on-call management
+- **Incident** — incident response management
+
+### Grafana Cloud (2026):
+- Free tier: 10K Prometheus metrics, 50GB logs, 50GB traces, 500VUh synthetic testing
+- Adaptive Telemetry: retains 50-80% less data while keeping what matters
+- Application Observability: native OTel + Prometheus support
+
+### Key Market Position:
+- 89% of survey respondents investing in Prometheus
+- 85% investing in OpenTelemetry
+- 40% investing in both
+
+## DATADOG
+
+Commercial full-stack observability platform.
+
+### Features:
+- Infrastructure Monitoring (hosts, containers, serverless)
+- APM (Application Performance Monitoring) with distributed tracing
+- Log Management with pattern detection
+- Synthetic Monitoring (API tests, browser tests)
+- Real User Monitoring (RUM)
+- Security Monitoring (SIEM-like)
+- CI Visibility (test and pipeline observability)
+- Database Monitoring
+- Network Performance Monitoring
+- Bits AI — AI-powered anomaly detection and root cause analysis
+
+### Strengths:
+- Unified platform (metrics, logs, traces, APM in one place)
+- 800+ integrations
+- Extensive correlation between telemetry types
+- Best for growth-stage teams (50-500 engineers)
+
+### Concerns:
+- Cost at scale (pricing by host, log volume, trace ingestion)
+- Vendor lock-in (proprietary query language)
+- Unpredictable costs (usage-based pricing spikes)
+
+## ELASTIC (ELK STACK)
+
+### Components:
+- **Elasticsearch** — search and analytics engine
+- **Logstash** — data processing pipeline
+- **Kibana** — visualization and dashboards
+- **Elastic APM** — application performance monitoring
+- **Elastic Agent** (Fleet) — unified agent for all telemetry
+
+### Strengths:
+- Powerful full-text search for logs
+- Open-source core (SSPL license since 2021, returned to AGPL 2024)
+- Strong log analytics and anomaly detection
+- OTel-native support
+
+## JAEGER
+
+Open-source distributed tracing platform (CNCF graduated).
+- Jaeger v2 rebuilt on OTel Collector architecture
+- ClickHouse backend support for scalability
+- Built-in dependency graph visualization
+- Compatible with OpenTelemetry and Zipkin formats
+
+## DYNATRACE
+
+Enterprise AI-driven observability platform.
+- Davis AI — causal AI engine for automatic root cause analysis
+- Grail — unified data lakehouse for all telemetry
+- OneAgent — single agent for all telemetry collection
+- Best for enterprise environments (500+ engineers)
+- AI-driven anomaly detection without manual threshold configuration
+
+## NEW RELIC
+
+Full-stack observability with consumption-based pricing.
+- 100GB/month free ingest
+- Errors Inbox — centralized error tracking
+- Vulnerability Management integration
+- NRQL — flexible query language
+- CodeStream — IDE-integrated observability
+
+## SPLUNK (Cisco)
+
+- Splunk Enterprise / Splunk Cloud
+- Splunk Observability Cloud (formerly SignalFx)
+- SPL (Search Processing Language)
+- Strong for log analytics and security (SIEM)
+- Acquired by Cisco (2024) for $28 billion
+
+## ADDITIONAL TOOLS
+
+### Tracing:
+- **Zipkin** — lightweight distributed tracing
+- **SigNoz** — open-source APM (OTel-native, ClickHouse backend)
+- **Uptrace** — open-source OTel APM
+
+### Metrics:
+- **VictoriaMetrics** — high-performance Prometheus-compatible TSDB
+- **InfluxDB** — purpose-built time series database
+- **TimescaleDB** — PostgreSQL extension for time series
+
+### Logging:
+- **Fluentd / Fluent Bit** — CNCF graduated log processor/forwarder
+- **Vector** — high-performance observability data pipeline (Rust-based)
+
+### Synthetic Monitoring:
+- **Grafana k6** — load testing and synthetic monitoring
+- **Checkly** — API and browser monitoring
+- **Playwright** — browser automation for synthetic tests
+
+### eBPF-Based:
+- **Coroot** — eBPF-based auto-discovery and monitoring
+- **Pixie (New Relic)** — eBPF-based Kubernetes observability
+- **Cilium Hubble** — network observability for Kubernetes
+- **Parca** — continuous profiling using eBPF
+
+## MARKET DATA
+- 74% cite cost as top selection criterion
+- Observability spending: 17% of total compute costs (median: 10%)
+- 76% use open source licensing for observability
+- Organizations using commercial-only licensing doubled: 10% (2024) → 24% (2025)
+- SaaS adoption: 37% mostly/only SaaS (up 42% YoY)
+
+## REFERENCES
+- Grafana Observability Survey 2025 — https://grafana.com/observability-survey/2025/
+- CNCF: OpenTelemetry — https://www.cncf.io/blog/2025/11/27/from-chaos-to-clarity-how-opentelemetry-unified-observability-across-clouds/
+- Grafana: OTel in 2025 — https://grafana.com/blog/opentelemetry-and-grafana-labs-whats-new-and-whats-next-in-2025/
+- Grafana: OTel in 2026 — https://grafana.com/blog/opentelemetry-and-grafana-labs-whats-new-and-whats-next-in-2026/
+- Better Stack: OpenTelemetry Tools 2026 — https://betterstack.com/community/comparisons/opentelemetry-tools/
+- CloudChipr: Cloud Observability Tools 2026 — https://cloudchipr.com/blog/best-cloud-observability-tools-2026

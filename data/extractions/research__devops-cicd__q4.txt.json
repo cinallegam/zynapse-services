@@ -1,0 +1,90 @@
+{
+  "source": "research__devops-cicd__q4.txt",
+  "extracted_at": "2026-03-03T19:00:00Z",
+  "entities": [
+    {
+      "name": "Infrastructure as Code",
+      "type": "Concept",
+      "description": "Infrastructure in version-controlled code. Declarative desired state. Idempotent, reproducible. Plan → Apply workflow."
+    },
+    {
+      "name": "Terraform",
+      "type": "Technology",
+      "description": "Multi-cloud IaC. HCL language. Largest provider ecosystem. BSL license (Aug 2023). Terraform Cloud/Enterprise for teams."
+    },
+    {
+      "name": "OpenTofu",
+      "type": "Technology",
+      "description": "Fork of Terraform v1.5.x. Linux Foundation. MPL 2.0. Drop-in replacement. State encryption, provider-defined functions."
+    },
+    {
+      "name": "Pulumi",
+      "type": "Technology",
+      "description": "IaC in Go/Python/TS/C#/Java. Full IDE support. Pulumi Cloud. CrossGuard policies. Can convert Terraform HCL."
+    },
+    {
+      "name": "Crossplane",
+      "type": "Technology",
+      "description": "K8s-native IaC via CRDs. Cloud resources as K8s objects. Reconciliation loop. CNCF incubating."
+    },
+    {
+      "name": "Ansible",
+      "type": "Technology",
+      "description": "Agentless config management. YAML playbooks. SSH-based. Red Hat. Declining in cloud-native (replaced by containers + IaC)."
+    },
+    {
+      "name": "Immutable Infrastructure",
+      "type": "Concept",
+      "description": "Never modify running infra — always replace. No configuration drift. Reproducible. Easy rollback. Containers + golden images."
+    },
+    {
+      "name": "Docker",
+      "type": "Technology",
+      "description": "Container runtime and build tool. Dockerfile packaging. Multi-stage builds. Docker Compose for local development."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Terraform",
+      "target": "Infrastructure as Code",
+      "relation": "implements",
+      "description": "Terraform implements multi-cloud IaC with HCL (largest ecosystem)."
+    },
+    {
+      "source": "OpenTofu",
+      "target": "Terraform",
+      "relation": "extends",
+      "description": "OpenTofu is the open-source fork of Terraform (MPL 2.0, Linux Foundation)."
+    },
+    {
+      "source": "Pulumi",
+      "target": "Infrastructure as Code",
+      "relation": "implements",
+      "description": "Pulumi implements IaC using real programming languages."
+    },
+    {
+      "source": "Crossplane",
+      "target": "Infrastructure as Code",
+      "relation": "implements",
+      "description": "Crossplane implements K8s-native IaC via CRDs."
+    },
+    {
+      "source": "Immutable Infrastructure",
+      "target": "Infrastructure as Code",
+      "relation": "uses",
+      "description": "Immutable infrastructure uses IaC + containers to eliminate drift."
+    },
+    {
+      "source": "Immutable Infrastructure",
+      "target": "Docker",
+      "relation": "uses",
+      "description": "Immutable infrastructure uses containers as immutable deployment units."
+    },
+    {
+      "source": "Ansible",
+      "target": "Infrastructure as Code",
+      "relation": "implements",
+      "description": "Ansible implements config management (declining in cloud-native contexts)."
+    }
+  ]
+}

@@ -1,0 +1,755 @@
+{
+  "source": "research__backend-architecture-clean-architecture-ddd.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern by Robert C. Martin organizing code into concentric layers with the Dependency Rule — source code dependencies must point inward from outer implementation details to inner business rules."
+    },
+    {
+      "name": "Domain-Driven Design",
+      "type": "Pattern",
+      "description": "Software development approach by Eric Evans centering design on a rich domain model aligned with the actual business domain, using strategic patterns (bounded contexts, ubiquitous language) and tactical patterns (entities, value objects, aggregates)."
+    },
+    {
+      "name": "Dependency Rule",
+      "type": "Concept",
+      "description": "The foundational rule of Clean Architecture: source code dependencies can only point inward. Nothing in an inner circle can reference anything in an outer circle. Data crossing boundaries uses DTOs, never domain entities."
+    },
+    {
+      "name": "Bounded Context",
+      "type": "Concept",
+      "description": "An explicit boundary within which a particular domain model and ubiquitous language apply. The same term can mean different things in different bounded contexts. Provides natural boundaries for microservices decomposition."
+    },
+    {
+      "name": "Aggregate",
+      "type": "Concept",
+      "description": "A cluster of domain objects (entities and value objects) treated as a single unit for data changes with an Aggregate Root as single entry point. Defines a transactional consistency boundary."
+    },
+    {
+      "name": "Aggregate Root",
+      "type": "Concept",
+      "description": "The single entity in an aggregate that serves as the external entry point. All modifications to the aggregate go through the root. Other aggregates reference it by identity only."
+    },
+    {
+      "name": "Entity",
+      "type": "Concept",
+      "description": "A domain object with unique identity that persists over time. Should encapsulate behavior (validation, state transitions, business rules), not just carry data. Prevents the anemic domain model anti-pattern."
+    },
+    {
+      "name": "Value Object",
+      "type": "Concept",
+      "description": "An immutable domain object defined entirely by its attribute values with no identity. Two value objects with the same attributes are interchangeable. Should be the default modeling choice over entities. Examples: Money, Email, Address."
+    },
+    {
+      "name": "Domain Event",
+      "type": "Concept",
+      "description": "Represents a domain-significant occurrence (e.g., OrderPlaced, DeliveryCanceled). Published after aggregate state changes. Primary mechanism for cross-aggregate and cross-bounded-context coordination."
+    },
+    {
+      "name": "Domain Service",
+      "type": "Concept",
+      "description": "Stateless object implementing business logic that spans multiple entities or aggregates within a bounded context. Contains actual domain logic, not just orchestration."
+    },
+    {
+      "name": "Application Service",
+      "type": "Concept",
+      "description": "Orchestrates use cases by coordinating domain objects, services, and repositories. Manages transactions and cross-cutting concerns (auth, logging). Contains no business logic — thin coordination layer."
+    },
+    {
+      "name": "Repository Pattern",
+      "type": "Pattern",
+      "description": "Abstracts data access behind domain-driven interfaces defined in the domain layer and implemented in infrastructure. Provides collection-like semantics for aggregate roots only."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation — separates read operations (queries) from write operations (commands) into distinct models. Can use different physical databases for reads and writes. Best for high read/write ratio scenarios."
+    },
+    {
+      "name": "Event Sourcing",
+      "type": "Pattern",
+      "description": "Stores all state changes as a sequence of immutable events rather than current state. Current state is derived by replaying events. Provides complete audit trail, temporal reconstruction, and time-travel debugging."
+    },
+    {
+      "name": "Ubiquitous Language",
+      "type": "Concept",
+      "description": "A shared, unambiguous vocabulary developed within each bounded context, used consistently in code, conversations, and documentation. Bridges the gap between domain experts and developers."
+    },
+    {
+      "name": "Context Mapping",
+      "type": "Concept",
+      "description": "Documents relationships between bounded contexts using patterns: Partnership, Shared Kernel, Customer-Supplier, Conformist, Anti-Corruption Layer, Open Host Service, Published Language, and Separate Ways."
+    },
+    {
+      "name": "Anti-Corruption Layer",
+      "type": "Pattern",
+      "description": "A translation mechanism protecting a bounded context from external/legacy systems. Translates between the external model and the internal domain model at the boundary."
+    },
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Ports and Adapters architecture by Alistair Cockburn (2005). Domain core defines ports (interfaces); adapters implement them for specific technologies. Equivalent to Clean Architecture with different terminology."
+    },
+    {
+      "name": "Onion Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern by Jeffrey Palermo (2008) with layered dependencies flowing inward. Predecessor to Clean Architecture sharing the same core principles of domain-centric design."
+    },
+    {
+      "name": "Entities Layer",
+      "type": "Concept",
+      "description": "The innermost layer of Clean Architecture containing enterprise-wide business rules and high-level policies. Maps to DDD's domain layer with entities, value objects, aggregates, domain services, and domain events."
+    },
+    {
+      "name": "Use Cases Layer",
+      "type": "Concept",
+      "description": "The second layer of Clean Architecture containing application-specific business rules. Maps to DDD's application services, command/query handlers. Orchestrates data flow to/from entities."
+    },
+    {
+      "name": "Interface Adapters Layer",
+      "type": "Concept",
+      "description": "The third layer of Clean Architecture converting data between internal and external formats. Contains controllers, presenters, views, gateways, and database query code."
+    },
+    {
+      "name": "Frameworks and Drivers Layer",
+      "type": "Concept",
+      "description": "The outermost layer of Clean Architecture containing frameworks, tools, databases, web servers. Minimal custom code — primarily glue code. Most volatile layer."
+    },
+    {
+      "name": "Event Storming",
+      "type": "Concept",
+      "description": "Collaborative, workshop-based modeling technique where stakeholders, domain experts, and developers discover bounded contexts, aggregates, and domain events. Recommended as a precursor to tactical DDD modeling."
+    },
+    {
+      "name": "Anemic Domain Model",
+      "type": "Concept",
+      "description": "Anti-pattern where entities are data holders with getters/setters only and all business logic lives in service classes. Defeats the purpose of DDD by scattering logic across services."
+    },
+    {
+      "name": "Dependency Inversion Principle",
+      "type": "Concept",
+      "description": "SOLID principle stating high-level modules should not depend on low-level modules; both should depend on abstractions. The Dependency Rule is DIP applied at the architectural level."
+    },
+    {
+      "name": "Composition Root",
+      "type": "Concept",
+      "description": "The single location (typically main function) where all dependencies are wired together using dependency injection. The entry point that constructs the entire object graph."
+    },
+    {
+      "name": "Data Transfer Object",
+      "type": "Concept",
+      "description": "Simple data structure used for crossing layer boundaries in Clean Architecture. Prevents domain entities from leaking outside the domain layer."
+    },
+    {
+      "name": "Vertical Slice Architecture",
+      "type": "Pattern",
+      "description": "Alternative to Clean Architecture organizing code by feature/use case rather than technical layer. Modern trend is hybrid: Vertical Slices within Clean Architecture layers."
+    },
+    {
+      "name": "Shared Kernel",
+      "type": "Pattern",
+      "description": "Context mapping pattern where two bounded contexts share a small, explicitly agreed-upon subset of the domain model. Changes require agreement from both teams."
+    },
+    {
+      "name": "Open Host Service",
+      "type": "Pattern",
+      "description": "Context mapping pattern where an upstream bounded context defines a well-defined protocol/API for multiple consumers to use."
+    },
+    {
+      "name": "Published Language",
+      "type": "Pattern",
+      "description": "Context mapping pattern using a shared schema (Protobuf, JSON Schema, AsyncAPI) for inter-context communication and cross-system integration."
+    },
+    {
+      "name": "Conway's Law",
+      "type": "Concept",
+      "description": "Organizations design systems that mirror their own communication structure. DDD recommends aligning team structure with bounded contexts to leverage this effect."
+    },
+    {
+      "name": "Robert C. Martin",
+      "type": "Person",
+      "description": "Software engineer known as 'Uncle Bob' who created Clean Architecture (2012) and authored 'Clean Architecture: A Craftsman's Guide to Software Structure and Design' (2017)."
+    },
+    {
+      "name": "Eric Evans",
+      "type": "Person",
+      "description": "Software designer who introduced Domain-Driven Design in his 2003 book 'Domain-Driven Design: Tackling Complexity in the Heart of Software'."
+    },
+    {
+      "name": "Alistair Cockburn",
+      "type": "Person",
+      "description": "Software engineer who originated Hexagonal Architecture (Ports and Adapters) in 2005, a predecessor pattern to Clean Architecture."
+    },
+    {
+      "name": "Fiber",
+      "type": "Technology",
+      "description": "High-performance Express-inspired Go web framework (gofiber/fiber). Supports Clean Architecture through manual project structuring."
+    },
+    {
+      "name": "Chi",
+      "type": "Technology",
+      "description": "Lightweight, idiomatic Go HTTP router (go-chi/chi). Composes well with Clean Architecture due to minimal opinions."
+    },
+    {
+      "name": "Gin",
+      "type": "Technology",
+      "description": "Most popular Go web framework (gin-gonic/gin). Clean Architecture achieved through project structure conventions."
+    },
+    {
+      "name": "NestJS",
+      "type": "Technology",
+      "description": "Opinionated TypeScript framework with built-in dependency injection, modules, and CQRS support. Most popular choice for Clean Architecture + DDD in the TypeScript ecosystem."
+    },
+    {
+      "name": "Spring Boot",
+      "type": "Technology",
+      "description": "Enterprise standard Java framework with Spring Data, Spring Modulith for bounded contexts. De facto standard for Clean Architecture + DDD in the Java ecosystem."
+    },
+    {
+      "name": "Axon Framework",
+      "type": "Technology",
+      "description": "Full CQRS + Event Sourcing framework for Java with deep DDD integration. Provides aggregate handling, event store, and saga support."
+    },
+    {
+      "name": "ASP.NET Core",
+      "type": "Technology",
+      "description": "Microsoft's web framework for .NET with first-class DDD support. Clean Architecture template by Jason Taylor has 16k+ GitHub stars."
+    },
+    {
+      "name": "MediatR",
+      "type": "Technology",
+      "description": "CQRS pattern implementation for .NET providing command/query handler mediation. De facto standard for implementing CQRS in ASP.NET Core applications."
+    },
+    {
+      "name": "Wire",
+      "type": "Technology",
+      "description": "Compile-time dependency injection tool for Go (google/wire). Used for composition roots in Clean Architecture Go projects."
+    },
+    {
+      "name": "samber/do",
+      "type": "Technology",
+      "description": "Runtime dependency injection framework for Go. Used in production Clean Architecture projects as an alternative to google/wire."
+    },
+    {
+      "name": "sqlc",
+      "type": "Technology",
+      "description": "Generates type-safe Go code from SQL queries. Fits well in the repository/infrastructure layer of Clean Architecture Go projects."
+    },
+    {
+      "name": "go-cleanarch",
+      "type": "Technology",
+      "description": "Linter by Three Dots Labs that enforces Clean Architecture dependency rules in Go projects. Validates that inner layers don't import from outer layers."
+    },
+    {
+      "name": "ArchUnit",
+      "type": "Technology",
+      "description": "Java test library for enforcing architectural rules including dependency direction, layer access, and naming conventions. Validates Clean Architecture compliance."
+    },
+    {
+      "name": "jMolecules",
+      "type": "Technology",
+      "description": "Architecture-evident coding library for Java with annotations for DDD concepts (@Entity, @ValueObject, @AggregateRoot). Makes architectural intent explicit in code."
+    },
+    {
+      "name": "Context Mapper",
+      "type": "Technology",
+      "description": "Language-agnostic DDD context mapping domain-specific language (DSL) for modeling bounded contexts and their relationships."
+    },
+    {
+      "name": "Prisma",
+      "type": "Technology",
+      "description": "TypeScript ORM for repository implementations in Clean Architecture projects. Used with NestJS for data access layer."
+    },
+    {
+      "name": "Entity Framework Core",
+      "type": "Technology",
+      "description": ".NET ORM with DDD-friendly features including owned types for value objects and shadow properties. Used for repository implementations."
+    },
+    {
+      "name": "Spring Modulith",
+      "type": "Technology",
+      "description": "Spring module for module-based application design that maps naturally to DDD bounded contexts. Supports logical modularity within a monolith."
+    },
+    {
+      "name": "Three Dots Labs",
+      "type": "Organization",
+      "description": "Go software consultancy creating reference implementations for DDD + CQRS + Clean Architecture in Go. Authors of the Wild Workouts reference project and go-cleanarch linter."
+    },
+    {
+      "name": "SOLID Principles",
+      "type": "Concept",
+      "description": "Five object-oriented design principles (Single Responsibility, Open-Closed, Liskov Substitution, Interface Segregation, Dependency Inversion) that Clean Architecture applies at the module level."
+    },
+    {
+      "name": "Core Domain",
+      "type": "Concept",
+      "description": "The primary area of business value and competitive advantage in DDD subdomain classification. Deserves the most investment and best talent."
+    },
+    {
+      "name": "Supporting Subdomain",
+      "type": "Concept",
+      "description": "A DDD subdomain necessary for the business but not a differentiator. Could potentially be outsourced or use simpler architectural patterns."
+    },
+    {
+      "name": "Generic Subdomain",
+      "type": "Concept",
+      "description": "Commodity functionality (authentication, email, payments) in DDD subdomain classification. Can use off-the-shelf solutions without custom DDD modeling."
+    },
+    {
+      "name": "Eventual Consistency",
+      "type": "Concept",
+      "description": "Consistency model where updates to one aggregate are propagated to other aggregates asynchronously via domain events. Used across aggregate boundaries in DDD."
+    },
+    {
+      "name": "Command Handler",
+      "type": "Concept",
+      "description": "In CQRS, handles write operations (commands) by orchestrating domain operations, coordinating aggregate state changes and persisting results."
+    },
+    {
+      "name": "Query Handler",
+      "type": "Concept",
+      "description": "In CQRS, handles read operations (queries) by reading from denormalized, query-optimized views. Returns data without side effects."
+    },
+    {
+      "name": "Projection",
+      "type": "Concept",
+      "description": "In Event Sourcing, builds read-optimized views from events. Transforms the event stream into materialized views optimized for specific query patterns."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Clean Architecture",
+      "target": "Dependency Rule",
+      "relation": "defines",
+      "description": "Clean Architecture's foundational principle is the Dependency Rule requiring source code dependencies to point inward only."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Entities Layer",
+      "relation": "contains",
+      "description": "The innermost layer of Clean Architecture contains enterprise-wide business rules."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Use Cases Layer",
+      "relation": "contains",
+      "description": "The second layer contains application-specific business rules and use case orchestration."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Interface Adapters Layer",
+      "relation": "contains",
+      "description": "The third layer converts data between internal domain formats and external system formats."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Frameworks and Drivers Layer",
+      "relation": "contains",
+      "description": "The outermost layer contains frameworks, databases, and external tools with minimal custom code."
+    },
+    {
+      "source": "Robert C. Martin",
+      "target": "Clean Architecture",
+      "relation": "creates",
+      "description": "Robert C. Martin created Clean Architecture in 2012, building on Hexagonal and Onion Architecture."
+    },
+    {
+      "source": "Eric Evans",
+      "target": "Domain-Driven Design",
+      "relation": "creates",
+      "description": "Eric Evans introduced Domain-Driven Design in his 2003 book."
+    },
+    {
+      "source": "Alistair Cockburn",
+      "target": "Hexagonal Architecture",
+      "relation": "creates",
+      "description": "Alistair Cockburn originated Hexagonal Architecture (Ports and Adapters) in 2005."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Bounded Context",
+      "relation": "defines",
+      "description": "DDD defines bounded contexts as explicit boundaries where a particular domain model and ubiquitous language apply."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Aggregate",
+      "relation": "defines",
+      "description": "DDD defines aggregates as clusters of domain objects with transactional consistency boundaries."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Entity",
+      "relation": "defines",
+      "description": "DDD defines entities as domain objects with unique persistent identity and encapsulated behavior."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Value Object",
+      "relation": "defines",
+      "description": "DDD defines value objects as immutable objects identified by their attributes, not identity."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Domain Event",
+      "relation": "defines",
+      "description": "DDD defines domain events as representations of significant business occurrences."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Ubiquitous Language",
+      "relation": "defines",
+      "description": "DDD requires a shared vocabulary within each bounded context used consistently in code and conversations."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Context Mapping",
+      "relation": "defines",
+      "description": "DDD defines context mapping to document and manage relationships between bounded contexts."
+    },
+    {
+      "source": "Aggregate",
+      "target": "Aggregate Root",
+      "relation": "contains",
+      "description": "Each aggregate has exactly one aggregate root that serves as the single external entry point."
+    },
+    {
+      "source": "Aggregate",
+      "target": "Entity",
+      "relation": "contains",
+      "description": "Aggregates are composed of entities, with one entity serving as the aggregate root."
+    },
+    {
+      "source": "Aggregate",
+      "target": "Value Object",
+      "relation": "contains",
+      "description": "Aggregates contain value objects alongside entities within their consistency boundary."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Aggregate",
+      "relation": "contains",
+      "description": "Bounded contexts contain aggregates that define transactional consistency boundaries within the context."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Ubiquitous Language",
+      "relation": "defines",
+      "description": "Each bounded context defines its own ubiquitous language — shared vocabulary for that specific domain area."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Anti-Corruption Layer",
+      "relation": "contains",
+      "description": "Anti-Corruption Layer is one of the context mapping patterns for protecting bounded contexts from external model corruption."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Shared Kernel",
+      "relation": "contains",
+      "description": "Shared Kernel is a context mapping pattern for minimal model overlap between two bounded contexts."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Open Host Service",
+      "relation": "contains",
+      "description": "Open Host Service is a context mapping pattern where upstream defines a well-defined API for consumers."
+    },
+    {
+      "source": "Context Mapping",
+      "target": "Published Language",
+      "relation": "contains",
+      "description": "Published Language is a context mapping pattern using shared schemas for cross-system integration."
+    },
+    {
+      "source": "Domain Event",
+      "target": "Eventual Consistency",
+      "relation": "enables",
+      "description": "Domain events enable eventual consistency across aggregate boundaries by propagating state changes asynchronously."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Domain-Driven Design",
+      "relation": "extends",
+      "description": "Clean Architecture provides the layered structure that DDD fills with domain modeling patterns. They are complementary approaches."
+    },
+    {
+      "source": "Entities Layer",
+      "target": "Entity",
+      "relation": "contains",
+      "description": "Clean Architecture's Entities layer contains DDD entities with business rules and identity."
+    },
+    {
+      "source": "Entities Layer",
+      "target": "Value Object",
+      "relation": "contains",
+      "description": "Clean Architecture's Entities layer contains DDD value objects as part of the domain model."
+    },
+    {
+      "source": "Entities Layer",
+      "target": "Domain Service",
+      "relation": "contains",
+      "description": "Domain services handling cross-entity business logic reside in the Entities (domain) layer."
+    },
+    {
+      "source": "Use Cases Layer",
+      "target": "Application Service",
+      "relation": "contains",
+      "description": "Clean Architecture's Use Cases layer maps to DDD application services that orchestrate domain operations."
+    },
+    {
+      "source": "Use Cases Layer",
+      "target": "Command Handler",
+      "relation": "contains",
+      "description": "CQRS command handlers reside in the Use Cases layer, orchestrating write operations."
+    },
+    {
+      "source": "Use Cases Layer",
+      "target": "Query Handler",
+      "relation": "contains",
+      "description": "CQRS query handlers reside in the Use Cases layer, handling read operations."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Clean Architecture",
+      "relation": "related_to",
+      "description": "Hexagonal Architecture is equivalent to Clean Architecture with ports-and-adapters terminology. Clean Architecture builds upon it."
+    },
+    {
+      "source": "Onion Architecture",
+      "target": "Clean Architecture",
+      "relation": "related_to",
+      "description": "Onion Architecture is a predecessor to Clean Architecture sharing the same core principles of domain-centric layered design."
+    },
+    {
+      "source": "Dependency Rule",
+      "target": "Dependency Inversion Principle",
+      "relation": "implements",
+      "description": "The Dependency Rule implements the Dependency Inversion Principle at the architectural level across all layers."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "SOLID Principles",
+      "relation": "implements",
+      "description": "Clean Architecture applies SOLID principles at the architectural/module level."
+    },
+    {
+      "source": "CQRS",
+      "target": "Command Handler",
+      "relation": "defines",
+      "description": "CQRS defines command handlers for write operations that orchestrate domain state changes."
+    },
+    {
+      "source": "CQRS",
+      "target": "Query Handler",
+      "relation": "defines",
+      "description": "CQRS defines query handlers for read operations returning data without side effects."
+    },
+    {
+      "source": "CQRS",
+      "target": "Event Sourcing",
+      "relation": "extends",
+      "description": "CQRS pairs with Event Sourcing — commands produce events, queries read from projections."
+    },
+    {
+      "source": "Event Sourcing",
+      "target": "Domain Event",
+      "relation": "uses",
+      "description": "Event Sourcing stores all state changes as immutable domain events rather than current state."
+    },
+    {
+      "source": "Event Sourcing",
+      "target": "Projection",
+      "relation": "uses",
+      "description": "Event Sourcing uses projections to build read-optimized views from event streams."
+    },
+    {
+      "source": "Repository Pattern",
+      "target": "Aggregate Root",
+      "relation": "uses",
+      "description": "Repositories provide collection-like data access for aggregate roots only, not child entities."
+    },
+    {
+      "source": "Application Service",
+      "target": "Repository Pattern",
+      "relation": "uses",
+      "description": "Application services use repositories to load and persist aggregates when orchestrating use cases."
+    },
+    {
+      "source": "Application Service",
+      "target": "Domain Service",
+      "relation": "uses",
+      "description": "Application services coordinate domain services for cross-entity business logic within use cases."
+    },
+    {
+      "source": "Event Storming",
+      "target": "Bounded Context",
+      "relation": "discovers",
+      "description": "Event Storming workshops help discover bounded context boundaries through collaborative domain event mapping."
+    },
+    {
+      "source": "Event Storming",
+      "target": "Aggregate",
+      "relation": "discovers",
+      "description": "Event Storming helps identify aggregate boundaries through domain event analysis."
+    },
+    {
+      "source": "Event Storming",
+      "target": "Domain Event",
+      "relation": "discovers",
+      "description": "Event Storming's primary output is discovering domain events and their causes and effects."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Core Domain",
+      "relation": "defines",
+      "description": "DDD classifies subdomains starting with the core domain — the primary area of business value."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Supporting Subdomain",
+      "relation": "defines",
+      "description": "DDD defines supporting subdomains as necessary but non-differentiating parts of the business."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Generic Subdomain",
+      "relation": "defines",
+      "description": "DDD defines generic subdomains as commodity functionality suitable for off-the-shelf solutions."
+    },
+    {
+      "source": "Conway's Law",
+      "target": "Bounded Context",
+      "relation": "enables",
+      "description": "Conway's Law suggests aligning team structure with bounded contexts for optimal software design."
+    },
+    {
+      "source": "Composition Root",
+      "target": "Clean Architecture",
+      "relation": "part_of",
+      "description": "The composition root is where all Clean Architecture dependencies are wired together, typically in the main function."
+    },
+    {
+      "source": "Data Transfer Object",
+      "target": "Dependency Rule",
+      "relation": "enables",
+      "description": "DTOs enable the dependency rule by providing simple data structures for crossing layer boundaries without exposing domain entities."
+    },
+    {
+      "source": "Vertical Slice Architecture",
+      "target": "Clean Architecture",
+      "relation": "related_to",
+      "description": "Vertical Slice Architecture is an alternative organizing by feature; modern trend combines both approaches in a hybrid."
+    },
+    {
+      "source": "Entity",
+      "target": "Anemic Domain Model",
+      "relation": "prevents",
+      "description": "Rich entities with encapsulated behavior prevent the anemic domain model anti-pattern where logic lives outside entities."
+    },
+    {
+      "source": "NestJS",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "NestJS supports Clean Architecture + DDD through built-in dependency injection, modules, and CQRS support."
+    },
+    {
+      "source": "Spring Boot",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Spring Boot supports Clean Architecture with dependency injection, Spring Data repositories, and Spring Modulith for bounded contexts."
+    },
+    {
+      "source": "Fiber",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Go Fiber supports Clean Architecture through manual project structuring, combined with DI tools like Wire or samber/do."
+    },
+    {
+      "source": "Axon Framework",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "Axon Framework provides full CQRS + Event Sourcing implementation with deep DDD integration for Java."
+    },
+    {
+      "source": "Axon Framework",
+      "target": "Event Sourcing",
+      "relation": "implements",
+      "description": "Axon Framework provides event store, aggregate handling, and saga support for Event Sourcing in Java."
+    },
+    {
+      "source": "MediatR",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "MediatR implements the CQRS pattern for .NET with command/query handler mediation."
+    },
+    {
+      "source": "Wire",
+      "target": "Composition Root",
+      "relation": "implements",
+      "description": "Google Wire provides compile-time dependency injection for Go, used to build composition roots."
+    },
+    {
+      "source": "samber/do",
+      "target": "Composition Root",
+      "relation": "implements",
+      "description": "samber/do provides runtime dependency injection for Go Clean Architecture composition roots."
+    },
+    {
+      "source": "go-cleanarch",
+      "target": "Dependency Rule",
+      "relation": "implements",
+      "description": "go-cleanarch linter enforces the Clean Architecture dependency rule in Go projects."
+    },
+    {
+      "source": "ArchUnit",
+      "target": "Dependency Rule",
+      "relation": "implements",
+      "description": "ArchUnit test library enforces architectural rules including the dependency rule in Java projects."
+    },
+    {
+      "source": "jMolecules",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "jMolecules provides architecture-evident Java annotations for DDD concepts like @Entity, @ValueObject, @AggregateRoot."
+    },
+    {
+      "source": "Entity Framework Core",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "Entity Framework Core serves as the infrastructure implementation for DDD repository patterns in .NET."
+    },
+    {
+      "source": "sqlc",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "sqlc generates type-safe Go code from SQL, fitting well in the repository/infrastructure layer."
+    },
+    {
+      "source": "Spring Modulith",
+      "target": "Bounded Context",
+      "relation": "implements",
+      "description": "Spring Modulith supports module-based application design mapping to DDD bounded contexts."
+    },
+    {
+      "source": "Three Dots Labs",
+      "target": "Clean Architecture",
+      "relation": "uses",
+      "description": "Three Dots Labs creates Go reference implementations and tools (go-cleanarch, Wild Workouts) for DDD + CQRS + Clean Architecture."
+    },
+    {
+      "source": "Context Mapper",
+      "target": "Context Mapping",
+      "relation": "implements",
+      "description": "Context Mapper provides a DSL for modeling DDD context maps and bounded context relationships."
+    },
+    {
+      "source": "Prisma",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "Prisma ORM implements the data access layer for repository patterns in TypeScript Clean Architecture projects."
+    }
+  ]
+}

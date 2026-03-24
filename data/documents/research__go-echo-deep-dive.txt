@@ -1,0 +1,190 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Go Echo – Deep Dive
+PROCESSED: 2026-03-03
+============================================================
+
+## OVERVIEW
+
+Go Echo is a high-performance, extensible, minimalist web framework for Go created by LabStack. With ~30,000 GitHub stars, Echo has established itself as one of the top Go web frameworks, particularly favored for REST API development. Its core design philosophy balances simplicity, flexibility, and performance while staying close to Go's standard library patterns. Echo is built on Go's standard net/http package, giving it full HTTP/2 support, standard middleware compatibility, and safe per-request context handling.
+
+Echo's router is based on a radix tree data structure with one tree per HTTP method, providing fast route lookup with zero dynamic memory allocation via sync.Pool. The framework emphasizes clean error-returning handlers rather than panic-based recovery, which many Go developers find more idiomatic. Echo provides 25 built-in middleware covering security (CORS, CSRF, Secure, BasicAuth, KeyAuth, JWT), request processing (BodyLimit, Gzip, Decompress, ContextTimeout), logging (Logger, RequestID, Prometheus, Jaeger), and more.
+
+Echo v5 introduces significant breaking changes: Context changed from interface to concrete struct (*echo.Context), the custom Logger was replaced with Go standard log/slog, generic type-safe parameter extraction (PathParam[T](), QueryParam[T]()), a new Router interface, and updated error handler signatures. In real-world benchmarks, Echo achieves ~34,000 req/s compared to Fiber's ~36,000 and Gin's ~34,000 — differences that are negligible when actual business logic dominates request time.
+
+## KEY CONCEPTS
+
+### Radix Tree Router
+- Name: Radix Tree Router
+- Description: Echo's router uses a radix tree (compressed trie) per HTTP method for fast route lookup. Zero dynamic memory allocation via sync.Pool. Route priority: static > param (:id) > match-any (*). Routes registered in any order; router handles priority automatically.
+- Why it matters: Provides O(log n) route matching with minimal memory overhead. The per-method tree design eliminates method checking during traversal.
+
+### Context Design
+- Name: Echo Context
+- Description: v4: echo.Context is an interface wrapping http.Request and http.ResponseWriter with convenience methods. v5: Changed to concrete *echo.Context struct, allowing future method additions. Provides Param(), QueryParam(), FormValue(), Bind(), JSON(), Set()/Get().
+- Why it matters: v4 interface design allows custom context types but risks breaking changes. v5 struct design trades extensibility for stability and adds generic type-safe parameter extraction.
+
+### Error-Returning Handlers
+- Name: Error-Returning Handlers
+- Description: Echo handlers return error for centralized processing. echo.NewHTTPError(code, message) creates HTTP-specific errors. Custom HTTPErrorHandler for structured responses. Errors propagated through middleware chain to global handler.
+- Why it matters: Cleaner than panic-based recovery (Gin). Centralized error handling enables consistent logging, monitoring, and response formatting.
+
+### Request Binding
+- Name: Request Binding
+- Description: Struct tag binding from multiple sources (query, param, header, json, xml, form). Binding order: path → query → body. Fluent binder for explicit type-safe binding. 20+ supported data types. Custom binder interface.
+- Why it matters: Simplifies request parsing with safety considerations (separate DTOs recommended). Fluent binder provides explicit control over binding sources.
+
+### Middleware Architecture
+- Name: Middleware Architecture
+- Description: 25 built-in middleware with Skipper pattern for conditional execution. Pre-middleware runs before routing. All configs implement ToMiddleware() method. Compatible with standard net/http middleware.
+- Why it matters: Comprehensive built-in coverage reduces third-party dependencies. Skipper pattern provides fine-grained middleware control. Standard compatibility enables ecosystem reuse.
+
+### net/http Foundation
+- Name: net/http Foundation
+- Description: Echo is built on Go's standard net/http, providing full HTTP/2, standard middleware compatibility, goroutine-per-request model, and native context.Context integration.
+- Why it matters: Full ecosystem compatibility vs fasthttp-based frameworks (Fiber). Safe per-request context (no immutability pitfall). Full HTTP/2 and standard library support.
+
+### v5 Breaking Changes
+- Name: Echo v5 API Changes
+- Description: Context interface→struct, Logger→slog, generic params (PathParam[T]()), Router interface, Response→http.ResponseWriter, HTTPError.Message interface{}→string, error handler signature swap.
+- Why it matters: Major migration effort but modernizes the framework with Go generics, standard logging, and type safety improvements.
+
+## KEY RELATIONSHIPS
+
+- "Echo is built on net/http rather than fasthttp, providing full standard library compatibility unlike Fiber"
+- "Echo's radix tree router provides O(log n) route matching with zero dynamic allocation via sync.Pool"
+- "The 25 built-in middleware cover security, request processing, logging, and proxy functionality"
+- "Echo's error-returning handlers differ from Gin's panic-based recovery approach"
+- "v5 Context changed from interface to struct, requiring all handler signatures to update"
+- "v5 replaced custom Logger with Go standard log/slog for consistency"
+- "v5 adds generic type-safe parameter extraction via PathParam[T](), QueryParam[T]()"
+- "Echo's Proxy middleware supports round-robin and random load balancing for microservices"
+- "Auto TLS via StartAutoTLS provides zero-configuration Let's Encrypt integration"
+- "Graceful shutdown uses standard http.Server#Shutdown() with configurable context timeout"
+- "Echo's Skipper pattern allows conditional middleware execution based on request context"
+- "CORS middleware must never combine AllowCredentials=true with wildcard origins"
+- "Echo's Recover middleware must be added explicitly — panics crash without it"
+- "Fluent binder provides method-chaining for explicit typed binding from specific sources"
+
+## DETAILED FINDINGS
+
+### Sub-topic 1: Architecture
+
+Echo's architecture centers on a radix tree router with one tree per HTTP method for fast lookup. Zero dynamic memory allocation is achieved via sync.Pool for context reuse, though unlike Fiber's aggressive pooling, Echo's context is safe per request (no immutability pitfall). The request lifecycle flows through pre-middleware (before routing), route matching via radix tree, route-level middleware, handler execution, error propagation to HTTPErrorHandler, and response.
+
+Echo v5 introduces a Router interface with DefaultRouter and NewConcurrentRouter() for thread-safe routing. The Context changed from interface (v4) to struct (v5), allowing the framework to add methods without breaking interface implementations. Response type changed to return http.ResponseWriter directly.
+
+### Sub-topic 2: Core APIs
+
+Routing supports all HTTP methods, named params (:name), wildcard (*), route groups with prefix/middleware inheritance, route naming, and URI generation (Reverse). v5 adds generic typed parameter extraction: PathParam[int](c, "id"), QueryParamOr[string](c, "page", "1").
+
+Request binding supports struct tags (query, param, header, json, xml, form), fluent binder for explicit typed binding, direct source binding (BindBody, BindQueryParams, BindPathValues, BindHeaders), and custom binders. Security recommendation: use separate DTOs.
+
+Error handling uses returned errors centralized in HTTPErrorHandler. v5 changed HTTPError.Message from interface{} to string, signature swapped to func(c *Context, err error), and DefaultHTTPErrorHandler becomes factory with exposeError parameter.
+
+### Sub-topic 3: Middleware Ecosystem
+
+25 built-in middleware: BasicAuth, JWT (external), KeyAuth, Casbin, CORS, CSRF, Secure, BodyLimit, BodyDump, Decompress, Gzip, ContextTimeout, MethodOverride, Logger, RequestID, RequestLogger, Prometheus, Jaeger, Static, Redirect, Proxy, RateLimiter, Recover, Rewrite, Session. Plus pre-middleware: trailing slash, HTTPS redirect, www redirect.
+
+Key security practices: constant-time comparison in auth validators, no wildcard CORS with credentials, body size limits, decompress limits against zip bombs. All middleware support Skipper pattern and ToMiddleware() config method.
+
+### Sub-topic 4: Advanced Features
+
+Full HTTP/2 via StartTLS and StartH2CServer. Auto TLS via StartAutoTLS with Let's Encrypt. WebSocket detection (IsWebSocket) and compatibility with standard Go WebSocket libraries. SSE via c.Stream(). Graceful shutdown via standard http.Server#Shutdown(). Template rendering via Renderer interface. Proxy middleware with round-robin and random load balancing.
+
+v5 adds: StartConfig for server startup configuration, echotest package for testing, NewConcurrentRouter() for thread-safe routing, and slog-based logging.
+
+### Sub-topic 5: Performance & Comparison
+
+In real-world benchmarks: Echo ~34K req/s, Gin ~34K, Fiber ~36K, Chi ~33K. Echo slightly edges out in synthetic hello world tests. Framework differences negligible in practice. Echo's strengths: excellent documentation, clean error handling, OpenAPI integration, Go-idiomatic design, full HTTP/2. Smaller community than Gin. Best for enterprise APIs, larger teams valuing consistency.
+
+## TOOLS & TECHNOLOGIES
+
+| Tool | Type | Description |
+|------|------|-------------|
+| Echo | Framework | High-performance minimalist Go web framework, 30K+ stars |
+| net/http | Standard Library | Go's standard HTTP package, Echo's foundation |
+| labstack/echo | Repository | Official Echo GitHub repository |
+| echo-jwt | Package | External JWT middleware for Echo (separated in v5) |
+| echo-contrib | Package | Community-contributed middleware for Echo |
+| echoprometheus | Middleware | Prometheus metrics for Echo |
+| Jaeger | Middleware | Distributed tracing for Echo |
+| Sentry | Integration | Error tracking for Echo (docs.sentry.io) |
+| echo-swagger | Middleware | Swagger/OpenAPI documentation for Echo |
+| slog | Standard Library | Go 1.21+ structured logging, replaces Echo's custom Logger in v5 |
+| gorilla/websocket | Library | WebSocket implementation compatible with Echo |
+| coder/websocket | Library | Modern WebSocket library (nhooyr/websocket) compatible with Echo |
+| Let's Encrypt | Service | Free TLS certificates used by Echo's AutoTLS |
+| echotest | Package | v5 dedicated testing utilities for Echo applications |
+
+## TRADE-OFFS & COMPARISONS
+
+### Echo vs Gin
+| Aspect | Echo | Gin |
+|--------|------|-----|
+| Stars | ~30K | ~79K |
+| Error model | Clean returns | Panic recovery |
+| Documentation | Excellent | Good |
+| Middleware | 25 built-in | ~10 built-in |
+| OpenAPI | Built-in | Third-party |
+| Community | Smaller | Largest |
+| API design | Go-idiomatic | Gin-specific |
+
+### Echo vs Fiber
+| Aspect | Echo | Fiber |
+|--------|------|-------|
+| Foundation | net/http | fasthttp |
+| Context | Safe per request | Mutable (pitfall!) |
+| HTTP/2 | Full | Limited |
+| Performance | ~34K req/s | ~36K req/s |
+| Middleware | Standard compat | fasthttp-only |
+| API style | Go-idiomatic | Express.js-like |
+
+### Echo vs Chi
+| Aspect | Echo | Chi |
+|--------|------|-----|
+| Type | Full framework | Lightweight router |
+| Features | 25 middleware | stdlib compat |
+| stdlib | Good | 100% native |
+| Complexity | More opinionated | Minimal |
+
+### v4 vs v5
+| Aspect | v4 | v5 |
+|--------|----|----|
+| Context | Interface | Struct (*echo.Context) |
+| Logger | Custom interface | Go slog |
+| Params | c.Param("id") | PathParam[int](c, "id") |
+| Error handler | func(err, c) | func(c, err) |
+| HTTPError.Message | interface{} | string |
+| Go version | 1.17+ | 1.22+ |
+
+## BEST PRACTICES
+
+1. USE RECOVER MIDDLEWARE FIRST in the chain — Echo doesn't recover panics by default
+2. IMPLEMENT CUSTOM HTTPErrorHandler for structured JSON error responses
+3. USE REQUESTID MIDDLEWARE for distributed tracing correlation
+4. USE ROUTE GROUPS for API versioning and middleware scoping
+5. ENABLE CORS with specific origins — never AllowCredentials with wildcard
+6. USE SECURE MIDDLEWARE for security headers on all responses
+7. SET BODYLIMIT to prevent resource exhaustion from large payloads
+8. USE CONSTANT-TIME COMPARISON in BasicAuth and KeyAuth validators
+9. SET DECOMPRESS MAX SIZE to prevent zip bomb attacks
+10. USE SEPARATE DTOs — never bind directly to domain structs
+11. USE FLUENT BINDER for explicit type-safe binding from specific sources
+12. IMPLEMENT GRACEFUL SHUTDOWN with context timeout for production
+13. USE AUTO TLS for easy Let's Encrypt integration in production
+14. USE PROMETHEUS + JAEGER for observability in production
+15. KEEP MIDDLEWARE CHAIN LEAN — unnecessary middleware adds latency
+
+## REFERENCES
+- [Echo Official Docs](https://echo.labstack.com/docs) — Introduction, features, getting started
+- [Echo Routing](https://echo.labstack.com/docs/routing) — Path params, groups, priority, naming
+- [Echo Binding](https://echo.labstack.com/docs/binding) — Struct tags, fluent binder, security
+- [Echo Error Handling](https://echo.labstack.com/docs/error-handling) — HTTPError, custom handler
+- [Echo Middleware](https://echo.labstack.com/docs/category/middleware) — All 25 built-in middleware
+- [Echo v5 API Changes](https://github.com/labstack/echo/blob/v5/API_CHANGES_V5.md) — Breaking changes, migration
+- [Echo v5 Middleware Package](https://pkg.go.dev/github.com/labstack/echo/v5/middleware) — Detailed middleware docs
+- [Echo Graceful Shutdown](https://echo.labstack.com/docs/cookbook/graceful-shutdown) — Production shutdown pattern
+- [Echo GitHub](https://github.com/labstack/echo) — Source, issues, releases
+- [Encore Framework Comparison](https://encore.dev/articles/best-go-backend-frameworks) — Echo vs Gin vs Fiber vs Chi
+- [Real-world Benchmark](https://medium.com/deno-the-complete-reference/go-gin-vs-fiber-vs-echo-how-much-performance-difference-is-really-there-for-a-real-world-use-1ed29d6a3e4d) — Performance data

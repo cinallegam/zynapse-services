@@ -1,0 +1,196 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Database & Data Engineering
+SUB-QUESTION: Q4 - What are the modern database technologies and innovations (distributed SQL, serverless databases, HTAP, embedded databases, cloud-native databases)?
+PROCESSED: 2026-03-04
+============================================================
+
+## Overview
+
+Modern database innovation in 2025-2026 centers on three themes: disaggregated storage-compute architecture (separation of storage and processing), serverless autoscaling (pay-per-use without provisioning), and HTAP convergence (combining transactional and analytical workloads). Cloud-native databases dominate new deployments.
+
+## Distributed SQL
+
+### Architecture
+Distributed SQL clusters multiple nodes as one logical database, providing "horizontal scale-out and global data distribution without sacrificing ACID transactions or SQL query capabilities."
+
+### Key Products
+
+#### Google Spanner
+- Uses specialized clock technology (TrueTime) for global transaction coordination
+- Multi-region, strongly consistent, virtually unlimited scale
+- Proprietary to Google Cloud
+- Most mature distributed SQL but expensive and GCP-only
+
+#### CockroachDB
+- Open-source distributed SQL with PostgreSQL wire protocol
+- Multi-region, multi-cloud, automatic sharding with strong consistency
+- Raft consensus for replication
+- CockroachDB Serverless for pay-per-use
+- Community edition available, enterprise features paid
+
+#### TiDB
+- MySQL-compatible distributed SQL with HTAP capability
+- Separate TiKV (row store) and TiFlash (columnar store) engines
+- Real-time analytics on operational data without separate data warehouse
+- Strong in China/Asia market, growing globally
+
+#### YugabyteDB
+- PostgreSQL-compatible distributed SQL
+- Region tolerance, automatic sharding, distributed transactions
+- Multi-cloud support with global consistency
+
+#### Aurora DSQL (AWS)
+- PostgreSQL-compatible, active-active multi-region, strong consistency
+- New (2025) — AWS's answer to Spanner/CockroachDB
+- Limitations: restricted transaction row counts, no triggers or foreign key enforcement
+
+### Trade-offs
+- **Pro**: SQL + horizontal scale + ACID across regions
+- **Con**: Feature gaps vs traditional RDBMS, latency overhead from consensus protocols, complexity
+
+## Serverless Databases
+
+### Architecture
+Automatically allocate resources based on demand, eliminating manual provisioning. "Capacity planning becomes a non-issue."
+
+### Key Products
+
+#### Amazon Aurora Serverless v2
+- Scales in fine-grained ACU (Aurora Capacity Units) increments
+- MySQL and PostgreSQL compatible
+- Sub-second scaling, no cold starts for v2
+- Pay for actual compute used
+
+#### Neon
+- PostgreSQL-compatible serverless with separated compute-storage
+- **Key Innovation**: Database branching (instant clones for development, like git branches)
+- Autoscaling with scale-to-zero
+- Acquired by Databricks for $1B in 2025
+
+#### PlanetScale
+- MySQL-compatible serverless (built on Vitess)
+- Online schema changes (no downtime migrations)
+- Database branching with deploy requests
+- Note: Removed free tier in 2024, pivoted strategy
+
+#### Azure SQL Database Serverless
+- Auto-pauses when idle, resumes on activity
+- Pay only for compute during active periods
+
+#### Turso
+- Serverless SQLite (built on libSQL fork)
+- Edge-replicated, embedded database for edge computing
+- Low-latency reads via global replication
+
+### Trade-offs
+- **Pro**: Zero capacity planning, cost-effective for variable workloads, instant scaling
+- **Con**: Cold start latency, not cost-effective for steady high-volume workloads, vendor lock-in
+
+## HTAP (Hybrid Transactional/Analytical Processing)
+
+### Architecture
+Merges OLTP and OLAP workloads in a single system, eliminating need for separate data warehouses and ETL.
+
+### Approaches
+
+#### Integrated Analytics
+- **AlloyDB**: Google's PostgreSQL-compatible with columnar storage and vectorized execution
+- **MySQL HeatWave**: In-memory analytics accelerator for MySQL, can run ML models
+- **TiDB**: Separate row store (TiKV) + columnar store (TiFlash) for hybrid workloads
+- **SingleStore (MemSQL)**: In-memory HTAP with rowstore + columnstore
+
+#### Zero-ETL Integration
+- **Aurora → Redshift**: Near-instantaneous replication for analytics
+- **Synapse Link**: Automatic Azure Cosmos DB → Synapse Analytics feed
+- **BigQuery Omni**: Cross-cloud analytics without data movement
+
+### Trade-offs
+- **Pro**: Eliminates ETL latency, real-time analytics on operational data, simpler architecture
+- **Con**: Resource contention between OLTP and OLAP, not as fast as dedicated OLAP for pure analytics, complexity
+
+## Disaggregated Storage-Compute
+
+### Architecture
+Separates query execution (compute) from data persistence (storage) for independent scaling. "The log is the database."
+
+### Implementation
+- **Aurora**: Distributed storage service + stateless compute instances
+- **AlloyDB**: Remote storage + multi-layer caching + log processing
+- **Neon**: Writes to cloud object storage (S3) + on-demand compute nodes
+- **Snowflake**: Virtual warehouses (compute) + centralized storage
+
+### Benefits
+- Independent scaling of storage and compute
+- Faster autoscaling and serverless provisioning
+- Simplified recovery via log-based reconstruction
+- Continuous point-in-time backup
+- Multi-compute access to same data
+
+### Trade-off
+Data fetches from remote storage add latency, mitigated by "intelligent multi-level cache" and ML-driven prefetching.
+
+## Embedded / In-Process Databases
+
+### SQLite
+- Most deployed database in the world (every smartphone, browser, embedded system)
+- Single-file, zero-configuration, ACID-compliant
+- Read-heavy workloads, embedded applications, testing
+- Growing use in edge computing and serverless (via Turso/libSQL)
+
+### DuckDB
+- In-process OLAP database, columnar storage, vectorized execution
+- Zero-config, reads Parquet/CSV/JSON directly
+- Excellent for local analytics, data pipeline testing, CI/CD
+- "The SQLite of analytics"
+
+### RocksDB
+- Embedded key-value store (LSM-tree based) by Facebook
+- Used as storage engine by TiKV, CockroachDB, many others
+- High write throughput, good compression
+
+## Cloud-Native Database Architecture
+
+### Key Principles
+1. **Microservices-based**: Components can scale independently
+2. **Kubernetes-native**: Operators for automated management (CloudNativePG, Percona Operators)
+3. **Multi-region**: Global distribution with consistency guarantees
+4. **Self-healing**: Automatic failover, replica promotion, node replacement
+5. **Observable**: Built-in metrics, logging, tracing
+
+### Kubernetes Database Operators
+- **CloudNativePG**: PostgreSQL operator for Kubernetes
+- **Percona Operator**: MySQL/MongoDB/PostgreSQL operators
+- **Strimzi**: Kafka on Kubernetes operator
+- **CrunchyData PGO**: PostgreSQL operator (acquired by Snowflake)
+
+### Hardware Acceleration
+- **AWS Graviton**: 20-30% higher throughput at lower cost vs x86
+- **SIMD Vectorization**: Used by AlloyDB, HeatWave for analytics
+- **ML-driven caching**: Predictive prefetching reducing remote storage latency
+
+## AI-Native Database Features (2025-2026)
+
+### Vector Search Integration
+- pgvector for PostgreSQL, HNSW/IVFFlat indexes
+- Native vector support in AlloyDB, Aurora, Neon
+- Dedicated: Pinecone, Milvus, Weaviate, Qdrant, Chroma
+
+### MCP (Model Context Protocol) Support
+- Every major DBMS released MCP servers in 2025
+- Enables LLMs to query databases directly
+- Security concerns: unfettered AI access to production data
+
+### Autonomous Operations
+- Oracle Autonomous Database: Self-tuning, self-patching
+- Azure SQL automatic tuning: ML-based query plan optimization
+- AlloyDB ML-driven prefetching and cache management
+
+REFERENCES:
+- Cloud RDBMS Innovations 2025: https://www.rapydo.io/blog/cloud-rdbms-innovations-in-2025-serverless-distributed-sql-and-beyond
+- Andy Pavlo 2025 Database Retrospective: https://www.cs.cmu.edu/~pavlo/blog/2026/01/2025-databases-retrospective.html
+- Cloud Native Database 2026 Guide: https://tasrieit.com/blog/cloud-native-database-2026-complete-guide
+- Database Trends 2025: https://www.rapydo.io/blog/database-trends-and-innovations-a-comprehensive-outlook-for-2025
+- Future of SQL: https://www.rapydo.io/blog/the-future-of-sql-evolution-and-innovation-in-database-technology
+- OLAP Databases 2026: https://www.tinybird.co/blog/best-database-for-olap
+- Top Emerging Databases HTAP 2025: https://www.getgalaxy.io/learn/data-tools/top-emerging-databases-in-2025

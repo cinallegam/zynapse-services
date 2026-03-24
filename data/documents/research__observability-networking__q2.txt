@@ -1,0 +1,258 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability Networking (Production Skill)
+SUB-QUESTION: What are the production observability stacks (Prometheus, Grafana LGTM, alternatives) and how do they compare?
+PROCESSED: 2026-02-23
+============================================================
+
+## PRODUCTION OBSERVABILITY STACKS
+
+### The Grafana LGTM Stack
+
+The LGTM stack is Grafana Labs' unified observability platform consisting of four integrated tools:
+
+**L — Loki (Logs):**
+- Horizontally-scalable, multi-tenant log aggregation system
+- Inspired by Prometheus: indexes only metadata labels, NOT full log content
+- 10x cheaper than Elasticsearch due to no full-text indexing
+- LogQL query language (inspired by PromQL)
+- Storage: Single object storage backend (S3, GCS, Azure Blob)
+- Two file types: Index (label-to-log mapping) and Chunks (log entries by label set + time)
+- Index formats: TSDB (recommended, from Prometheus) and BoltDB (deprecated)
+
+**Loki Architecture Components:**
+- Distributor: Receives HTTP POST requests, hashes streams to ingesters
+- Ingester: Creates/appends chunks, acknowledges writes (quorum-based)
+- Querier: Processes LogQL against in-memory and stored data
+- Query Frontend: Splits queries into sub-queries, merges results
+- Query Scheduler: Distributes sub-queries to queriers
+- Compactor: Storage optimization
+
+**Loki Deployment Modes:**
+1. Single Binary: All components in one process (dev/small)
+2. Simple Scalable: Read, write, backend tiers (recommended for most)
+3. Microservices: Components run separately (maximum horizontal scaling)
+- Controlled via `-target` flag
+
+**Loki Write Path:** Distributor → hash stream → Ingester(s) + replicas → quorum ack → 2xx
+**Loki Read Path:** Query Frontend → split → Scheduler → Queriers → (ingesters + store) → deduplicate → merge
+
+---
+
+**G — Grafana (Visualization):**
+- Unified dashboarding and visualization layer for all signals
+- Supports 100+ data sources (Prometheus, Loki, Tempo, Mimir, Elasticsearch, etc.)
+- Cross-signal correlation: metrics → traces → logs navigation
+- Alerting engine: Unified alerting across all data sources
+- Explore view: Ad-hoc querying and investigation
+- Dashboard-as-code: JSON/YAML provisioning, Terraform provider
+- Grafana Cloud: Managed SaaS offering with free tier
+
+---
+
+**T — Tempo (Traces):**
+- Distributed tracing backend designed for cost efficiency at scale
+- No indexing: Uses trace ID lookups and object storage
+- 10-100x less storage than Jaeger due to no indexing overhead
+- Designed to store 100% of traces (full fidelity, no sampling required)
+- TraceQL query language for attribute-based filtering
+- Automatic RED metrics generation from traces → pushed to Mimir
+
+**Tempo Architecture Components:**
+- Distributor: Accepts multiple formats (OTLP, Jaeger, Zipkin)
+- Ingester: Buffers and groups trace data
+- Compactor: Optimizes stored blocks
+- Query Frontend: Routes queries to Querier
+- Querier: Performs trace ID lookups
+
+**Tempo vs Jaeger:**
+| Aspect | Tempo | Jaeger |
+|--------|-------|--------|
+| Indexing | None (trace ID only + TraceQL) | Full indexing |
+| Storage cost | 10-100x cheaper | Higher (database overhead) |
+| Query | TraceQL, trace ID lookup | Tag-based, service, operation |
+| Storage backend | Object storage (S3/GCS/Azure) | Cassandra, Elasticsearch |
+| Sampling | Store 100% of traces | Requires sampling at scale |
+| UI | Grafana (shared) | Jaeger UI (standalone) |
+| Best for | Cost-effective, Grafana users | Rich search, standalone |
+
+**TraceQL Example:**
+`{ status.code=500 && service.name="api" && http.method="POST" }`
+
+---
+
+**M — Mimir (Metrics):**
+- Horizontally-scalable, multi-tenant Prometheus long-term storage
+- Ring-based sharding and object storage compaction
+- Native multi-tenancy with per-tenant isolation and quotas
+- 500K-2M samples/sec per ingester pod
+- PromQL compatible
+- Deployed as distributed microservices on Kubernetes
+
+---
+
+### LGTM Integration Architecture
+
+**Data Flow:**
+Applications → OTel SDK → OpenTelemetry Collector → routes to:
+- Traces → Tempo
+- Metrics → Mimir
+- Logs → Loki
+Grafana pulls from all three for unified visualization.
+
+**Cross-Signal Correlation:**
+- Metrics exemplars → link to specific traces in Tempo
+- Traces → related logs via trace_id in Loki
+- Logs → traces through derived field extraction
+- All signals share resource labels for entity correlation
+
+**Tempo Metrics Generation:**
+Tempo analyzes incoming traces and automatically produces RED metrics:
+- Rate (requests/sec)
+- Error (error rate)
+- Duration (latency distribution)
+These are pushed to Mimir, enabling alerting on trace-derived data.
+
+---
+
+### Grafana Alloy (Telemetry Collector)
+
+**What it is:**
+- Successor to Grafana Agent (EOL November 1, 2025)
+- OpenTelemetry Collector distribution with Prometheus pipeline support
+- 100% OTLP compatible
+- Supports metrics, logs, traces, and profiles
+- 120+ built-in components for data collection
+
+**Key Features:**
+- Alloy configuration syntax (formerly "River") — programmable pipelines
+- Native support for both OTel and Prometheus formats
+- Push and pull collection modes
+- Built-in migration from OTel Collector config
+- Replaces: Grafana Agent Static, Flow, Operator, and Promtail
+
+---
+
+### Long-Term Metrics Storage Comparison
+
+#### Prometheus (Core)
+- Pull-based metrics collection via HTTP scrape
+- PromQL query language (de facto standard)
+- Local TSDB storage (default 15 days retention)
+- Single-node architecture (no native clustering)
+- Service discovery: Kubernetes, Consul, DNS, file-based
+- Recording rules and alerting rules
+- AlertManager for alert routing, grouping, silencing
+
+#### Thanos (Prometheus Extension)
+- Sidecar approach: attaches to existing Prometheus instances
+- Uploads TSDB blocks to object storage
+- Global query view across multiple Prometheus instances
+- Downsampling: 5m and 1h resolutions for historical data
+- 2-4x compression with configurable downsampling
+- PromQL compatible (same query language)
+- Components: Sidecar, Store Gateway, Querier, Compactor, Ruler
+- Smoothest migration from existing Prometheus
+
+#### Grafana Mimir
+- Full rewrite, microservices-based
+- Ring-based sharding across ingesters
+- Native multi-tenancy at ingestion and query levels
+- Per-tenant quotas and resource isolation
+- 2-3x compression with block-based storage
+- 500K-2M samples/sec per ingester pod
+- Query sharding for parallel query execution
+- Strongest enterprise multi-tenancy features
+- Complex deployment, typically requires Kubernetes
+
+#### VictoriaMetrics
+- Single binary deployment (simplest operations)
+- Up to 10x compression vs Prometheus
+- MetricsQL (PromQL-compatible superset)
+- Single-node: Up to 1M samples/sec on 8-core VPS
+- Cluster mode: 10M+ samples/sec
+- 50% lower memory than Prometheus
+- Tenant ID-based multi-tenancy (limited controls)
+- Best performance-to-complexity ratio
+
+**Performance Benchmarks:**
+
+| Metric | VictoriaMetrics | Thanos | Mimir |
+|--------|----------------|--------|-------|
+| Recent query (<2h) | 20-50ms | 50-100ms | 30-80ms |
+| Historical query (>24h) | 100-500ms | 200ms-2s | 150ms-1s |
+| Compression | 10x vs Prometheus | 2-4x | 2-3x |
+| Min resources | 2 vCPU, 4GB | 4 vCPU, 8GB | 8 vCPU, 16GB |
+| Single-node ingest | 1M samples/sec | N/A (uses Prom) | N/A (cluster only) |
+| Multi-tenancy | Basic (tenant ID) | External labels | Native isolation |
+| Operational complexity | Lowest | Medium | Highest |
+
+**When to Choose:**
+- **VictoriaMetrics**: Best performance/simplicity ratio, cost-sensitive, limited multi-tenancy needs
+- **Thanos**: Existing Prometheus, gradual migration, multi-cluster query federation
+- **Mimir**: Enterprise, strict multi-tenancy, Grafana LGTM stack integration
+
+---
+
+### Alternative Observability Platforms
+
+**SigNoz:**
+- Open-source, all-in-one observability platform
+- ClickHouse-based storage (columnar, fast analytics)
+- Native OpenTelemetry support (OTel-first)
+- Metrics, traces, logs in single platform
+- Self-hosted or cloud
+
+**Elastic Observability (ELK):**
+- Elasticsearch + Kibana + Elastic Agent
+- Powerful full-text search for logs
+- APM for traces with ML-powered anomaly detection
+- Highest storage cost due to full indexing
+- Most mature search/filter capabilities
+
+**Datadog / New Relic / Dynatrace (Commercial):**
+- Fully managed SaaS platforms
+- All three signals + profiling + RUM + synthetics
+- AI-assisted root cause analysis
+- Per-host or per-GB pricing
+- Vendor lock-in concerns
+
+**Honeycomb:**
+- Event-driven observability (structured events)
+- BubbleUp: automatic anomaly identification
+- Query-in-context: explore data without pre-defined dashboards
+- Strong for high-cardinality debugging
+- SaaS only
+
+---
+
+### Grafana Beyla (eBPF Auto-Instrumentation)
+
+- eBPF-based automatic instrumentation
+- Zero-code, zero-config observability
+- Generates RED metrics and distributed traces
+- Supports HTTP, gRPC, SQL, Redis, Kafka
+- Runs as sidecar or DaemonSet
+- Part of the Grafana LGTM ecosystem
+- Language-agnostic (works at kernel level)
+
+---
+
+### Grafana Pyroscope (Continuous Profiling)
+
+- Continuous profiling backend in LGTM+ stack
+- CPU, memory, goroutine profiling
+- Flame graphs in Grafana
+- Links profiles to traces (profile → trace → log)
+- Storage efficient: columnar format on object storage
+- Supports: Go, Java, Python, Ruby, .NET, Rust, Node.js
+
+---
+
+### References
+- https://oneuptime.com/blog/post/2026-02-06-lgtm-stack-opentelemetry/view
+- https://onidel.com/blog/prometheus-storage-comparison-2025
+- https://grafana.com/docs/loki/latest/get-started/architecture/
+- https://last9.io/blog/grafana-tempo-vs-jaeger/
+- https://grafana.com/blog/grafana-alloy-opentelemetry-collector-with-prometheus-pipelines/
+- https://grafana.com/oss/alloy-opentelemetry-collector/

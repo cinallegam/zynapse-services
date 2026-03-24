@@ -1,0 +1,229 @@
+{
+  "source": "research__observability-reliability__q2.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Site Reliability Engineering",
+      "type": "Concept",
+      "description": "A discipline that applies software engineering principles to infrastructure and operations. Originated at Google in 2003 by Ben Treynor Sloss. Core philosophy: treat operations as a software problem. Key principles include embracing risk, setting SLOs, eliminating toil, monitoring/observability, automation, release engineering, and simplicity."
+    },
+    {
+      "name": "SLI",
+      "type": "Concept",
+      "description": "Service Level Indicator — a quantitative metric reflecting user-facing service behavior. What you MEASURE. Common SLIs include availability, latency, throughput, error rate, freshness, correctness, and durability. Has both a specification (what to measure) and an implementation (how to measure it)."
+    },
+    {
+      "name": "SLO",
+      "type": "Concept",
+      "description": "Service Level Objective — the reliability level you aim for, expressed as an SLI meeting a threshold over a time window. What you TARGET. Examples: 99.9% of requests complete successfully in a 30-day window, p99 latency < 500ms over a rolling 7-day window. Should be set based on user experience, not system capabilities. 86% of organizations now use SLOs (Grafana Survey 2025)."
+    },
+    {
+      "name": "SLA",
+      "type": "Concept",
+      "description": "Service Level Agreement — a contractual commitment with consequences for violations. What you PROMISE. Set by Business and Legal teams. If uptime falls below the agreed threshold, customer receives financial credit. SLOs should be tighter than SLAs to provide a buffer for early warning."
+    },
+    {
+      "name": "Error Budget",
+      "type": "Concept",
+      "description": "Quantifies how much unreliability is acceptable, calculated as 1 - SLO. For a 99.9% SLO, the error budget is 0.1% = 43.2 minutes/month or 8.76 hours/year. Acts as a decision tool balancing reliability work vs. feature development. Creates shared vocabulary between SRE and product teams. Makes risk visible and quantifiable."
+    },
+    {
+      "name": "Error Budget Policy",
+      "type": "Pattern",
+      "description": "Policy defining actions when error budget is consumed: freeze feature releases, prioritize reliability work, increase testing requirements, conduct thorough post-mortems. When budget remains: push new features faster, take calculated risks, run chaos experiments. Prevents both over-engineering reliability and ignoring it."
+    },
+    {
+      "name": "Toil",
+      "type": "Concept",
+      "description": "Work tied to running a production service that is manual, repetitive, automatable, tactical (interrupt-driven, reactive), without enduring value, and scales linearly with system size. Google's target: SRE teams should spend no more than 50% of time on toil, with the other 50% on engineering work that reduces future toil."
+    },
+    {
+      "name": "Toil Reduction",
+      "type": "Method",
+      "description": "Strategies to reduce operational toil including: automating repetitive tasks (scripts, runbooks, IaC), building self-service platforms (developer portals, internal tools), eliminating manual approval workflows, implementing auto-scaling and auto-healing infrastructure, and using ChatOps for incident management."
+    },
+    {
+      "name": "Blameless Post-Mortem",
+      "type": "Method",
+      "description": "Post-incident analysis focused on systemic causes, not individual blame. Includes timeline of events, root cause analysis (5 Whys, fault tree analysis), contributing factors, action items with owners and deadlines, and lessons learned. AI-drafted post-mortems reduce writing time from 90 min to <10 min in 2026. Best practice target is publishing within 24 hours."
+    },
+    {
+      "name": "MTTR",
+      "type": "Concept",
+      "description": "Mean Time To Recovery — average time from incident detection to resolution. Key reliability metric. Teams using unified incident management reduced MTTR by up to 80%."
+    },
+    {
+      "name": "MTTD",
+      "type": "Concept",
+      "description": "Mean Time To Detection — average time to discover an incident has occurred. Key reliability metric that measures the effectiveness of monitoring and alerting systems."
+    },
+    {
+      "name": "MTTA",
+      "type": "Concept",
+      "description": "Mean Time To Acknowledge — time from alert firing to human response. Key reliability metric that measures on-call responsiveness and alerting effectiveness."
+    },
+    {
+      "name": "MTBF",
+      "type": "Concept",
+      "description": "Mean Time Between Failures — average time between incidents. Key reliability metric indicating overall system stability and the frequency of production issues."
+    },
+    {
+      "name": "Availability",
+      "type": "Concept",
+      "description": "SLI measuring the proportion of successful requests out of total requests. A fundamental service level indicator for user-facing services. Commonly expressed as a percentage (e.g., 99.9%, 99.95%)."
+    },
+    {
+      "name": "Latency",
+      "type": "Concept",
+      "description": "SLI measuring the proportion of requests served faster than a given threshold (e.g., <300ms). Often measured as percentiles (p50, p99). Critical for user experience in request-driven services."
+    },
+    {
+      "name": "Ben Treynor Sloss",
+      "type": "Person",
+      "description": "Originator of Site Reliability Engineering at Google in 2003. Established the discipline of applying software engineering principles to infrastructure and operations."
+    },
+    {
+      "name": "Google",
+      "type": "Organization",
+      "description": "Organization where Site Reliability Engineering originated in 2003. Published the SRE book and workbook defining practices like SLOs, error budgets, and toil reduction. Sets the 50% toil target for SRE teams."
+    },
+    {
+      "name": "Five Whys",
+      "type": "Method",
+      "description": "Root cause analysis technique used in blameless post-mortems. Involves repeatedly asking 'why' (typically five times) to trace a problem from its symptoms to its underlying root cause."
+    },
+    {
+      "name": "Fault Tree Analysis",
+      "type": "Method",
+      "description": "Root cause analysis technique used in blameless post-mortems. A top-down, deductive failure analysis method that maps out the logical relationships between faults and their contributing causes."
+    },
+    {
+      "name": "Chaos Engineering",
+      "type": "Concept",
+      "description": "Practice of deliberately injecting failures into systems to test resilience. Enabled when error budget remains — teams can take calculated risks and run chaos experiments. Part of the modern SRE stack (2026) with tools like Gremlin, LitmusChaos, and Chaos Mesh."
+    },
+    {
+      "name": "Datadog",
+      "type": "Technology",
+      "description": "Commercial observability platform and part of the modern SRE stack's observability layer alongside Prometheus/Grafana and Dynatrace."
+    },
+    {
+      "name": "Prometheus",
+      "type": "Technology",
+      "description": "Open-source monitoring system and part of the modern SRE stack's observability layer. Often paired with Grafana for metrics collection, alerting, and visualization."
+    },
+    {
+      "name": "Grafana",
+      "type": "Technology",
+      "description": "Open-source visualization and dashboarding platform. Paired with Prometheus in the modern SRE stack's observability layer. Grafana Survey 2025 reported 86% of organizations use SLOs."
+    },
+    {
+      "name": "Dynatrace",
+      "type": "Technology",
+      "description": "Commercial observability platform and part of the modern SRE stack's observability layer alongside Datadog and Prometheus/Grafana."
+    },
+    {
+      "name": "incident.io",
+      "type": "Technology",
+      "description": "Incident management platform in the modern SRE stack. Covers incident management, on-call scheduling, and service catalog layers. Provides unified incident management that can reduce MTTR by up to 80%."
+    },
+    {
+      "name": "PagerDuty",
+      "type": "Technology",
+      "description": "Incident management and on-call scheduling platform in the modern SRE stack. Provides alerting, on-call rotation, and incident response workflows."
+    },
+    {
+      "name": "Opsgenie",
+      "type": "Technology",
+      "description": "Incident management platform in the modern SRE stack with end-of-support scheduled for April 2027. Part of the incident management layer."
+    },
+    {
+      "name": "Backstage",
+      "type": "Technology",
+      "description": "Service catalog platform in the modern SRE stack. Provides a centralized catalog of services, their owners, and metadata for organizational visibility and developer experience."
+    },
+    {
+      "name": "Gremlin",
+      "type": "Technology",
+      "description": "Chaos engineering platform in the modern SRE stack's chaos engineering layer. Enables teams to deliberately inject failures to test system resilience."
+    },
+    {
+      "name": "LitmusChaos",
+      "type": "Technology",
+      "description": "Open-source chaos engineering platform in the modern SRE stack. Provides chaos experiments for Kubernetes and cloud-native environments."
+    },
+    {
+      "name": "Chaos Mesh",
+      "type": "Technology",
+      "description": "Open-source chaos engineering platform in the modern SRE stack. Enables fault injection experiments for testing distributed system resilience."
+    },
+    {
+      "name": "Release Engineering",
+      "type": "Concept",
+      "description": "SRE principle focused on safe, reliable deployments. Ensures that software releases are predictable, repeatable, and can be rolled back safely. One of the seven key principles of Site Reliability Engineering."
+    },
+    {
+      "name": "ChatOps",
+      "type": "Pattern",
+      "description": "Pattern of managing incident response and operations through chat platforms. A toil reduction strategy that centralizes operational actions, communication, and automation within team chat tools."
+    },
+    {
+      "name": "Infrastructure as Code",
+      "type": "Pattern",
+      "description": "Practice of managing infrastructure through machine-readable definition files. A key toil reduction strategy for automating repetitive provisioning and configuration tasks that would otherwise require manual intervention."
+    },
+    {
+      "name": "Modern SRE Stack",
+      "type": "Concept",
+      "description": "The 2026 SRE tooling stack organized in five core layers: Observability (Datadog, Prometheus/Grafana, Dynatrace), Incident Management (incident.io, PagerDuty, Opsgenie), On-Call Scheduling (incident.io, PagerDuty), Service Catalogs (Backstage, Port, incident.io Catalog), and Chaos Engineering (Gremlin, LitmusChaos, Chaos Mesh). Cost benchmarks: $800-1,500 per engineer/year."
+    }
+  ],
+  "relationships": [
+    {"source": "Site Reliability Engineering", "target": "SLI", "relation": "defines"},
+    {"source": "Site Reliability Engineering", "target": "SLO", "relation": "defines"},
+    {"source": "Site Reliability Engineering", "target": "SLA", "relation": "defines"},
+    {"source": "Site Reliability Engineering", "target": "Error Budget", "relation": "defines"},
+    {"source": "Site Reliability Engineering", "target": "Toil", "relation": "defines"},
+    {"source": "Site Reliability Engineering", "target": "Toil Reduction", "relation": "uses"},
+    {"source": "Site Reliability Engineering", "target": "Blameless Post-Mortem", "relation": "uses"},
+    {"source": "Site Reliability Engineering", "target": "Release Engineering", "relation": "contains"},
+    {"source": "Site Reliability Engineering", "target": "Chaos Engineering", "relation": "enables"},
+    {"source": "Ben Treynor Sloss", "target": "Site Reliability Engineering", "relation": "creates"},
+    {"source": "Google", "target": "Site Reliability Engineering", "relation": "creates"},
+    {"source": "SLI", "target": "SLO", "relation": "enables"},
+    {"source": "SLI", "target": "Availability", "relation": "contains"},
+    {"source": "SLI", "target": "Latency", "relation": "contains"},
+    {"source": "SLO", "target": "SLA", "relation": "enables"},
+    {"source": "SLO", "target": "Error Budget", "relation": "defines"},
+    {"source": "Error Budget", "target": "Error Budget Policy", "relation": "uses"},
+    {"source": "Error Budget Policy", "target": "Chaos Engineering", "relation": "enables"},
+    {"source": "Error Budget Policy", "target": "Release Engineering", "relation": "controls"},
+    {"source": "Toil", "target": "Toil Reduction", "relation": "enables"},
+    {"source": "Toil Reduction", "target": "Infrastructure as Code", "relation": "uses"},
+    {"source": "Toil Reduction", "target": "ChatOps", "relation": "uses"},
+    {"source": "Blameless Post-Mortem", "target": "Five Whys", "relation": "uses"},
+    {"source": "Blameless Post-Mortem", "target": "Fault Tree Analysis", "relation": "uses"},
+    {"source": "Blameless Post-Mortem", "target": "MTTR", "relation": "uses"},
+    {"source": "Blameless Post-Mortem", "target": "MTTD", "relation": "uses"},
+    {"source": "Blameless Post-Mortem", "target": "MTTA", "relation": "uses"},
+    {"source": "Blameless Post-Mortem", "target": "MTBF", "relation": "uses"},
+    {"source": "Modern SRE Stack", "target": "Datadog", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Prometheus", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Grafana", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Dynatrace", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "incident.io", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "PagerDuty", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Opsgenie", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Backstage", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Gremlin", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "LitmusChaos", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Chaos Mesh", "relation": "contains"},
+    {"source": "Modern SRE Stack", "target": "Site Reliability Engineering", "relation": "implements"},
+    {"source": "Prometheus", "target": "Grafana", "relation": "uses"},
+    {"source": "Gremlin", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "LitmusChaos", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "Chaos Mesh", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "incident.io", "target": "MTTR", "relation": "enables"},
+    {"source": "incident.io", "target": "Blameless Post-Mortem", "relation": "enables"}
+  ]
+}

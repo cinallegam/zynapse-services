@@ -1,0 +1,162 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Fiber – Deep Dive
+SUB-QUESTION: Q5 - Performance, benchmarks, best practices, Ctx immutability pitfall, comparison with Gin/Echo/Chi
+PROCESSED: 2026-03-03
+============================================================
+
+## PERFORMANCE BENCHMARKS
+
+### Synthetic (Hello World)
+- Fiber, Gin, Echo all within 5-10% of each other
+- Echo slightly edges out in raw throughput for hello world
+- Fiber advantage more pronounced with higher concurrency
+
+### Real-World API (DB + JSON + Middleware)
+- Fiber: ~36,000 req/s
+- Gin: ~34,000 req/s
+- Echo: ~34,000 req/s
+- Chi: ~33,000 req/s
+- Difference: 5-8% — often negligible in practice
+
+### Key Insight
+"When testing with code that mocks real business logics, the token time of route selection is not so important in the whole http request processing." — The framework overhead is a tiny fraction of total request time when real work (DB, computation) is involved.
+
+### Fiber-Specific Performance Features
+- Zero memory allocation via context pooling
+- 3-character prefix hash routing for O(1) bucket lookup
+- Fixed-size parameter arrays (no slice allocation)
+- Zero-copy buffer access by default
+- No per-request goroutine creation (fasthttp)
+
+## CTX IMMUTABILITY — THE CRITICAL PITFALL
+
+### The Problem
+"Values returned from fiber.Ctx are NOT immutable by default and WILL be reused across requests."
+
+As a rule of thumb:
+1. Use context values ONLY within the handler
+2. Must NOT keep any references after handler returns
+3. Data obtained from context becomes INVALID after return
+
+### What Breaks
+```go
+// BROKEN — data will be corrupted
+app.Get("/user/:id", func(c fiber.Ctx) error {
+    id := c.Params("id")   // Direct reference to pooled buffer
+    go func() {
+        // id is INVALID here — buffer reused by another request
+        db.Query(id)
+    }()
+    return c.SendStatus(200)
+})
+```
+
+### Solutions
+1. COPY values before passing to goroutines: id := string(c.Params("id"))
+2. Enable Immutable mode: fiber.Config{Immutable: true} (performance cost)
+3. Use c.Copy() or utils.CopyString() for selective copying
+4. Use c.Bind() which copies by default in v3
+
+### Performance Impact of Immutable Mode
+- Immutable: true adds string copy overhead per access
+- ~10-20% throughput reduction in synthetic benchmarks
+- Often negligible in real applications with actual business logic
+
+## FRAMEWORK COMPARISON
+
+### Fiber vs Gin
+| Aspect | Fiber | Gin |
+|--------|-------|-----|
+| Foundation | fasthttp | net/http |
+| Performance | Slightly faster synthetic | Near-identical real-world |
+| Ecosystem | fasthttp-specific middleware | Standard Go middleware |
+| API style | Express.js-like | Gin-specific |
+| GitHub stars | 35K+ | 79K+ |
+| Maturity | Since 2020 | Since 2014 |
+| stdlib compat | Requires adaptor | Partial (custom context) |
+| Best for | Express devs, max throughput | General Go API development |
+
+### Fiber vs Echo
+| Aspect | Fiber | Echo |
+|--------|-------|------|
+| Foundation | fasthttp | net/http |
+| Context | fiber.Ctx (pooled, mutable) | echo.Context (standard) |
+| Routing | Prefix hash tree | Radix tree |
+| Middleware | 29 built-in | Fewer built-in, standard compat |
+| Error handling | Custom ErrorHandler | HTTP error with message |
+| Best for | Performance-critical | Clean REST APIs |
+
+### Fiber vs Chi
+| Aspect | Fiber | Chi |
+|--------|-------|-----|
+| Foundation | fasthttp | net/http |
+| Approach | Full framework | Lightweight router |
+| Middleware | Custom middleware | Standard net/http middleware |
+| Complexity | Feature-rich | Minimal, composable |
+| stdlib compat | None (fasthttp) | 100% net/http compatible |
+| Best for | Full-featured web app | Stdlib-first projects |
+
+### When to Choose Fiber
+- Coming from Express.js/Node.js background
+- Maximum throughput is critical (though margin is small)
+- Need built-in middleware ecosystem (29 official)
+- Building API-heavy applications
+- Team comfortable with fasthttp trade-offs
+
+### When NOT to Choose Fiber
+- Need full net/http ecosystem compatibility
+- Using many standard Go middleware libraries
+- Team not comfortable with Ctx immutability gotcha
+- Building with standard library-first philosophy
+- Need HTTP/2 (fasthttp has limited HTTP/2 support)
+
+## BEST PRACTICES
+
+### General
+1. ALWAYS copy Ctx values before goroutines or background tasks
+2. Use custom ErrorHandler for structured error responses
+3. Add Recover middleware first in chain
+4. Set appropriate BodyLimit for your use case
+5. Use route constraints for parameter validation
+6. Enable TrustProxy ONLY behind a known reverse proxy
+
+### Performance
+7. Keep Immutable: false in production; manually copy when needed
+8. Use sonic or go-json as JSONEncoder for faster serialization
+9. Enable Prefork for multi-core utilization
+10. Use Cache middleware for idempotent GET endpoints
+11. Set ReadTimeout/WriteTimeout to prevent slow clients
+12. Use StreamRequestBody for large file uploads
+
+### Security
+13. Enable CORS with specific origins (not *)
+14. Use Helmet middleware for security headers
+15. Enable CSRF protection for form submissions
+16. Use EncryptCookie for sensitive cookie data
+17. Set appropriate rate limits via Limiter
+18. Never trust client IP without EnableIPValidation + TrustProxy
+
+### Architecture
+19. Use route Groups for API versioning
+20. Implement Services (v3) for dependency lifecycle
+21. Use Hooks for cross-cutting concerns
+22. Structure handlers as methods on controller structs for DI
+23. Use external session store (Redis) with Prefork
+
+## COMMON PITFALLS
+
+1. CONTEXT REUSE: Storing Ctx references or values beyond handler lifetime
+2. GOROUTINE DATA: Passing Ctx data to goroutines without copying
+3. MISSING RECOVER: Panics crash the process without Recover middleware
+4. HTTP/2: fasthttp has limited HTTP/2 support (use net/http frameworks if needed)
+5. STANDARD MIDDLEWARE: net/http middleware doesn't work without Adaptor
+6. PREFORK STATE: Shared in-memory state doesn't work with Prefork (use Redis)
+7. TIMEOUT DEFAULTS: 0 timeout means no timeout — can lead to resource exhaustion
+
+## REFERENCES
+- Fiber Benchmarks — https://docs.gofiber.io/extra/benchmarks/
+- Fiber vs Gin vs Echo comparison — https://www.buanacoding.com/2025/09/fiber-vs-gin-vs-echo-golang-framework-comparison-2025.html
+- Best Go Backend Frameworks 2026 — https://encore.dev/articles/best-go-backend-frameworks
+- Gin vs Fiber vs Echo real-world — https://medium.com/deno-the-complete-reference/go-gin-vs-fiber-vs-echo-how-much-performance-difference-is-really-there-for-a-real-world-use-1ed29d6a3e4d
+- go-web-framework-benchmark — https://github.com/smallnest/go-web-framework-benchmark

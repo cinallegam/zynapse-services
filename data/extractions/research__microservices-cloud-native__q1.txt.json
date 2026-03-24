@@ -1,0 +1,127 @@
+{
+  "source": "research__microservices-cloud-native__q1.txt",
+  "extracted_at": "2026-03-03T17:00:00Z",
+  "entities": [
+    {
+      "name": "Bounded Context",
+      "type": "Concept",
+      "description": "DDD concept defining boundary within which a domain model applies. Each context has own ubiquitous language and rules."
+    },
+    {
+      "name": "Shared Kernel",
+      "type": "Pattern",
+      "description": "Two bounded contexts share a subset of the domain model. Requires coordination between teams."
+    },
+    {
+      "name": "Customer-Supplier",
+      "type": "Pattern",
+      "description": "Upstream context provides data downstream context needs. Upstream prioritizes downstream requirements."
+    },
+    {
+      "name": "Anti-Corruption Layer",
+      "type": "Pattern",
+      "description": "Translation layer protecting one bounded context from another's model. Prevents model pollution across boundaries."
+    },
+    {
+      "name": "Open Host Service",
+      "type": "Pattern",
+      "description": "Context exposes well-defined protocol/API for other contexts to integrate with."
+    },
+    {
+      "name": "REST",
+      "type": "Concept",
+      "description": "Synchronous communication over HTTP. Most common, simple, resource-oriented. Coupling concern for microservices."
+    },
+    {
+      "name": "gRPC",
+      "type": "Technology",
+      "description": "Protocol Buffers, HTTP/2, bidirectional streaming, code generation. Lower latency. For internal service-to-service."
+    },
+    {
+      "name": "GraphQL",
+      "type": "Technology",
+      "description": "Client-specified queries. Flexible but complex server-side. Reduces over-fetching/under-fetching."
+    },
+    {
+      "name": "API Composition",
+      "type": "Pattern",
+      "description": "Aggregate data from multiple services via an API composer. Alternative to shared database for cross-service queries."
+    },
+    {
+      "name": "Kong",
+      "type": "Technology",
+      "description": "API Gateway platform. Handles routing, auth, rate limiting for microservices."
+    },
+    {
+      "name": "Traefik",
+      "type": "Technology",
+      "description": "Cloud-native API Gateway and reverse proxy. Auto-discovery with Kubernetes."
+    },
+    {
+      "name": "Ambassador Pattern",
+      "type": "Pattern",
+      "description": "Route outbound traffic through a proxy for connection management. Related to sidecar pattern."
+    },
+    {
+      "name": "Context Mapper",
+      "type": "Technology",
+      "description": "Tool for visualizing and documenting relationships between bounded contexts using DDD patterns."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Bounded Context",
+      "target": "Shared Kernel",
+      "relation": "uses",
+      "description": "Shared Kernel is a bounded context relationship where two contexts share domain model subset."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Customer-Supplier",
+      "relation": "uses",
+      "description": "Customer-Supplier is a bounded context relationship with upstream/downstream dependency."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Anti-Corruption Layer",
+      "relation": "uses",
+      "description": "ACL translates between bounded contexts to prevent model pollution."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Open Host Service",
+      "relation": "uses",
+      "description": "Open Host Service exposes a well-defined API for context integration."
+    },
+    {
+      "source": "Context Mapper",
+      "target": "Bounded Context",
+      "relation": "enables",
+      "description": "Context Mapper visualizes and documents bounded context relationships."
+    },
+    {
+      "source": "REST",
+      "target": "gRPC",
+      "relation": "extends",
+      "description": "gRPC provides higher performance alternative to REST for internal service communication."
+    },
+    {
+      "source": "API Composition",
+      "target": "Database per Service",
+      "relation": "enables",
+      "description": "API Composition enables cross-service queries when each service owns its database."
+    },
+    {
+      "source": "Kong",
+      "target": "API Gateway",
+      "relation": "implements",
+      "description": "Kong is a popular API Gateway implementation for microservices."
+    },
+    {
+      "source": "Traefik",
+      "target": "API Gateway",
+      "relation": "implements",
+      "description": "Traefik is a cloud-native API Gateway with Kubernetes auto-discovery."
+    }
+  ]
+}

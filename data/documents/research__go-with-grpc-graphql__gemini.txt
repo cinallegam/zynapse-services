@@ -1,0 +1,43 @@
+SOURCE: gemini deep research
+TYPE: research complementary
+TOPIC: Go with gRPC & GraphQL
+PROCESSED: 2026-03-04
+============================================================
+
+## Gemini Deep Research Summary
+
+In 2026, the API landscape for Go applications is defined by a strategic coexistence of gRPC and GraphQL. While REST remains the baseline for public interoperability, gRPC has become the dominant choice for high-performance internal microservices communication, and GraphQL is the standard for flexible, client-facing data aggregation.
+
+Go's strong concurrency model and type system make it an ideal language for implementing both protocols. Modern architectures frequently employ a hybrid approach: gRPC for service-to-service calls (leveraging Protobuf efficiency) and a GraphQL "Backend-for-Frontend" (BFF) layer to aggregate these services for web and mobile clients.
+
+### Key Concepts
+- gRPC: High-performance RPC framework using HTTP/2 and Protocol Buffers
+- GraphQL: Query language allowing clients to request exactly what they need
+- Protocol Buffers: Binary serialization 3-10x smaller than JSON
+- HTTP/2: Transport enabling multiplexing and bidirectional streaming
+- Strongly Typed Contracts: .proto for gRPC, SDL for GraphQL
+- GraphQL Federation: Composing multiple services into unified graph
+- DataLoader: Batching pattern solving N+1 query problem
+
+### State of gRPC in Go (2026)
+gRPC is the de facto standard for internal Go microservices. The ecosystem has matured with tools like buf for schema management and connect-go for browser-friendly gRPC. Go's context package is deeply integrated into gRPC for deadline propagation and cancellation.
+
+### GraphQL Maturity
+GraphQL in Go has shifted heavily towards schema-first development with gqlgen being most popular due to code-generation ensuring type safety. Federation 2.0 is now standard for enterprise Go environments.
+
+### Hybrid Architecture: The Winning Strategy
+Most modern Go stacks use gRPC for the "inner loop" (microservice to microservice) and GraphQL for the "outer loop" (gateway to client). Benefits: binary protocol performance internally, graph query flexibility externally.
+
+### Tools
+- google.golang.org/grpc: Core gRPC implementation
+- gqlgen: Schema-first GraphQL library
+- buf: Modern protobuf toolchain replacing protoc
+- Connect: Browser-compatible gRPC from Buf team
+- Apollo Router: Federation gateway for unified GraphQL
+
+### Best Practices
+1. Schema-First: Always define proto/GraphQL schema before implementation
+2. Use buf: Adopt buf toolchain for gRPC schema management
+3. Batch with DataLoader: Always use for GraphQL resolvers to avoid N+1
+4. Propagate Context: Pass Go contexts through all gRPC and GraphQL calls
+5. Observability: OpenTelemetry interceptors for both protocols

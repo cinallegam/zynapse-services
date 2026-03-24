@@ -1,0 +1,257 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability Networking (Production Skill)
+SUB-QUESTION: What are production observability best practices (SLOs/SLIs, alerting, dashboards, cost management)?
+PROCESSED: 2026-02-23
+============================================================
+
+## PRODUCTION OBSERVABILITY BEST PRACTICES
+
+### Observability Methodologies
+
+**Google Four Golden Signals:**
+The four critical indicators of user-facing system health:
+1. Latency: Time to serve a request (distinguish successful vs failed requests)
+2. Traffic: Demand on the system (HTTP requests/sec, transactions/sec)
+3. Errors: Rate of failed requests (explicit 5xx, implicit wrong content, policy violations)
+4. Saturation: How "full" a resource is (CPU, memory, I/O, queue depth)
+
+**RED Method (Tom Wilkie / Weave):**
+For microservice and request-driven systems:
+- Rate: Requests per second
+- Errors: Number of failed requests per second
+- Duration: Distribution of request latencies
+Best for: APIs, HTTP services, microservice endpoints
+
+**USE Method (Brendan Gregg):**
+For infrastructure and resource monitoring:
+- Utilization: Percentage of time resource is busy
+- Saturation: Degree of queued/waiting work
+- Errors: Count of error events
+Best for: CPUs, memory, disks, network interfaces, containers
+
+**Combined approach:** USE for infrastructure layer, RED for service layer, Golden Signals for overall health.
+
+---
+
+### SLIs, SLOs, SLAs, and Error Budgets
+
+**Service Level Indicator (SLI):**
+- Ratio of good events to total events
+- Example: Successful HTTP requests / Total HTTP requests
+- Example: Requests served < 300ms / Total requests
+- Must be measurable, meaningful to users, and directly observable
+
+**Service Level Objective (SLO):**
+- Target value for an SLI over a time window
+- Example: 99.9% availability over rolling 30 days
+- Should be tighter than SLA (warning before breach)
+- Represents "good enough" reliability — not 100%
+
+**Service Level Agreement (SLA):**
+- Contract with users specifying consequences of not meeting SLOs
+- Typically looser than internal SLOs
+- Financial penalties, service credits, or contract terms
+
+**Error Budget:**
+- 100% minus the SLO target
+- Example: 99.9% SLO → 0.1% error budget → 43.2 minutes/month
+- When budget is consumed: halt risky changes, focus on reliability
+- Error Budget Policy: Written agreement on actions when budget depleted
+
+**Common SLO Targets:**
+| Target | Error Budget (30 days) | Typical Use |
+|--------|----------------------|-------------|
+| 99% | 7.2 hours | Internal services |
+| 99.5% | 3.6 hours | Non-critical APIs |
+| 99.9% | 43.2 minutes | Production APIs |
+| 99.95% | 21.6 minutes | Core platform services |
+| 99.99% | 4.32 minutes | Payment/auth critical paths |
+
+---
+
+### Alerting Strategy
+
+**Multi-Window, Multi-Burn-Rate Alerting (Recommended):**
+
+Burn rate = how fast the service consumes error budget relative to SLO.
+Burn rate 1x = exactly consuming budget at SLO rate.
+Burn rate 14.4x = 14.4 times faster than target, exhausting monthly budget in ~2 days.
+
+**Recommended Parameters for 99.9% SLO:**
+
+| Severity | Long Window | Short Window | Burn Rate | Budget Consumed |
+|----------|-------------|--------------|-----------|-----------------|
+| Page (critical) | 1 hour | 5 minutes | 14.4x | 2% |
+| Page (warning) | 6 hours | 30 minutes | 6x | 5% |
+| Ticket | 3 days | 6 hours | 1x | 10% |
+
+**Logic:**
+```
+(1-hour avg > 14.4x burn AND 5-min avg > 14.4x burn) → page immediately
+OR
+(6-hour avg > 6x burn AND 30-min avg > 6x burn) → page soon
+OR
+(3-day avg > 1x burn AND 6-hour avg > 1x burn) → create ticket
+```
+
+**Alert Quality Metrics:**
+- Precision: % of alerts that are real problems (minimize false positives)
+- Recall: % of real problems that trigger alerts (minimize missed issues)
+- Detection time: How fast alerts fire
+- Reset time: How fast alerts clear after fix
+
+**Alerting Best Practices:**
+1. Alert on symptoms, not causes (SLO breach, not CPU high)
+2. Every alert must be actionable — if it doesn't require action, remove it
+3. Attach runbook URL to every alert
+4. Group alerts by service/SLO, not by individual metric
+5. Use severity levels: Page (wake someone up) vs Ticket (next business day)
+6. Avoid "CPU > 80%" alerts — they are noise without context
+7. "Error budget 50% consumed" is a meaningful alert
+
+**Low-Traffic Service Adjustments:**
+- Synthetic traffic for adequate signal volume
+- Consolidate microservices into higher-level monitoring groups
+- Client-side retries and fallback mechanisms
+
+**Scaling Alerts:**
+Group services into buckets (CRITICAL, HIGH_FAST, HIGH_SLOW, LOW, NO_SLO) with unified alerting parameters rather than custom per-service.
+
+---
+
+### Dashboard Best Practices
+
+**Dashboard Hierarchy:**
+1. Executive/Business: Revenue, user counts, conversion rates (RED metrics mapped to business)
+2. Service Overview: Golden signals per service, SLO compliance, error budget remaining
+3. Service Detail: Endpoint-level RED metrics, dependency health, recent deployments
+4. Infrastructure: USE metrics for nodes, containers, databases, queues
+5. Investigation: Trace explorer, log search, profile viewer
+
+**Dashboard Design Principles:**
+- Top-down: Start with symptoms (user-facing), drill into causes
+- Time-aligned: All panels share a time range for correlation
+- Context links: Dashboard → trace → logs in one click
+- Deployment markers: Show deployment events on timeline
+- Percentiles over averages: p50, p95, p99 — not mean
+- Color coding: Green/yellow/red based on SLO compliance
+
+**Essential Dashboards:**
+1. Service SLO Dashboard: SLI burn rate, error budget remaining, compliance window
+2. Request Flow: End-to-end latency through service chain
+3. Dependency Map: Health of upstream/downstream services
+4. Resource Utilization: CPU, memory, disk, network per service
+5. Deployment Tracker: Success rate, rollback rate, feature flags
+
+---
+
+### Runbooks and Incident Response
+
+**Runbook Structure:**
+- Alert name and description
+- Business impact (who is affected, SLO implications)
+- Diagnostic steps (what to check first)
+- Remediation steps (how to fix)
+- Escalation path (who to call if stuck)
+- Related dashboards and log queries
+
+**Best Practice:** Embed runbooks directly into alert notifications — when alert fires, troubleshooting steps are one click away.
+
+**Incident Response Integration:**
+- Alert → PagerDuty/OpsGenie → Incident channel (Slack) → Runbook
+- Post-incident: Blameless postmortem, update runbooks, adjust SLOs if needed
+- Track MTTD (Mean Time To Detect), MTTR (Mean Time To Resolve)
+- Prometheus + Grafana teams spend 30% of effort fine-tuning alerts to improve MTTR
+
+---
+
+### Observability Cost Management
+
+**The Cardinality Problem:**
+- High-cardinality labels (user_id, request_path, pod_id) cause exponential metric growth
+- Example: method(5) × status_code(5) × pod_id(1000) = 25,000 time series
+- Adding user_id(1M) → 25 billion series — system meltdown
+- Root cause: Unbounded label values in metrics
+
+**Cost Reduction Strategies:**
+
+**1. Cardinality Control:**
+- Limit label cardinality at instrumentation (no user IDs in metrics)
+- Use OTel Collector "drop" processor to prune dimensions before export
+- Pre-aggregate at source before sending to storage
+- Review and reduce labels/dimensions on each metric
+
+**2. Sampling Strategies:**
+- Head-based sampling: Decide at trace start (simple but random)
+- Tail-based sampling: Decide after trace completes (keep errors, drop successes)
+  - OTel Collector waits for full trace → inspects → keep/drop
+  - Keep 100% errors + unusual latency, drop 99% successful requests
+- Adaptive sampling: Adjust rate based on traffic volume
+- Priority sampling: Always keep error/slow traces
+
+**3. Storage Optimization:**
+- Tiered storage: Hot (SSD, 7 days) → Warm (HDD, 30 days) → Cold (object storage, 1 year)
+- Downsampling: 5m and 1h resolution for historical data (Thanos, Mimir)
+- Retention policies: Different retention per signal type
+- Avoiding hot storage alone saves 30-50%
+
+**4. Observability Budgets (Emerging Practice):**
+- Similar to Error Budgets in SRE
+- Define maximum data emission per service
+- OTel Collector drops data automatically if service exceeds budget
+- Forces teams to be intentional about instrumentation
+
+**5. Pre-Ingestion Filtering:**
+- Filter unnecessary data before it hits storage
+- OTel Collector processors: filter, drop, transform, batch
+- Memory limiter processor to prevent OOM
+- Route high-volume, low-value data to cheaper storage
+
+**Cost Breakdown (Typical):**
+- Logs: 60-70% of observability spend (highest volume)
+- Metrics: 20-25% (cardinality-driven)
+- Traces: 10-15% (sampling reduces this)
+- Profiling: 1-5%
+
+---
+
+### Observability Maturity Model
+
+**Level 1 — Monitoring:**
+- Basic health checks (up/down)
+- Infrastructure metrics (CPU, memory, disk)
+- Static thresholds and manual investigation
+
+**Level 2 — Observability Foundations:**
+- Three pillars (metrics, traces, logs)
+- Golden signals per service
+- Basic SLOs and alerting
+
+**Level 3 — Correlated Observability:**
+- Cross-signal correlation (metric → trace → log)
+- Exemplars linking metrics to traces
+- Automated runbooks and incident response
+
+**Level 4 — Proactive Observability:**
+- SLO-driven alerting with error budgets
+- Anomaly detection (ML-based)
+- Continuous profiling
+- Observability budgets for cost control
+
+**Level 5 — Autonomous Observability:**
+- AIOps: Auto-remediation based on patterns
+- Predictive alerting (before users notice)
+- Self-tuning sampling and retention
+- Full observability pipeline automation
+
+---
+
+### References
+- https://sre.google/workbook/alerting-on-slos/
+- https://sre.google/workbook/implementing-slos/
+- https://sre.google/workbook/error-budget-policy/
+- https://sre.google/sre-book/service-level-objectives/
+- https://medium.com/@farhanramzan799/mastering-observability-in-sre-golden-signals-red-use-metrics
+- https://drdroid.io/engineering-tools/strategies-to-reduce-your-observability-costs
+- https://chronosphere.io/learn/know-the-sre-fundamentals-differences-between-sli-vs-slo-vs-sla/

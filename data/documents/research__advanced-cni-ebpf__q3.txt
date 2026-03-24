@@ -1,0 +1,129 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced CNI & eBPF
+SUB-QUESTION: What are the latest eBPF networking capabilities? (2024-2025 kernel features)
+PROCESSED: 2026-02-22
+============================================================
+
+## LATEST eBPF NETWORKING CAPABILITIES (2024-2025)
+
+### 1. BPF Arena (Linux 6.9)
+- Creates a sparse shared-memory region between BPF programs and user space
+- Enables high-throughput kernel-to-userspace data exchange without maps or perf events
+- Kernel-managed memory that can be mapped into user processes
+- Use case: streaming packet samples, flow records, telemetry data directly from eBPF
+
+### 2. BPF Token-Based Permissions (Linux 6.9)
+- Delegates limited eBPF privileges to unprivileged processes (containers)
+- Token ties eBPF permissions to a user namespace and BPF filesystem instance
+- Privileged daemons (e.g., systemd) can grant specific BPF rights without full root
+- Enables safer multi-tenant eBPF deployment in Kubernetes
+- Critical for running eBPF-based CNIs in rootless/restricted containers
+
+### 3. tcx (TC eXpress) Programs (Linux 6.6+)
+- Modern replacement for legacy tc classifier/action BPF programs
+- Link-based API: applications maintain ownership over BPF programs
+- Prevents accidental removal of BPF programs
+- Multi-program support: multiple applications can attach BPF programs at tc layer in parallel
+- Managed via bpftool net attach/detach
+- Cilium has migrated to tcx from legacy tc
+
+### 4. BPF_PROG_TYPE_NETFILTER (Linux 6.4)
+- eBPF programs can attach to netfilter hooks directly
+- Custom packet filtering/mangling at the netfilter layer
+- Bridges eBPF and the traditional netfilter (iptables/nftables) infrastructure
+- Enables gradual migration from iptables to eBPF without full replacement
+
+### 5. XDP Multi-Buffer (Linux 6.x)
+- XDP can now handle jumbo frames and multi-segment packets
+- Previously XDP was limited to single-page packets (~4KB)
+- Enables XDP processing of larger packets (e.g., VXLAN-encapsulated with high MTU)
+- Extends XDP's usefulness for more real-world networking scenarios
+
+### 6. struct_ops Expansion (Linux 6.9+)
+- BPF programs can implement kernel callback structures
+- Custom TCP congestion control algorithms in eBPF (e.g., BBR-like custom CC)
+- Custom driver behaviors via BPF
+- More generic and easier to use than previous versions
+- Use case: per-service TCP congestion control in Kubernetes
+
+### 7. sched_ext (Linux 6.12)
+- Framework for implementing custom CPU scheduling policies in eBPF
+- Not directly networking but enables workload-aware scheduling
+- Can optimize scheduling for network-intensive pods
+- Runtime-replaceable schedulers without kernel recompilation
+
+### 8. BPF LSM Improvements
+- BPF programs at Linux Security Module hooks for dynamic access control
+- Evaluate custom logic (cgroups, users, paths) to allow/deny operations
+- Runtime policy updates for rapid security patching
+- Used by Tetragon for runtime security enforcement
+- Can enforce network access control based on process identity
+
+### 9. BPF Exceptions (Linux 6.7)
+- Programs can define conditions triggering immediate exit
+- Handle assumptions unverifiable by the static verifier
+- Reduces need for defensive coding in complex eBPF programs
+- Cleaner error handling in networking programs
+
+### 10. Verifier Improvements (2024-2025)
+- Improved scalar tracking: better range inference for values across stack spills/fills
+- Fewer false rejections of safe programs
+- Reduces workarounds needed in BPF C code
+- Allows more complex networking programs to pass verification
+- Function-by-function verification for large programs
+
+### 11. sk_lookup Program Type (Linux 5.9, matured 2024)
+- Intercepts socket lookup for incoming connections
+- Can redirect connections to specific listening sockets
+- Use case: Cloudflare's Tubular — serves multiple services with overlapping ports
+- Enables L4 load balancing without modifying application bind() calls
+
+### 12. Sockmap Enhancements
+- BPF_MAP_TYPE_SOCKMAP / BPF_MAP_TYPE_SOCKHASH
+- Socket-to-socket redirect via bpf_sk_redirect_map() / bpf_msg_redirect_map()
+- Bypasses entire kernel network stack for same-node connections
+- Combined with SK_MSG programs for application-layer message steering
+- Stream parser (SK_SKB) for message boundary detection
+
+### 13. kfuncs (Kernel Functions)
+- Expanding set of kernel functions callable from BPF programs
+- More stable ABI than raw kernel internals
+- Broadening internal kernel interfaces accessible to eBPF
+- Networking-relevant: TCP internals, socket operations, netdevice APIs
+- Preferred over helper functions for new functionality
+
+### 14. AF_XDP (Address Family XDP)
+- Kernel bypass mechanism for userspace packet processing
+- XDP programs redirect packets to AF_XDP sockets via BPF_MAP_TYPE_XSKMAP
+- Zero-copy mode: packets delivered directly to userspace memory
+- Use cases: high-frequency trading, custom protocol stacks, packet capture
+- Competitors to DPDK but with kernel integration
+
+### 15. Performance Milestones
+- Cloudflare: ~10 million packets/second drop rate with XDP on single CPU
+- Cilium: <10% CPU at 100 Gbps throughput
+- JIT optimization continues on x86_64, ARM64, RISC-V, s390x, MIPS, LoongArch
+- Helper call overhead reduction
+- Tail call optimization improvements
+
+### Evolution Timeline
+| Kernel | Key Networking eBPF Feature |
+|--------|----------------------------|
+| 4.8 | XDP introduced |
+| 4.15 | BPF-to-BPF function calls |
+| 4.18 | AF_XDP |
+| 5.3 | Bounded loops |
+| 5.9 | SK_LOOKUP |
+| 5.17 | bpf_loop() helper |
+| 6.4 | BPF_PROG_TYPE_NETFILTER |
+| 6.6 | tcx (TC eXpress) |
+| 6.7 | BPF Exceptions |
+| 6.9 | BPF Arena, BPF Tokens |
+| 6.12 | sched_ext |
+
+### References
+- https://eunomia.dev/blog/2025/02/12/ebpf-ecosystem-progress-in-20242025-a-technical-deep-dive/
+- https://docs.ebpf.io/linux/program-type/BPF_PROG_TYPE_NETFILTER/
+- https://ebpf.io/
+- https://docs.kernel.org/bpf/map_sockmap.html

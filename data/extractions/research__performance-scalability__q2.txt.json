@@ -1,0 +1,383 @@
+{
+  "source": "research__performance-scalability__q2.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Vertical Scaling",
+      "type": "Pattern",
+      "description": "Scale-up strategy that adds more resources (CPU, RAM, storage) to a single machine; simple but limited by hardware ceiling and single point of failure"
+    },
+    {
+      "name": "Horizontal Scaling",
+      "type": "Pattern",
+      "description": "Scale-out strategy that adds more machines/nodes to distribute workload; theoretically unlimited scale with fault tolerance but introduces distributed complexity"
+    },
+    {
+      "name": "Diagonal Scaling",
+      "type": "Pattern",
+      "description": "Hybrid scaling strategy that combines vertical scaling of individual nodes with horizontal scaling of the number of nodes"
+    },
+    {
+      "name": "Database Sharding",
+      "type": "Pattern",
+      "description": "Splitting a database into smaller self-contained units (shards) each holding a specific subset of data to distribute load"
+    },
+    {
+      "name": "Range-Based Sharding",
+      "type": "Method",
+      "description": "Sharding strategy that partitions data by key range (e.g., user ID 1-1M, 1M-2M); easy to implement but risks hotspots"
+    },
+    {
+      "name": "Hash-Based Sharding",
+      "type": "Method",
+      "description": "Sharding strategy that hashes the shard key for even distribution; better distribution but range queries become expensive"
+    },
+    {
+      "name": "Directory-Based Sharding",
+      "type": "Method",
+      "description": "Sharding strategy using a lookup table to map keys to shards; flexible but the directory becomes a bottleneck"
+    },
+    {
+      "name": "Geographic Sharding",
+      "type": "Method",
+      "description": "Sharding strategy that partitions data by region for data locality; benefits compliance (GDPR) and latency"
+    },
+    {
+      "name": "Database Partitioning",
+      "type": "Pattern",
+      "description": "Splitting database tables by rows (horizontal partitioning) or columns (vertical partitioning) based on access patterns"
+    },
+    {
+      "name": "Replication",
+      "type": "Pattern",
+      "description": "Copying data across multiple nodes for fault tolerance and read scalability; includes single-leader, multi-leader, and leaderless strategies"
+    },
+    {
+      "name": "Single-Leader Replication",
+      "type": "Pattern",
+      "description": "Primary-replica replication where one primary handles all writes and multiple replicas handle reads; used by PostgreSQL and MySQL"
+    },
+    {
+      "name": "Multi-Leader Replication",
+      "type": "Pattern",
+      "description": "Replication where multiple nodes accept writes with conflict resolution; suited for global applications needing low write latency across regions"
+    },
+    {
+      "name": "Leaderless Replication",
+      "type": "Pattern",
+      "description": "Replication where any node accepts reads and writes using quorum-based consistency (R + W > N); used by DynamoDB and Cassandra"
+    },
+    {
+      "name": "CAP Theorem",
+      "type": "Concept",
+      "description": "In a distributed system you can only guarantee two of three properties: Consistency, Availability, and Partition Tolerance"
+    },
+    {
+      "name": "PACELC Theorem",
+      "type": "Concept",
+      "description": "Extension of CAP: if Partition choose Availability or Consistency; Else (no partition) choose Latency or Consistency"
+    },
+    {
+      "name": "Consistency",
+      "type": "Concept",
+      "description": "CAP property where all nodes see the same data at the same time"
+    },
+    {
+      "name": "Availability",
+      "type": "Concept",
+      "description": "CAP property where every request gets a response (success or failure)"
+    },
+    {
+      "name": "Partition Tolerance",
+      "type": "Concept",
+      "description": "CAP property where the system continues operating despite network failures between nodes"
+    },
+    {
+      "name": "Strong Consistency",
+      "type": "Concept",
+      "description": "Consistency model where all reads return the most recent write; higher latency but simplest programming model"
+    },
+    {
+      "name": "Eventual Consistency",
+      "type": "Concept",
+      "description": "Consistency model where replicas eventually converge; temporary divergence allowed for higher availability and performance"
+    },
+    {
+      "name": "Causal Consistency",
+      "type": "Concept",
+      "description": "Consistency model where causally related operations are seen in the same order by all nodes; weaker than strong, stronger than eventual"
+    },
+    {
+      "name": "Linearizability",
+      "type": "Concept",
+      "description": "Strongest consistency model where operations appear atomic and in real-time order"
+    },
+    {
+      "name": "Load Balancing",
+      "type": "Pattern",
+      "description": "Distributing incoming requests across multiple servers using algorithms like round robin, least connections, or consistent hashing"
+    },
+    {
+      "name": "Consistent Hashing",
+      "type": "Method",
+      "description": "Load balancing and data distribution algorithm that minimizes redistribution when nodes are added or removed; commonly used for caches"
+    },
+    {
+      "name": "Round Robin",
+      "type": "Method",
+      "description": "Load balancing algorithm that distributes requests sequentially across servers; simple and stateless"
+    },
+    {
+      "name": "Least Connections",
+      "type": "Method",
+      "description": "Load balancing algorithm that routes traffic to the server with the fewest active connections"
+    },
+    {
+      "name": "PostgreSQL",
+      "type": "Technology",
+      "description": "Relational database that typically uses single-leader (primary-replica) replication; classified as a CA/CP system"
+    },
+    {
+      "name": "MySQL",
+      "type": "Technology",
+      "description": "Relational database that typically uses single-leader (primary-replica) replication"
+    },
+    {
+      "name": "Cassandra",
+      "type": "Technology",
+      "description": "Distributed NoSQL database using leaderless replication with quorum-based consistency; classified as an AP system"
+    },
+    {
+      "name": "DynamoDB",
+      "type": "Technology",
+      "description": "AWS managed key-value store using leaderless replication; classified as an AP system"
+    },
+    {
+      "name": "ZooKeeper",
+      "type": "Technology",
+      "description": "Distributed coordination service classified as a CP system (Consistency + Partition Tolerance)"
+    },
+    {
+      "name": "etcd",
+      "type": "Technology",
+      "description": "Distributed key-value store classified as a CP system; used for Kubernetes cluster state"
+    },
+    {
+      "name": "Kafka",
+      "type": "Technology",
+      "description": "Distributed event streaming platform used for asynchronous message queues and event streaming"
+    },
+    {
+      "name": "Nginx",
+      "type": "Technology",
+      "description": "Software load balancer operating at L4/L7 layers"
+    },
+    {
+      "name": "HAProxy",
+      "type": "Technology",
+      "description": "Software load balancer operating at L4/L7 layers"
+    },
+    {
+      "name": "Envoy",
+      "type": "Technology",
+      "description": "Software load balancer and service proxy operating at L4/L7 layers"
+    },
+    {
+      "name": "Event-Driven Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern enabled by asynchronous messaging that improves resilience and decoupling between services"
+    },
+    {
+      "name": "Quorum-Based Consistency",
+      "type": "Method",
+      "description": "Consistency mechanism using the formula R + W > N to ensure read and write overlap across replicas"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Diagonal Scaling",
+      "relation": "extends",
+      "target": "Vertical Scaling"
+    },
+    {
+      "source": "Diagonal Scaling",
+      "relation": "extends",
+      "target": "Horizontal Scaling"
+    },
+    {
+      "source": "Database Sharding",
+      "relation": "implements",
+      "target": "Horizontal Scaling"
+    },
+    {
+      "source": "Range-Based Sharding",
+      "relation": "implements",
+      "target": "Database Sharding"
+    },
+    {
+      "source": "Hash-Based Sharding",
+      "relation": "implements",
+      "target": "Database Sharding"
+    },
+    {
+      "source": "Directory-Based Sharding",
+      "relation": "implements",
+      "target": "Database Sharding"
+    },
+    {
+      "source": "Geographic Sharding",
+      "relation": "implements",
+      "target": "Database Sharding"
+    },
+    {
+      "source": "Database Partitioning",
+      "relation": "enables",
+      "target": "Database Sharding"
+    },
+    {
+      "source": "Single-Leader Replication",
+      "relation": "implements",
+      "target": "Replication"
+    },
+    {
+      "source": "Multi-Leader Replication",
+      "relation": "implements",
+      "target": "Replication"
+    },
+    {
+      "source": "Leaderless Replication",
+      "relation": "implements",
+      "target": "Replication"
+    },
+    {
+      "source": "Replication",
+      "relation": "enables",
+      "target": "Horizontal Scaling"
+    },
+    {
+      "source": "PostgreSQL",
+      "relation": "uses",
+      "target": "Single-Leader Replication"
+    },
+    {
+      "source": "MySQL",
+      "relation": "uses",
+      "target": "Single-Leader Replication"
+    },
+    {
+      "source": "Cassandra",
+      "relation": "uses",
+      "target": "Leaderless Replication"
+    },
+    {
+      "source": "DynamoDB",
+      "relation": "uses",
+      "target": "Leaderless Replication"
+    },
+    {
+      "source": "Leaderless Replication",
+      "relation": "uses",
+      "target": "Quorum-Based Consistency"
+    },
+    {
+      "source": "CAP Theorem",
+      "relation": "defines",
+      "target": "Consistency"
+    },
+    {
+      "source": "CAP Theorem",
+      "relation": "defines",
+      "target": "Availability"
+    },
+    {
+      "source": "CAP Theorem",
+      "relation": "defines",
+      "target": "Partition Tolerance"
+    },
+    {
+      "source": "PACELC Theorem",
+      "relation": "extends",
+      "target": "CAP Theorem"
+    },
+    {
+      "source": "ZooKeeper",
+      "relation": "implements",
+      "target": "Strong Consistency"
+    },
+    {
+      "source": "etcd",
+      "relation": "implements",
+      "target": "Strong Consistency"
+    },
+    {
+      "source": "Cassandra",
+      "relation": "implements",
+      "target": "Eventual Consistency"
+    },
+    {
+      "source": "DynamoDB",
+      "relation": "implements",
+      "target": "Eventual Consistency"
+    },
+    {
+      "source": "Linearizability",
+      "relation": "extends",
+      "target": "Strong Consistency"
+    },
+    {
+      "source": "Causal Consistency",
+      "relation": "extends",
+      "target": "Eventual Consistency"
+    },
+    {
+      "source": "Load Balancing",
+      "relation": "enables",
+      "target": "Horizontal Scaling"
+    },
+    {
+      "source": "Load Balancing",
+      "relation": "uses",
+      "target": "Round Robin"
+    },
+    {
+      "source": "Load Balancing",
+      "relation": "uses",
+      "target": "Least Connections"
+    },
+    {
+      "source": "Load Balancing",
+      "relation": "uses",
+      "target": "Consistent Hashing"
+    },
+    {
+      "source": "Nginx",
+      "relation": "implements",
+      "target": "Load Balancing"
+    },
+    {
+      "source": "HAProxy",
+      "relation": "implements",
+      "target": "Load Balancing"
+    },
+    {
+      "source": "Envoy",
+      "relation": "implements",
+      "target": "Load Balancing"
+    },
+    {
+      "source": "Kafka",
+      "relation": "enables",
+      "target": "Event-Driven Architecture"
+    },
+    {
+      "source": "Event-Driven Architecture",
+      "relation": "enables",
+      "target": "Horizontal Scaling"
+    },
+    {
+      "source": "Hash-Based Sharding",
+      "relation": "uses",
+      "target": "Consistent Hashing"
+    }
+  ]
+}

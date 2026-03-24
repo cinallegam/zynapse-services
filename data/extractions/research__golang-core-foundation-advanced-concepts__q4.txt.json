@@ -1,0 +1,144 @@
+{
+  "source": "research__golang-core-foundation-advanced-concepts__q4.txt",
+  "extracted_at": "2026-03-03T12:01:00Z",
+  "entities": [
+    {
+      "name": "Tri-Color Garbage Collector",
+      "type": "Concept",
+      "description": "Concurrent GC: white (unreachable), grey (discovered), black (scanned). Hybrid write barrier. STW pauses <100μs."
+    },
+    {
+      "name": "Write Barrier",
+      "type": "Concept",
+      "description": "Hybrid Dijkstra+Yuasa barrier (Go 1.8+) tracking pointer mutations during concurrent marking for correctness."
+    },
+    {
+      "name": "GOGC",
+      "type": "Concept",
+      "description": "GC trigger: default 100 = heap doubles. Uber dynamic tuning saved tens of thousands of cores. Cloudflare GOGC=11300 for 22× gains."
+    },
+    {
+      "name": "GOMEMLIMIT",
+      "type": "Concept",
+      "description": "Go 1.19+ soft heap limit. Essential for containers. GOGC=off + GOMEMLIMIT for maximum efficiency."
+    },
+    {
+      "name": "Green Tea GC",
+      "type": "Concept",
+      "description": "Go 1.25 GC operating at span level. Reduced synchronization, more consistent latency under high concurrency."
+    },
+    {
+      "name": "Memory Allocator",
+      "type": "Concept",
+      "description": "TCMalloc-inspired: mcache (per-P), mcentral (shared), mheap (global). Size classes: tiny (<16B), small (16B-32KB), large (>32KB)."
+    },
+    {
+      "name": "Escape Analysis",
+      "type": "Concept",
+      "description": "Compile-time stack vs heap decision. Stack: 0.26ns, Heap: 10.55ns (40x). Triggers: return pointer, closure, interface conversion."
+    },
+    {
+      "name": "Inlining",
+      "type": "Concept",
+      "description": "Compiler replaces function call with body. Eliminates overhead, enables further optimization. //go:noinline to prevent."
+    },
+    {
+      "name": "Bounds Check Elimination",
+      "type": "Concept",
+      "description": "Compiler proves access is in bounds, removes runtime check. Significant speedup in tight loops."
+    },
+    {
+      "name": "PGO",
+      "type": "Concept",
+      "description": "Profile-Guided Optimization (Go 1.21+). Runtime profiles fed to compiler. 2-7% improvement. default.pgo in package dir."
+    },
+    {
+      "name": "SSA Backend",
+      "type": "Concept",
+      "description": "Static Single Assignment backend (Go 1.7+). Constant propagation, value numbering, dead store elimination."
+    },
+    {
+      "name": "Contiguous Stacks",
+      "type": "Concept",
+      "description": "Since Go 1.4: stack growth by allocating new larger stack and copying contents. Replaces segmented stacks."
+    },
+    {
+      "name": "mcache",
+      "type": "Concept",
+      "description": "Per-P thread-local memory allocation cache. No locking needed. First level of Go's memory allocator hierarchy."
+    },
+    {
+      "name": "mspan",
+      "type": "Concept",
+      "description": "Contiguous pages of memory (8KB/page). Each span holds objects of single size class. Managed by mheap."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Tri-Color Garbage Collector",
+      "target": "Write Barrier",
+      "relation": "uses",
+      "description": "GC uses hybrid write barrier for concurrent correctness during marking."
+    },
+    {
+      "source": "Tri-Color Garbage Collector",
+      "target": "GOGC",
+      "relation": "depends_on",
+      "description": "GOGC controls GC trigger frequency based on heap growth."
+    },
+    {
+      "source": "Tri-Color Garbage Collector",
+      "target": "GOMEMLIMIT",
+      "relation": "depends_on",
+      "description": "GOMEMLIMIT provides soft heap cap for containerized environments."
+    },
+    {
+      "source": "Green Tea GC",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "extends",
+      "description": "Green Tea (Go 1.25) evolves tri-color to span-level collection."
+    },
+    {
+      "source": "Memory Allocator",
+      "target": "mcache",
+      "relation": "contains",
+      "description": "mcache is the per-P first level of the memory allocator hierarchy."
+    },
+    {
+      "source": "Memory Allocator",
+      "target": "mspan",
+      "relation": "uses",
+      "description": "Memory allocator manages mspans (contiguous pages) by size class."
+    },
+    {
+      "source": "Escape Analysis",
+      "target": "Memory Allocator",
+      "relation": "enables",
+      "description": "Escape analysis decides stack vs heap placement for the allocator."
+    },
+    {
+      "source": "Inlining",
+      "target": "Escape Analysis",
+      "relation": "enables",
+      "description": "Inlining enables better escape analysis by expanding function bodies."
+    },
+    {
+      "source": "PGO",
+      "target": "Inlining",
+      "relation": "enables",
+      "description": "PGO guides compiler to make better inlining decisions."
+    },
+    {
+      "source": "SSA Backend",
+      "target": "Bounds Check Elimination",
+      "relation": "enables",
+      "description": "SSA backend enables BCE through static analysis."
+    },
+    {
+      "source": "Contiguous Stacks",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "Contiguous stacks enable goroutine stack growth by copy since Go 1.4."
+    }
+  ]
+}

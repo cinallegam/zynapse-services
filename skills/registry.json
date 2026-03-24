@@ -1,0 +1,41 @@
+{
+  "version": "2.0.0",
+  "active_profile": "full",
+  "profiles": {
+    "minimal": [
+      "zy-build",
+      "zy-clear-data",
+      "zy-serve",
+      "zy-graph-stats",
+      "zy-query",
+      "zy-ingest:url",
+      "zy-ingest:file",
+      "zy-ingest:github"
+    ],
+    "standard": [
+      "zy-build",
+      "zy-clear-data",
+      "zy-serve",
+      "zy-graph-stats",
+      "zy-query",
+      "zy-ingest:url",
+      "zy-ingest:file",
+      "zy-ingest:github",
+      "zy-ingest:video",
+      "zy-ingest:pdf",
+      "zy-ingest:image",
+      "zy-research",
+      "zy-extract",
+      "zy-pipeline",
+      "zy-compare",
+      "zy-learn",
+      "zy-analyze"
+    ],
+    "full": [
+      "*"
+    ],
+    "custom": []
+  },
+  "skills": {},
+  "external_repos": {}
+}

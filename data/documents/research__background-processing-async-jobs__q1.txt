@@ -1,0 +1,773 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Background Processing & Async Jobs
+SUB-QUESTION: What are the core patterns and architectures for background processing? (task queues, pub/sub, event-driven, CQRS, saga pattern, outbox pattern, fan-out/fan-in)
+PROCESSED: 2026-03-04
+============================================================
+
+CORE PATTERNS AND ARCHITECTURES FOR BACKGROUND PROCESSING
+
+Background processing refers to the execution of tasks outside the synchronous
+request-response lifecycle of an application. It is fundamental to building
+scalable, resilient distributed systems. The following covers the principal
+patterns and architectures used in modern background processing systems.
+
+============================================================
+1. TASK QUEUE PATTERN
+============================================================
+
+Definition: A task queue is a system that manages units of work (tasks/jobs)
+submitted by producers and processed asynchronously by separate worker
+processes. Tasks are placed into a queue and consumed by one or more workers
+in a first-in-first-out (FIFO) or priority-based order.
+
+CORE COMPONENTS:
+- Producer/Client: The application component that enqueues tasks (e.g., a web
+  server handling an HTTP request)
+- Message Broker: The intermediary that holds queued tasks and distributes them
+  to workers (e.g., Redis, RabbitMQ, Amazon SQS)
+- Worker/Consumer: Separate processes that dequeue and execute tasks
+- Result Backend: Optional storage for task results (e.g., Redis, database)
+
+KEY CHARACTERISTICS:
+- Each task is processed by exactly one worker (point-to-point delivery)
+- Supports horizontal scaling by adding more workers
+- Provides automatic load balancing across workers
+- Decouples task submission from task execution
+- Workers poll the queue and execute tasks independently
+- Support for retries, timeouts, and error handling
+- Often built on top of message brokers (Redis, RabbitMQ, etc.)
+
+DISTINCTION FROM MESSAGE QUEUES:
+- A message queue is a general-purpose container for messages between systems
+- A task queue is specifically designed for executing background work
+- Task queues often use message queues as their transport layer
+- The unit of work for a task queue is a callable function; for a message queue
+  it is a message (JSON, XML, binary, etc.)
+
+POPULAR IMPLEMENTATIONS:
+- Celery (Python): Most popular Python task queue, supports complex workflows,
+  distributed processing, scheduling. Uses Redis or RabbitMQ as broker. The
+  broker is the intermediary that handles message passing between the app and
+  the workers, queuing tasks and distributing them to workers as available.
+- Sidekiq (Ruby): Multi-threaded background job processor using Redis. The
+  multi-threaded nature allows it to handle many jobs with minimal process
+  overhead, making it resource-efficient. Offers retries, priority queues,
+  and dead letter queues.
+- BullMQ (Node.js): Redis-based queue with job prioritization, delayed jobs,
+  and rate limiting.
+- RQ (Redis Queue, Python): Simpler alternative to Celery, uses Redis as broker
+  and result backend.
+- Dramatiq (Python): Newer library focused on simplicity and performance,
+  actor-based task processing.
+- Machinery (Go): Asynchronous task queue based on distributed message passing.
+- Faktory: Language-agnostic work server by the Sidekiq author.
+
+DESIGN CONSIDERATIONS:
+- Idempotency: All jobs should be designed to be safely retried without side
+  effects, since at-least-once delivery is common.
+- Retry with Backoff: Failed tasks should be retried with exponential backoff
+  (e.g., 1 min, 5 min, 10 min) to handle transient failures.
+- Dead Letter Queue (DLQ): After exhausting retries, failed messages are moved
+  to a DLQ for manual inspection or automated remediation.
+- Job Prioritization: Multiple queues or priority levels ensure critical tasks
+  are processed before lower-priority ones.
+- Timeouts: Workers should enforce execution time limits to prevent stuck jobs
+  from blocking the queue.
+
+WHEN TO USE:
+- Offloading long-running operations (email sending, PDF generation, image processing)
+- Scheduled or periodic tasks (cron-like functionality)
+- Rate-limited operations (API calls with quotas)
+- Any CPU-intensive or I/O-intensive work that should not block the request-response cycle
+
+============================================================
+2. MESSAGE QUEUES
+============================================================
+
+A message queue is a form of asynchronous service-to-service communication.
+Messages are stored in the queue until they are processed and deleted by a
+consumer. Each message is processed exactly once by a single consumer.
+
+KEY CHARACTERISTICS:
+- Point-to-point communication (one producer, one consumer per message)
+- Messages persist in the queue until consumed
+- Supports acknowledgment and retry mechanisms
+- FIFO ordering (typically, though not always guaranteed)
+- Decouples producers from consumers temporally and spatially
+
+CORE BENEFITS:
+- Asynchronicity: Producers and consumers operate independently
+- Task dispatch: Work is distributed among available consumers
+- Event buffering: Absorbs traffic spikes and load variations
+- Process separation: Services can be developed, deployed, and scaled independently
+
+POPULAR IMPLEMENTATIONS:
+- RabbitMQ: Feature-rich AMQP broker, supports complex routing, exchanges, and bindings
+- Amazon SQS: Fully managed cloud queue service
+- Azure Service Bus: Enterprise messaging with sessions, dead-letter queues, transactions
+- Redis (as queue): Lightweight, high-performance, using lists or streams
+
+WHEN TO USE:
+- Distributing work among multiple identical consumers
+- Decoupling services that produce work from those that process it
+- Load leveling to handle traffic spikes
+- Ensuring reliable delivery of messages between services
+
+============================================================
+3. PUB/SUB MESSAGING (PUBLISH-SUBSCRIBE)
+============================================================
+
+The publish-subscribe pattern is a messaging paradigm where senders
+(publishers) broadcast messages to a topic without knowing who will receive
+them, and receivers (subscribers) express interest in topics and receive all
+messages published to those topics.
+
+KEY CHARACTERISTICS:
+- One-to-many communication: Messages fan out to all subscribers
+- Publishers and subscribers are fully decoupled
+- Topic-based or content-based filtering
+- No guaranteed message ordering among subscribers
+- Each subscriber gets its own copy of every message
+
+DISTINCTION FROM MESSAGE QUEUES:
+- Message Queue: One-to-one; each message consumed by exactly one consumer
+- Pub/Sub: One-to-many; each message delivered to all subscribers
+- Message Queue: Used for task distribution and load balancing
+- Pub/Sub: Used for event notification and broadcasting
+
+POPULAR IMPLEMENTATIONS:
+- Apache Kafka: Distributed event streaming platform, durable log-based pub/sub
+- Google Cloud Pub/Sub: Fully managed real-time messaging
+- AWS SNS (Simple Notification Service): Push-based pub/sub
+- Redis Pub/Sub: Lightweight, no persistence (fire-and-forget)
+- NATS: High-performance cloud-native messaging
+
+WHEN TO USE:
+- Broadcasting events to multiple independent consumers
+- Real-time notifications and updates
+- Event-driven integration between microservices
+- When multiple systems need to react to the same event independently
+
+============================================================
+4. EVENT-DRIVEN ARCHITECTURE (EDA)
+============================================================
+
+Event-driven architecture is a software design paradigm where the flow of the
+program is determined by events -- significant changes in state that are
+detected, processed, and reacted to in real time.
+
+CORE COMPONENTS:
+- Event Producers: Generate streams of events (e.g., "OrderPlaced", "PaymentReceived")
+- Event Consumers: Listen for and react to events
+- Event Channels: Transfer events from producers to consumers (brokers, streams, buses)
+
+TWO PRIMARY MODELS:
+a) Publish-Subscribe Model: Events are sent to all subscribers. After delivery,
+   events cannot be replayed. New subscribers do not see past events.
+b) Event Streaming Model: Events are written to a durable, ordered, append-only
+   log. Clients read from any position in the stream and can replay events.
+   Supports late-joining consumers.
+
+CONSUMER PROCESSING PATTERNS:
+- Simple Event Processing: An event immediately triggers an action (e.g.,
+  serverless function triggered by event)
+- Basic Event Correlation: A consumer processes multiple related events,
+  correlating them by identifier (e.g., NServiceBus sagas, MassTransit)
+- Complex Event Processing (CEP): Analyzes series of events to identify
+  patterns, aggregations, or anomalies over time windows
+- Event Stream Processing: Uses streaming platforms (Kafka, Event Hubs) as
+  pipelines feeding stream processors
+
+TWO TOPOLOGIES:
+a) Broker Topology: Components broadcast events system-wide. Other components
+   act on or ignore events. Highly decoupled but harder to manage distributed
+   transactions. No central coordination. Components are unaware of the state
+   of any multistep business transaction. Actions are taken asynchronously.
+   Risk: distributed transactions are risky because there is no built-in
+   mechanism for restarting or replaying them.
+b) Mediator Topology: A central event mediator controls event flow, maintains
+   state, and manages error handling and restart capabilities. Components
+   broadcast commands to designated channels (often message queues). Consumers
+   are expected to process these commands. Provides more control but introduces
+   coupling and the mediator can become a bottleneck.
+
+BENEFITS:
+- Producers and consumers are decoupled
+- Easy to add new consumers without modifying producers
+- Highly scalable, elastic, and distributed
+- Consumers respond to events in near real-time
+- Subsystems maintain independent views of the event stream
+
+CHALLENGES:
+- Guaranteed delivery is difficult
+- Processing events in order or exactly once requires careful design
+- Error handling is complex in asynchronous systems (requires dedicated
+  error-handler processors that receive problematic events)
+- Data loss if components crash before processing/acknowledging events
+- Eventual consistency between services
+- Maintaining appropriate event granularity (too fine-grained overwhelms;
+  too coarse causes unnecessary processing)
+
+EVENT PAYLOAD STRATEGIES:
+- Fat Events: Include all required data in the payload. Simpler consumer logic
+  but risks data inconsistency with multiple systems of record.
+- Thin Events: Include only identifiers/keys. Consumers fetch remaining data
+  from source. Better consistency but higher latency due to lookups.
+
+============================================================
+5. CQRS (COMMAND QUERY RESPONSIBILITY SEGREGATION)
+============================================================
+
+CQRS is an architectural pattern that separates a system's read (query) and
+write (command) operations into distinct models, potentially with separate data
+stores. The fundamental principle: a method should either change state or return
+data, never both.
+
+CORE COMPONENTS:
+- Command Model (Write Side): Handles commands that modify state. Contains
+  complex business logic, validation, and domain rules. Uses its own
+  read/write database.
+- Query Model (Read Side): Handles queries that retrieve data. Optimized for
+  fast, efficient reads using denormalization, caching, or pre-aggregation.
+  Uses its own read-optimized database.
+- Synchronization Mechanism: Keeps the read model eventually consistent with
+  the write model, typically through events or change data capture.
+
+KEY CHARACTERISTICS:
+- Independent scaling of read and write workloads
+- Read and write models can use different data stores optimized for their
+  access patterns
+- Write model focuses on domain integrity; read model focuses on query
+  performance
+- Naturally leads to eventual consistency between models
+- Commands are task-based rather than data-centric (e.g., "Book hotel room"
+  not "set ReservationStatus to Reserved")
+
+INTEGRATION WITH EVENT SOURCING:
+- Event Sourcing stores all state changes as an append-only sequence of events
+  in an event store
+- The event store serves as the write-side database
+- Read models (projections) are rebuilt by replaying events
+- Provides complete audit trail, temporal queries, and the ability to rebuild
+  state from history
+- Every state change is recorded as an immutable event, enabling time-travel
+  debugging and compliance auditing
+- Simplifies domain modeling and allows creating new views by replaying events
+
+BENEFITS:
+- Independent Optimization: Read and write models can use different database
+  technologies
+- Independent Scaling: Read and write sides can be deployed and scaled separately
+- Reduced Contention: Separating read and write paths reduces database lock
+  contention
+- Cleaner Architecture: Code is segregated by business operations
+- Audit Support: When combined with event sourcing, provides complete audit trail
+
+CHALLENGES:
+- Increased system complexity
+- Eventual consistency between read and write stores (updates to read data
+  store may lag behind event generation)
+- Need for event versioning and schema evolution
+- More infrastructure to manage (multiple databases, synchronization)
+- Martin Fowler caution: "For most systems CQRS adds risky complexity" and
+  should only be applied to specific bounded contexts, not entire systems
+
+WHEN TO USE:
+- Systems with highly asymmetric read/write loads
+- Complex domain logic on the write side that would complicate read queries
+- Need for independent scaling of read and write paths
+- Mission-critical systems where performance and scalability are essential
+- Systems subject to auditing requirements
+
+============================================================
+6. SAGA PATTERN (DISTRIBUTED TRANSACTIONS)
+============================================================
+
+The saga pattern provides a solution for managing transactions across multiple
+services in a microservices architecture. A saga is a sequence of local
+transactions where each local transaction updates the database and publishes a
+message or event to trigger the next local transaction. If any step fails,
+compensating transactions undo the changes made by preceding steps.
+
+CORE CONCEPTS:
+- Compensable Transactions: Can be undone by compensating transactions with
+  the opposite effect
+- Pivot Transaction: The point of no return; after it succeeds, all subsequent
+  steps must complete
+- Retryable Transactions: Follow the pivot transaction; idempotent, guaranteed
+  to eventually succeed
+- Compensating Transactions: Explicitly undo the effects of a previously
+  completed step
+
+TWO COORDINATION APPROACHES:
+
+Choreography-Based Saga:
+- Services communicate through domain events
+- Each service listens for events and publishes new ones in response
+- No central coordinator; services react to each other's events
+- Example: Order Service creates order -> emits "OrderCreated" -> Customer
+  Service receives event and reserves credit -> publishes outcome -> Order
+  Service approves or rejects order
+- Pros: Simple, loosely coupled, no single point of failure
+- Cons: Hard to understand complex flows; risk of cyclic dependencies; difficult
+  to debug and test
+
+Orchestration-Based Saga:
+- A central orchestrator directs all participants by sending commands
+- Orchestrator creates order in PENDING state -> sends commands (like "Reserve
+  Credit") to other services -> services respond with results -> orchestrator
+  determines next steps
+- Pros: Clear flow control, easier to understand complex workflows, centralized
+  error handling
+- Cons: Orchestrator can become a single point of failure; tighter coupling
+
+KEY CHALLENGES:
+- Manual Rollback: Developer must design compensating transactions that
+  explicitly undo changes made earlier in a saga
+- Isolation Concerns: Lack of isolation means concurrent sagas may cause data
+  anomalies (dirty reads, lost updates, fuzzy reads)
+- Atomicity: Services must atomically update databases AND publish messages
+  (solved by outbox pattern)
+- Client Outcome Determination: Clients need mechanisms (polling, webhooks,
+  event notifications) to learn saga outcomes
+
+STRATEGIES TO ADDRESS ANOMALIES:
+- Semantic locks: Application-level locks during saga execution
+- Commutative updates: Design updates to be order-independent
+- Pessimistic view: Reorder saga steps to minimize dirty reads
+- Reread values: Verify data unchanged before updating
+- Version files: Log all operations and ensure correct ordering
+
+WHEN TO USE:
+- Business transactions spanning multiple service boundaries
+- When Database per Service pattern is adopted and 2PC is not an option
+- When eventual consistency is acceptable
+- When compensating actions can meaningfully undo previous steps
+
+RELATED PATTERNS:
+- Often combined with Outbox Pattern for atomicity
+- Event Sourcing for maintaining saga state
+- Aggregates and Domain Events
+
+============================================================
+7. TRANSACTIONAL OUTBOX PATTERN
+============================================================
+
+The transactional outbox pattern ensures a service can atomically update its
+database and publish messages/events to a message broker without requiring
+distributed transactions (2PC). It solves the fundamental challenge: "How to
+atomically update the database and send messages to a message broker?"
+
+HOW IT WORKS:
+1. Storage Phase: When a service updates business entities, it simultaneously
+   writes the corresponding event/message to an OUTBOX table in the same
+   database, within the same local ACID transaction.
+2. Relay Phase: A separate Message Relay process reads unsent messages from
+   the outbox table and publishes them to the message broker.
+3. Cleanup: After successful publishing, the relay marks messages as sent or
+   deletes them from the outbox.
+
+KEY COMPONENTS:
+- Sender Service: The service performing business logic
+- Database: Stores both business entities and the outbox table
+- Outbox Table: Holds pending messages/events with metadata (type, payload,
+  timestamp, status). Can be a table (relational DB) or document property (NoSQL).
+- Message Relay: Reads and publishes outbox messages to the broker
+- Message Broker: Destination for published events (Kafka, RabbitMQ, etc.)
+
+RELAY STRATEGIES:
+a) Polling Publisher: Periodically queries the outbox table for unsent messages.
+   Simple but introduces latency.
+b) Transaction Log Tailing (CDC): Monitors the database transaction log for
+   outbox inserts. Lower latency, no polling overhead, but more complex to set
+   up. Tools: Debezium, Maxwell.
+
+BENEFITS:
+- Guarantees messages are sent if and only if the database transaction succeeds
+- No need for distributed transactions or 2PC
+- Preserves message ordering across service instances
+- Works with any relational or NoSQL database
+- Avoids coupling services to both database and message broker simultaneously
+
+DRAWBACKS:
+- Message relay may publish duplicates after crashes, requiring consumer
+  idempotency
+- Adds operational complexity (relay process must be monitored and maintained)
+- Developers must remember to write to the outbox alongside business logic
+- Polling-based relay introduces latency; CDC is more complex to configure
+- Storage overhead: Events stored in the outbox consume additional space
+
+WHEN TO USE:
+- Microservices that must update state AND notify other services reliably
+- Critical financial transactions where no events can be lost
+- Systems where distributed transactions (2PC) are not feasible
+- Essential complement to the saga pattern for reliable message delivery
+
+============================================================
+8. FAN-OUT / FAN-IN PATTERN
+============================================================
+
+The fan-out/fan-in pattern divides a large task into multiple independent
+sub-tasks that execute in parallel (fan-out), then aggregates their results
+into a single outcome (fan-in). It aims to improve concurrency and optimize
+processing time.
+
+HOW IT WORKS:
+- Fan-Out Phase: A coordinator decomposes an expensive task into N smaller
+  sub-tasks and dispatches them for concurrent execution across multiple
+  workers, threads, or serverless functions.
+- Fan-In Phase: The coordinator waits for all (or a sufficient subset of)
+  sub-tasks to complete, then aggregates, merges, or reduces the results into
+  a final output.
+
+CORE COMPONENTS:
+- Coordinator/Orchestrator: Manages task decomposition, dispatching, and
+  result aggregation
+- Workers: Independent execution units processing sub-tasks in parallel
+- Shared State/Storage: A mechanism for tracking sub-task progress and
+  collecting results (database, Redis, S3, in-memory)
+- Synchronization Barrier: Logic that determines when all sub-tasks are
+  complete
+
+USE CASES:
+- Batch processing of large datasets (e.g., processing millions of records in
+  parallel chunks)
+- Map-Reduce operations
+- Parallel API calls to multiple external services
+- Image/video processing pipelines
+- Distributed testing (running test suites in parallel)
+- Data aggregation from multiple sources
+- Large-scale data processing and services requiring aggregation from multiple
+  sources before delivering a response
+
+IMPLEMENTATION APPROACHES:
+- Serverless: Azure Durable Functions, AWS Step Functions fan-out/fan-in
+- Message Queues: Dispatch sub-tasks to a queue, workers process and write
+  results to shared storage
+- In-Process: Go goroutines with WaitGroup, Java CompletableFuture,
+  Python asyncio.gather
+- Batching via fan-out: Tools like Inngest for reliable scheduling systems
+
+DESIGN CONSIDERATIONS:
+- Partial Failure Handling: What happens if some sub-tasks fail? Options
+  include retry, skip, or fail the entire operation.
+- Progress Tracking: Shared storage (database, Redis) for monitoring completion
+  of individual sub-tasks
+- Result Ordering: Sub-tasks may complete out of order; the fan-in phase may
+  need to re-order results
+- Backpressure: Limiting the degree of parallelism to avoid overwhelming
+  downstream systems
+- Timeout Management: Setting deadlines for sub-task completion to prevent
+  indefinite waiting
+
+============================================================
+9. COMPETING CONSUMERS PATTERN
+============================================================
+
+Multiple consumer instances listen on the same queue, competing to receive and
+process messages. Each message is delivered to exactly one consumer, enabling
+horizontal scaling of processing throughput.
+
+HOW IT WORKS:
+- A producer sends messages to a queue
+- Multiple consumer instances listen on the same queue
+- The message broker ensures each message is delivered to only one consumer
+- Consumers process messages in parallel, increasing throughput
+
+KEY BENEFITS:
+- Load Leveling: The queue buffers messages during traffic spikes
+- Scalability: Consumer instances can be dynamically added or removed based on
+  queue depth
+- Reliability: Failed consumers do not block others; unprocessed messages return
+  to the queue
+- No Complex Coordination: The queue handles distribution
+- Resilience: If a consumer fails, other consumers continue processing
+
+IMPORTANT CONSIDERATIONS:
+- Message Ordering: Not guaranteed across consumers; design for idempotent
+  processing
+- Poison Messages: Must detect and handle messages that repeatedly cause
+  failures (dead-letter queues)
+- Visibility Timeout: Messages become invisible to other consumers during
+  processing; if not acknowledged within timeout, they become available again
+- Scaling the Queue: A single queue can become a bottleneck; consider
+  partitioning
+
+DISTINCTION FROM PUB/SUB:
+- Competing Consumers: Each message goes to ONE consumer (work distribution)
+- Pub/Sub: Each message goes to ALL subscribers (event broadcasting)
+
+RELATIONSHIP TO TASK QUEUES:
+- Competing Consumers is the underlying delivery pattern that makes task queues
+  scalable
+- Each worker in a task queue system is a competing consumer
+
+============================================================
+10. DEAD LETTER QUEUE (DLQ) PATTERN
+============================================================
+
+A dedicated queue or topic where messages that cannot be successfully processed
+are redirected after exhausting retry attempts. Prevents poison messages from
+blocking the main processing pipeline.
+
+HOW IT WORKS:
+1. A consumer attempts to process a message
+2. If processing fails, the message is retried (with backoff)
+3. After exceeding the maximum retry count, the message is moved to the DLQ
+4. Operators monitor the DLQ and take corrective action (fix and replay,
+   discard, or alert)
+
+CATEGORIES OF FAILURES:
+- Transient Errors: Temporary issues (network timeout, service unavailable).
+  Should be retried with exponential backoff.
+- Non-Transient Errors (Poison Pills): Permanent failures (malformed message,
+  business rule violation). Should be detected early and sent to DLQ without
+  excessive retries.
+
+RETRY STRATEGIES:
+- Immediate Retry: Retry immediately (suitable only for very transient issues)
+- Fixed Delay: Retry after a constant interval
+- Exponential Backoff: Increasing delay between retries (1s, 2s, 4s, 8s...)
+- Retry Topics (Kafka pattern): Failed messages forwarded to dedicated retry
+  topics with increasing delays (retry-1m, retry-5m, retry-30m) before
+  finally reaching the DLQ. Follows a leaky bucket pattern.
+- Non-Blocking Retry: Failed deliveries forwarded to dedicated retry topics
+  first, with a separate consumer thread reprocessing failed messages, freeing
+  the main thread from being blocked.
+
+BEST PRACTICES:
+- Always set a maximum retry count
+- Monitor DLQ depth and alert on growth
+- Implement tooling for inspecting, replaying, or purging DLQ messages
+- Log sufficient context with DLQ entries for debugging
+- Separate transient from non-transient errors early in processing
+- Continuously monitor message volume, processing times, and consumer health
+
+============================================================
+11. EVENT STREAMING PATTERN
+============================================================
+
+Events are written to a durable, ordered, append-only log (event stream).
+Unlike pub/sub, events persist and consumers can read from any position in
+the stream, replay historical events, and join late.
+
+KEY CHARACTERISTICS:
+- Events are strictly ordered within a partition
+- Events are durable and retained for a configurable period (or indefinitely)
+- Consumers track their own position (offset) in the stream
+- Multiple consumer groups can read the same stream independently at different
+  speeds
+- Supports event replay and reprocessing
+
+PRIMARY IMPLEMENTATIONS:
+- Apache Kafka: Distributed event streaming platform with partitioned,
+  replicated logs
+- Amazon Kinesis: Managed event streaming service
+- Apache Pulsar: Multi-tenant distributed messaging and streaming
+- Redpanda: Kafka-compatible streaming platform
+
+USE CASES:
+- Event sourcing (rebuilding state from event history)
+- Real-time analytics and stream processing
+- Audit logging with full event history
+- Data integration and change data capture
+- Microservice communication with replay capability
+
+============================================================
+12. DELAYED AND SCHEDULED JOBS
+============================================================
+
+Delayed and scheduled jobs allow tasks to be executed at a specific future time
+or after a specified delay, rather than immediately upon submission.
+
+KEY CONCEPTS:
+- Delayed Jobs: Submitted now but executed after a specified delay
+- Scheduled Jobs: Submitted with a specific execution time
+- Periodic/Recurring Jobs: Executed on a regular schedule (cron-like)
+- Retry with Backoff: Failed tasks rescheduled with increasing delays
+
+IMPLEMENTATION PATTERNS:
+- Delay Queues: Messages become visible only after a specified delay. Supported
+  natively by SQS, RabbitMQ (via plugins), and BullMQ.
+- Scheduled Task Frameworks: Celery Beat (Python), Sidekiq Enterprise (Ruby),
+  BullMQ repeatable jobs
+- Database-backed Schedulers: Store scheduled jobs in a database; a poller
+  checks for due jobs
+- Distributed Cron: Ensures only one instance executes a scheduled job across
+  a cluster (e.g., ShedLock for Java, Celery Beat with single-beat)
+
+============================================================
+13. PRIORITY QUEUES
+============================================================
+
+The priority queue pattern enables workloads to process high-priority tasks
+before lower-priority ones, rather than processing in strict FIFO order.
+
+TWO MAIN APPROACHES:
+a) Single Queue with Priorities: All messages go to one queue with a priority
+   attribute. Simpler to manage but may starve low-priority messages.
+b) Multiple Queues by Priority Level: Separate queues for each priority level
+   (High, Medium, Low). Can use single consumer pool or multiple consumer pools.
+
+KEY CONSIDERATIONS:
+- Define priority levels clearly with measurable SLAs
+- Dynamically adjust consumer pool sizes based on queue depth
+- Consider aging: Dynamically increase priority of old messages to prevent
+  indefinite starvation
+
+============================================================
+RELATIONSHIPS BETWEEN PATTERNS
+============================================================
+
+These patterns are not mutually exclusive; they are frequently combined:
+
+1. Task Queue + Competing Consumers + DLQ: The most common background job
+   architecture. Workers compete to process queued tasks, with failed tasks
+   routed to a DLQ after retry exhaustion.
+
+2. Event-Driven + Pub/Sub + CQRS: Events flow through pub/sub channels. Write
+   operations go through the command model; read models are updated
+   asynchronously via event subscriptions.
+
+3. Saga + Outbox: The Outbox pattern solves the atomicity problem inherent in
+   sagas (needing to update database AND publish events atomically).
+
+4. CQRS + Event Sourcing + Event Streaming: Write side appends events to an
+   event store (stream). Read side projections consume the stream to build
+   materialized views.
+
+5. Fan-Out/Fan-In + Task Queues: Large batch jobs are decomposed into sub-tasks
+   placed on a queue, processed by competing consumers, with results aggregated
+   in a fan-in phase.
+
+6. Event-Driven + Saga + CQRS: Complex business workflows use sagas for
+   cross-service transactions, CQRS for optimized read/write paths, all
+   coordinated through events.
+
+7. Pub/Sub + Competing Consumers: Events broadcast to topics; each topic has
+   competing consumers for parallel processing.
+
+8. Task Queue + Priority Queue + Delayed Jobs: Comprehensive background
+   processing with urgency control and scheduling.
+
+============================================================
+ARCHITECTURAL DECISION GUIDE
+============================================================
+
+Choose Task Queues when:
+- You need reliable, at-least-once processing of discrete jobs
+- Work can be processed asynchronously and independently
+- You need to decouple producers from processing speed
+
+Choose Pub/Sub when:
+- Multiple services need to react to the same event
+- You need broadcast-style communication
+- Producers should not know about consumers
+
+Choose Event Streaming when:
+- You need durable, replayable event history
+- Multiple consumer groups process events at different speeds
+- You need to rebuild state from event history
+
+Choose CQRS when:
+- Read and write workloads have very different scaling needs
+- Complex domain logic on the write side conflicts with query optimization
+- You need independent evolution of read and write models
+
+Choose Saga when:
+- Business transactions span multiple services
+- Distributed transactions (2PC) are impractical or too slow
+- You need compensating logic for partial failures
+
+Choose Outbox when:
+- You need atomicity between database updates and event publishing
+- You are implementing sagas or event-driven architectures
+- Dual-write problems (database + message broker) must be avoided
+
+Choose Fan-Out/Fan-In when:
+- A large task can be decomposed into independent parallel sub-tasks
+- You need to reduce total processing time through parallelism
+- Results from multiple sources must be aggregated
+
+============================================================
+REFERENCES AND SOURCES
+============================================================
+
+- Microsoft Azure Architecture Center: Event-Driven Architecture Style
+  https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven
+
+- Microsoft Azure Architecture Center: CQRS Pattern
+  https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs
+
+- Microsoft Azure Architecture Center: Saga Design Pattern
+  https://learn.microsoft.com/en-us/azure/architecture/patterns/saga
+
+- Microservices.io: Saga Pattern
+  https://microservices.io/patterns/data/saga.html
+
+- Microservices.io: Transactional Outbox Pattern
+  https://microservices.io/patterns/data/transactional-outbox.html
+
+- Microservices.io: CQRS Pattern
+  https://microservices.io/patterns/data/cqrs.html
+
+- Google Cloud: Event-Driven Architecture with Pub/Sub
+  https://cloud.google.com/solutions/event-driven-architecture-pubsub
+
+- Solace: Event-Driven Architecture Patterns
+  https://solace.com/event-driven-architecture-patterns/
+
+- ByteByteGo: Messaging Patterns Explained
+  https://blog.bytebytego.com/p/messaging-patterns-explained-pub
+
+- DesignGurus: Grokking Messaging Patterns
+  https://www.designgurus.io/blog/message-patterns
+
+- Full Stack Python: Task Queues
+  https://www.fullstackpython.com/task-queues.html
+
+- Uber Engineering: Reliable Reprocessing and Dead Letter Queues
+  https://www.uber.com/blog/reliable-reprocessing/
+
+- Confluent: Kafka Dead Letter Queue Guide
+  https://www.confluent.io/learn/kafka-dead-letter-queue/
+
+- Java Design Patterns: Fan-Out/Fan-In Pattern
+  https://java-design-patterns.com/patterns/fanout-fanin/
+
+- DZone: Understanding the Fan-Out/Fan-In API Integration Pattern
+  https://dzone.com/articles/understanding-the-fan-out-fan-in-api-integration-p
+
+- Mia-Platform: Understanding Event Sourcing and CQRS
+  https://mia-platform.eu/blog/understanding-event-sourcing-and-cqrs-pattern/
+
+- Martin Fowler: CQRS
+  https://www.martinfowler.com/bliki/CQRS.html
+
+- Confluent: Event-Driven Architecture
+  https://www.confluent.io/learn/event-driven-architecture/
+
+- IBM: Patterns in Event-Driven Architectures
+  https://ibm-cloud-architecture.github.io/refarch-eda/patterns/intro/
+
+- AWS: Pub/Sub Messaging
+  https://aws.amazon.com/what-is/pub-sub-messaging/
+
+- Debezium: Reliable Microservices Data Exchange with the Outbox Pattern
+  https://debezium.io/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern/
+
+- DEV Community: Designing a Job Queue System - Sidekiq and Background Processing
+  https://dev.to/sgchris/designing-a-job-queue-system-sidekiq-and-background-processing-2oln
+
+- Medium: Background Job Processing - Sidekiq vs Bull vs Celery Comparison
+  https://medium.com/@sohail_saifii/background-job-processing-sidekiq-vs-bull-vs-celery-comparison-02d009ceb40c
+
+- Redpanda: Reliable Message Processing with Dead Letter Queue
+  https://www.redpanda.com/blog/reliable-message-processing-with-dead-letter-queue
+
+- DEV Community: Queue-Based Exponential Backoff
+  https://dev.to/andreparis/queue-based-exponential-backoff-a-resilient-retry-pattern-for-distributed-systems-37f3
+
+- OneUptime: How to Implement Fan-Out/Fan-In Patterns with Azure Durable Functions
+  https://oneuptime.com/blog/post/2026-02-16-how-to-implement-fan-out-fan-in-patterns-with-azure-durable-functions/view

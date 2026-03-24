@@ -1,0 +1,130 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Backend Architecture Design Clean Architecture & DDD
+SUB-QUESTION: Q5 - What are common pitfalls, trade-offs, anti-patterns, and when NOT to use these approaches?
+PROCESSED: 2026-03-03
+============================================================
+
+## Pitfalls, Trade-Offs, Anti-Patterns, and When NOT to Use Clean Architecture + DDD
+
+### When NOT to Use Clean Architecture
+
+1. **Simple CRUD Applications**: If the app is primarily create-read-update-delete with little business logic, Clean Architecture adds unnecessary ceremony
+2. **Small Teams (1-2 developers)**: When the entire codebase fits in one person's mental model, layered separation may be overhead
+3. **Short-lived Projects**: Prototypes, proof-of-concepts, and tools with limited lifespan don't benefit from long-term maintainability investment
+4. **CLI Tools and Utilities**: Infrastructure tools, scripts, and simple utilities don't need enterprise architecture
+5. **Library Projects**: Users may be unfamiliar with the pattern; libraries should be easy to consume
+6. **When Time-to-Market Is Critical**: Initial development with Clean Architecture is slower; if speed matters more than maintainability, start simpler
+
+### When NOT to Use DDD
+
+1. **Simple Domains**: If the business logic is straightforward, DDD's tactical patterns add complexity without value
+2. **No Access to Domain Experts**: DDD requires continuous collaboration with domain experts; without them, you're guessing
+3. **Generic/Supporting Subdomains**: DDD is for core domains; use simpler approaches for authentication, email, logging
+4. **Speculative Requirements**: DDD assumes deep understanding of the domain; uncertain requirements lead to poor models
+5. **Greenfield Without Domain Understanding**: Don't model what you don't understand yet
+
+### Common Anti-Patterns
+
+#### 1. Anemic Domain Model
+- **What**: Entities are data holders (getters/setters only); all logic in service classes
+- **Why it happens**: Habit from procedural or transaction-script patterns
+- **Impact**: Defeats the purpose of DDD; logic scattered across services instead of encapsulated
+- **Fix**: Move business rules into entities and value objects; services coordinate, not compute
+
+#### 2. Tactical DDD Without Strategic DDD
+- **What**: Teams jump to aggregates and entities without defining bounded contexts first
+- **Why it happens**: Tactical patterns are more concrete and feel productive
+- **Impact**: "Beautiful Aggregates that make no business sense" — no clear boundaries
+- **Fix**: Always start with strategic design (bounded contexts, context mapping, ubiquitous language)
+
+#### 3. Excessive Layering
+- **What**: 5+ layers, each with its own DTOs and mapping code
+- **Why it happens**: Over-interpretation of Clean Architecture diagrams
+- **Impact**: Massive boilerplate; simple changes require touching 8+ files
+- **Fix**: Start with 2-3 layers; add more only when complexity justifies it
+
+#### 4. Interface Per Implementation (1:1 mapping)
+- **What**: Every struct/class has a matching interface, even when there's only one implementation
+- **Why it happens**: "Programming to interfaces" taken too literally
+- **Impact**: Double the files, no actual flexibility gained
+- **Fix**: Create interfaces only when you need multiple implementations or for testing boundaries
+
+#### 5. Over-Mapping Between Layers
+- **What**: Separate models for each layer (domain model, persistence model, API model, DTO) for every entity
+- **Why it happens**: Strict interpretation of "data format independence"
+- **Impact**: Tedious conversion code; changes cascade through all models
+- **Fix**: Start with shared models; separate only when the models genuinely diverge
+
+#### 6. CQRS for Simple CRUD
+- **What**: Separate read/write models for basic operations
+- **Why it happens**: Architecture astronauting; copying patterns from complex systems
+- **Impact**: 2x the code for no benefit
+- **Fix**: Use CQRS only when read and write patterns genuinely differ (different optimization needs)
+
+#### 7. Big Bang Architecture
+- **What**: Adopting Clean Architecture + DDD + CQRS + Event Sourcing all at once
+- **Why it happens**: Excitement about patterns; cargo culting from conference talks
+- **Impact**: Team overwhelmed; productivity drops; patterns misapplied
+- **Fix**: Adopt incrementally; start with domain separation, add patterns as complexity grows
+
+#### 8. Framework Coupling in Domain
+- **What**: Domain entities depend on ORM annotations, web framework types, or database-specific code
+- **Why it happens**: Convenience; ORMs encourage entity annotations
+- **Impact**: Violates dependency rule; domain logic tied to infrastructure
+- **Fix**: Keep domain pure; use mapping in infrastructure layer
+
+### Key Trade-Offs
+
+| Benefit | Cost |
+|---------|------|
+| Long-term maintainability | Higher initial development time |
+| Testability (isolated unit tests) | More files and indirection |
+| Flexibility (swap databases, frameworks) | Rarely actually swap in practice |
+| Team parallelization | Learning curve for new developers |
+| Clear responsibility boundaries | Over-engineering risk for simple domains |
+| Explicit domain knowledge | Requires domain expert access |
+| Code organization at scale | Organizational overhead at small scale |
+
+### Practical Decision Framework
+
+**Use Clean Architecture + DDD When:**
+- Project will exist and grow for months/years ✓
+- Team of 3+ developers ✓
+- Genuinely complex domain logic ✓
+- Would benefit from parallel layer development ✓
+- Tests are too slow or hard to write ✓
+- Multiple bounded contexts / microservices ✓
+
+**Don't Use When:**
+- Project is simple CRUD ✗
+- Solo developer or tiny team ✗
+- Prototype / throwaway code ✗
+- Domain is trivial (to-do app) ✗
+- No access to domain experts ✗
+- Time-to-market is the #1 priority ✗
+
+### Red Flags in Implementation
+
+1. **Can't inject dependencies by hand** → over-complex DI setup
+2. **Mocking everything in tests, only checking mock calls** → testing implementation, not behavior
+3. **Different teams implementing the pattern differently** → no shared understanding
+4. **Structure requires hours to explain** → too complex for the team
+5. **Simple feature requires touching 10+ files** → excessive layering
+6. **Can't explain why a pattern is needed** → cargo culting
+7. **Domain model looks like database schema** → persistence-driven design, not domain-driven
+8. **Spending hours debating directory structure** → focusing on form over substance
+
+### Expert Advice
+
+- "Start simple and evolve your architecture — don't force Clean Architecture from the start if your project doesn't need it yet" (Three Dots Labs)
+- "The goal is not using any kind of architecture. The goal is to use something that is useful for you. It supports your velocity" (Three Dots Labs)
+- "If explaining your clean architecture takes more than half an hour, probably something is wrong"
+- "Deploy refactored code daily rather than in massive pull requests" (Three Dots Labs)
+- "DDD without strategic design is like building a house without a floor plan"
+
+REFERENCES:
+- Three Dots Labs, "Is Clean Architecture Overengineering?": https://threedots.tech/episode/is-clean-architecture-overengineering/
+- Wojciechowski, "Clean Architecture and DDD in Practice 2025": https://wojciechowski.app/en/articles/clean-architecture-domain-driven-design-2025
+- Hacker News discussion on Clean DDD: https://news.ycombinator.com/item?id=41747771
+- Dev.to, "Finding the Right Balance Between DDD, Clean and Hexagonal": https://dev.to/y9vad9/digging-deep-to-find-the-right-balance-between-ddd-clean-and-hexagonal-architectures-4dnn

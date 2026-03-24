@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zynapse-KG — 3D Knowledge Graph</title>
+<script src="lib/three.min.js"></script>
+<script src="lib/3d-force-graph.min.js"></script>
+<link href="lib/fonts/fonts.css" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06060c;--s1:#0d0d18;--s2:#151528;
+  --tx:#e8e8f4;--tx2:#a0a0c0;--dim:#606080;
+  --acc:#6ee7b7;--border:rgba(110,231,183,.1);
+  --panel:rgba(8,8,16,.95);
+}
+body{background:var(--bg);color:var(--tx);font-family:'DM Sans',system-ui,sans-serif;overflow:hidden;height:100vh}
+#mount{width:100vw;height:100vh}
+
+.top{position:fixed;top:0;left:0;right:0;height:48px;display:flex;align-items:center;padding:0 18px;
+  background:linear-gradient(180deg,rgba(6,6,12,.98) 40%,rgba(6,6,12,.4) 90%,transparent);z-index:100;gap:14px}
+.brand{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13px;color:var(--acc);display:flex;align-items:center;gap:6px}
+.brand span{color:var(--dim);font-weight:300}
+.brand svg{width:16px;height:16px;opacity:.8}
+.srch{flex:1;max-width:300px;position:relative}
+.srch svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:13px;height:13px;color:var(--dim);pointer-events:none}
+.srch input{width:100%;background:var(--s1);border:1px solid var(--border);border-radius:7px;padding:6px 10px 6px 30px;
+  color:var(--tx);font:12px 'DM Sans',sans-serif;outline:none;transition:.2s}
+.srch input:focus{border-color:var(--acc);box-shadow:0 0 16px rgba(110,231,183,.06)}
+.srch input::placeholder{color:var(--dim)}
+.toggle{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:500;padding:4px 12px;border-radius:14px;
+  border:1px solid var(--border);background:var(--s1);display:flex;align-items:center;gap:6px;cursor:pointer;transition:.2s;user-select:none}
+.toggle:hover{border-color:rgba(255,255,255,.15)}
+.toggle .dot{width:6px;height:6px;border-radius:50%;transition:.3s}
+.toggle .dot.d{background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.toggle .dot.c{background:#fb923c;box-shadow:0 0 6px #fb923c}
+.st{display:flex;gap:8px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--dim)}
+.st b{color:var(--tx);font-weight:600}
+
+.pnl{position:fixed;top:54px;right:12px;width:340px;max-height:calc(100vh - 66px);
+  background:var(--panel);border:1px solid var(--border);border-radius:12px;backdrop-filter:blur(28px);
+  z-index:200;overflow-y:auto;opacity:0;transform:translateX(14px);pointer-events:none;transition:.22s ease}
+.pnl.open{opacity:1;transform:none;pointer-events:auto}
+.ph{padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pn{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;line-height:1.3;word-break:break-word}
+.pb{display:inline-block;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:3px 8px;border-radius:3px;text-transform:uppercase;letter-spacing:.5px;margin-top:5px}
+.px{width:24px;height:24px;border-radius:5px;border:1px solid rgba(255,255,255,.06);background:0;color:var(--dim);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.px:hover{background:var(--s2);color:var(--tx)}
+.pd{padding:12px 16px;font-size:14px;color:var(--tx2);line-height:1.6;border-bottom:1px solid rgba(255,255,255,.04)}
+.ps{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:1px;padding:14px 16px 6px}
+.rl{padding:8px 16px;display:flex;align-items:flex-start;gap:8px;font-size:13px;cursor:pointer;transition:.1s}
+.rl:hover{background:rgba(255,255,255,.03)}
+.rl .ar{font-family:'JetBrains Mono',monospace;color:var(--acc);font-size:12px;flex-shrink:0;width:14px;margin-top:2px}
+.rl .rt{font-family:'JetBrains Mono',monospace;font-size:11px;background:rgba(167,139,250,.1);color:#a78bfa;padding:2px 6px;border-radius:3px}
+.rl .rd{color:var(--dim);font-size:12px;margin-top:3px;line-height:1.4}
+.pnl::-webkit-scrollbar{width:2px}
+.pnl::-webkit-scrollbar-thumb{background:rgba(110,231,183,.1);border-radius:2px}
+
+.leg{position:fixed;bottom:12px;left:12px;background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;backdrop-filter:blur(24px);padding:10px 14px;z-index:100;min-width:150px;
+  max-height:calc(100vh - 80px);overflow-y:auto}
+.leg-t{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.li{display:flex;align-items:center;gap:6px;padding:2px 0;font-size:11px;cursor:pointer;transition:.15s}
+.li:hover{opacity:.7}
+.li .ld{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.li .lc{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--dim);margin-left:auto}
+
+.help{position:fixed;bottom:12px;right:12px;font-family:'JetBrains Mono',monospace;font-size:9px;
+  color:var(--dim);background:var(--panel);border:1px solid rgba(255,255,255,.04);border-radius:7px;
+  padding:7px 10px;backdrop-filter:blur(20px);z-index:100;line-height:1.8}
+.help kbd{background:var(--s2);border:1px solid rgba(255,255,255,.08);border-radius:3px;padding:0 3px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="3" r="1.5"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="19" r="1.5"/><line x1="12" y1="6" x2="12" y2="9"/><line x1="9.5" y1="13.5" x2="5.5" y2="17.5"/><line x1="14.5" y1="13.5" x2="18.5" y2="17.5"/></svg>
+    Zynapse<span>Studio</span>
+  </div>
+  <div class="srch">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+    <input id="si" placeholder="Search entities..." autocomplete="off" spellcheck="false">
+  </div>
+  <div class="toggle" id="tog" title="Toggle cluster/detail view">
+    <span class="dot d" id="zd"></span>
+    <span id="zl" style="color:var(--acc)">DETAIL</span>
+  </div>
+  <div class="st"><span><b id="sn">0</b> nodes</span><span><b id="se">0</b> edges</span><span><b id="ss">0</b> src</span></div>
+</div>
+
+<div id="mount"></div>
+
+<div class="pnl" id="pnl">
+  <div class="ph"><div><div class="pn" id="pt"></div><div class="pb" id="pb"></div></div><button class="px" id="px">✕</button></div>
+  <div class="pd" id="pd"></div>
+  <div id="pr"></div>
+</div>
+
+<div class="leg"><div class="leg-t">Entity Types</div><div id="lb"></div></div>
+
+<div class="help">
+  <kbd>Hover</kbd> details &nbsp;<kbd>Click</kbd> zoom &nbsp;<kbd>Scroll</kbd> zoom &nbsp;<kbd>Drag</kbd> rotate &nbsp;<kbd>Esc</kbd> reset &nbsp;<kbd>/</kbd> search &nbsp;<kbd>Tab</kbd> cluster
+</div>
+
+<script>
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML.replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+const PAL={
+  Concept:'#5b9bf5',Method:'#9d7ef0',Technology:'#1ec8e0',Pattern:'#f09030',
+  Function:'#e8b420',Type:'#e868a0',Package:'#30c890',Person:'#f06878',
+  Organization:'#d870f0',Protocol:'#38b0f0',Standard:'#90d830',Interface:'#28c8b0',
+  Struct:'#b078f0',Endpoint:'#f07020',Middleware:'#e8c020',Config:'#8898b0',
+  Error:'#e84040',Test:'#50e0a0',Migration:'#7850e0','KG Hub':'#6ee7b7',
+};
+const cc=t=>PAL[t]||'#5c5c7e';
+
+let allN=[],allE=[],G=null,clustered=false,sel=null,nodeById={},adjOut={},adjIn={};
+
+// ══════════════════════════════════════
+// Text sprite factory (canvas-based)
+// ══════════════════════════════════════
+function makeLabel(node) {
+  if (typeof THREE === 'undefined') return null;
+
+  const text = node.label || node.id || '?';
+  const isHub = node.isHub;
+  const isCl = node.isCluster;
+  const color = isHub ? '#6ee7b7' : '#e8cca0';
+  const fontSize = isHub ? 28 : isCl ? 22 : 14;
+  const bold = isHub || isCl;
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const fontStr = (bold ? 'bold ' : '') + fontSize + "px 'JetBrains Mono', monospace";
+  ctx.font = fontStr;
+  const tw = ctx.measureText(text).width;
+
+  const pad = 14;
+  canvas.width = Math.max(64, Math.ceil(tw + pad * 2));
+  canvas.height = Math.ceil(fontSize * 1.6 + pad * 2);
+
+  ctx.font = fontStr;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.9)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 2;
+  ctx.fillStyle = color;
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, sizeAttenuation: true });
+  const sprite = new THREE.Sprite(mat);
+
+  const sphereR = 3 * Math.cbrt(node.val || 1);
+  const scale = 0.07;
+  sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
+  sprite.position.set(0, sphereR + 2, 0);
+  sprite.renderOrder = 999;
+
+  return sprite;
+}
+
+// ══════════════════════════════════════
+// Load data
+// ══════════════════════════════════════
+async function boot() {
+  try {
+    const r = await fetch('/api/graph');
+    if (r.ok) { const d = await r.json(); allN = d.nodes || []; allE = d.edges || []; } else throw 0;
+  } catch {
+    try {
+      const [n, e] = await Promise.all([
+        fetch('data/graph/nodes.json').then(r => r.ok ? r.json() : Promise.reject()),
+        fetch('data/graph/edges.json').then(r => r.ok ? r.json() : Promise.reject()),
+      ]); allN = n; allE = e;
+    } catch { allN = SAM.n; allE = SAM.e; document.querySelector('.brand span').textContent = 'Studio (sample)'; }
+  }
+  const cm = {};
+  allE.forEach(e => { cm[e.source] = (cm[e.source] || 0) + 1; cm[e.target] = (cm[e.target] || 0) + 1; });
+  allN.forEach(n => { n.group = n.type || 'Unknown'; n._c = cm[n.id] || 0; n.val = Math.max(0.8, Math.log2(n._c + 2) * 0.7); });
+  nodeById = {}; allN.forEach(n => nodeById[n.id] = n);
+  // Pre-compute adjacency maps for O(1) edge lookups in showP
+  adjOut = {}; adjIn = {};
+  allE.forEach(e => { (adjOut[e.source] ??= []).push(e); (adjIn[e.target] ??= []).push(e); });
+
+  const sr = new Set(); allN.forEach(n => (n.sources || []).forEach(s => sr.add(s)));
+  document.getElementById('sn').textContent = allN.length;
+  document.getElementById('se').textContent = allE.length;
+  document.getElementById('ss').textContent = sr.size;
+
+  const tc = {}; allN.forEach(n => tc[n.group] = (tc[n.group] || 0) + 1);
+  mkLeg(tc);
+  mkGraph();
+}
+
+// ══════════════════════════════════════
+// Data builders
+// ══════════════════════════════════════
+function clusterD() {
+  const grp = {};
+  allN.forEach(n => { if (!grp[n.group]) grp[n.group] = { items: [], ec: 0 }; grp[n.group].items.push(n); });
+  allE.forEach(e => { const s = nodeById[e.source]; if (s && grp[s.group]) grp[s.group].ec++; });
+  const cross = {};
+  allE.forEach(e => {
+    const s = nodeById[e.source], t = nodeById[e.target];
+    if (!s || !t || s.group === t.group) return;
+    const k = [s.group, t.group].sort().join('|'); cross[k] = (cross[k] || 0) + 1;
+  });
+  const nodes = [{ id: '__hub__', label: 'Knowledge Graph', type: 'KG Hub', group: 'KG Hub',
+    description: `${allN.length} entities · ${allE.length} relationships`,
+    val: 6, isHub: true, _c: Object.keys(grp).length, fx: 0, fy: 0, fz: 0 }];
+  const links = [];
+  Object.entries(grp).forEach(([name, d]) => {
+    nodes.push({ id: `__g_${name}`, label: name, type: name, group: name,
+      description: `${d.items.length} entities · ${d.ec} edges`,
+      val: Math.max(2, Math.sqrt(d.items.length) * 1.5), isCluster: true, clusterSize: d.items.length, _c: d.ec });
+    links.push({ source: '__hub__', target: `__g_${name}`, relation: 'contains', val: Math.sqrt(d.items.length) });
+  });
+  Object.entries(cross).forEach(([k, cnt]) => {
+    const [a, b] = k.split('|');
+    links.push({ source: `__g_${a}`, target: `__g_${b}`, relation: `${cnt}×`, val: Math.sqrt(cnt) * .6 });
+  });
+  return { nodes, links };
+}
+
+function detailD() {
+  const hub = { id: '__hub__', label: 'Knowledge Graph', type: 'KG Hub', group: 'KG Hub',
+    description: `${allN.length} entities · ${allE.length} relationships`,
+    val: 4, isHub: true, _c: allN.length, fx: 0, fy: 0, fz: 0 };
+  const nodes = [hub, ...allN.map(n => ({ ...n }))];
+  const tops = {};
+  allN.forEach(n => { if (!tops[n.group] || n._c > tops[n.group]._c) tops[n.group] = n; });
+  const links = [
+    ...Object.values(tops).map(n => ({ source: '__hub__', target: n.id, relation: 'anchors', val: .15 })),
+    ...allE.map(e => ({ ...e, val: .6 }))
+  ];
+  return { nodes, links };
+}
+
+// ══════════════════════════════════════
+// Graph init
+// ══════════════════════════════════════
+function mkGraph() {
+  if (typeof ForceGraph3D === 'undefined') {
+    document.getElementById('mount').innerHTML = '<div style="color:#e84040;padding:40px;font-family:monospace">Failed to load 3D graph library. Check web/lib/ directory.</div>';
+    return;
+  }
+  const el = document.getElementById('mount');
+
+  G = new ForceGraph3D(el)
+    .backgroundColor('#06060c')
+    .showNavInfo(false)
+    .nodeId('id')
+    .nodeVal(n => n.val || 1)
+    .nodeRelSize(3)
+    .nodeResolution(20)
+    .nodeOpacity(1)
+    .nodeColor(n => n.isHub ? '#6ee7b7' : cc(n.type || n.group))
+    .nodeLabel('')
+    .linkLabel(l => {
+      const s = typeof l.source === 'object' ? (l.source.label || l.source.id || '') : (nodeById[l.source]?.label || l.source || '');
+      const t = typeof l.target === 'object' ? (l.target.label || l.target.id || '') : (nodeById[l.target]?.label || l.target || '');
+      return `${esc(s)} \u2192 ${esc(t)}: ${esc(l.relation || '')}`;
+    })
+    .linkWidth(l => Math.max(0.8, (l.val || .5) * 1.5))
+    .linkOpacity(0.7)
+    .linkColor(l => {
+      const sn = typeof l.source === 'object' ? l.source : nodeById[l.source];
+      if (sn?.isHub) return '#6ee7b730';
+      return cc(sn?.type || sn?.group || '') + '45';
+    })
+    .linkDirectionalArrowLength(4)
+    .linkDirectionalArrowRelPos(0.88)
+    .linkDirectionalArrowColor(l => {
+      const sn = typeof l.source === 'object' ? l.source : nodeById[l.source];
+      return cc(sn?.type || sn?.group || '') + '60';
+    })
+    .linkDirectionalParticles(l => (l.val || 0) > .4 ? 1 : 0)
+    .linkDirectionalParticleWidth(1.5)
+    .linkDirectionalParticleSpeed(.004)
+    .linkDirectionalParticleColor(l => {
+      const sn = typeof l.source === 'object' ? l.source : nodeById[l.source];
+      return cc(sn?.type || sn?.group || '') + '70';
+    })
+    .linkCurvature(.12)
+    .d3AlphaDecay(.03)
+    .d3VelocityDecay(.4)
+    .warmupTicks(120)
+    .cooldownTime(3000)
+    .enableNodeDrag(false)
+    .onNodeHover(onNodeHover)
+    .onNodeClick(onNodeClick)
+    .onLinkClick(onLinkClick)
+    .onBackgroundClick(closeP)
+    .onEngineStop(() => { if (!sel) G.zoomToFit(800, 40); });
+
+  G.nodeThreeObjectExtend(true).nodeThreeObject(n => {
+    try { return makeLabel(n); } catch(e) { console.warn('Label error:', e); return null; }
+  });
+
+  try {
+    const scene = G.scene();
+    scene.children.filter(c => c.isLight).forEach(l => scene.remove(l));
+    scene.add(new THREE.AmbientLight(0x303050, 2.5));
+    const key = new THREE.DirectionalLight(0xffffff, .5); key.position.set(100, 200, 80); scene.add(key);
+    const fill = new THREE.DirectionalLight(0x6ee7b7, .1); fill.position.set(-80, -50, 100); scene.add(fill);
+  } catch (e) { }
+
+  refresh();
+}
+
+function refresh() {
+  if (!G) return;
+  // Dispose old sprite GPU resources before replacing
+  const old = G.graphData();
+  if (old.nodes) old.nodes.forEach(n => {
+    if (n.__threeObj) n.__threeObj.traverse(c => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) { if (c.material.map) c.material.map.dispose(); c.material.dispose(); }
+    });
+  });
+  const d = clustered ? clusterD() : detailD();
+  nodeById = {}; d.nodes.forEach(n => nodeById[n.id] = n);
+  // Rebuild adjacency maps for current view (detail or cluster edges)
+  adjOut = {}; adjIn = {};
+  d.links.forEach(e => {
+    const s = typeof e.source === 'object' ? e.source.id : e.source;
+    const t = typeof e.target === 'object' ? e.target.id : e.target;
+    (adjOut[s] ??= []).push(e); (adjIn[t] ??= []).push(e);
+  });
+  G.graphData({ nodes: [...d.nodes], links: [...d.links] });
+  // Re-apply active search filter to new graph data
+  const sq = document.getElementById('si').value.toLowerCase().trim();
+  if (sq) {
+    const gd = G.graphData();
+    gd.nodes.forEach(n => { n.__m = n.isHub || (n.label || '').toLowerCase().includes(sq) || (n.description || '').toLowerCase().includes(sq); });
+    G.nodeColor(n => n.isHub ? '#6ee7b7' : n.__m ? cc(n.type || n.group) : '#101020');
+    G.nodeVisibility(n => n.__m || n.isHub);
+    G.linkOpacity(.08);
+  }
+}
+
+// ══════════════════════════════════════
+// Toggle
+// ══════════════════════════════════════
+function toggleMode() {
+  clustered = !clustered;
+  const zd = document.getElementById('zd'), zl = document.getElementById('zl');
+  if (clustered) { zd.className = 'dot c'; zl.textContent = 'CLUSTER'; zl.style.color = '#fb923c'; }
+  else { zd.className = 'dot d'; zl.textContent = 'DETAIL'; zl.style.color = 'var(--acc)'; }
+  refresh();
+  setTimeout(() => G?.zoomToFit(800, 40), 200);
+}
+document.getElementById('tog').onclick = toggleMode;
+
+// ══════════════════════════════════════
+// Interactions
+// ══════════════════════════════════════
+let hoverTimeout = null;
+
+function onNodeHover(n) {
+  document.getElementById('mount').style.cursor = n ? 'pointer' : '';
+  clearTimeout(hoverTimeout);
+  if (!n) { hoverTimeout = setTimeout(() => { if (!sel) closeP(); }, 300); return; }
+  if (!sel) hoverTimeout = setTimeout(() => showP(n), 60);
+}
+
+function onNodeClick(n) {
+  if (!n) return;
+  if (n.isCluster) { if (clustered) toggleMode(); return; }
+  if (n.isHub) return;
+  sel = n;
+  showP(n);
+  G.cameraPosition({ x: n.x + 40, y: n.y + 20, z: n.z + 40 }, { x: n.x, y: n.y, z: n.z }, 800);
+}
+
+function onLinkClick(l) {
+  if (!l) return;
+  clearTimeout(hoverTimeout);
+  sel = l;
+  const sl = typeof l.source === 'object' ? (l.source.label || l.source.id) : l.source;
+  const tl = typeof l.target === 'object' ? (l.target.label || l.target.id) : l.target;
+  document.getElementById('pt').textContent = `${sl} \u2192 ${tl}`;
+  const b = document.getElementById('pb');
+  b.textContent = l.relation || 'related'; b.style.cssText = 'background:rgba(167,139,250,.12);color:#a78bfa';
+  document.getElementById('pd').textContent = l.description || '';
+  document.getElementById('pr').innerHTML = '';
+  document.getElementById('pnl').classList.add('open');
+}
+
+function showP(n) {
+  const c = cc(n.type || n.group);
+  document.getElementById('pt').textContent = n.label || n.id;
+  const b = document.getElementById('pb');
+  b.textContent = n.type || n.group || 'Entity'; b.style.cssText = `background:${c}18;color:${c}`;
+  document.getElementById('pd').textContent = n.description || 'No description.';
+
+  const el = document.getElementById('pr'); el.innerHTML = '';
+
+  // For cluster nodes, show members and cross-group edges
+  if (n.isCluster) {
+    const groupName = n.label;
+    const members = allN.filter(x => (x.type || x.group) === groupName && !x.isHub);
+    let ch = `<div class="ps">Members (${members.length})</div>`;
+    members.slice(0, 15).forEach(m => {
+      ch += `<div class="rl"><span class="ar" style="color:${c}">●</span><span>${esc(m.label)}</span></div>`;
+    });
+    if (members.length > 15) ch += `<div class="rl"><span class="ar">…</span><span style="color:var(--dim)">+${members.length - 15} more</span></div>`;
+    el.innerHTML = ch;
+    document.getElementById('pnl').classList.add('open');
+    return;
+  }
+
+  const out = adjOut[n.id] || [];
+  const inc = adjIn[n.id] || [];
+
+  // Helper: force-graph mutates source/target from strings to objects after simulation
+  const eid = v => (typeof v === 'object' && v !== null) ? v.id : v;
+
+  let html = '';
+  if (out.length) {
+    html += '<div class="ps">Outgoing →</div>';
+    out.forEach(e => {
+      const tid = eid(e.target);
+      const tn = nodeById[tid]; const tc = tn ? cc(tn.type) : '#5c5c7e';
+      html += `<div class="rl" data-go="${esc(tid)}"><span class="ar">→</span><div>
+        <span class="rt">${esc(e.relation || 'related')}</span> <span style="color:${tc}">${esc(tn?.label || tid)}</span>
+        ${e.description ? `<div class="rd">${esc(e.description)}</div>` : ''}</div></div>`;
+    });
+  }
+  if (inc.length) {
+    html += '<div class="ps">← Incoming</div>';
+    inc.forEach(e => {
+      const sid = eid(e.source);
+      const sn = nodeById[sid]; const sc = sn ? cc(sn.type) : '#5c5c7e';
+      html += `<div class="rl" data-go="${esc(sid)}"><span class="ar">←</span><div>
+        <span class="rt">${esc(e.relation || 'related')}</span> <span style="color:${sc}">${esc(sn?.label || sid)}</span>
+        ${e.description ? `<div class="rd">${esc(e.description)}</div>` : ''}</div></div>`;
+    });
+  }
+  if (n.sources?.length) {
+    html += '<div class="ps">Sources</div>';
+    n.sources.forEach(s => html += `<div class="rl"><span class="ar" style="color:var(--dim)">📄</span><span style="color:var(--dim);font-size:11px">${esc(s)}</span></div>`);
+  }
+  el.innerHTML = html;
+  el.querySelectorAll('[data-go]').forEach(r => r.onclick = () => {
+    const nd = nodeById[r.dataset.go]; if (nd) { showP(nd); onNodeClick(nd); }
+  });
+  document.getElementById('pnl').classList.add('open');
+}
+
+function closeP() { document.getElementById('pnl').classList.remove('open'); sel = null; }
+
+// ══════════════════════════════════════
+// Legend
+// ══════════════════════════════════════
+function mkLeg(tc) {
+  const el = document.getElementById('lb'); el.innerHTML = '';
+  Object.entries(tc).sort((a, b) => b[1] - a[1]).forEach(([t, n]) => {
+    const r = document.createElement('div'); r.className = 'li';
+    r.innerHTML = `<span class="ld" style="background:${cc(t)};box-shadow:0 0 4px ${cc(t)}40"></span><span>${esc(t)}</span><span class="lc">${n}</span>`;
+    r.onclick = () => { const nd = Object.values(nodeById).find(x => (x.type || x.group) === t && !x.isHub); if (nd) onNodeClick(nd); };
+    el.appendChild(r);
+  });
+}
+
+// ══════════════════════════════════════
+// Search (debounced)
+// ══════════════════════════════════════
+let _searchTimer = null;
+document.getElementById('si').addEventListener('input', e => {
+  if (!G) return;
+  clearTimeout(_searchTimer);
+  _searchTimer = setTimeout(() => {
+    const q = e.target.value.toLowerCase().trim();
+    if (!q) {
+      // Clean up search markers from nodes
+      const gd = G.graphData();
+      gd.nodes.forEach(n => { delete n.__m; });
+      G.nodeColor(n => n.isHub ? '#6ee7b7' : cc(n.type || n.group));
+      G.nodeVisibility(() => true);
+      G.linkOpacity(0.7);
+      return;
+    }
+    const gd = G.graphData();
+    gd.nodes.forEach(n => { n.__m = n.isHub || (n.label || '').toLowerCase().includes(q) || (n.description || '').toLowerCase().includes(q); });
+    G.nodeColor(n => n.isHub ? '#6ee7b7' : n.__m ? cc(n.type || n.group) : '#101020');
+    G.nodeVisibility(n => n.__m || n.isHub);
+    G.linkOpacity(.08);
+  }, 150);
+});
+
+// ══════════════════════════════════════
+// Keys
+// ══════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeP(); const s = document.getElementById('si'); s.value = ''; s.dispatchEvent(new Event('input')); G?.zoomToFit(800, 40); }
+  if (e.key === 'Tab' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); toggleMode(); }
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); document.getElementById('si').focus(); }
+});
+document.getElementById('px').onclick = closeP;
+
+// ══════════════════════════════════════
+// Sample
+// ══════════════════════════════════════
+const SAM = { n: [
+  { id: "goroutine", label: "Goroutine", type: "Concept", description: "Lightweight thread managed by Go runtime", sources: ["sample.txt"] },
+  { id: "channel", label: "Channel", type: "Concept", description: "Typed conduit for goroutine communication", sources: ["sample.txt"] },
+  { id: "select", label: "Select", type: "Method", description: "Waits on multiple channel operations", sources: ["sample.txt"] },
+  { id: "waitgroup", label: "WaitGroup", type: "Type", description: "Waits for goroutines to finish", sources: ["sample.txt"] },
+  { id: "mutex", label: "Mutex", type: "Type", description: "Mutual exclusion lock", sources: ["sample.txt"] },
+  { id: "context", label: "Context", type: "Package", description: "Carries deadlines and cancellation signals", sources: ["sample.txt"] },
+  { id: "sync", label: "sync", type: "Package", description: "Synchronization primitives", sources: ["sample.txt"] },
+  { id: "csp", label: "CSP", type: "Concept", description: "Communicating Sequential Processes model", sources: ["sample.txt"] },
+  { id: "scheduler", label: "Go Scheduler", type: "Technology", description: "M:N scheduler for goroutines", sources: ["sample.txt"] },
+  { id: "race", label: "Race Condition", type: "Concept", description: "Concurrent access bug", sources: ["sample.txt"] },
+  { id: "deadlock", label: "Deadlock", type: "Concept", description: "Goroutines blocked forever", sources: ["sample.txt"] },
+  { id: "fan_out", label: "Fan-out", type: "Pattern", description: "Multiple readers from one channel", sources: ["sample.txt"] },
+  { id: "fan_in", label: "Fan-in", type: "Pattern", description: "Merge channels into one", sources: ["sample.txt"] },
+  { id: "pipeline", label: "Pipeline", type: "Pattern", description: "Stages connected by channels", sources: ["sample.txt"] },
+  { id: "worker_pool", label: "Worker Pool", type: "Pattern", description: "Fixed goroutines processing jobs", sources: ["sample.txt"] },
+], e: [
+  { source: "goroutine", target: "channel", relation: "communicates_via", description: "Goroutines use channels" },
+  { source: "goroutine", target: "scheduler", relation: "managed_by" },
+  { source: "channel", target: "select", relation: "used_by" },
+  { source: "csp", target: "goroutine", relation: "inspires" },
+  { source: "csp", target: "channel", relation: "inspires" },
+  { source: "sync", target: "mutex", relation: "contains" },
+  { source: "sync", target: "waitgroup", relation: "contains" },
+  { source: "mutex", target: "race", relation: "prevents" },
+  { source: "goroutine", target: "deadlock", relation: "can_cause" },
+  { source: "channel", target: "deadlock", relation: "can_cause" },
+  { source: "fan_out", target: "channel", relation: "uses" },
+  { source: "fan_in", target: "channel", relation: "uses" },
+  { source: "pipeline", target: "channel", relation: "uses" },
+  { source: "worker_pool", target: "goroutine", relation: "uses" },
+  { source: "worker_pool", target: "channel", relation: "uses" },
+  { source: "context", target: "goroutine", relation: "controls" },
+  { source: "pipeline", target: "fan_out", relation: "uses" },
+  { source: "pipeline", target: "fan_in", relation: "uses" },
+] };
+
+boot();
+</script>
+</body>
+</html>

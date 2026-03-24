@@ -1,0 +1,290 @@
+{
+  "entities": [
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "CNCF graduated, vendor-neutral observability framework providing a single set of APIs, SDKs, and tools for generating, collecting, and exporting telemetry data. Second most active CNCF project after Kubernetes."
+    },
+    {
+      "name": "CNCF",
+      "type": "Organization",
+      "description": "Cloud Native Computing Foundation, the organization under which OpenTelemetry is a graduated project."
+    },
+    {
+      "name": "OTel API",
+      "type": "Concept",
+      "description": "Public interfaces used for instrumentation in OpenTelemetry. Third-party libraries import only the API. Lightweight, stable, with no runtime dependencies. Instrumentation authors must not reference SDK packages."
+    },
+    {
+      "name": "OTel SDK",
+      "type": "Concept",
+      "description": "Implementation of the OTel API provided by the OpenTelemetry project. Configured by application operators, handles sampling, processing, batching, and exporting. Contains resource detection, span processors, and metric readers."
+    },
+    {
+      "name": "API-SDK Separation",
+      "type": "Pattern",
+      "description": "Core OpenTelemetry design pattern that separates the instrumentation API (for library authors) from the SDK implementation (for application owners), ensuring libraries can instrument themselves without forcing specific SDK implementations on consumers."
+    },
+    {
+      "name": "Traces",
+      "type": "Concept",
+      "description": "OpenTelemetry signal that captures distributed transactions as directed acyclic graphs (DAGs) of spans. Each span includes name, trace ID, span ID, parent span ID, start/end time, attributes, events, links, and status. Stable signal type."
+    },
+    {
+      "name": "Span",
+      "type": "Concept",
+      "description": "Unit of work within a trace. Contains name, trace ID, span ID, parent span ID, start/end time, attributes, events, links, and status. Span kinds include CLIENT, SERVER, PRODUCER, CONSUMER, and INTERNAL."
+    },
+    {
+      "name": "Metrics",
+      "type": "Concept",
+      "description": "OpenTelemetry signal that records measurements with aggregations and attributes. Instrument types include Counter, UpDownCounter, Histogram, Gauge, and Observable variants. Supports cumulative and delta temporality. Stable signal type."
+    },
+    {
+      "name": "Counter",
+      "type": "Concept",
+      "description": "OTel metric instrument type that is monotonically increasing, used for values like request count that only go up."
+    },
+    {
+      "name": "UpDownCounter",
+      "type": "Concept",
+      "description": "OTel metric instrument type that can increase or decrease, used for values like active connections."
+    },
+    {
+      "name": "Histogram",
+      "type": "Concept",
+      "description": "OTel metric instrument type that captures distribution of values, used for measurements like request latency. Supports ExplicitBucketHistogram and ExponentialBucketHistogram aggregations."
+    },
+    {
+      "name": "Gauge",
+      "type": "Concept",
+      "description": "OTel metric instrument type that captures a point-in-time value, used for measurements like CPU temperature."
+    },
+    {
+      "name": "Logs",
+      "type": "Concept",
+      "description": "OpenTelemetry signal providing a formal data model for events and log records. Uses a Bridge API to connect existing logging frameworks (Log4j, SLF4J, slog) to OTel rather than replacing them. Log records include timestamp, severity, body, attributes, and trace context. Stable signal type."
+    },
+    {
+      "name": "Bridge API",
+      "type": "Concept",
+      "description": "OpenTelemetry API that connects existing logging frameworks (Log4j, SLF4J, slog) to the OTel ecosystem. Not meant to replace existing loggers but to bridge them into the OTel pipeline."
+    },
+    {
+      "name": "Baggage",
+      "type": "Concept",
+      "description": "OpenTelemetry mechanism that propagates name-value pairs across service boundaries. Not an observability signal itself but a context mechanism used for enriching downstream metrics and logs with attributes like user_id or tenant_id."
+    },
+    {
+      "name": "Auto-Instrumentation",
+      "type": "Concept",
+      "description": "Automatic instrumentation for common libraries (HTTP, gRPC, DB clients) requiring zero-code setup. Agents inject instrumentation at runtime (Java agent, Python auto-instrumentor) to capture HTTP requests, DB queries, and external API calls."
+    },
+    {
+      "name": "Manual Instrumentation",
+      "type": "Concept",
+      "description": "Custom spans and metrics created via the OTel API for fine-grained control. Required for business logic and custom communication channels not covered by auto-instrumentation."
+    },
+    {
+      "name": "Library Instrumentation",
+      "type": "Concept",
+      "description": "Libraries that natively instrument with the OTel API. Follows the naming convention opentelemetry-instrumentation-{library}."
+    },
+    {
+      "name": "OTel Collector",
+      "type": "Tool",
+      "description": "Standalone binary for receiving, processing, and exporting telemetry data. Supports two deployment modes: Agent (DaemonSet on each node) and Gateway (centralized). Uses a pipeline architecture of Receivers, Processors, and Exporters. Handles all three signals."
+    },
+    {
+      "name": "Collector Agent Mode",
+      "type": "Pattern",
+      "description": "OTel Collector deployment as a DaemonSet on each node, providing low latency and local processing of telemetry data."
+    },
+    {
+      "name": "Collector Gateway Mode",
+      "type": "Pattern",
+      "description": "OTel Collector centralized deployment for aggregation, routing, and centralized processing of telemetry data."
+    },
+    {
+      "name": "Receiver-Processor-Exporter Pipeline",
+      "type": "Pattern",
+      "description": "Core pipeline architecture of the OTel Collector: Receivers ingest data, Processors transform/filter/enrich it, and Exporters send it to backends. Performs aggregation, sampling, enrichment, transformation, and routing."
+    },
+    {
+      "name": "OTLP Exporter",
+      "type": "Tool",
+      "description": "Recommended exporter that uses the native OpenTelemetry Line Protocol format for transmitting telemetry data."
+    },
+    {
+      "name": "Prometheus Exporter",
+      "type": "Tool",
+      "description": "OTel exporter that formats telemetry data for Prometheus scraping."
+    },
+    {
+      "name": "Resource",
+      "type": "Concept",
+      "description": "OpenTelemetry data model that captures information about the entity producing telemetry. Hierarchical structure: Cluster > Namespace > Pod > Container > Process. Key attribute is service.name which provides logical identity."
+    },
+    {
+      "name": "Instrumentation Scope",
+      "type": "Concept",
+      "description": "OpenTelemetry concept that groups telemetry by the instrumenting library or module. Includes name, version, and schema URL. Allows backends to differentiate telemetry from different instrumentation sources."
+    },
+    {
+      "name": "Context Propagation",
+      "type": "Concept",
+      "description": "Underlying mechanism for storing and transmitting state across distributed transactions. All OTel signals share the same Context mechanism, which contains the current Span and Baggage entries."
+    },
+    {
+      "name": "W3C Trace Context",
+      "type": "Technology",
+      "description": "Default and recommended propagation format for OpenTelemetry. Uses traceparent and tracestate HTTP headers to serialize/deserialize context across service boundaries."
+    },
+    {
+      "name": "B3 Propagation Format",
+      "type": "Technology",
+      "description": "Zipkin legacy propagation format supported by OpenTelemetry for backward compatibility."
+    },
+    {
+      "name": "TextMapPropagator",
+      "type": "Concept",
+      "description": "Standard OpenTelemetry interface for text-based carriers (HTTP headers, message metadata). Provides Inject (write context to outgoing request) and Extract (read context from incoming request) operations."
+    },
+    {
+      "name": "Trace-Log Correlation",
+      "type": "Pattern",
+      "description": "Pattern where log records include trace_id and span_id fields, enabling jumping from a log line to the associated trace and vice versa. Enabled automatically when trace context exists during log emission."
+    },
+    {
+      "name": "Trace-Metric Correlation",
+      "type": "Pattern",
+      "description": "Pattern using Exemplars where metrics include sample trace IDs pointing to example traces, allowing drilling from a metric spike to specific request traces. Configured via exemplar filter (AlwaysOn, TraceBased, NeverSample)."
+    },
+    {
+      "name": "Exemplars",
+      "type": "Concept",
+      "description": "Mechanism for correlating metrics with traces by including sample trace IDs in metric data points. Enables drilling from a metric spike to specific request traces."
+    },
+    {
+      "name": "Resource Correlation",
+      "type": "Pattern",
+      "description": "Pattern where all signals share the same Resource (service.name, k8s.pod.name, etc.), enabling joining of metrics, traces, and logs from the same entity."
+    },
+    {
+      "name": "OTLP",
+      "type": "Technology",
+      "description": "OpenTelemetry Line Protocol (v1.9.0, Stable). Supports gRPC (port 4317, bidirectional streaming), HTTP/protobuf (port 4318, request-response), and HTTP/JSON transports. Uses Protocol Buffers schema for all three signals. Supported by all major backends."
+    },
+    {
+      "name": "gRPC",
+      "type": "Technology",
+      "description": "Default OTLP transport on port 4317 supporting bidirectional streaming for telemetry data transmission."
+    },
+    {
+      "name": "Protocol Buffers",
+      "type": "Technology",
+      "description": "Serialization format used by OTLP for efficient binary encoding of telemetry data. Provides backward compatibility for the data model across all three signal types."
+    },
+    {
+      "name": "Grafana",
+      "type": "Tool",
+      "description": "Observability platform with OTLP support via Tempo (traces), Mimir (metrics), and Loki (logs) backends."
+    },
+    {
+      "name": "Datadog",
+      "type": "Tool",
+      "description": "Observability platform and major backend with native OTLP support for ingesting OpenTelemetry data."
+    },
+    {
+      "name": "Prometheus",
+      "type": "Technology",
+      "description": "Metrics monitoring system supported by OpenTelemetry via the Prometheus exporter for scrape-based metric collection."
+    },
+    {
+      "name": "Jaeger",
+      "type": "Tool",
+      "description": "Distributed tracing system with a legacy propagation format supported by OpenTelemetry exporters."
+    },
+    {
+      "name": "Zipkin",
+      "type": "Tool",
+      "description": "Distributed tracing system with B3 legacy propagation format supported by OpenTelemetry exporters."
+    },
+    {
+      "name": "Profiles Signal",
+      "type": "Concept",
+      "description": "Fifth OpenTelemetry signal type currently in Development status for API, SDK, and OTLP. Will provide continuous profiling data as part of the OTel ecosystem."
+    },
+    {
+      "name": "Semantic Conventions",
+      "type": "Concept",
+      "description": "Standardized naming and attribute conventions for OpenTelemetry telemetry data, ensuring consistency across instrumentations. Status varies by signal (mixed stable/experimental)."
+    },
+    {
+      "name": "Kubernetes",
+      "type": "Technology",
+      "description": "Container orchestration platform and the most active CNCF project. OpenTelemetry integrates with Kubernetes for resource detection (k8s.pod.name, etc.) and collector deployment (DaemonSet)."
+    }
+  ],
+  "relationships": [
+    {"source": "OpenTelemetry", "target": "CNCF", "relation": "governed_by"},
+    {"source": "OpenTelemetry", "target": "OTel API", "relation": "provides"},
+    {"source": "OpenTelemetry", "target": "OTel SDK", "relation": "provides"},
+    {"source": "OTel SDK", "target": "OTel API", "relation": "implements"},
+    {"source": "OpenTelemetry", "target": "API-SDK Separation", "relation": "uses"},
+    {"source": "OpenTelemetry", "target": "Traces", "relation": "defines_signal"},
+    {"source": "OpenTelemetry", "target": "Metrics", "relation": "defines_signal"},
+    {"source": "OpenTelemetry", "target": "Logs", "relation": "defines_signal"},
+    {"source": "OpenTelemetry", "target": "Baggage", "relation": "defines_signal"},
+    {"source": "OpenTelemetry", "target": "Profiles Signal", "relation": "defines_signal"},
+    {"source": "Traces", "target": "Span", "relation": "composed_of"},
+    {"source": "Metrics", "target": "Counter", "relation": "includes_instrument"},
+    {"source": "Metrics", "target": "UpDownCounter", "relation": "includes_instrument"},
+    {"source": "Metrics", "target": "Histogram", "relation": "includes_instrument"},
+    {"source": "Metrics", "target": "Gauge", "relation": "includes_instrument"},
+    {"source": "Logs", "target": "Bridge API", "relation": "uses"},
+    {"source": "Baggage", "target": "Context Propagation", "relation": "uses"},
+    {"source": "OpenTelemetry", "target": "Auto-Instrumentation", "relation": "provides"},
+    {"source": "OpenTelemetry", "target": "Manual Instrumentation", "relation": "provides"},
+    {"source": "OpenTelemetry", "target": "Library Instrumentation", "relation": "provides"},
+    {"source": "Auto-Instrumentation", "target": "OTel API", "relation": "uses"},
+    {"source": "Manual Instrumentation", "target": "OTel API", "relation": "uses"},
+    {"source": "Library Instrumentation", "target": "OTel API", "relation": "uses"},
+    {"source": "OpenTelemetry", "target": "OTel Collector", "relation": "provides"},
+    {"source": "OTel Collector", "target": "Receiver-Processor-Exporter Pipeline", "relation": "implements"},
+    {"source": "OTel Collector", "target": "Collector Agent Mode", "relation": "supports"},
+    {"source": "OTel Collector", "target": "Collector Gateway Mode", "relation": "supports"},
+    {"source": "OTel Collector", "target": "OTLP Exporter", "relation": "includes"},
+    {"source": "OTel Collector", "target": "Prometheus Exporter", "relation": "includes"},
+    {"source": "OTLP Exporter", "target": "OTLP", "relation": "uses"},
+    {"source": "Prometheus Exporter", "target": "Prometheus", "relation": "exports_to"},
+    {"source": "OpenTelemetry", "target": "Resource", "relation": "defines"},
+    {"source": "OpenTelemetry", "target": "Instrumentation Scope", "relation": "defines"},
+    {"source": "Resource", "target": "Resource Correlation", "relation": "enables"},
+    {"source": "OpenTelemetry", "target": "Context Propagation", "relation": "provides"},
+    {"source": "Context Propagation", "target": "W3C Trace Context", "relation": "default_format"},
+    {"source": "Context Propagation", "target": "B3 Propagation Format", "relation": "supports_format"},
+    {"source": "Context Propagation", "target": "TextMapPropagator", "relation": "uses"},
+    {"source": "B3 Propagation Format", "target": "Zipkin", "relation": "originates_from"},
+    {"source": "Traces", "target": "Trace-Log Correlation", "relation": "enables"},
+    {"source": "Logs", "target": "Trace-Log Correlation", "relation": "enables"},
+    {"source": "Traces", "target": "Trace-Metric Correlation", "relation": "enables"},
+    {"source": "Metrics", "target": "Trace-Metric Correlation", "relation": "enables"},
+    {"source": "Exemplars", "target": "Trace-Metric Correlation", "relation": "implements"},
+    {"source": "OTLP", "target": "gRPC", "relation": "default_transport"},
+    {"source": "OTLP", "target": "Protocol Buffers", "relation": "uses"},
+    {"source": "Grafana", "target": "OTLP", "relation": "supports"},
+    {"source": "Datadog", "target": "OTLP", "relation": "supports"},
+    {"source": "Jaeger", "target": "OpenTelemetry", "relation": "integrated_with"},
+    {"source": "Zipkin", "target": "OpenTelemetry", "relation": "integrated_with"},
+    {"source": "Jaeger", "target": "Zipkin", "relation": "alternative_to"},
+    {"source": "Collector Agent Mode", "target": "Kubernetes", "relation": "deployed_on"},
+    {"source": "Resource", "target": "Kubernetes", "relation": "integrates_with"},
+    {"source": "OpenTelemetry", "target": "Semantic Conventions", "relation": "defines"},
+    {"source": "OpenTelemetry", "target": "OTLP", "relation": "defines_protocol"},
+    {"source": "Span", "target": "Context Propagation", "relation": "linked_via"},
+    {"source": "Traces", "target": "Metrics", "relation": "correlated_with"},
+    {"source": "Traces", "target": "Logs", "relation": "correlated_with"},
+    {"source": "Metrics", "target": "Logs", "relation": "correlated_with"}
+  ]
+}

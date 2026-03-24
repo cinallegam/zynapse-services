@@ -1,0 +1,115 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Security Deep Dive
+SUB-QUESTION: What are the OWASP Top 10 (2025) and API Security Top 10 (2023) — key vulnerabilities, attack vectors, and prevention strategies?
+PROCESSED: 2026-03-03T18:00:00Z
+============================================================
+
+## OWASP Top 10 2025 (Web Application Security)
+
+Based on 175,000+ CVE records and 589 CWEs analyzed. 8th edition.
+
+### A01:2025 — Broken Access Control
+- Failures enforcing policies preventing unauthorized actions
+- Unauthorized information disclosure, data modification/destruction
+- SSRF absorbed into this category (was standalone A10:2021)
+- Prevention: enforce least privilege, deny by default, disable directory listing, log access failures, rate limit API access
+
+### A02:2025 — Security Misconfiguration (UP from #5)
+- Default accounts, unnecessary services, outdated patches, missing security headers
+- Affects 3% of tested applications
+- Prevention: repeatable hardening process, remove unused features, review cloud storage permissions, automated configuration verification
+
+### A03:2025 — Software Supply Chain Failures (NEW)
+- Compromises in building, distributing, or updating software through dependency vulnerabilities or malicious changes
+- Driven by Log4Shell, SolarWinds, xz-utils incidents
+- Prevention: SBOM generation, dependency scanning, Sigstore signing, SLSA provenance, admission controllers
+
+### A04:2025 — Cryptographic Failures (DOWN from #2)
+- Weak encryption, leaked keys, missing encryption at rest/transit
+- Prevention: classify data, encrypt sensitive data, use strong algorithms (AES-256, RSA-2048+), enforce HTTPS, don't cache sensitive responses
+
+### A05:2025 — Injection (DOWN from #3)
+- SQL, NoSQL, OS command, LDAP injection
+- XSS now considered a form of injection (HTML injection)
+- Prevention: parameterized queries, input validation, escape special characters, use LIMIT in SQL
+
+### A06:2025 — Insecure Design
+- Architectural flaws (not implementation bugs)
+- Weak password reset flows, missing authorization steps
+- Prevention: threat modeling, secure design patterns, reference architectures, abuse case testing
+
+### A07:2025 — Authentication Failures (was Identification & Auth)
+- Credential stuffing, session hijacking, brute force
+- Prevention: MFA, don't ship default credentials, implement weak-password checks, limit failed login attempts
+
+### A08:2025 — Software or Data Integrity Failures
+- Unsigned updates, insecure deserialization, unverified CI/CD pipelines
+- Prevention: digital signatures, verify dependencies, review CI/CD for integrity, use serialization integrity checks
+
+### A09:2025 — Security Logging & Alerting Failures (was Monitoring)
+- Insufficient logging preventing breach detection and response
+- Prevention: log all login/access control/input validation failures, ensure logs are consumable by monitoring tools, establish incident response plan
+
+### A10:2025 — Mishandling of Exceptional Conditions (NEW)
+- Programs failing to handle unusual/unpredictable situations
+- Crashes, information disclosure through error messages, stack traces
+- Prevention: ensure error handling doesn't reveal sensitive info, test edge cases, implement graceful degradation
+
+### Changes from 2021 → 2025
+- Two NEW categories: A03 (Supply Chain) and A10 (Error Handling)
+- Security Misconfiguration surged #5 → #2
+- Cryptographic Failures dropped #2 → #4
+- Injection dropped #3 → #5
+- SSRF absorbed into Broken Access Control
+- Vulnerable Components merged into Supply Chain
+
+## OWASP API Security Top 10 2023
+
+### API1:2023 — Broken Object Level Authorization (BOLA)
+- 40% of all API attacks. #1 since 2019.
+- APIs fail to verify user access to specific objects
+- Prevention: implement authorization checks on every function using user-supplied IDs, use random/unpredictable IDs (UUIDs)
+
+### API2:2023 — Broken Authentication
+- Stolen tokens, credential stuffing, brute force
+- Prevention: implement all authentication flows, use standard mechanisms, protect against credential stuffing
+
+### API3:2023 — Broken Object Property Level Authorization
+- Merges Excessive Data Exposure + Mass Assignment from 2019
+- Unauthorized access to object properties
+- Prevention: validate property-level authorization, only return needed properties, avoid mass assignment
+
+### API4:2023 — Unrestricted Resource Consumption
+- APIs without resource limits → DoS or cost increase
+- Prevention: rate limiting, resource quotas, monitor consumption patterns
+
+### API5:2023 — Broken Function Level Authorization
+- Authorization not properly implemented for functions
+- Prevention: clear role hierarchies, enforce function-level auth checks
+
+### API6:2023 — Unrestricted Access to Sensitive Business Flows
+- Automated abuse of business logic (ticket scalping, spam comments)
+- Prevention: identify sensitive flows, add rate limits, CAPTCHA, device fingerprinting
+
+### API7:2023 — Server Side Request Forgery (SSRF)
+- API fetches remote resource without validating user-supplied URI
+- Prevention: validate/sanitize URIs, restrict outbound requests, use allowlists
+
+### API8:2023 — Security Misconfiguration
+- Complex configurations done incorrectly
+- Prevention: regular audits, disable unnecessary features, follow hardening guides
+
+### API9:2023 — Improper Inventory Management
+- APIs expose many endpoints; documentation gets stale
+- Prevention: maintain API inventory, version control, audit for deprecated endpoints
+
+### API10:2023 — Unsafe Consumption of APIs
+- Developers trust third-party API data more than user input
+- Prevention: validate all external API data with same rigor as user input
+
+### References
+- owasp.org/Top10/2025/ — OWASP Top 10 2025
+- owasp.org/API-Security/editions/2023/en/0x11-t10/ — API Security Top 10 2023
+- about.gitlab.com — OWASP 2025 changes and mitigations
+- apisecurity.io/owasp-api-security-top-10/ — API Security Top 10 explained

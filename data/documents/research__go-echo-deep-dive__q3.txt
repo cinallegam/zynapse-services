@@ -1,0 +1,105 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Echo – Deep Dive
+SUB-QUESTION: Q3 - Built-in and community middleware: Logger, Recover, CORS, JWT, Rate Limiter, Gzip, Session, Prometheus, etc.
+PROCESSED: 2026-03-03
+============================================================
+
+## BUILT-IN MIDDLEWARE (25 OFFICIAL)
+
+### Authentication & Authorization
+1. BasicAuth — HTTP basic authentication; validator MUST use crypto/subtle.ConstantTimeCompare to prevent timing attacks
+2. JWT — JSON Web Token auth (external package: echo-jwt); 401 for invalid, 400 for missing
+3. KeyAuth — API key authentication via header, query, form, or cookie; default lookup: "header:Authorization:Bearer "; validator must use constant-time comparison
+4. Casbin Auth — Policy-based authorization using Casbin engine
+
+### Security
+5. CORS — Cross-Origin Resource Sharing; configurable origins, methods, headers, credentials; WARNING: avoid AllowCredentials=true with AllowOrigins="*"
+6. CSRF — Cross-Site Request Forgery protection; supports Sec-Fetch-Site header validation; token length 32; default lookup "header:X-CSRF-Token"
+7. Secure — Security headers: X-XSS-Protection (1; mode=block), X-Content-Type-Options (nosniff), X-Frame-Options (SAMEORIGIN)
+
+### Request Processing
+8. BodyLimit — Restricts request body size; returns 413 if exceeded
+9. BodyDump — Captures request/response payloads; 5MB default limit to prevent memory exhaustion
+10. Decompress — Decompresses gzip request bodies; 100MB default limit to prevent zip bombs
+11. Gzip — HTTP response compression using gzip; configurable compression level and minimum length
+12. ContextTimeout — Returns 503 when context deadline exceeded; configurable timeout and error handler
+13. MethodOverride — Overrides HTTP method (POST only); supports header, query, or form sources
+
+### Logging & Monitoring
+14. Logger — HTTP request/response logging with customizable format
+15. RequestID — Generates/reads X-Request-ID header; sets in response
+16. RequestLogger — Enhanced request/response logging with customizable values (v5)
+17. Prometheus — Prometheus metrics middleware for monitoring
+18. Jaeger — Jaeger distributed tracing middleware
+
+### Response
+19. Static — Serves static files from directory; default index: index.html
+20. Redirect — URL redirect rules
+
+### Proxy
+21. Proxy — Forward requests to upstream servers; load balancing via RoundRobin or Random balancers; retry mechanism
+
+### Rate Limiting
+22. RateLimiter — Rate limiting with configurable store; extract identifier from context (IP by default); NewRateLimiterMemoryStore(rateLimit) with burst and expiration
+
+### Recovery
+23. Recover — Recovers from panics in handler chain; captures 4KB stack trace by default; returns PanicStackError
+
+### URL Processing
+24. Rewrite — URL path rewriting based on rules
+25. Session — Session management with configurable storage backends
+
+### Pre-Middleware (runs before routing)
+- AddTrailingSlash / RemoveTrailingSlash — normalize URL trailing slashes
+- HTTPSRedirect / HTTPSWWWRedirect / HTTPSNonWWWRedirect — HTTPS redirects
+- WWWRedirect / NonWWWRedirect — www prefix handling
+
+## V5 MIDDLEWARE CHANGES
+
+### Skipper Pattern
+All middleware support Skipper function: func(c *echo.Context) bool
+Allows conditional middleware execution
+
+### ToMiddleware() Method
+All config structs implement: func (config Config) ToMiddleware() (echo.MiddlewareFunc, error)
+Standardizes middleware construction from config
+
+### Error Variables
+- ErrCSRFInvalid — 403 Forbidden
+- ErrInvalidKey — 401 Unauthorized
+- ErrKeyMissing — 401 Unauthorized
+- ErrRateLimitExceeded — 429 Too Many Requests
+- ErrExtractorError — 403 Forbidden
+- StatusCodeContextCanceled — 499 (client closed connection)
+
+## COMMUNITY / EXTERNAL MIDDLEWARE
+
+### Authentication
+- echo-jwt — Official JWT middleware package (separated from core in v5)
+- labstack/echo-contrib — Additional contributed middleware
+
+### Monitoring & Tracing
+- echoprometheus — Prometheus metrics (official contrib)
+- echo-contrib/jaegertracing — Jaeger distributed tracing
+- Sentry for Echo — Error tracking integration (docs.sentry.io)
+
+### Documentation
+- echo-swagger — Swagger/OpenAPI documentation integration
+
+### Logging
+- Uses standard log/slog in v5 (replaced custom Logger interface)
+
+## SECURITY BEST PRACTICES IN MIDDLEWARE
+
+1. TIMING ATTACKS: Use crypto/subtle.ConstantTimeCompare in BasicAuth and KeyAuth validators
+2. CORS: Never use AllowCredentials=true with wildcard origins
+3. BODY LIMITS: Configure BodyLimit and BodyDump limits to prevent DoS
+4. DECOMPRESS: Set max decompressed size to prevent zip bomb attacks
+5. CSRF: Configure trusted origins and proper token storage
+6. SECURE: Use Secure middleware for security headers on all responses
+
+## REFERENCES
+- Echo Middleware Category — https://echo.labstack.com/docs/category/middleware
+- Echo v5 Middleware Package — https://pkg.go.dev/github.com/labstack/echo/v5/middleware
+- Echo GitHub — https://github.com/labstack/echo

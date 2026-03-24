@@ -1,0 +1,328 @@
+{
+  "source": "data/documents/research__go-backend-architecture__q1.txt",
+  "extracted_at": "2026-03-05T00:00:00Z",
+  "entities": [
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Software architecture model by Robert C. Martin organizing code into concentric layers with strict inward-only dependency rules: Entities, Use Cases, Interface Adapters, Frameworks & Drivers"
+    },
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern by Alistair Cockburn (also called Ports and Adapters) that isolates domain logic from external concerns through ports (interfaces) and adapters (implementations)"
+    },
+    {
+      "name": "Robert C. Martin",
+      "type": "Person",
+      "description": "Software engineer known as 'Uncle Bob' who published The Clean Architecture in 2012, synthesizing ideas from multiple architecture patterns"
+    },
+    {
+      "name": "Alistair Cockburn",
+      "type": "Person",
+      "description": "Software engineer who originally proposed Hexagonal Architecture (Ports and Adapters)"
+    },
+    {
+      "name": "Ben Johnson",
+      "type": "Person",
+      "description": "Go developer who proposed the Standard Package Layout, an influential approach to Go project structure aligning with hexagonal principles"
+    },
+    {
+      "name": "Kat Zien",
+      "type": "Person",
+      "description": "Developer who presented 'How Do You Structure Your Go Apps' at GopherCon 2018, comparing flat, layered, module, and hexagonal approaches"
+    },
+    {
+      "name": "ThreeDotsLabs",
+      "type": "Organization",
+      "description": "Organization that created the wild-workouts-go-ddd-example, a reference implementation demonstrating DDD, Clean Architecture, and CQRS in Go"
+    },
+    {
+      "name": "Dependency Rule",
+      "type": "Concept",
+      "description": "Core principle of Clean Architecture stating that source code dependencies can only point inwards; inner layers must not know about outer layers"
+    },
+    {
+      "name": "Dependency Inversion Principle",
+      "type": "Concept",
+      "description": "Design principle where inner layers define interfaces (ports) and outer layers provide implementations (adapters), maintaining inward dependency direction even when control flows outward"
+    },
+    {
+      "name": "Ports",
+      "type": "Concept",
+      "description": "Interfaces in Hexagonal Architecture that define contracts for communication between the core domain and external actors, split into Primary (Driving) and Secondary (Driven) ports"
+    },
+    {
+      "name": "Adapters",
+      "type": "Concept",
+      "description": "Implementations that bridge the core domain with external systems by fulfilling port contracts; includes Driving Adapters (REST, gRPC, CLI) and Driven Adapters (database, email, queues)"
+    },
+    {
+      "name": "Domain-Driven Design",
+      "type": "Pattern",
+      "description": "Software design approach providing tactical patterns (entities, value objects, aggregates, repositories, services, factories) that populate the inner layers of Clean/Hexagonal Architecture"
+    },
+    {
+      "name": "Entities",
+      "type": "Concept",
+      "description": "Innermost layer in Clean Architecture containing enterprise-wide business rules; in DDD, structs with unique identifiers whose state changes over time, implemented as Go structs with pointer receivers"
+    },
+    {
+      "name": "Use Cases",
+      "type": "Concept",
+      "description": "Application-specific business rules layer in Clean Architecture that orchestrates data flow to/from entities; implemented as Go service structs with methods"
+    },
+    {
+      "name": "Value Objects",
+      "type": "Concept",
+      "description": "DDD pattern for immutable structs without identifiers, compared by properties; enforced in Go through unexported fields and constructor functions (e.g., Money type)"
+    },
+    {
+      "name": "Aggregates",
+      "type": "Concept",
+      "description": "DDD pattern for clusters of entities and value objects with defined boundaries; one entity serves as aggregate root through which all modifications are performed"
+    },
+    {
+      "name": "Repositories",
+      "type": "Concept",
+      "description": "DDD pattern using Go interfaces to abstract storage; the domain defines the contract (e.g., OrderRepository) and infrastructure provides the implementation"
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation pattern that separates commands (state changes) from queries (data retrieval) within the application layer"
+    },
+    {
+      "name": "Go Implicit Interfaces",
+      "type": "Concept",
+      "description": "Go language feature where types satisfy interfaces by having the required methods without explicit declaration, making it naturally suited for ports and adapters patterns"
+    },
+    {
+      "name": "Consumer-Defined Interfaces",
+      "type": "Pattern",
+      "description": "Go convention of defining interfaces where they are consumed rather than where implemented, aligning with the ports pattern where the application layer defines needed interfaces"
+    },
+    {
+      "name": "Composition Root",
+      "type": "Pattern",
+      "description": "The main.go or cmd/ package that wires all concrete implementations to interfaces, serving as the single place where dependency injection occurs"
+    },
+    {
+      "name": "Standard Package Layout",
+      "type": "Pattern",
+      "description": "Ben Johnson's four-rule approach to Go package structure: root package for domain types, subpackages by dependency, shared mock package, and main package as composition root"
+    },
+    {
+      "name": "Wild Workouts",
+      "type": "Technology",
+      "description": "ThreeDotsLabs reference Go project (wild-workouts-go-ddd-example) demonstrating DDD, Clean Architecture, and CQRS with a four-layer directory structure per service"
+    },
+    {
+      "name": "Interface Adapters Layer",
+      "type": "Concept",
+      "description": "Third layer of Clean Architecture that converts data between use case/entity formats and external formats; contains presenters, views, controllers, and database gateway implementations"
+    },
+    {
+      "name": "Frameworks and Drivers Layer",
+      "type": "Concept",
+      "description": "Outermost layer of Clean Architecture consisting of frameworks and tools (database, web framework) with mostly glue code communicating inward"
+    },
+    {
+      "name": "Interface Segregation",
+      "type": "Concept",
+      "description": "Go principle of small, focused interfaces (often 1-2 methods like io.Reader) that aligns with the ports pattern where each port represents a single focused capability"
+    },
+    {
+      "name": "Go",
+      "type": "Technology",
+      "description": "Programming language whose implicit interface satisfaction, consumer-defined interfaces, and interface segregation make it naturally suited for Clean and Hexagonal Architecture"
+    },
+    {
+      "name": "Onion Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern that Clean Architecture synthesized along with Hexagonal Architecture and others into a unified model"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Robert C. Martin",
+      "relation": "defines",
+      "target": "Clean Architecture"
+    },
+    {
+      "source": "Alistair Cockburn",
+      "relation": "defines",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Entities"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Use Cases"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Interface Adapters Layer"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Frameworks and Drivers Layer"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "implements",
+      "target": "Dependency Rule"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "uses",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "defines",
+      "target": "Ports"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "defines",
+      "target": "Adapters"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "uses",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "Go Implicit Interfaces",
+      "relation": "enables",
+      "target": "Ports"
+    },
+    {
+      "source": "Go Implicit Interfaces",
+      "relation": "enables",
+      "target": "Consumer-Defined Interfaces"
+    },
+    {
+      "source": "Go",
+      "relation": "implements",
+      "target": "Go Implicit Interfaces"
+    },
+    {
+      "source": "Go",
+      "relation": "enables",
+      "target": "Interface Segregation"
+    },
+    {
+      "source": "Domain-Driven Design",
+      "relation": "contains",
+      "target": "Entities"
+    },
+    {
+      "source": "Domain-Driven Design",
+      "relation": "contains",
+      "target": "Value Objects"
+    },
+    {
+      "source": "Domain-Driven Design",
+      "relation": "contains",
+      "target": "Aggregates"
+    },
+    {
+      "source": "Domain-Driven Design",
+      "relation": "contains",
+      "target": "Repositories"
+    },
+    {
+      "source": "Aggregates",
+      "relation": "contains",
+      "target": "Entities"
+    },
+    {
+      "source": "Aggregates",
+      "relation": "contains",
+      "target": "Value Objects"
+    },
+    {
+      "source": "CQRS",
+      "relation": "part_of",
+      "target": "Use Cases"
+    },
+    {
+      "source": "ThreeDotsLabs",
+      "relation": "creates",
+      "target": "Wild Workouts"
+    },
+    {
+      "source": "Wild Workouts",
+      "relation": "implements",
+      "target": "Domain-Driven Design"
+    },
+    {
+      "source": "Wild Workouts",
+      "relation": "implements",
+      "target": "Clean Architecture"
+    },
+    {
+      "source": "Wild Workouts",
+      "relation": "implements",
+      "target": "CQRS"
+    },
+    {
+      "source": "Ben Johnson",
+      "relation": "defines",
+      "target": "Standard Package Layout"
+    },
+    {
+      "source": "Standard Package Layout",
+      "relation": "implements",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Kat Zien",
+      "relation": "uses",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Composition Root",
+      "relation": "enables",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "Consumer-Defined Interfaces",
+      "relation": "enables",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "extends",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "extends",
+      "target": "Onion Architecture"
+    },
+    {
+      "source": "Use Cases",
+      "relation": "uses",
+      "target": "Entities"
+    },
+    {
+      "source": "Repositories",
+      "relation": "implements",
+      "target": "Ports"
+    },
+    {
+      "source": "Interface Segregation",
+      "relation": "enables",
+      "target": "Ports"
+    }
+  ]
+}

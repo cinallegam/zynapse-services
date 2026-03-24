@@ -1,0 +1,508 @@
+{
+  "source": "research__enterprise-grade-topics.txt",
+  "extracted_at": "2026-03-03T20:00:00Z",
+  "entities": [
+    {
+      "name": "Horizontal Scaling",
+      "type": "Concept",
+      "description": "Distribute load across multiple commodity servers. No hard capacity limit. Fault tolerant. Requires stateless design and load balancing."
+    },
+    {
+      "name": "Vertical Scaling",
+      "type": "Concept",
+      "description": "Upgrade existing hardware (CPU, RAM, SSD). Simple but hits hardware limits. Creates single point of failure."
+    },
+    {
+      "name": "Database Sharding",
+      "type": "Pattern",
+      "description": "Partition data across multiple databases. Strategies: hash-based (Redis 16,384 slots), range-based, directory-based. Distributes reads AND writes."
+    },
+    {
+      "name": "Read Replicas",
+      "type": "Pattern",
+      "description": "Primary handles writes; replicas serve reads. Best when read-to-write ratio >10:1. Replication lag causes stale reads."
+    },
+    {
+      "name": "Cache-Aside Pattern",
+      "type": "Pattern",
+      "description": "App checks cache first, falls back to DB on miss. Most common caching pattern. Redis: 100K+ ops/sec per instance."
+    },
+    {
+      "name": "Write-Through Cache",
+      "type": "Pattern",
+      "description": "Writes go to cache and database simultaneously. Consistent but slower writes (double write)."
+    },
+    {
+      "name": "Write-Behind Cache",
+      "type": "Pattern",
+      "description": "Writes go to cache first, async to database. Fast writes but risk of data loss on cache failure."
+    },
+    {
+      "name": "Redis",
+      "type": "Technology",
+      "description": "In-memory data store. 100K+ ops/sec. Cluster mode with 16,384 hash slots. Sentinel for failover. Caching, pub/sub, streams."
+    },
+    {
+      "name": "Load Balancing",
+      "type": "Concept",
+      "description": "Distribute traffic across servers. Algorithms: round-robin, least connections, weighted, IP hash. L4 (TCP) or L7 (HTTP)."
+    },
+    {
+      "name": "NGINX",
+      "type": "Technology",
+      "description": "L7 reverse proxy and load balancer. Most popular web server. Upstream module for load balancing."
+    },
+    {
+      "name": "Envoy",
+      "type": "Technology",
+      "description": "Cloud-native proxy. Service mesh data plane. xDS API. L4/L7 load balancing. gRPC support."
+    },
+    {
+      "name": "Layered Architecture",
+      "type": "Pattern",
+      "description": "N-tier: presentation, business logic, data access layers. Easy to understand, low complexity. Limited scalability (vertical)."
+    },
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Ports and Adapters. Core logic isolated from external concerns. High testability. Supports technology evolution."
+    },
+    {
+      "name": "Apache Kafka",
+      "type": "Technology",
+      "description": "Distributed log architecture. Java/Scala. 2.1M msg/sec persistent. P99 15-25ms. Always-persistent. Exactly-once transactions. Strimzi K8s operator."
+    },
+    {
+      "name": "RabbitMQ",
+      "type": "Technology",
+      "description": "AMQP message broker. Erlang. 80K msg/sec. P99 5-15ms. Exchange-based routing (direct, topic, fanout, headers). Multi-protocol (AMQP, MQTT, STOMP)."
+    },
+    {
+      "name": "NATS",
+      "type": "Technology",
+      "description": "Lightweight Go messaging. 8M msg/sec fire-and-forget. P99 0.5-2ms. 10-50MB memory. JetStream persistence. Self-healing mesh cluster."
+    },
+    {
+      "name": "Event Sourcing",
+      "type": "Pattern",
+      "description": "Store state changes as immutable event sequence. Full audit trail. Rebuild state by replay. Temporal queries. Natural fit with Kafka."
+    },
+    {
+      "name": "Saga Pattern",
+      "type": "Pattern",
+      "description": "Distributed transaction management. Choreography (events, decentralized) vs Orchestration (central coordinator). Compensating transactions for rollback."
+    },
+    {
+      "name": "Transactional Outbox",
+      "type": "Pattern",
+      "description": "Write events to outbox table in same DB transaction, then publish. Guarantees exactly-once event publishing."
+    },
+    {
+      "name": "Dead Letter Queue",
+      "type": "Pattern",
+      "description": "Failed messages routed to DLQ for analysis and retry. Prevents poison messages from blocking processing."
+    },
+    {
+      "name": "Multi-Tenancy",
+      "type": "Concept",
+      "description": "Shared-runtime (cheapest), multi-instance pods (moderate), single-tenant (maximum isolation). Tenant_id as first-class dimension everywhere."
+    },
+    {
+      "name": "Shared Schema Tenancy",
+      "type": "Pattern",
+      "description": "All tenants in same tables with tenant_id column. Cheapest, most common. Every query must filter by tenant_id."
+    },
+    {
+      "name": "Schema-per-Tenant",
+      "type": "Pattern",
+      "description": "Each tenant gets own schema in shared database. Stronger isolation, easier per-tenant backup. Migration complexity increases with N schemas."
+    },
+    {
+      "name": "Database-per-Tenant",
+      "type": "Pattern",
+      "description": "Dedicated DB instance per tenant. Maximum isolation. Required for data residency/compliance. Highest cost."
+    },
+    {
+      "name": "Tenant Context Propagation",
+      "type": "Pattern",
+      "description": "Resolve tenant at request edge. Mechanisms: subdomain, JWT claim, API key. Never allow tenant-less access downstream."
+    },
+    {
+      "name": "Enterprise SSO",
+      "type": "Concept",
+      "description": "SAML 2.0 and OIDC for enterprise identity. Route to correct IdP by email domain. Tenant-scoped SSO policies. Domain verification."
+    },
+    {
+      "name": "SCIM",
+      "type": "Standard",
+      "description": "System for Cross-domain Identity Management. REST API for automated user provisioning/deprovisioning. SCIM 2.0."
+    },
+    {
+      "name": "Noisy Neighbor Prevention",
+      "type": "Pattern",
+      "description": "Per-tenant rate limiting, quotas, concurrency caps, queue shaping. Tenant-level kill switches. Autoscaling per tenant."
+    },
+    {
+      "name": "Regional Multi-Tenancy",
+      "type": "Pattern",
+      "description": "Separate deployments per region. Tenant placement by region. Global control plane (billing, feature flags). Tenant migration capability."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Stop calling failing dependency. States: closed → open → half-open. Route to fallback/cache. Prevent cascading failures."
+    },
+    {
+      "name": "Bulkhead Pattern",
+      "type": "Pattern",
+      "description": "Isolate resources per service/tenant. One failure doesn't exhaust all resources. Thread pool isolation."
+    },
+    {
+      "name": "Retry with Backoff",
+      "type": "Pattern",
+      "description": "Exponential backoff + jitter. Max retries limit. Idempotent operations only. Prevents thundering herd."
+    },
+    {
+      "name": "Graceful Degradation",
+      "type": "Pattern",
+      "description": "Continue operating in reduced capacity during failures. Serve cached/default data. Better than total outage."
+    },
+    {
+      "name": "SLI/SLO/SLA",
+      "type": "Concept",
+      "description": "SLI (metric), SLO (internal target), SLA (external contract). Error budget = 1-SLO. Tiers: 99.99% (critical) to 99.5% (batch)."
+    },
+    {
+      "name": "RPO/RTO",
+      "type": "Concept",
+      "description": "RPO: maximum acceptable data loss. RTO: maximum acceptable downtime. Set per application tier, not blanket policies."
+    },
+    {
+      "name": "Active-Active DR",
+      "type": "Pattern",
+      "description": "Multiple regions simultaneously serve traffic. Near-zero RTO/RPO. Most complex: global traffic management, data consistency."
+    },
+    {
+      "name": "Active-Passive DR",
+      "type": "Pattern",
+      "description": "Full standby region with synchronized data. Near-instant failover. Moderate complexity and cost."
+    },
+    {
+      "name": "Chaos Mesh",
+      "type": "Technology",
+      "description": "K8s-native chaos engineering. CNCF. Pod, network, I/O, stress experiments. Chaos workflows."
+    },
+    {
+      "name": "LitmusChaos",
+      "type": "Technology",
+      "description": "K8s chaos engineering. CNCF. Chaos workflows with observability integration."
+    },
+    {
+      "name": "Gremlin",
+      "type": "Technology",
+      "description": "Commercial chaos engineering platform. Enterprise features. Failure injection as a service."
+    },
+    {
+      "name": "Immutable Audit Trail",
+      "type": "Pattern",
+      "description": "WORM storage, append-only, cryptographic chaining. Cannot be altered. Log who/what/when/where/outcome."
+    },
+    {
+      "name": "Data Classification",
+      "type": "Concept",
+      "description": "Four levels: Public (no restrictions), Internal (access controlled), Confidential (encrypted, logged), Restricted (strongest controls)."
+    },
+    {
+      "name": "GDPR",
+      "type": "Standard",
+      "description": "EU data protection. 4% global turnover fines. Right to erasure. 72hr breach notification. Privacy by Design."
+    },
+    {
+      "name": "SOC 2",
+      "type": "Standard",
+      "description": "Trust Service Criteria: Security, Availability, Processing Integrity, Confidentiality, Privacy. Type I (point-in-time) and Type II (6-12 months)."
+    },
+    {
+      "name": "HIPAA",
+      "type": "Standard",
+      "description": "US health data protection. PHI access logging. 6-year retention. Security/Privacy/Breach Notification rules. BAA required."
+    },
+    {
+      "name": "PCI DSS v4.0",
+      "type": "Standard",
+      "description": "Payment card security. 12 requirements. TLS 1.2+. 1-year log retention. Quarterly vulnerability scans."
+    },
+    {
+      "name": "ISO 27001",
+      "type": "Standard",
+      "description": "ISMS framework. 93 Annex A controls. Risk assessment methodology. 3-year recertification. Plan-Do-Check-Act."
+    },
+    {
+      "name": "Change Management",
+      "type": "Concept",
+      "description": "ITIL types: standard (pre-approved), normal (CAB approval), emergency (bypass, post-review). PR reviews, CI/CD gates, rollback plans."
+    },
+    {
+      "name": "Compliance Automation",
+      "type": "Concept",
+      "description": "Vanta, Drata, Sprinto automate evidence collection and compliance monitoring. Policy as code: OPA, Terraform Sentinel."
+    },
+    {
+      "name": "OPA",
+      "type": "Technology",
+      "description": "Open Policy Agent. CNCF graduated. Policy as code in Rego language. Kubernetes admission, API authorization, Terraform policies."
+    },
+    {
+      "name": "Vanta",
+      "type": "Technology",
+      "description": "Automated compliance platform. SOC 2, HIPAA, ISO 27001, GDPR. Continuous monitoring and evidence collection."
+    },
+    {
+      "name": "Data Lifecycle Management",
+      "type": "Concept",
+      "description": "Create → Store → Use → Share → Archive → Destroy. Crypto-shredding for encrypted data destruction. Legal hold capability."
+    },
+    {
+      "name": "Expand-Backfill-Contract",
+      "type": "Pattern",
+      "description": "Safe multi-tenant schema migrations. Add nullable columns → backfill per tenant → enforce constraints. Prevents tenant-breaking deploys."
+    },
+    {
+      "name": "Okta",
+      "type": "Technology",
+      "description": "Enterprise identity platform. SSO, SCIM, MFA. Cloud-hosted. Includes Auth0 for developer-focused identity."
+    },
+    {
+      "name": "WorkOS",
+      "type": "Technology",
+      "description": "Enterprise SSO, SCIM, directory sync for SaaS builders. Tenant-aware auth primitives."
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "CNCF standard for traces, metrics, logs. Auto-instrumentation. Vendor-neutral observability. W3C Trace Context."
+    },
+    {
+      "name": "Prometheus",
+      "type": "Technology",
+      "description": "Pull-based metrics collection and alerting. PromQL. CNCF graduated. De facto K8s monitoring standard."
+    },
+    {
+      "name": "Grafana",
+      "type": "Technology",
+      "description": "Visualization dashboards. Multi-source (Prometheus, Loki, Tempo, Elasticsearch). Enterprise observability."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Horizontal Scaling",
+      "target": "Load Balancing",
+      "relation": "uses",
+      "description": "Horizontal scaling requires load balancing to distribute traffic across server instances."
+    },
+    {
+      "source": "Database Sharding",
+      "target": "Read Replicas",
+      "relation": "extends",
+      "description": "Sharding extends beyond read replicas by distributing both reads AND writes."
+    },
+    {
+      "source": "Cache-Aside Pattern",
+      "target": "Redis",
+      "relation": "uses",
+      "description": "Cache-aside typically uses Redis (100K+ ops/sec per instance)."
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "Event Sourcing",
+      "relation": "enables",
+      "description": "Kafka's persistent immutable log naturally enables event sourcing pattern."
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "CQRS",
+      "relation": "enables",
+      "description": "Kafka enables CQRS by streaming events to separate read model projections."
+    },
+    {
+      "source": "RabbitMQ",
+      "target": "Saga Pattern",
+      "relation": "enables",
+      "description": "RabbitMQ's exchange-based routing enables saga choreography patterns."
+    },
+    {
+      "source": "NATS",
+      "target": "Apache Kafka",
+      "relation": "alternative_to",
+      "description": "NATS provides lighter-weight alternative to Kafka (8M vs 2.1M msg/sec, 10MB vs 8GB memory)."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Shared Schema Tenancy",
+      "relation": "contains",
+      "description": "Shared schema is the simplest, most cost-effective multi-tenancy model."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Database-per-Tenant",
+      "relation": "contains",
+      "description": "Database-per-tenant provides maximum isolation for regulated industries."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Enterprise SSO",
+      "relation": "uses",
+      "description": "Enterprise tenants require SSO with tenant-scoped auth policies."
+    },
+    {
+      "source": "Enterprise SSO",
+      "target": "SCIM",
+      "relation": "uses",
+      "description": "Enterprise SSO uses SCIM for automated user provisioning/deprovisioning."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Tenant Context Propagation",
+      "relation": "uses",
+      "description": "Every request must carry tenant context resolved at the edge."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Noisy Neighbor Prevention",
+      "relation": "uses",
+      "description": "Per-tenant rate limits and quotas prevent noisy neighbor problems."
+    },
+    {
+      "source": "Regional Multi-Tenancy",
+      "target": "GDPR",
+      "relation": "implements",
+      "description": "Regional deployment implements GDPR data residency requirements."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "Graceful Degradation",
+      "relation": "enables",
+      "description": "Circuit breaker triggers graceful degradation to fallback/cached responses."
+    },
+    {
+      "source": "SLI/SLO/SLA",
+      "target": "RPO/RTO",
+      "relation": "defines",
+      "description": "SLO tiers drive RPO/RTO target selection for disaster recovery."
+    },
+    {
+      "source": "Chaos Mesh",
+      "target": "Chaos Engineering",
+      "relation": "implements",
+      "description": "Chaos Mesh implements K8s-native chaos engineering experiments (CNCF)."
+    },
+    {
+      "source": "LitmusChaos",
+      "target": "Chaos Engineering",
+      "relation": "implements",
+      "description": "LitmusChaos implements K8s chaos engineering with observability integration."
+    },
+    {
+      "source": "Active-Active DR",
+      "target": "RPO/RTO",
+      "relation": "implements",
+      "description": "Active-active DR achieves near-zero RPO/RTO for critical systems."
+    },
+    {
+      "source": "Immutable Audit Trail",
+      "target": "SOC 2",
+      "relation": "implements",
+      "description": "Immutable audit trails satisfy SOC 2 logging and evidence requirements."
+    },
+    {
+      "source": "Immutable Audit Trail",
+      "target": "HIPAA",
+      "relation": "implements",
+      "description": "Immutable audit trails satisfy HIPAA PHI access logging requirements."
+    },
+    {
+      "source": "Data Classification",
+      "target": "Immutable Audit Trail",
+      "relation": "uses",
+      "description": "Restricted/confidential data requires full immutable audit trail logging."
+    },
+    {
+      "source": "Compliance Automation",
+      "target": "Vanta",
+      "relation": "uses",
+      "description": "Vanta automates SOC 2, HIPAA, ISO 27001 compliance monitoring."
+    },
+    {
+      "source": "Compliance Automation",
+      "target": "OPA",
+      "relation": "uses",
+      "description": "OPA provides policy-as-code enforcement in CI/CD and Kubernetes."
+    },
+    {
+      "source": "Enterprise SSO",
+      "target": "Okta",
+      "relation": "uses",
+      "description": "Okta is the leading enterprise identity platform for SSO/SCIM/MFA."
+    },
+    {
+      "source": "Enterprise SSO",
+      "target": "WorkOS",
+      "relation": "uses",
+      "description": "WorkOS provides tenant-aware SSO/SCIM primitives for SaaS builders."
+    },
+    {
+      "source": "OpenTelemetry",
+      "target": "Observability",
+      "relation": "implements",
+      "description": "OpenTelemetry is the CNCF standard for unified traces, metrics, and logs."
+    },
+    {
+      "source": "Prometheus",
+      "target": "Observability",
+      "relation": "implements",
+      "description": "Prometheus provides pull-based metrics collection with PromQL alerting."
+    },
+    {
+      "source": "Grafana",
+      "target": "Prometheus",
+      "relation": "uses",
+      "description": "Grafana visualizes Prometheus metrics in enterprise dashboards."
+    },
+    {
+      "source": "Expand-Backfill-Contract",
+      "target": "Multi-Tenancy",
+      "relation": "enables",
+      "description": "Safe schema migration pattern for multi-tenant databases."
+    },
+    {
+      "source": "Transactional Outbox",
+      "target": "Event Sourcing",
+      "relation": "enables",
+      "description": "Outbox pattern guarantees exactly-once event publishing from database changes."
+    },
+    {
+      "source": "Load Balancing",
+      "target": "NGINX",
+      "relation": "uses",
+      "description": "NGINX is the most popular reverse proxy and load balancer."
+    },
+    {
+      "source": "Load Balancing",
+      "target": "Envoy",
+      "relation": "uses",
+      "description": "Envoy is the cloud-native proxy used as service mesh data plane."
+    },
+    {
+      "source": "Change Management",
+      "target": "Compliance Automation",
+      "relation": "uses",
+      "description": "Change management integrates with CI/CD gates and policy-as-code for compliance."
+    },
+    {
+      "source": "Data Lifecycle Management",
+      "target": "Data Classification",
+      "relation": "uses",
+      "description": "Data classification determines lifecycle policies (retention, encryption, destruction)."
+    }
+  ]
+}

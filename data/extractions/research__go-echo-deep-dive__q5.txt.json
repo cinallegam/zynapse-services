@@ -1,0 +1,57 @@
+{
+  "source": "research__go-echo-deep-dive__q5.txt",
+  "extracted_at": "2026-03-03T15:00:00Z",
+  "entities": [
+    {
+      "name": "Go Echo",
+      "type": "Technology",
+      "description": "High-performance Go web framework. ~34K req/s real-world. 25 built-in middleware. Best for enterprise APIs and REST development."
+    },
+    {
+      "name": "Gin",
+      "type": "Technology",
+      "description": "Most popular Go framework (79K+ stars). net/http, custom context, panic recovery. ~34K req/s. Largest community."
+    },
+    {
+      "name": "Go Fiber",
+      "type": "Technology",
+      "description": "Express-inspired on fasthttp. ~36K req/s. Mutable context pitfall. 29 built-in middleware."
+    },
+    {
+      "name": "Chi",
+      "type": "Technology",
+      "description": "Lightweight router. 100% net/http compatible. Minimal. ~33K req/s. stdlib-first."
+    },
+    {
+      "name": "Echo Production Middleware Stack",
+      "type": "Pattern",
+      "description": "Recommended order: Recover → RequestID → Logger → Secure → CORS → BodyLimit → Gzip → Auth → App middleware → Handlers."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Echo",
+      "target": "Gin",
+      "relation": "extends",
+      "description": "Echo offers cleaner error handling and better docs than Gin but has smaller community."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "Echo uses standard net/http vs Fiber's fasthttp, trading ~5% throughput for HTTP/2 and context safety."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Chi",
+      "relation": "extends",
+      "description": "Echo is a full framework vs Chi's minimal router with more built-in features."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Production Middleware Stack",
+      "relation": "defines",
+      "description": "Echo defines recommended middleware ordering for production deployments."
+    }
+  ]
+}

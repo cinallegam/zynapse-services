@@ -1,0 +1,207 @@
+{
+  "source": "research__kubernetes-networking__q1.txt",
+  "extracted_at": "2026-02-22T00:00:00Z",
+  "entities": [
+    {
+      "name": "Kubernetes Networking Model",
+      "type": "Concept",
+      "description": "The foundational networking architecture of Kubernetes that enforces flat, NAT-free Pod-to-Pod communication across nodes, unique Pod IPs, and consistent IP identity."
+    },
+    {
+      "name": "Pod",
+      "type": "Concept",
+      "description": "The smallest deployable unit in Kubernetes. Each Pod receives its own unique IP address and Linux network namespace, isolating its network stack from other Pods."
+    },
+    {
+      "name": "Container Network Interface (CNI)",
+      "type": "Standard",
+      "description": "A specification and set of libraries for writing plugins that configure network interfaces in Linux containers. Kubernetes adopted CNI as its standard for network resource management."
+    },
+    {
+      "name": "CNI Plugin",
+      "type": "Technology",
+      "description": "Software that implements the CNI specification to configure Pod networking. Invoked by kubelet when a new Pod is scheduled, it allocates IP addresses and wires the Pod's network namespace into the cluster network."
+    },
+    {
+      "name": "Network Namespace",
+      "type": "Concept",
+      "description": "A Linux kernel feature that isolates a Pod's network stack, including interfaces, routes, and iptables rules, from other Pods and the host."
+    },
+    {
+      "name": "Veth Pair",
+      "type": "Concept",
+      "description": "A virtual ethernet device pair that connects a Pod's network namespace to the host network. One end resides inside the Pod, the other connects to a bridge on the host node."
+    },
+    {
+      "name": "IP Address Management (IPAM)",
+      "type": "Concept",
+      "description": "A subsystem within CNI responsible for allocating and managing IP addresses assigned to Pods. CNI plugins invoke an IPAM plugin to obtain unique, non-overlapping IP addresses."
+    },
+    {
+      "name": "Pod-to-Pod Communication",
+      "type": "Concept",
+      "description": "A core Kubernetes networking requirement mandating that every Pod can communicate directly with any other Pod across nodes without Network Address Translation (NAT)."
+    },
+    {
+      "name": "Node-to-Pod Communication",
+      "type": "Concept",
+      "description": "A Kubernetes networking principle requiring that nodes can reach every Pod and Pods can reach every node without NAT."
+    },
+    {
+      "name": "Pod IP Consistency",
+      "type": "Concept",
+      "description": "The Kubernetes networking guarantee that a Pod's self-perceived IP address is identical to the IP address other Pods observe when communicating with it."
+    },
+    {
+      "name": "Kubernetes Service",
+      "type": "Concept",
+      "description": "An abstraction that handles Pod-to-Service and External-to-Service communications, providing stable endpoints for accessing groups of Pods."
+    },
+    {
+      "name": "kubelet",
+      "type": "Technology",
+      "description": "The primary node agent in Kubernetes. It invokes the CNI plugin when a new Pod is scheduled and participates in assigning IP addresses to nodes."
+    },
+    {
+      "name": "kube-apiserver",
+      "type": "Technology",
+      "description": "The Kubernetes API server component responsible for assigning IP addresses to Services within the cluster."
+    },
+    {
+      "name": "Dual-Stack Networking",
+      "type": "Concept",
+      "description": "A Kubernetes networking mode supporting simultaneous IPv4 and IPv6 addressing. All components must agree on the configured primary IP family."
+    },
+    {
+      "name": "Container-to-Container Communication",
+      "type": "Concept",
+      "description": "Networking between containers within the same Pod, solved by sharing the Pod's network namespace so containers communicate via localhost."
+    },
+    {
+      "name": "Cluster Networking",
+      "type": "Concept",
+      "description": "The overall networking infrastructure of a Kubernetes cluster requiring non-overlapping IP addresses allocated to Pods, Services, and Nodes."
+    },
+    {
+      "name": "Network Address Translation (NAT)",
+      "type": "Concept",
+      "description": "A method of remapping IP addresses across network boundaries. Kubernetes networking model explicitly eliminates NAT for Pod-to-Pod and Node-to-Pod traffic."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Kubernetes Networking Model",
+      "target": "Pod-to-Pod Communication",
+      "relation": "defines",
+      "description": "The Kubernetes networking model defines Pod-to-Pod communication as a core requirement, mandating direct connectivity without NAT."
+    },
+    {
+      "source": "Kubernetes Networking Model",
+      "target": "Node-to-Pod Communication",
+      "relation": "defines",
+      "description": "The networking model defines that nodes and Pods must be able to reach each other without NAT."
+    },
+    {
+      "source": "Kubernetes Networking Model",
+      "target": "Pod IP Consistency",
+      "relation": "defines",
+      "description": "The networking model defines that a Pod's IP must appear consistent both internally and externally."
+    },
+    {
+      "source": "Kubernetes Networking Model",
+      "target": "Network Address Translation (NAT)",
+      "relation": "prevents",
+      "description": "The Kubernetes networking model eliminates NAT for Pod-to-Pod and Node-to-Pod communication to maintain a flat network."
+    },
+    {
+      "source": "Pod",
+      "target": "Network Namespace",
+      "relation": "uses",
+      "description": "Each Pod gets its own Linux network namespace to isolate its network stack including interfaces, routes, and iptables rules."
+    },
+    {
+      "source": "Pod",
+      "target": "Veth Pair",
+      "relation": "uses",
+      "description": "Each Pod is connected to the host network via a virtual ethernet pair linking its network namespace to a host bridge."
+    },
+    {
+      "source": "Container Network Interface (CNI)",
+      "target": "CNI Plugin",
+      "relation": "defines",
+      "description": "CNI provides the specification and libraries that CNI plugins implement to configure container networking."
+    },
+    {
+      "source": "CNI Plugin",
+      "target": "IP Address Management (IPAM)",
+      "relation": "uses",
+      "description": "CNI plugins invoke an IPAM plugin to allocate unique IP addresses for each Pod."
+    },
+    {
+      "source": "CNI Plugin",
+      "target": "Network Namespace",
+      "relation": "uses",
+      "description": "CNI plugins wire each Pod's network namespace into the broader cluster network during Pod initialization."
+    },
+    {
+      "source": "CNI Plugin",
+      "target": "Pod",
+      "relation": "enables",
+      "description": "CNI plugins configure networking for Pods by assigning IPs and connecting namespaces to the cluster network."
+    },
+    {
+      "source": "kubelet",
+      "target": "CNI Plugin",
+      "relation": "uses",
+      "description": "kubelet invokes the CNI plugin when a new Pod is scheduled to configure the Pod's network."
+    },
+    {
+      "source": "kube-apiserver",
+      "target": "Kubernetes Service",
+      "relation": "enables",
+      "description": "kube-apiserver assigns IP addresses to Services, enabling stable endpoints for Pod communication."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "Pod-to-Pod Communication",
+      "relation": "extends",
+      "description": "Services extend the networking model by handling Pod-to-Service and External-to-Service communication routing."
+    },
+    {
+      "source": "Cluster Networking",
+      "target": "Kubernetes Networking Model",
+      "relation": "implements",
+      "description": "Cluster networking infrastructure implements the Kubernetes networking model's requirements for IP allocation and connectivity."
+    },
+    {
+      "source": "Dual-Stack Networking",
+      "target": "Cluster Networking",
+      "relation": "extends",
+      "description": "Dual-stack networking extends cluster networking to support simultaneous IPv4 and IPv6 addressing."
+    },
+    {
+      "source": "Container-to-Container Communication",
+      "target": "Pod",
+      "relation": "part_of",
+      "description": "Container-to-container communication occurs within a single Pod where containers share the same network namespace and use localhost."
+    },
+    {
+      "source": "Veth Pair",
+      "target": "Network Namespace",
+      "relation": "enables",
+      "description": "Veth pairs connect the Pod's isolated network namespace to the host bridge, enabling external connectivity."
+    },
+    {
+      "source": "IP Address Management (IPAM)",
+      "target": "Pod",
+      "relation": "enables",
+      "description": "IPAM allocates unique, non-overlapping IP addresses to Pods, enabling direct addressability within the cluster."
+    },
+    {
+      "source": "Kubernetes Networking Model",
+      "target": "Container Network Interface (CNI)",
+      "relation": "uses",
+      "description": "The Kubernetes networking model is implemented via CNI plugins that the container runtime invokes."
+    }
+  ]
+}

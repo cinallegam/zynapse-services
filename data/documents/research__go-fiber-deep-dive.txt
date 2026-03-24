@@ -1,0 +1,201 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Go Fiber – Deep Dive
+PROCESSED: 2026-03-03
+============================================================
+
+## OVERVIEW
+
+Go Fiber is an Express-inspired web framework built on valyala/fasthttp, the fastest HTTP engine for Go. With 35,000+ GitHub stars, Fiber has become one of the most popular Go web frameworks since its release in 2020. Its core design philosophy is zero memory allocation per request, achieved through context pooling (sync.Pool), zero-copy buffer access, and fixed-size parameter arrays. Fiber deliberately mirrors Express.js API patterns — app.Get(), app.Use(), c.Params(), c.JSON() — slashing onboarding time for JavaScript developers while providing Go's type safety, goroutines, and static binaries.
+
+The critical architectural decision is building on fasthttp rather than Go's standard net/http. This gives Fiber significant performance advantages (no per-request goroutine, pooled buffers, zero-copy I/O) but introduces the major trade-off: incompatibility with the standard Go middleware ecosystem. Libraries expecting http.Request and http.ResponseWriter require Fiber's Adaptor middleware for integration. The most important pitfall is Ctx immutability — by default, all values returned from fiber.Ctx reference pooled fasthttp buffers that are reused across requests, making them INVALID after the handler returns unless explicitly copied.
+
+Fiber v3 (requiring Go 1.25+) brings significant improvements: Ctx as an interface implementing context.Context, unified c.Bind() API, 17 handler signatures (including net/http and Express-style), type-safe middleware context keys, a new Services interface for dependency lifecycle, and a RouteChain helper. The framework includes 29 built-in middleware (CORS, rate limiter, cache, session, CSRF, helmet, etc.) and a rich ecosystem of community middleware. In real-world benchmarks with database operations, Fiber achieves ~36,000 req/s compared to ~34,000 for Gin and Echo — a 5-8% advantage that's often negligible when actual business logic dominates request time.
+
+## KEY CONCEPTS
+
+### fasthttp Foundation
+- Name: fasthttp
+- Description: Go's fastest HTTP engine (valyala/fasthttp). Zero memory allocation per request via buffer pooling. No per-request goroutine creation. RequestCtx pooled and reused. 10x+ throughput over net/http in synthetic benchmarks.
+- Why it matters: Foundation of Fiber's performance. Also the source of its ecosystem incompatibility with standard net/http middleware.
+
+### Context Pooling
+- Name: Context Pooling (sync.Pool)
+- Description: Fiber reuses DefaultCtx instances via sync.Pool. AcquireCtx() retrieves from pool; ReleaseCtx() returns. Eliminates per-request allocation. Route parameters stored in fixed [30]string array.
+- Why it matters: Primary mechanism for zero-allocation performance. Creates the Ctx immutability pitfall — data invalid after handler returns.
+
+### Ctx Immutability Pitfall
+- Name: Ctx Immutability
+- Description: By default (Immutable: false), Ctx methods return direct references to fasthttp's internal buffers. Data becomes INVALID after handler returns as buffers are reused. Must copy values before goroutines/background tasks.
+- Why it matters: The #1 source of bugs in Fiber applications. Enable Immutable: true (10-20% slower) or manually copy values.
+
+### Express-Inspired API
+- Name: Express-Inspired API
+- Description: Fiber mirrors Express.js patterns: app.Get/Post/Use, c.Params/Query/Body/JSON/Next, route groups, middleware chain. Supports 17 handler signatures including net/http and Express-style callbacks.
+- Why it matters: Dramatically reduces onboarding for JavaScript developers. Familiar patterns translate directly.
+
+### Route Constraints
+- Name: Route Constraints
+- Description: Inline parameter validation: :id<int>, :name<alpha>, :age<min(18)>, :date<regex(pattern)>. Returns 404 on constraint failure. Chainable with semicolons. Custom constraints via interface.
+- Why it matters: Validation at the routing level eliminates boilerplate in handlers and returns clean 404s for invalid parameters.
+
+### Middleware Chain
+- Name: Middleware Chain
+- Description: Handlers and middleware share func(fiber.Ctx) error signature. Sequential execution via c.Next(). 29 built-in middleware. v3 uses type-safe context keys with dedicated FromContext() functions.
+- Why it matters: Unified handler/middleware architecture simplifies the request pipeline. Type-safe keys prevent string-based bugs.
+
+### Unified Bind API (v3)
+- Name: Unified Bind API
+- Description: c.Bind() consolidates BodyParser, QueryParser, ParamsParser into single API. Supports URL params, query, headers, body. Improved error handling and validation.
+- Why it matters: Simplifies request parsing from multiple sources into one consistent interface.
+
+### Prefork Mode
+- Name: Prefork
+- Description: Spawns multiple Go processes on same port via SO_REUSEPORT. One process per CPU core. Shared-nothing architecture. External stores (Redis) required for shared state.
+- Why it matters: Maximizes multi-core utilization. Critical constraint: no in-memory shared state between processes.
+
+### Services (v3)
+- Name: Services Interface
+- Description: New v3 feature for dependency lifecycle management. Services implement Start(), Terminate(), State(). Auto-managed on Listen/Shutdown. Appears in startup message.
+- Why it matters: Standardizes how databases, caches, and other dependencies integrate with Fiber's lifecycle.
+
+### 3-Character Prefix Hash Router
+- Name: Prefix Hash Router
+- Description: Internal optimization: routes indexed by HTTP method, then bucketed by 3-character path prefix hash. Reduces matching from ~200 to ~20-40 candidates. Sequential matching within buckets.
+- Why it matters: O(1) bucket lookup combined with short sequential scan provides fast route matching even with hundreds of routes.
+
+## KEY RELATIONSHIPS
+
+- "Fiber is built on fasthttp rather than net/http, trading ecosystem compatibility for performance"
+- "Context Pooling via sync.Pool causes the Ctx Immutability pitfall — data reused across requests"
+- "The Adaptor middleware bridges Fiber's fasthttp handlers with net/http handlers"
+- "Prefork mode requires external stores (Redis) because processes share nothing"
+- "Route Constraints provide inline parameter validation at the routing layer before handlers"
+- "The 29 built-in middleware cover security, caching, rate limiting, sessions, and monitoring"
+- "v3 Services interface manages dependency lifecycle (databases, caches) tied to app startup/shutdown"
+- "Fiber's Express-inspired API maps directly to Express.js patterns for JavaScript developer familiarity"
+- "ErrorHandler centralizes error processing from all handlers and middleware returns"
+- "Recover middleware must be explicitly added — Fiber does not recover from panics by default"
+- "Hooks (OnRoute, OnListen, OnShutdown) provide extensibility at app lifecycle points"
+- "fasthttp's zero-copy I/O and buffer pooling enable Fiber's zero-allocation claim"
+- "JSONEncoder/JSONDecoder config allows swapping encoding/json for sonic or go-json"
+- "Cache middleware stores response body/headers keyed by path+method with configurable TTL"
+- "Limiter middleware implements rate limiting with configurable window and key extraction"
+
+## DETAILED FINDINGS
+
+### Sub-topic 1: Architecture
+
+Fiber's App instance is the central orchestrator managing configuration, routing, server lifecycle, and context pooling. Internally, routes are stored in a method-indexed array (stack [][]Route), then optimized into a treeStack using 3-character prefix hashing for fast lookup. The request lifecycle: AcquireCtx() → path normalization → route matching via method integer + prefix hash → handler chain execution via c.Next() → error handling → ReleaseCtx().
+
+DefaultCtx wraps fasthttp.RequestCtx and provides the Ctx interface (v3: interface implementing context.Context). Route parameters use a fixed [maxParams]string array (30 slots) to avoid dynamic allocation. In v3, Ctx supports 17 handler signatures including native Fiber, Express-style (Req/Res), net/http, and raw fasthttp handlers.
+
+### Sub-topic 2: Core APIs
+
+Routing supports named params (:name), greedy required (+), greedy optional (*), optional named (:name?), and inline constraints (:id<int>, :age<min(18)>). Groups organize routes under shared prefixes with middleware. Automatic HEAD route generation from GET routes (disable via config).
+
+The Ctx API provides comprehensive request parsing (Params, Query, Body, BodyParser, FormFile, Cookies, Headers) and response generation (JSON, XML, SendString, Render, Redirect, SendFile). v3 adds AutoFormat (content negotiation), SendEarlyHints (HTTP 103), SendStreamWriter (streaming), and Drop (silent connection termination).
+
+Error handling uses returned errors centralized in ErrorHandler. Fiber provides predefined errors (ErrBadRequest, etc.) and fiber.NewError(code, msg). Recover middleware is NOT automatic — must be added explicitly.
+
+### Sub-topic 3: Middleware Ecosystem
+
+29 built-in middleware covering: Security (BasicAuth, CORS, CSRF, Helmet, KeyAuth, EncryptCookie), Request Processing (Compress, EarlyData, ETag, Limiter, Timeout, Idempotency), Logging (Logger, Pprof, RequestID, ResponseTime, ExpVar), Response (Cache, Favicon, Static, Redirect, Rewrite), Session (Session, EnvVar), Proxy (Proxy, Skip, Adaptor), and Recovery (Recover, HealthCheck).
+
+Community middleware includes JWT auth, Casbin authorization, OpenTelemetry tracing (otelfiber), Prometheus metrics (fiberprom), Sentry integration, Swagger docs, and the comprehensive storage package supporting Redis, PostgreSQL, MongoDB, SQLite3, DynamoDB, S3, and 10+ other backends.
+
+### Sub-topic 4: Advanced Features
+
+Prefork spawns processes per CPU core via SO_REUSEPORT — shared-nothing architecture requiring Redis/external stores for sessions. Graceful shutdown via GracefulContext, ShutdownWithTimeout, or ShutdownWithContext. Template rendering supports 8+ engines (html, pug, handlebars, etc.) via the Views interface.
+
+WebSocket support via gorilla/websocket-based middleware. File uploads via FormFile/SaveFile with configurable BodyLimit. StreamRequestBody for large files. Configuration includes 35+ options covering performance (BodyLimit, Concurrency, BufferSizes), behavior (StrictRouting, CaseSensitive, Immutable), security (TrustProxy, ProxyHeader), and serialization (swappable JSON/XML/CBOR/MsgPack encoders).
+
+### Sub-topic 5: Performance & Comparison
+
+In real-world benchmarks: Fiber ~36K req/s, Gin ~34K, Echo ~34K, Chi ~33K (5-8% difference). Framework overhead is tiny compared to business logic. Fiber's advantages: zero-allocation, no per-request goroutine, prefix hash routing. Trade-offs: limited HTTP/2 support, no standard middleware compatibility, Ctx immutability gotcha.
+
+Gin (79K stars, since 2014) is the de facto standard. Chi (100% net/http compat) is preferred for stdlib-first. Echo offers clean error handling with standard context. Fiber best for: Express background, max throughput need, API-heavy apps. Not ideal for: stdlib ecosystem needs, HTTP/2, teams unfamiliar with fasthttp constraints.
+
+## TOOLS & TECHNOLOGIES
+
+| Tool | Type | Description |
+|------|------|-------------|
+| Fiber | Framework | Express-inspired Go web framework on fasthttp, 35K+ stars |
+| fasthttp | HTTP Engine | Fastest Go HTTP engine, zero-allocation, no per-request goroutine |
+| Gin | Framework | Most popular Go framework (79K stars), net/http-based |
+| Echo | Framework | Clean REST API framework with standard context, net/http-based |
+| Chi | Router | Lightweight net/http-compatible router, 100% stdlib compatible |
+| gorilla/websocket | Library | WebSocket implementation used by Fiber's WebSocket middleware |
+| sonic | Library | High-performance JSON encoder/decoder, swappable in Fiber config |
+| go-json | Library | Fast JSON library alternative to encoding/json |
+| otelfiber | Middleware | OpenTelemetry distributed tracing for Fiber |
+| fiberprom | Middleware | Prometheus metrics exporter for Fiber |
+| fibersentry | Middleware | Sentry error tracking integration for Fiber |
+| fiber-storage | Package | Unified storage interface: Redis, PostgreSQL, MongoDB, S3, etc. |
+| fiber-jwt | Middleware | JWT authentication middleware for Fiber |
+| Casbin | Middleware | Authorization middleware using Casbin policy engine |
+| fiberzap | Middleware | Uber zap structured logging for Fiber |
+| fiberzerolog | Middleware | zerolog structured logging for Fiber |
+
+## TRADE-OFFS & COMPARISONS
+
+### fasthttp vs net/http
+| Aspect | fasthttp (Fiber) | net/http (Gin/Echo/Chi) |
+|--------|-----------------|------------------------|
+| Performance | Higher throughput, zero-alloc | Good, ~5-8% slower |
+| Compatibility | fasthttp-only ecosystem | Standard Go middleware |
+| HTTP/2 | Limited support | Full support |
+| Goroutines | No per-request goroutine | Goroutine per request |
+| Context | Pooled, mutable (pitfall) | Fresh per request, safe |
+| Maturity | Since 2015 | Since Go 1.0 |
+
+### Fiber vs Gin vs Echo vs Chi
+| Aspect | Fiber | Gin | Echo | Chi |
+|--------|-------|-----|------|-----|
+| Stars | 35K+ | 79K+ | 30K+ | 18K+ |
+| Foundation | fasthttp | net/http | net/http | net/http |
+| API Style | Express-like | Custom | RESTful | Minimal |
+| Middleware | 29 built-in | 10+ built-in | 10+ built-in | stdlib compat |
+| Real req/s | ~36K | ~34K | ~34K | ~33K |
+| HTTP/2 | Limited | Full | Full | Full |
+| Ctx Safety | Mutable (copy!) | Safe | Safe | stdlib |
+| Best For | Max throughput | General APIs | REST APIs | stdlib-first |
+
+### Immutable Mode Trade-off
+| Setting | Performance | Safety |
+|---------|------------|--------|
+| Immutable: false | Full speed | Manual copy required |
+| Immutable: true | ~10-20% slower | All values safe |
+
+## BEST PRACTICES
+
+1. ALWAYS COPY CTX VALUES before passing to goroutines or storing beyond handler scope
+2. ADD RECOVER MIDDLEWARE FIRST in the middleware chain — Fiber doesn't recover panics by default
+3. SET TIMEOUTS: ReadTimeout/WriteTimeout prevent resource exhaustion (defaults are 0/unlimited)
+4. USE ROUTE CONSTRAINTS for parameter validation at routing level
+5. USE CUSTOM ERRORHANDLER for structured JSON error responses instead of plain text default
+6. ENABLE TRUSTPROXY ONLY behind a known reverse proxy
+7. USE EXTERNAL STORES with Prefork mode — in-memory state is per-process
+8. SWAP JSON ENCODER to sonic or go-json for 2-5x faster serialization
+9. USE CACHE MIDDLEWARE for idempotent GET endpoints to reduce backend load
+10. USE RATE LIMITER with appropriate windows for public API endpoints
+11. PREFER GROUPS for API versioning and middleware scoping
+12. USE v3 SERVICES for database/cache lifecycle management
+13. ADD HELMET MIDDLEWARE for security headers on all responses
+14. USE REQUESTID MIDDLEWARE for distributed tracing correlation
+15. KEEP IMMUTABLE: FALSE in production — manually copy only when needed for best performance
+
+## REFERENCES
+- [Fiber GitHub](https://github.com/gofiber/fiber) — Source code, README, 35K+ stars
+- [Fiber Documentation](https://docs.gofiber.io/) — Official docs for routing, API, middleware, guides
+- [Fiber v3 What's New](https://docs.gofiber.io/next/whats_new/) — v3 features, breaking changes, migration
+- [Fiber Routing Guide](https://docs.gofiber.io/guide/routing/) — Parameters, constraints, groups, patterns
+- [Fiber Middleware](https://docs.gofiber.io/category/-middleware/) — All 29 built-in middleware
+- [Fiber Error Handling](https://docs.gofiber.io/guide/error-handling/) — Error propagation, custom handlers
+- [DeepWiki Fiber Architecture](https://deepwiki.com/gofiber/fiber) — Internal architecture deep dive
+- [Fiber API Config](https://docs.gofiber.io/next/api/fiber/) — All configuration options and defaults
+- [Fiber Recipes](https://github.com/gofiber/recipes) — Official examples and recipes
+- [awesome-fiber](https://github.com/gofiber/awesome-fiber) — Community middleware and tools
+- [Best Go Backend Frameworks 2026](https://encore.dev/articles/best-go-backend-frameworks) — Framework comparison
+- [Fiber vs Gin vs Echo 2025](https://www.buanacoding.com/2025/09/fiber-vs-gin-vs-echo-golang-framework-comparison-2025.html) — Benchmark comparison
+- [Real-world API Benchmark](https://medium.com/deno-the-complete-reference/go-gin-vs-fiber-vs-echo-how-much-performance-difference-is-really-there-for-a-real-world-use-1ed29d6a3e4d) — Real-world performance data

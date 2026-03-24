@@ -1,0 +1,257 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Service Mesh & Zero Trust (Layer 7)
+SUB-QUESTION: How does L7 observability work in service meshes?
+PROCESSED: 2026-02-22
+============================================================
+
+## L7 OBSERVABILITY IN SERVICE MESHES
+
+### The Three Pillars of Service Mesh Observability
+
+Service meshes provide observability through three primary telemetry types:
+1. **Metrics** — Quantitative measurements (golden signals)
+2. **Distributed Traces** — Request flow across services
+3. **Access Logs** — Per-request records for audit and debugging
+
+All generated automatically by the data plane proxies without application code changes.
+
+---
+
+### Golden Signals (Four Golden Metrics)
+
+Based on Google SRE's "Four Golden Signals":
+1. **Latency**: Time to serve a request (p50, p95, p99 percentiles)
+2. **Traffic**: Request volume (requests per second)
+3. **Errors**: Rate of failed requests (5xx, gRPC errors)
+4. **Saturation**: Resource utilization (connections, memory)
+
+---
+
+### Istio Observability
+
+**Proxy-Level Metrics (Envoy):**
+- Granular metrics about all traffic through each proxy
+- By default only a subset enabled to reduce overhead
+- Examples: `envoy_cluster_internal_upstream_rq`, `envoy_cluster_upstream_rq_completed`, `envoy_cluster_ssl_connection_error`
+- Can be expanded for targeted debugging
+
+**Service-Level Metrics:**
+- `istio_requests_total` — Total requests with rich labels
+- `istio_request_duration_milliseconds` — Request latency histogram
+- `istio_request_bytes` — Request body size
+- `istio_response_bytes` — Response body size
+- `istio_tcp_sent_bytes_total` — TCP bytes sent
+- `istio_tcp_received_bytes_total` — TCP bytes received
+- `istio_tcp_connections_opened_total` — TCP connections opened
+- `istio_tcp_connections_closed_total` — TCP connections closed
+
+**Metric Labels/Dimensions:**
+- Source/destination workload, namespace, principal
+- Response code, gRPC status code
+- Protocol (HTTP, gRPC, TCP)
+- Security policy (mTLS mode)
+- Request host and method
+
+**Control Plane Metrics:**
+- Istiod exports self-monitoring metrics
+- Config push latency, xDS connection count
+- Certificate signing rate, CA errors
+
+**Access Logging:**
+- Configurable per workload instance
+- Multiple formats: text, JSON
+- Includes source/destination metadata, timestamps, response codes
+- Can export to stdout, file, or OpenTelemetry
+
+**Envoy Telemetry API (Istio 1.18+):**
+- `telemetry.istio.io/v1` resource for declarative telemetry configuration
+- Per-namespace or per-workload telemetry settings
+- Configure metrics, tracing, and access logging independently
+
+---
+
+### Linkerd Observability
+
+**Golden Metrics (automatic, zero-config):**
+1. **Success Rate**: Percentage of successful requests (1-minute window default)
+2. **Traffic Volume**: Requests per second
+3. **Latencies**: p50, p95, p99 percentiles
+
+**Protocol Support:**
+- HTTP, HTTP/2, gRPC: Full golden metrics
+- TCP: bytes in/out, connection counts
+- Automatic protocol detection (no configuration needed)
+
+**Metric Granularity:**
+- Per service
+- Per caller/callee pair
+- Per route/path (requires Service Profiles)
+
+**Data Access:**
+- `linkerd viz stat-inbound` / `linkerd viz stat-outbound` CLI
+- Linkerd dashboard (built-in web UI)
+- Pre-built Grafana dashboards
+- Prometheus scraping (built-in instance)
+
+**Tap Feature (Live Traffic Inspection):**
+- `linkerd viz tap` — real-time request sampling
+- Shows live HTTP request/response details
+- Filter by namespace, deployment, method, path
+- On-demand, no pre-configuration needed
+
+**Key Limitation:** Linkerd retains metrics for ~6 hours; must export to external store for long-term retention.
+
+**OpenTelemetry Integration (2025):**
+- Linkerd metrics exportable via OpenTelemetry
+- `linkerd-otel-collector` for OTLP export
+- Replace built-in Prometheus with OTel pipeline
+
+---
+
+### Hubble (Cilium) Observability
+
+**Architecture:**
+- Hubble Server: Per-node, connects to Cilium agent via Unix domain socket
+- Hubble Relay: Cluster-wide aggregation for multi-node visibility
+- Hubble CLI: Query flows from CLI (`hubble observe`)
+- Hubble UI: Web interface for service maps and flow visualization (Beta)
+
+**Component Status:**
+| Component | Status |
+|-----------|--------|
+| Hubble CLI | Stable |
+| Hubble Server | Stable |
+| Hubble Metrics | Stable |
+| Hubble Relay | Stable |
+| Hubble UI | Beta |
+
+**Flow Visibility (eBPF-powered):**
+- L3/L4: TCP/UDP connections, SYN/ACK flags, timeouts
+- L7 HTTP: Methods, URLs, response codes, latency (e.g., "GET /api 200 1ms")
+- L7 DNS: Queries, responses, NXDOMAIN, TTL
+- L7 Kafka: Topic, partition, message visibility
+- L7 gRPC: Service/method, status codes
+- Network Policy: Shows denied connections with policy name ("Policy denied (L3)")
+
+**Service Dependency Map:**
+- Automatic discovery at L3/L4 and L7
+- Visual service map in Hubble UI
+- Shows communication patterns between services
+- Helps identify unexpected dependencies
+
+**Metrics (Prometheus-compatible):**
+- HTTP request/response rates and latencies
+- DNS query success/failure rates
+- TCP connection success/failure
+- Network policy drop counts
+- Flow counts by verdict (forwarded, dropped, error)
+- L7 metrics only for pods with L7 policy enabled
+
+**CLI Usage:**
+```
+hubble observe                          # Stream all flows
+hubble observe -t l7                    # L7 flows only
+hubble observe --since=1m               # Last minute
+hubble observe -o json | jq             # JSON output for analysis
+hubble observe --allowlist '...'        # JSON filter
+```
+
+---
+
+### Distributed Tracing in Service Meshes
+
+**How It Works:**
+1. Proxy generates a span for each request it handles
+2. Span includes: trace ID, span ID, parent span ID, timing, metadata
+3. Application must propagate trace context headers between incoming and outgoing requests
+4. Tracing backend aggregates spans into complete traces
+
+**Context Propagation Headers:**
+- W3C Trace Context: `traceparent`, `tracestate` (recommended standard)
+- B3 format: `x-b3-traceid`, `x-b3-spanid`, `x-b3-parentspanid`, `x-b3-sampled`
+- Istio-specific: `x-request-id`
+- Linkerd-specific: `l5d-ctx-trace`
+
+**Important:** Applications must forward these headers — the mesh proxies generate spans but cannot correlate them without header propagation.
+
+**Istio Tracing Configuration (1.20+):**
+- OTLP export: Recommended approach (gRPC port 4317, HTTP port 4318)
+- Zipkin format: Legacy support
+- Jaeger format: Legacy support
+- Configurable sampling rate (1% production, 10% critical services)
+
+**Linkerd Tracing:**
+- Uses Jaeger extension (`linkerd-jaeger`)
+- Forwards traces to OpenTelemetry Collector
+- Receives via OpenCensus protocol (port 55678)
+- Namespace annotation: `config.linkerd.io/trace-collector`
+
+---
+
+### OpenTelemetry Integration
+
+**OpenTelemetry (OTel) Role in Service Mesh:**
+- Industry-standard, vendor-neutral observability framework
+- Unified collection of metrics, traces, and logs
+- OTLP (OpenTelemetry Protocol) as the transport standard
+- Replaces fragmented backends (Zipkin, Jaeger, Prometheus separately)
+
+**OTel Collector Architecture:**
+```
+[Envoy Proxies] → OTLP → [OTel Collector] → [Backend]
+[Applications]  → OTLP → [OTel Collector] → [Backend]
+```
+
+**Collector Components:**
+- **Receivers**: OTLP (gRPC/HTTP), Zipkin, OpenCensus, Prometheus
+- **Processors**: Batch, memory limiter, resource, transform
+- **Exporters**: Jaeger, Tempo, Prometheus, OTLP, vendor-specific
+
+**Multi-Pipeline Setup:**
+- Traces pipeline → Jaeger/Tempo/Grafana Tempo
+- Metrics pipeline → Prometheus/Mimir
+- Span metrics connector → Generate RED metrics from traces
+- Logs pipeline → Loki/Elasticsearch
+
+**Application Span Stitching:**
+- Envoy generates proxy spans automatically
+- Application generates internal spans via OTel SDK
+- Both export to same collector via OTLP
+- Collector correlates via shared trace ID and W3C headers
+- Result: End-to-end trace from ingress through every service hop
+
+**Multi-Cluster Tracing:**
+- Central collectors aggregate from multiple clusters
+- Resource processors add `k8s.cluster.name` attribute
+- Cross-cluster traces visualized in single backend
+
+**Production Recommendations:**
+- Sampling: 1% for high-traffic, 10% for critical services
+- Collector health: port 13133 for K8s probes, port 8889 for metrics
+- OTel Collector endpoint: `otel-collector.observability.svc.cluster.local:4317`
+- Use PERMISSIVE mTLS for collector to accept both encrypted and plain
+
+---
+
+### Observability Comparison
+
+| Feature | Istio | Linkerd | Cilium/Hubble |
+|---------|-------|---------|---------------|
+| Golden signals | Yes (4 signals) | Yes (3 metrics) | Via Prometheus |
+| L7 protocol support | HTTP, gRPC, TCP | HTTP, HTTP/2, gRPC, TCP | HTTP, DNS, Kafka, gRPC |
+| Metrics backend | Prometheus | Built-in Prometheus | Prometheus |
+| Distributed tracing | Envoy spans, OTLP | Jaeger extension, OTel | Limited (flow-based) |
+| Live traffic inspection | - | Tap (real-time) | Hubble observe |
+| Service map | Kiali integration | Linkerd dashboard | Hubble UI |
+| Access logging | Envoy access logs | - | Hubble flows |
+| OpenTelemetry | Native (1.20+) | Via extension | Hubble OTLP exporter |
+| Dashboard | Grafana + Kiali | Built-in + Grafana | Hubble UI + Grafana |
+
+### References
+- https://istio.io/latest/docs/concepts/observability/
+- https://linkerd.io/2-edge/features/telemetry/
+- https://github.com/cilium/hubble
+- https://docs.cilium.io/en/stable/observability/hubble/index.html
+- https://opentelemetry.io/docs/concepts/observability-primer/
+- https://oneuptime.com/blog/post/2026-01-07-opentelemetry-service-mesh/view

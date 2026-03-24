@@ -1,0 +1,158 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Enterprise-Grade Topics
+SUB-QUESTION: What are enterprise observability, reliability, and SRE practices (distributed tracing, centralized logging, metrics aggregation, chaos engineering, disaster recovery, RPO/RTO, SLA management)?
+PROCESSED: 2026-03-03T20:00:00Z
+============================================================
+
+## Observability
+
+### Three Pillars
+1. **Logs**: Structured (JSON), centralized collection (ELK, Loki, Splunk), correlation IDs across services
+2. **Metrics**: Prometheus + Grafana. RED method (Rate, Errors, Duration) for services. USE method (Utilization, Saturation, Errors) for resources. Four Golden Signals (latency, traffic, errors, saturation).
+3. **Traces**: Distributed tracing across microservices. OpenTelemetry (CNCF standard), Jaeger, Tempo, Zipkin.
+
+### Distributed Tracing
+- Trace context propagated across service boundaries
+- Spans represent individual operations within a trace
+- W3C Trace Context standard for interoperability
+- OpenTelemetry SDK: auto-instrumentation for common frameworks
+- Critical for debugging in microservices (find which service caused latency)
+
+### Observability Best Practices
+- Include tenant_id, request_id, user_id in all telemetry
+- Real-time dashboards during deployments
+- Anomaly detection: alert on metric deviations post-deploy
+- Deployment markers correlate changes with metric shifts
+- Error tracking: Sentry, Bugsnag for application errors
+
+## SRE (Site Reliability Engineering)
+
+### SLI/SLO/SLA Framework
+- **SLI** (Service Level Indicator): Quantitative metric — p99 latency, error rate, availability
+- **SLO** (Service Level Objective): Internal target — "99.9% availability" (43.8 min downtime/month)
+- **SLA** (Service Level Agreement): External contract with customers — includes penalties for violations
+- **Error Budget**: 1 - SLO = allowed unreliability. Exhausted → freeze features, focus reliability.
+
+### SLO Tiers (typical enterprise)
+- **Tier 0 (Critical)**: 99.99% (4.32 min/month). Payment processing, auth.
+- **Tier 1 (High)**: 99.95% (21.6 min/month). Core API, main application.
+- **Tier 2 (Medium)**: 99.9% (43.8 min/month). Internal tools, analytics.
+- **Tier 3 (Low)**: 99.5% (3.65 hrs/month). Batch processing, reports.
+
+### Key SRE Practices
+- Toil reduction: automate repetitive manual ops work
+- On-call rotations with clear escalation policies
+- Runbooks for common incidents
+- Blameless postmortems after every significant incident
+- Error budgets balance reliability vs feature velocity
+- SLOs as first-class SDLC artifacts (defined in design, tracked in production)
+
+## Disaster Recovery
+
+### RPO/RTO
+- **RPO** (Recovery Point Objective): Maximum acceptable data loss. How often backups run.
+- **RTO** (Recovery Time Objective): Maximum acceptable downtime. How fast to recover.
+- Both should be set per application tier, not blanket policies
+
+### RPO/RTO Tiers
+| Tier | RPO | RTO | Strategy | Example |
+|------|-----|-----|----------|---------|
+| Critical | Near-zero | <15 min | Active-Active multi-region | Payment, auth |
+| High | <1 hour | <1 hour | Active-Passive hot standby | Core API |
+| Medium | <4 hours | <4 hours | Warm standby | Internal tools |
+| Low | <24 hours | <24 hours | Backup/restore | Analytics |
+
+### DR Strategies
+- **Backup & Restore**: Cheapest. Highest RTO/RPO. Restore from backups.
+- **Pilot Light**: Minimal resources always running. Scale up on failure. Affordable.
+- **Warm Standby**: Scaled-down replica always running. Quick failover.
+- **Active-Passive**: Full standby region with synchronized data. Near-instant failover.
+- **Active-Active**: Multiple regions serve traffic simultaneously. Near-zero downtime.
+  - Most complex: global traffic management, data consistency challenges
+  - Conflict resolution for concurrent writes
+
+### DR Best Practices
+- Regular DR fire drills validate RTO/RPO targets
+- IaC (Terraform/Ansible) enables rapid infrastructure recreation
+- Database replication across availability zones
+- Automated storage snapshots
+- Runbooks for manual failover steps
+- Test failback (returning to primary) not just failover
+
+## High Availability Patterns
+
+### Redundancy Levels
+- **Application**: Multiple instances behind load balancer
+- **Database**: Primary-replica with automatic failover (RDS Multi-AZ, Cloud SQL HA)
+- **Network**: Multi-path, redundant load balancers
+- **Zone**: Deploy across multiple availability zones
+- **Region**: Multi-region deployment for critical services
+
+### Resilience Patterns
+- **Circuit Breaker**: Stop calling failing dependency. Route to fallback/cached response. Prevent cascading failures. States: closed → open → half-open.
+- **Bulkhead**: Isolate resources per service/tenant. One failure doesn't exhaust all resources.
+- **Retry with Backoff**: Exponential backoff + jitter. Max retries. Idempotent operations only.
+- **Timeout**: Set timeouts on all external calls. Prevent thread/connection exhaustion.
+- **Graceful Degradation**: Continue operating in reduced capacity during failures.
+- **Fallback**: Serve cached/default data when primary source unavailable.
+- **Health Checks**: Liveness (is it running?), readiness (can it serve?), startup probes.
+
+### Auto-Scaling
+- Horizontal Pod Autoscaler (HPA): scale on CPU/memory/custom metrics
+- Vertical Pod Autoscaler (VPA): adjust resource requests
+- KEDA: event-driven autoscaling (scale on queue depth, etc.)
+- Cluster Autoscaler: add/remove nodes based on pod scheduling
+
+## Chaos Engineering
+
+### Principles
+- Deliberately inject failures to test system resilience
+- Discover weaknesses before real incidents
+- Build confidence in system's ability to withstand turbulent conditions
+- Start with game days, graduate to automated experiments
+
+### Tools
+- **Chaos Monkey** (Netflix): Randomly terminates instances
+- **Chaos Mesh** (CNCF): K8s-native chaos. Pod, network, I/O, stress experiments.
+- **LitmusChaos** (CNCF): K8s chaos engineering. Chaos workflows, observability integration.
+- **Gremlin**: Commercial chaos engineering platform. Enterprise features.
+- **Toxiproxy** (Shopify): Simulate network conditions (latency, partition, bandwidth).
+
+### Experiment Types
+- Pod/instance termination
+- Network partition/latency injection
+- CPU/memory stress
+- DNS failures
+- Disk I/O throttling
+- Dependency unavailability
+
+### Process
+1. Define steady state (normal behavior baseline)
+2. Form hypothesis ("system continues serving with one node down")
+3. Inject failure
+4. Observe actual behavior vs hypothesis
+5. Learn and improve
+
+## Incident Management
+
+### Severity Levels
+- **SEV1/P1**: Service down, major customer impact. All hands. Update every 15 min.
+- **SEV2/P2**: Degraded service, significant impact. On-call team. Update every 30 min.
+- **SEV3/P3**: Limited impact, workaround available. Normal priority.
+- **SEV4/P4**: Cosmetic or minor. Backlog.
+
+### Incident Lifecycle
+Detection → Triage → Response → Resolution → Recovery → Postmortem
+
+### MTTR/MTTD/MTBF
+- **MTTD** (Mean Time to Detect): Time from failure to detection
+- **MTTR** (Mean Time to Recover): Time from detection to resolution
+- **MTBF** (Mean Time Between Failures): Average operational time between failures
+
+## References
+- refontelearning.com — Cloud-native disaster recovery and resilience
+- splunk.com — RPO vs RTO differences
+- trustcloud.ai — RTO and RPO for business continuity
+- gremlin.com — Testing disaster recovery with chaos engineering
+- efficientlyconnected.com — Resilience testing in SDLC

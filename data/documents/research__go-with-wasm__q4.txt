@@ -1,0 +1,167 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with WASM
+SUB-QUESTION: What are practical use cases and frameworks for Go+WASM (browser apps, server-side plugins, edge computing, Envoy filters, Kubernetes)?
+PROCESSED: 2026-03-03T22:30:00Z
+============================================================
+
+## Practical Use Cases for Go + WebAssembly
+
+### 1. Envoy Proxy Filters (proxy-wasm)
+
+#### Proxy-Wasm ABI
+- Open-source specification for writing proxy extensions in any WASM-capable language
+- Two functional layers:
+  - Functions exported by WASM modules (callbacks like `proxy_on_request_headers`)
+  - Functions implemented by host (APIs like `proxy_get_header_map_pairs`)
+- ABI uses only fixed-width integers and pointers to WASM linear memory
+- Supported by: Envoy, Istio, Kong Gateway, Kuma
+
+#### Go SDK for Proxy-Wasm
+- Maintained by Tetrate (tetratelabs/proxy-wasm-go-sdk)
+- Provides idiomatic Go interfaces abstracting low-level ABI
+- Example:
+```go
+func (ctx *httpHeaders) OnHttpRequestHeaders(numHeaders int, endOfStream bool) types.Action {
+    hs, err := proxywasm.GetHttpRequestHeaders()
+    // Process headers...
+    return types.ActionContinue
+}
+```
+- Requires TinyGo compiler (not standard Go)
+- Evolving: Go 1.21+ WASI support improving native capabilities
+
+#### Benefits
+- No need to recompile custom Envoy binaries
+- Extensions loaded dynamically at runtime from control plane
+- Bug fixes and updates pushed without redeployment
+- 10-20% overhead compared to native C++ extensions
+- Aligns with Go/Kubernetes/Istio ecosystem
+
+#### Use Cases
+- Custom authentication/authorization
+- Header manipulation and routing
+- Request/response transformation
+- Rate limiting and throttling
+- Observability and logging
+- A/B testing and traffic splitting
+
+### 2. Serverless Edge Computing
+
+#### Fermyon Spin
+- Open-source framework for serverless WebAssembly applications
+- Supports Go via TinyGo compilation
+- Trigger-based: HTTP, Redis queues, scheduled tasks
+- Part of CNCF (accepted January 2025)
+- Cold start: ~0.5ms (vs AWS Lambda 100-500ms)
+- SDK: github.com/fermyon/spin-go-sdk
+
+#### TinyGo for Spin
+```bash
+tinygo build -target=wasi -gc=leaking -o main.wasm main.go
+```
+- Recommended flags: `-target=wasi -gc=leaking`
+- Starting binary size: ~300KB
+- Full Spin SDK support for Go
+
+#### Fastly Compute
+- Edge computing platform supporting WASM
+- Go/TinyGo support for edge functions
+- Sub-millisecond cold starts
+- Global distribution
+
+#### Akamai Edge Functions
+- Powered by Fermyon WebAssembly Functions
+- Fully managed hosted platform
+- Auto load balancing and global routing
+- Applications available in all regions within seconds
+
+#### Edge Use Cases
+- Cross-origin security enforcement
+- JSON body parsing and transformation
+- Traffic redirection and routing
+- Unauthorized content access prevention
+- AI inference at the edge (LLM, voice-to-text, image analysis)
+- Data collection and aggregation
+- A/B testing and feature flags
+
+### 3. Plugin Systems in Go Applications
+
+#### wazero-based Plugins
+- Host Go application embeds wazero runtime
+- Plugins compiled as WASM modules (Go/TinyGo, Rust, etc.)
+- Sandboxed execution — deny-by-default security
+- Host functions expose controlled APIs to plugins
+- Pattern:
+  1. Define plugin interface via host functions
+  2. Load .wasm plugin files at runtime
+  3. Call exported functions from plugins
+  4. Plugins call host functions for system access
+
+#### Use Cases
+- Extensible API gateways (custom middleware as WASM)
+- Database engines with user-defined functions
+- CI/CD pipeline steps
+- Content management systems
+- Game engines with modding support
+- ETL/data transformation pipelines
+
+### 4. Kubernetes and Cloud-Native
+
+#### SpinKube
+- Run Spin (WASM) workloads natively on Kubernetes
+- Part of CNCF (with Spin, January 2025)
+- Wasm containers alongside traditional containers
+- Faster cold starts than traditional containers
+- Lower memory footprint
+
+#### containerd-shim
+- WasmEdge and Spin provide containerd shims
+- Run WASM workloads as container alternatives
+- Compatible with existing K8s tooling (kubectl, Helm)
+
+#### Use Cases
+- Lightweight microservices
+- Sidecar replacements (smaller than full containers)
+- Edge Kubernetes (k3s + SpinKube)
+- Multi-tenant function execution
+
+### 5. Browser Applications
+
+#### Standard Go (GOOS=js GOARCH=wasm)
+- Full Go runtime in browser
+- syscall/js for JavaScript interop
+- DOM manipulation, fetch API, WebGL
+- Binary size: 2-10MB+ (drawback)
+
+#### TinyGo for Browser
+- 10-100x smaller binaries (50-500KB)
+- Better suited for browser delivery
+- Most Go features supported
+
+#### Browser Use Cases
+- Image/video processing (client-side)
+- Cryptographic operations
+- Scientific computing
+- Game logic
+- Code editors and IDEs (playground)
+- Data visualization
+
+## Framework/Platform Comparison
+
+| Platform | Go Support | Cold Start | Deployment | Status |
+|----------|-----------|------------|------------|--------|
+| Fermyon Spin | TinyGo SDK | ~0.5ms | CLI/Cloud/K8s | CNCF, Production |
+| Fastly Compute | TinyGo | Sub-ms | Edge CDN | Production |
+| Akamai Functions | Via Fermyon | Sub-ms | Global CDN | Production |
+| Envoy/Istio | TinyGo (proxy-wasm) | N/A (embedded) | Sidecar | Production |
+| SpinKube | TinyGo (Spin) | ~0.5ms | Kubernetes | CNCF, Production |
+| Cloudflare Workers | Not Go (JS/Rust) | Sub-ms | Edge | N/A for Go |
+
+## References
+- eli.thegreenplace.net — Plugins case study: Envoy WASM extensions
+- konghq.com — What is Proxy-Wasm
+- developer.fermyon.com/wasm-languages/go-lang — Go in Fermyon Spin
+- fermyon.com/spin — Fermyon Spin framework
+- akamai.com — Edge computing with serverless WebAssembly
+- dev.to/fermyon — SpinKube on edge with k3s

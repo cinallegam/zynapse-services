@@ -1,0 +1,149 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Performance & Scalability
+SUB-QUESTION: What are modern load balancing, autoscaling, and infrastructure scalability tools?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## KUBERNETES AUTOSCALING ECOSYSTEM
+
+Kubernetes autoscaling operates at two layers: pod-level (replica count/resource allocation) and node-level (infrastructure provisioning).
+
+### HPA (Horizontal Pod Autoscaler)
+Scales number of pod replicas based on metrics.
+- Queries metrics server every 15 seconds by default
+- Scales on CPU, memory, or custom metrics (Prometheus, Datadog)
+- Native Kubernetes feature, no external CRDs needed
+- Limitations: Reactive (lags during spikes), can't exceed node capacity, risk of thrashing
+- Best for: Stateless APIs, web servers, traffic-distributed applications
+
+### VPA (Vertical Pod Autoscaler)
+Adjusts pod resource requests (CPU/memory) based on actual usage.
+- Three components: Recommender, Updater, Admission Controller
+- Must restart pods to change resources (causes brief downtime)
+- Cannot coexist with HPA on same metrics
+- Best for: Legacy/stateful applications, right-sizing analysis
+
+### KEDA (Kubernetes Event-Driven Autoscaling)
+Scales based on external event sources (queues, topics, custom metrics).
+- Acts as custom metrics server for HPA
+- Scale-to-Zero capability (save costs on dormant workloads)
+- 50+ scalers: SQS, Kafka, Redis, Prometheus, RabbitMQ, Azure Service Bus
+- Cold-start penalty when scaling from zero
+- Best for: Event-driven architectures, queue workers, batch jobs
+
+### Karpenter
+Node-level provisioner replacing Cluster Autoscaler.
+- Analyzes pending pods' exact requirements
+- Provisions optimal instance types dynamically
+- Under 60 seconds scale-up (vs 2-5 minutes for CA)
+- Intelligent bin-packing reduces costs
+- Handles Spot Instance interruptions and diversification
+- Best for: Spiky workloads, CI/CD, cost-conscious environments
+
+### Cluster Autoscaler (CA)
+Traditional node-level autoscaler.
+- Monitors pending pods, requests nodes from cloud ASGs
+- Mature, battle-tested, cloud-agnostic
+- Limitations: Rigid node groups, slow provisioning, no cost optimization
+- Best for: Standard workloads where speed is non-critical
+
+### Recommended Combinations:
+- Standard Web API: HPA + Karpenter
+- Background Workers: KEDA + Karpenter (Spot)
+- Legacy Apps: VPA + Cluster Autoscaler
+
+### Configuration Best Practices:
+1. Always define resource requests and limits
+2. Set Pod Disruption Budgets (PDB)
+3. Configure HPA stabilization windows (300s default)
+4. Implement startup probes
+5. Use pause pods as buffer for cold-start apps
+
+## LOAD BALANCERS
+
+### Software Load Balancers:
+- **Nginx** — widely used, L7 reverse proxy, open-source + commercial (Plus)
+- **HAProxy** — high-performance L4/L7, low latency
+- **Envoy** — modern L7 proxy, gRPC-native, observability built-in, used by Istio
+- **Traefik** — cloud-native, auto-discovery (Kubernetes, Docker)
+- **Caddy** — automatic HTTPS, simple configuration
+
+### Cloud Load Balancers:
+- AWS ALB (Application LB) — L7, path/host-based routing
+- AWS NLB (Network LB) — L4, ultra-low latency, millions of RPS
+- GCP Cloud Load Balancing — global L7, Anycast IP
+- Azure Application Gateway — L7, WAF integrated
+
+### Service Mesh Load Balancing:
+- **Istio** — Envoy-based, mTLS, traffic management, observability
+- **Linkerd** — lightweight service mesh, Rust-based proxy
+- **Cilium** — eBPF-based networking and load balancing
+
+## SERVERLESS SCALABILITY
+
+### Platforms:
+- **AWS Lambda** — event-driven, pay-per-invocation, 15-min max, 10GB memory
+- **Google Cloud Functions** — similar to Lambda, GCP native
+- **Azure Functions** — Microsoft serverless, durable functions
+- **Cloudflare Workers** — edge-first, V8 isolates, 0ms cold start
+- **AWS Fargate** — serverless containers (ECS/EKS)
+- **Google Cloud Run** — serverless containers, scale to zero
+- **Knative** — Kubernetes-based serverless platform
+
+### Serverless Advantages:
+- Automatic scaling (0 to thousands of instances)
+- Pay only for execution time
+- No infrastructure management
+
+### Serverless Challenges:
+- Cold start latency (100ms-10s depending on runtime)
+- Stateless execution model
+- Vendor lock-in
+- Cost unpredictability at scale
+- Debugging and observability limitations
+
+## QUEUE-BASED SCALING
+
+### Message Queues for Decoupling:
+- **Apache Kafka** — distributed event streaming, millions of messages/sec
+- **RabbitMQ** — traditional message broker, AMQP protocol
+- **Amazon SQS** — managed queue, auto-scales
+- **NATS** — lightweight, high-performance messaging
+- **Apache Pulsar** — multi-tenant, geo-replication, tiered storage
+- **Redis Streams** — lightweight event streaming in Redis
+
+### Patterns:
+- Work queue (competing consumers)
+- Publish-subscribe (fan-out)
+- Request-reply (async RPC)
+- Event sourcing + CQRS
+- Saga pattern (distributed transactions)
+
+## DATABASE SCALABILITY
+
+### Read Scaling:
+- Read replicas (PostgreSQL, MySQL, Aurora)
+- Caching layer (Redis, Memcached)
+- Materialized views
+- CQRS (separate read/write models)
+
+### Write Scaling:
+- Sharding (horizontal partitioning)
+- Multi-leader replication
+- Write-behind caching
+- Batch writes
+- CockroachDB, TiDB (distributed SQL)
+- Vitess (MySQL horizontal scaling)
+
+### NewSQL Databases:
+- **CockroachDB** — distributed SQL, serializable isolation, auto-sharding
+- **TiDB** — MySQL-compatible distributed SQL
+- **YugabyteDB** — PostgreSQL-compatible distributed SQL
+- **Spanner** (Google) — globally distributed, externally consistent
+
+## REFERENCES
+- Kubernetes: Autoscaling Workloads — https://kubernetes.io/docs/concepts/workloads/autoscaling/
+- MechCloud: Autoscaling Showdown — https://dev.to/mechcloud_academy/kubernetes-autoscaling-showdown-hpa-vs-vpa-vs-karpenter-vs-keda-9b1
+- ScaleOps: HPA vs VPA — https://scaleops.com/blog/hpa-vs-vpa-understanding-kubernetes-autoscaling-and-why-its-not-enough-in-2025/
+- CloudPilot: K8s Autoscaling Comparison — https://www.cloudpilot.ai/en/blog/k8s-autoscaling-comparison/

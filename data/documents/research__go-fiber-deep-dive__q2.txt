@@ -1,0 +1,155 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Fiber – Deep Dive
+SUB-QUESTION: Q2 - Core APIs: routing, Ctx methods, middleware chain, error handling, hooks
+PROCESSED: 2026-03-03
+============================================================
+
+## ROUTING
+
+### HTTP Methods
+- app.Get(), Post(), Put(), Delete(), Patch(), Head(), Options(), Connect(), Trace()
+- app.Add(methods, path, handlers) — multiple methods
+- app.All(path, handlers) — all HTTP methods
+- Routes match in declaration order (more specific first)
+
+### Path Parameters
+- Named: /user/:name — captures single segment
+- Greedy required: /user/+ — captures multiple segments (required)
+- Greedy optional: /user/* — captures remaining path (optional)
+- Optional named: /user/:name? — optional single segment
+- Dots/hyphens: /plantae/:genus.:species, /flights/:from-:to
+
+### Route Constraints
+Inline validation on parameters (returns 404 on failure):
+- int, bool, guid, float, alpha — type constraints
+- minLen(n), maxLen(n) — string length
+- min(n), max(n), range(min,max) — numeric bounds
+- datetime(format) — date format matching
+- regex(pattern) — custom regex
+- Chain with semicolons: :test<min(100);maxLen(5)>
+- Custom constraints via CustomConstraint interface
+
+### Route Groups
+```go
+api := app.Group("/api", middleware)
+v1 := api.Group("/v1")
+v1.Get("/users", handler)  // → /api/v1/users
+```
+
+### Route Naming
+```go
+app.Get("/api/list", handler).Name("api.list")
+```
+
+### Automatic HEAD Routes
+GET routes auto-generate HEAD variants (same headers, no body). Disable: DisableHeadAutoRegister config.
+
+### Handler Flexibility (v3)
+17 handler signatures supported:
+- Native: func(fiber.Ctx) error
+- Express-style: func(fiber.Req, fiber.Res) error
+- net/http: http.HandlerFunc (via adaptor)
+- fasthttp: func(*fasthttp.RequestCtx) error
+- RouteChain helper for method chaining on same path
+
+## CTX (CONTEXT) API
+
+### Request Methods
+- c.Params("id"), c.AllParams() — route parameters
+- c.Query("page"), c.Queries() — query string
+- c.Body() — raw request body
+- c.BodyParser(&struct) — parse body into struct (JSON, XML, form)
+- c.FormValue("field") — form field value
+- c.FormFile("file") — uploaded file
+- c.Cookies("name"), c.Cookie(&cookie) — cookie operations
+- c.Get("Header-Name") — request header
+- c.IP(), c.IPs() — client IP address(es)
+- c.Method(), c.Path(), c.OriginalURL() — request info
+- c.Protocol(), c.Hostname(), c.Subdomains() — URL parts
+- c.IsFromLocal(), c.Secure() — connection info
+- c.Accepts("json"), c.AcceptsCharsets(), c.AcceptsEncodings() — content negotiation
+
+### Response Methods
+- c.Status(200) — set status code
+- c.JSON(data) — JSON response
+- c.XML(data) — XML response
+- c.SendString("text") — plain text
+- c.SendStatus(404) — status code + text body
+- c.SendFile("path") — file download
+- c.Render("template", data) — template rendering
+- c.Set("Header", "value") — response header
+- c.Redirect() — redirect response
+- c.Type("json") — Content-Type
+- c.Vary("Accept") — Vary header
+- c.Download("file", "name") — force download
+
+### v3 New Methods
+- c.AutoFormat(data) — content negotiation response
+- c.SendEarlyHints() — HTTP 103 Early Hints
+- c.SendStreamWriter() — streaming response
+- c.Drop() — silently terminate connection
+- c.Bind() — unified binding (params, query, body, headers)
+
+### Context Data
+- c.Locals(key, value) — request-scoped storage
+- c.SetContext(ctx) / c.Context() — Go context.Context integration
+- v3: Ctx implements context.Context directly
+
+## MIDDLEWARE CHAIN
+
+- Registered via app.Use(handler) or app.Use("/prefix", handler)
+- Middleware and handlers share same func(fiber.Ctx) error signature
+- c.Next() passes control to next handler in chain
+- Middleware executed in registration order
+- Prefix matches must end at slash boundary or exact match
+- Multiple prefix support: app.Use([]string{"/api", "/home"}, handler)
+
+## ERROR HANDLING
+
+### Error Propagation
+- Handlers return error for centralized handling
+- fiber.NewError(statusCode, "message") — custom errors with status
+- Predefined errors: fiber.ErrBadRequest, fiber.ErrUnauthorized, etc.
+
+### Default Error Handler
+- 500 for generic errors
+- Custom status + message for fiber.Error types
+- Plain text response
+
+### Custom Error Handler
+```go
+app := fiber.New(fiber.Config{
+    ErrorHandler: func(ctx fiber.Ctx, err error) error {
+        code := fiber.StatusInternalServerError
+        var e *fiber.Error
+        if errors.As(err, &e) {
+            code = e.Code
+        }
+        return ctx.Status(code).JSON(fiber.Map{"error": err.Error()})
+    },
+})
+```
+
+### Panic Recovery
+- Fiber does NOT recover from panics by default
+- Must add recover.New() middleware explicitly
+
+## HOOKS
+
+Extensibility at critical lifecycle points:
+- OnRoute — when route registered
+- OnName — when route named
+- OnGroup — when group created
+- OnGroupName — when group named
+- OnListen — when server starts listening
+- OnPreShutdown — before shutdown begins
+- OnPostShutdown — after shutdown completes
+- OnFork — when prefork child spawned
+- OnMount — when sub-app mounted
+
+## REFERENCES
+- Fiber Routing Docs — https://docs.gofiber.io/guide/routing/
+- Fiber Ctx API — https://docs.gofiber.io/api/ctx/
+- Fiber Error Handling — https://docs.gofiber.io/guide/error-handling/
+- Fiber What's New v3 — https://docs.gofiber.io/next/whats_new/

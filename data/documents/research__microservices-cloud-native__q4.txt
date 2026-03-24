@@ -1,0 +1,144 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Microservices & Cloud Native
+SUB-QUESTION: What are the best practices for observability, resilience, and reliability in microservices (distributed tracing, circuit breakers, chaos engineering, SLOs/SLIs)?
+PROCESSED: 2026-03-03T17:00:00Z
+============================================================
+
+## Observability in Microservices
+
+### The Three Pillars of Observability
+
+**Logs**
+- Timestamped records of discrete events
+- Structured logs (JSON) preferred over unstructured text
+- Centralized logging: ELK Stack (Elasticsearch, Logstash, Kibana), Grafana Loki, Fluentd/Fluent Bit
+- Correlation IDs: propagate request ID across services for tracing log entries
+- Limitations: lack context when viewed in isolation; must correlate with traces
+
+**Metrics**
+- Aggregated numerical measurements over time intervals
+- Types: counters (monotonically increasing), gauges (arbitrary values), histograms (distributions)
+- RED method: Rate, Errors, Duration — key API/service metrics
+- USE method: Utilization, Saturation, Errors — for infrastructure/resources
+- Tools: Prometheus (collection + alerting), Grafana (visualization), Datadog, New Relic
+- PromQL: Prometheus Query Language for alerting rules and dashboards
+
+**Traces (Distributed Tracing)**
+- Records the path of a single request across multiple services
+- **Span**: Unit of work with name, timing data, attributes (HTTP method, status code, etc.)
+- **Trace**: Collection of spans forming a directed acyclic graph (DAG)
+- **Root span**: First span in a trace; child spans show sub-operations
+- **Context propagation**: Trace context passed via HTTP headers (W3C Trace Context, B3)
+- Waterfall diagrams visualize parent-child span relationships and timing
+- Tools: Jaeger, Zipkin, Grafana Tempo, AWS X-Ray, Honeycomb
+
+### OpenTelemetry (OTel)
+- Vendor-neutral observability framework — merger of OpenTracing + OpenCensus
+- Provides: APIs, SDKs, OTLP protocol, Collector, auto-instrumentation agents
+- Supports: metrics, logs, traces across all major languages
+- OTel Collector: receives, processes, exports telemetry data (vendor-agnostic pipeline)
+- De facto standard for instrumentation in 2025
+- Auto-instrumentation: zero-code-change observability for common frameworks
+- CNCF incubating project, expected graduation
+
+### Reliability Metrics
+
+**SLI (Service Level Indicator)**
+- Quantitative metric measuring service behavior from user perspective
+- Examples: request latency (p99), error rate, throughput, availability percentage
+- Measured at service boundaries (load balancer, API gateway)
+
+**SLO (Service Level Objective)**
+- Target value or range for an SLI that the team commits to
+- Example: "99.9% of requests complete in < 200ms" or "error rate < 0.1%"
+- Error budget = 1 - SLO (e.g., 99.9% SLO = 0.1% error budget = 43.8 min/month)
+- Error budgets balance reliability with development velocity
+
+**SLA (Service Level Agreement)**
+- Contractual agreement with customers including consequences for not meeting SLOs
+- Typically less strict than internal SLOs (buffer)
+- Example: "99.95% uptime or credits issued"
+
+**Error Budget Policy**
+- When error budget is exhausted: freeze feature releases, focus on reliability
+- When error budget is available: ship features faster
+- Concept from Google's Site Reliability Engineering (SRE) practices
+
+## Resilience Patterns
+
+### Circuit Breaker Pattern
+- Monitor calls to a remote service; if failures exceed threshold, "open" the circuit
+- Three states: Closed (normal) → Open (failing fast, no calls) → Half-Open (testing recovery)
+- Prevents cascading failures across services
+- Libraries: resilience4j (Java), go-resilience, Polly (.NET), Hystrix (deprecated, Netflix)
+- Service meshes (Istio, Linkerd) provide circuit breaking at infrastructure level
+
+### Retry with Exponential Backoff
+- On transient failure, retry with increasing delay: 1s, 2s, 4s, 8s...
+- Add jitter (random variation) to prevent thundering herd
+- Set maximum retries to avoid infinite loops
+- Only retry on transient errors (503, 429, timeouts) — not on 4xx client errors
+
+### Bulkhead Pattern
+- Isolate resources for different service calls (separate thread pools, connection pools)
+- Failure in one downstream doesn't exhaust resources for others
+- Named after ship bulkheads that contain flooding
+- Implementation: thread pool isolation, semaphore isolation
+
+### Timeout Pattern
+- Set explicit timeouts on all remote calls
+- Prevents indefinite waiting for unresponsive services
+- Combine with circuit breaker: timeout triggers failure count
+
+### Health Checks
+- Liveness probe: is the process alive? (restart if not)
+- Readiness probe: can the service handle traffic? (remove from load balancer if not)
+- Startup probe: has the service finished initializing? (Kubernetes)
+- Deep health checks: verify downstream dependencies (database, cache, message broker)
+
+### Rate Limiting and Backpressure
+- Protect services from being overwhelmed by excessive requests
+- Rate limiting at API gateway or service level
+- Backpressure: slow down producers when consumers can't keep up (reactive streams)
+
+## Chaos Engineering
+
+### Definition
+- Discipline of experimenting on a system to build confidence in its ability to withstand turbulent conditions
+- Introduced by Netflix (Chaos Monkey, 2011) — randomly terminates instances in production
+- Proactive approach: find weaknesses before they cause outages
+
+### Principles (from principlesofchaos.org)
+1. Build a hypothesis around steady state behavior
+2. Vary real-world events (server failures, network partitions, latency injection)
+3. Run experiments in production
+4. Automate experiments for continuous verification
+5. Minimize blast radius — start small
+
+### Tools
+- **Chaos Monkey** (Netflix): Randomly kills instances. Part of Simian Army.
+- **Litmus**: CNCF incubating. Kubernetes-native chaos engineering.
+- **Chaos Mesh**: CNCF incubating. Kubernetes chaos with dashboard.
+- **Gremlin**: Commercial chaos engineering platform.
+- **Toxiproxy** (Shopify): TCP proxy for simulating network conditions.
+- **AWS Fault Injection Simulator (FIS)**: AWS-native fault injection.
+
+### Common Experiments
+- Kill a service instance → test auto-recovery and load balancing
+- Inject network latency → test timeout and circuit breaker behavior
+- Simulate DNS failure → test fallback and caching
+- Fill disk space → test alerting and auto-scaling
+- Simulate region/AZ failure → test multi-region failover
+
+### GameDay Practice
+- Planned events where teams deliberately inject failures
+- Practice incident response in controlled settings
+- Build organizational confidence in system resilience
+
+### References
+- opentelemetry.io/docs/concepts/observability-primer/
+- Google SRE Book — Site Reliability Engineering (sre.google/sre-book/)
+- blog.madrigan.com — Observability 2025
+- principlesofchaos.org — Chaos Engineering Principles
+- edgedelta.com — Distributed Systems Observability

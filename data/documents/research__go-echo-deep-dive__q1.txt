@@ -1,0 +1,90 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Echo – Deep Dive
+SUB-QUESTION: Q1 - Echo architecture: net/http foundation, radix tree router, context design, request lifecycle, differences from Fiber/Gin
+PROCESSED: 2026-03-03
+============================================================
+
+## ECHO OVERVIEW
+
+Echo is a high-performance, extensible, minimalist web framework for Go created by LabStack. With ~30K GitHub stars, Echo is one of the top Go web frameworks. It emphasizes simplicity, flexibility, and performance while staying close to Go's standard library patterns. Current stable: v4.x; v5 released (requires Go 1.22+).
+
+GitHub: github.com/labstack/echo — 30,000+ stars
+
+## NET/HTTP FOUNDATION
+
+Echo is built on Go's standard net/http package, which is the critical differentiator from Fiber (built on fasthttp). This means:
+- Full compatibility with standard Go middleware ecosystem
+- One goroutine per request (standard Go HTTP model)
+- Full HTTP/2 support out of the box
+- Compatible with http.Request, http.ResponseWriter, and http.Handler
+- context.Context integration is native
+- All standard Go HTTP libraries work without adaptor middleware
+
+## RADIX TREE ROUTER
+
+Echo's router is based on a radix tree (compressed trie) data structure:
+- One radix tree per HTTP method for fast lookup
+- Zero dynamic memory allocation in route matching via sync.Pool
+- No GC overhead from routing operations
+- Route matching priority: static routes > param routes (:id) > match-any routes (*)
+- Routes can be registered in any order — router handles priority automatically
+- Supports named params (:name), wildcard (*), query params, form params
+
+## CONTEXT DESIGN
+
+### v4: Context as Interface
+- echo.Context is an interface providing access to request, response, path parameters, and more
+- Custom context types can implement the interface for extension
+- Context wraps http.Request and http.ResponseWriter
+- Provides convenience methods: Param(), QueryParam(), FormValue(), Bind(), JSON(), etc.
+- c.Set()/c.Get() for request-scoped key/value storage
+
+### v5: Context as Struct (Breaking Change)
+- Context changed from interface to concrete *echo.Context struct
+- ALL handlers must change from echo.Context to *echo.Context
+- Allows adding methods in future minor versions without breaking interface implementations
+- New generic type-safe parameter extraction: PathParam[T](), QueryParam[T](), FormValue[T]()
+- ContextGet[T]() and ContextGetOr[T]() for type-safe value retrieval
+
+## REQUEST LIFECYCLE
+
+1. HTTP request arrives at net/http server
+2. Echo middleware chain begins execution
+3. Pre-middleware runs before routing (e.g., trailing slash removal, HTTPS redirect)
+4. Router matches request against radix tree by HTTP method
+5. Route-level middleware executes
+6. Handler function executes
+7. Handler returns error or nil
+8. Errors propagate to centralized HTTPErrorHandler
+9. Response sent to client
+
+## KEY DIFFERENCES FROM FIBER AND GIN
+
+### Echo vs Fiber
+| Aspect | Echo | Fiber |
+|--------|------|-------|
+| Foundation | net/http (standard) | fasthttp (non-standard) |
+| Context | Safe per request | Pooled, mutable (pitfall) |
+| HTTP/2 | Full support | Limited |
+| Middleware | Standard Go compat | fasthttp-only |
+| API style | Go-idiomatic | Express.js-like |
+| Performance | ~34K req/s | ~36K req/s |
+| Error handling | Error returns | Error returns |
+| Router | Radix tree | Prefix hash tree |
+
+### Echo vs Gin
+| Aspect | Echo | Gin |
+|--------|------|-----|
+| Context | Interface (v4) / Struct (v5) | Custom gin.Context struct |
+| Error model | Clean error returns | Panic-based recovery |
+| Documentation | Excellent, comprehensive | Good |
+| API design | More Go-idiomatic | Gin-specific |
+| OpenAPI | Built-in integration | Third-party |
+| Stars | ~30K | ~79K |
+
+## REFERENCES
+- Echo Official Docs — https://echo.labstack.com/docs
+- Echo Routing — https://echo.labstack.com/docs/routing
+- Echo GitHub — https://github.com/labstack/echo
+- Encore Framework Comparison — https://encore.dev/articles/best-go-backend-frameworks

@@ -1,0 +1,138 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with WASM
+SUB-QUESTION: What are Go WASM runtime options for server-side/embedded use (wazero, wasmtime-go, wasmer-go, WASI preview)?
+PROCESSED: 2026-03-03T22:00:00Z
+============================================================
+
+## Go WebAssembly Runtimes
+
+### wazero
+- **Zero-dependency** WebAssembly runtime written in pure Go
+- No CGO required — key differentiator from all alternatives
+- GitHub: github.com/tetratelabs/wazero (rebranded from github.com/wazero)
+- ~5.5MB footprint
+- Two modes:
+  - **Compiler** (default): JIT/AOT native execution. Production performance.
+  - **Interpreter**: No platform-specific code. Works on any Go target.
+- Platform support: Windows, macOS, Linux, FreeBSD, NetBSD, OpenBSD, DragonFly, illumos, Solaris
+- WASI preview 1 support (wasi_snapshot_preview1)
+- Full cross-compilation support (no C toolchain needed)
+- Docker images: ~15MB (can use scratch base)
+
+### wasmtime-go
+- Go bindings for Wasmtime (Bytecode Alliance, Rust-based)
+- **Requires CGO** — wraps C API of Wasmtime
+- Platforms: Linux x86_64, macOS x86_64, Windows x86_64 only
+- Highest raw performance (Cranelift JIT compiler)
+- WASI preview 1 + preview 2 support
+- Component Model support
+- GitHub: github.com/bytecodealliance/wasmtime-go
+- Limitation: CGO dependency breaks cross-compilation, requires C toolchain
+
+### wasmer-go
+- Go bindings for Wasmer runtime
+- **Requires CGO** — wraps Wasmer C API
+- Supports multiple compiler backends: Cranelift, LLVM, Singlepass
+- WASI support
+- GitHub: github.com/wasmerio/wasmer-go
+- Less actively maintained than wazero or wasmtime-go
+
+### WasmEdge-Go
+- Go SDK for WasmEdge runtime
+- **Requires CGO** and WasmEdge shared library
+- AI/ML workload optimizations (WASI-NN)
+- Kubernetes integration (container runtime)
+- GitHub: github.com/WasmEdge/WasmEdge-go
+
+## Runtime Comparison
+
+| Feature | wazero | wasmtime-go | wasmer-go |
+|---------|--------|-------------|-----------|
+| Language | Pure Go | Rust (CGO) | Rust (CGO) |
+| CGO Required | No | Yes | Yes |
+| Cross-compile | Full | Limited | Limited |
+| Performance | Good (1.2-3x overhead) | Best | Good |
+| Docker size | ~15MB (scratch) | ~150MB (libc) | ~150MB |
+| WASI P1 | Yes | Yes | Yes |
+| WASI P2 | Partial | Yes | Partial |
+| Component Model | No | Yes | No |
+| Platforms | 10+ (any Go target) | 3 (x86_64 only) | Limited |
+| Maintenance | Active | Active | Less active |
+
+## wazero vs CGO Performance
+
+| Workload | wazero Overhead |
+|----------|----------------|
+| Simple queries | 1.2x |
+| Bulk writes (100K rows) | 1.5x |
+| CPU-intensive tasks | 2-3x |
+| I/O-bound (network, DB) | Negligible |
+
+"If bottleneck is network I/O or database access, the 1.5x CPU overhead is negligible."
+
+## wazero Security Model (Sandbox)
+- WebAssembly sandbox: deny-by-default
+- Modules cannot access system resources unless explicitly granted via host functions
+- No direct memory access to host process
+- Isolated execution environment per module
+- Superior to CGO which has direct memory access
+
+## When to Choose Each
+
+### wazero (Recommended Default)
+- Plugin systems in Go applications
+- Kubernetes operators
+- CLI tools requiring cross-compilation
+- Serverless functions
+- CI/CD pipelines
+- "99% of business logic" use cases
+- When CGO is unacceptable
+
+### wasmtime-go
+- Maximum raw performance required
+- WASI Preview 2 or Component Model needed
+- Running on x86_64 Linux/Mac/Windows only
+- CGO acceptable in build environment
+
+### wasmer-go
+- Need multiple compiler backends
+- Wasmer ecosystem integration
+- Less recommended for new projects
+
+## Host Functions Pattern (wazero)
+```go
+// Define host function
+_, err := r.NewHostModuleBuilder("env").
+    NewFunctionBuilder().
+    WithFunc(func(ctx context.Context, m api.Module, offset, byteCount uint32) {
+        buf, _ := m.Memory().Read(offset, byteCount)
+        fmt.Print(string(buf))
+    }).
+    Export("log").
+    Instantiate(ctx)
+
+// Wasm module can call "log" via import
+```
+
+## WASI Preview Levels
+
+### WASI Preview 1 (wasi_snapshot_preview1)
+- Stable, widely supported
+- Filesystem, clock, random, env vars, args, stdio
+- No networking, no async I/O
+
+### WASI Preview 2 (Component Model)
+- Emerging standard
+- wasi:http for HTTP requests
+- wasi:sockets for networking
+- wasi:cli for command-line
+- Component Model: composable Wasm modules with typed interfaces
+- wit (WebAssembly Interface Types) for interface definitions
+- TinyGo and wasmtime have early support
+
+## References
+- wazero.io — Official wazero documentation
+- wasmruntime.com — wazero vs CGO comparison (2026)
+- github.com/tetratelabs/wazero — wazero repository
+- github.com/bytecodealliance/wasmtime-go — wasmtime-go

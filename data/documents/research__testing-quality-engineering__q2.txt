@@ -1,0 +1,453 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Testing & Quality Engineering
+SUB-QUESTION: What are the leading test automation frameworks and tools in 2024-2026?
+PROCESSED: 2026-03-04
+============================================================
+
+LEADING TEST AUTOMATION FRAMEWORKS AND TOOLS (2024-2026)
+Comprehensive survey covering E2E testing, unit testing, load testing, component testing, and mobile testing.
+
+============================================================
+1. END-TO-END / BROWSER TESTING: PLAYWRIGHT vs CYPRESS vs SELENIUM
+============================================================
+
+1.1 PLAYWRIGHT (Microsoft, launched 2020)
+-----------------------------------------
+- GitHub Stars: 78,600+ (as of early 2026)
+- NPM Weekly Downloads: 26.5 million
+- Adoption Rate: 45.1% among QA professionals (TestGuild 2025 survey)
+- Retention Rate: 94%
+- Repositories Using It: 424,000+
+- Enterprise Adopters: 4,400+ verified companies including Amazon, Walmart, Apple, NVIDIA, Microsoft
+- Languages: JavaScript/TypeScript, Python, Java, C#
+- Browser Support: Chromium, Firefox, WebKit (true cross-browser)
+- Architecture: Uses Chrome DevTools Protocol (CDP) and browser-specific protocols for direct browser control
+- Key Strengths:
+  * Fastest per-action execution: 290ms average
+  * Throughput: ~1,240 tests/hour
+  * Memory for 10 parallel tests: ~2.1 GB
+  * Parallel capacity: 15-30 concurrent tests per 8-core machine (via lightweight browser contexts)
+  * 80-90% flakiness reduction compared to Selenium baseline
+  * Auto-waiting, built-in locator strategies, trace viewer, codegen
+  * Native API testing support, network interception
+  * 50% fewer CI minutes vs Selenium for 5,000 daily tests (case study)
+- Key Weakness: Newer ecosystem, less legacy integration support
+
+1.2 CYPRESS (launched 2017)
+----------------------------
+- GitHub Stars: 49,400
+- NPM Weekly Downloads: 6.1 million
+- Adoption Rate: 14.4% (steady, plateauing)
+- Architecture: Runs inside the browser process (unique approach)
+- Languages: JavaScript/TypeScript only
+- Browser Support: Chromium-based browsers primarily; Firefox support is experimental
+- Key Strengths:
+  * Best developer experience for web-only testing
+  * Time-travel debugging with DOM snapshots
+  * Automatic waiting and retry-ability
+  * Excellent documentation and community resources
+  * Per-action execution: 420ms (~1.45x slower than Playwright)
+  * 60-70% flakiness reduction vs Selenium
+- Key Weaknesses:
+  * Limited to single-tab, single-origin testing
+  * Cannot test across multiple domains easily
+  * 4-8 parallel tests per 8-core machine (heavier browser instances)
+  * Memory for 10 parallel tests: ~3.2 GB
+  * JavaScript/TypeScript only
+
+1.3 SELENIUM (launched 2004)
+-----------------------------
+- GitHub Stars: 33,500
+- Adoption Rate: 22.1% (declining)
+- Languages: Java, C#, Python, Ruby, JavaScript, Kotlin
+- Browser Support: All major browsers via WebDriver protocol
+- Architecture: External WebDriver protocol; Selenium 4+ adds BiDi support with auto-waits
+- Key Strengths:
+  * Broadest language and protocol support
+  * Largest community and plugin ecosystem
+  * Well-established in enterprise environments
+  * Best for legacy system integration
+- Key Weaknesses:
+  * Slowest per-action execution: 536ms (~1.85x slower than Playwright)
+  * Throughput: ~670 tests/hour
+  * Memory for 10 parallel tests: ~4.5 GB
+  * 4-8 parallel tests per 8-core machine
+  * Highest flakiness rates (baseline for comparison)
+  * More boilerplate code required
+
+1.4 ADOPTION TREND SUMMARY (2024-2026)
+----------------------------------------
+- Migration from Selenium to Playwright is THE theme for 2025-2026
+- In TestGuild surveys, Playwright users (71) now outnumber Selenium users (50)
+- Playwright surpassed Cypress in weekly npm downloads for the first time in June 2024
+- Cross-browser performance: Firefox runs 34.2% slower than Chromium in Playwright headless mode; WebKit adds 13.2% overhead
+- Recommendation: Playwright for new projects; Selenium for Java/C#/Ruby shops with existing suites; Cypress for pure web testing with DX emphasis
+
+============================================================
+2. UNIT / INTEGRATION TESTING: VITEST vs JEST
+============================================================
+
+2.1 VITEST (Vite ecosystem, launched 2022)
+-------------------------------------------
+- Position: Defacto successor to Jest for modern JavaScript/TypeScript projects
+- Architecture: Built on Vite's transform pipeline; native ESM support
+- Key Strengths:
+  * Cold runs up to 4x faster than Jest
+  * Memory usage 30% lower (800 MB vs 1.2 GB peak in 50K-line codebase)
+  * Watch mode leverages Vite HMR - only changed code and affected tests re-run
+  * Native TypeScript support without additional configuration
+  * Native ESM module support
+  * Jest-compatible API (easy migration)
+  * In-source testing support
+  * Built-in coverage via c8/istanbul
+- Performance Claims:
+  * 10-20x faster test execution in Vite-based projects
+  * Dramatic watch mode improvements via hot module reloading
+  * Real-world benchmark (1,256 unit tests, Vue/Vite app): Vitest faster in most tests
+- Adoption: ~3.8 million weekly npm downloads (growing rapidly)
+- State of JS 2025: Climbing so fast it may overtake Jest in the near future
+- Best For: Vite-based projects, modern ESM codebases, TypeScript-first teams
+
+2.2 JEST (Meta/Facebook, launched 2014)
+----------------------------------------
+- Position: Still the most widely used JavaScript testing framework
+- Weekly npm Downloads: ~35 million
+- Key Strengths:
+  * Massive ecosystem and community
+  * Mature tooling and extensive plugin library
+  * React testing dominance
+  * Snapshot testing pioneer
+  * Well-documented, stable
+- Key Weaknesses:
+  * Satisfaction ratio trending down (State of JS 2025)
+  * Heavier memory consumption in large codebases
+  * ESM support requires configuration/workarounds
+  * Slower than Vitest in Vite-based projects
+- Best For: Large existing codebases, React projects, teams prioritizing stability
+
+2.3 TESTING LIBRARY (Kent C. Dodds)
+-------------------------------------
+- Philosophy: "The more your tests resemble the way your software is used, the more confidence they can give you"
+- Variants: @testing-library/react, @testing-library/vue, @testing-library/angular, @testing-library/dom
+- Key Features:
+  * Queries based on accessibility roles, labels, text
+  * Encourages testing user behavior, not implementation details
+  * Framework-agnostic core
+  * Integrates with both Jest and Vitest
+- Position: De facto standard for component testing in React ecosystem
+- Used heavily alongside both Jest and Vitest
+
+============================================================
+3. PYTHON TESTING: PYTEST
+============================================================
+
+3.1 PYTEST
+-----------
+- Position: Dominant Python testing framework
+- Key Strengths:
+  * Simple, lightweight syntax with powerful fixtures
+  * Parameterized testing support
+  * Comprehensive plugin architecture (1,000+ plugins)
+  * Excellent documentation and active community
+  * Auto-discovery of test files and functions
+  * Detailed assertion introspection (no need for self.assertEqual)
+  * Supports unittest and nose test styles
+- Key Features:
+  * Fixtures with scope control (function, class, module, session)
+  * Markers for test categorization (@pytest.mark.slow, @pytest.mark.parametrize)
+  * conftest.py for shared fixtures across test modules
+  * Rich plugin ecosystem: pytest-cov, pytest-mock, pytest-asyncio, pytest-xdist (parallel)
+- Best For: All Python testing needs from unit to integration to functional
+
+============================================================
+4. GO TESTING ECOSYSTEM
+============================================================
+
+4.1 GO STANDARD LIBRARY (testing package)
+-------------------------------------------
+- Built into Go; no external dependencies needed
+- Table-driven tests are idiomatic Go pattern
+- Subtests via t.Run() for structured test organization
+- Benchmarking built-in via testing.B
+- Example tests that double as documentation
+- Fuzzing support added in Go 1.18
+
+4.2 TESTIFY (stretchr/testify)
+-------------------------------
+- Most popular Go testing supplement
+- Last major update: v1.9.0 (August 2025)
+- Key Packages:
+  * assert: Assertion functions (assert.Equal, assert.NoError, etc.)
+  * require: Same as assert but fails immediately
+  * mock: Mock objects with interface-based expectations
+  * suite: Test suite support with setup/teardown
+- v1.9.0 Features: Go modules support, improved mocking with interface-based expectations
+- Adoption: Staple in many Go development workflows
+- Best For: Simplicity and expressive assertions
+
+4.3 GOMOCK (uber-go/mock, formerly golang/mock)
+-------------------------------------------------
+- Automatic mock generation from interfaces
+- Strict control over expectations (call order, count, arguments)
+- v2.0.0: Integrates well with Testify
+- Key Features:
+  * mockgen tool for auto-generating mocks
+  * InOrder() for strict call sequencing
+  * EXPECT() for setting expectations
+  * DoAndReturn() for custom behavior
+- Best For: Microservices architecture, strict interface testing, replacing real dependencies
+- Used for: Significantly improving test coverage while reducing integration testing complexity
+
+4.4 GINKGO / GOMEGA (BDD-style)
+---------------------------------
+- Ginkgo: BDD testing framework for Go
+- Gomega: Matcher library (pairs with Ginkgo)
+- Describe/Context/It blocks for readable test structure
+- Best For: Teams preferring BDD-style test organization
+
+4.5 GO ECOSYSTEM TREND
+------------------------
+- 11% of all software developers plan to adopt Go in the next 12 months (State of Developer Ecosystem 2025)
+- Standard testing + Testify remains the dominant combination
+- GoMock v2 gaining traction for microservices testing
+
+============================================================
+5. LOAD / PERFORMANCE TESTING: k6 vs GATLING vs JMETER
+============================================================
+
+5.1 GRAFANA k6
+----------------
+- GitHub Stars: 29,900+
+- Language: Go runtime, JavaScript test scripts
+- Architecture: Coroutines in Go - extremely lightweight
+- Key Strengths:
+  * Can run 100,000+ virtual users (VUs) with modest hardware
+  * Developer-friendly CLI with powerful scripting APIs
+  * Local and remote module support for JavaScript
+  * Native integration with Grafana dashboards
+  * Cloud-native architecture
+  * Excellent CI/CD integration
+- Key Weaknesses:
+  * Narrower protocol coverage (strong HTTP/API focus)
+  * CLI-based only; no GUI
+  * May be harder for non-developers
+- Best For: Modern, scriptable, scalable performance testing; cloud-native setups; API testing
+
+5.2 GATLING
+-------------
+- Language: Scala, Java, JavaScript (polyglot)
+- Architecture: Event-driven model on JVM - more efficient than JMeter
+- Key Strengths:
+  * Code-defined tests for maintainability and version control
+  * Rich static HTML reports with percentiles and RPS
+  * Best per-agent scalability with polyglot language support
+  * Open-source + Enterprise edition for collaboration
+- Key Weaknesses:
+  * Steeper learning curve (Scala DSL)
+  * Tied to JVM
+- Best For: Code-driven, high-throughput performance tests; Java/Scala teams
+
+5.3 APACHE JMETER
+-------------------
+- Position: Veteran tool, still leads for flexibility and wide adoption
+- Architecture: Java-based, GUI + CLI modes
+- Key Strengths:
+  * Broadest protocol support: HTTP, JDBC, LDAP, JMS, FTP, SMTP, and more
+  * GUI interface approachable for testers new to load testing
+  * Massive plugin ecosystem
+  * Distributed testing support
+  * Long-standing community
+- Key Weaknesses:
+  * Struggles with high VU counts without distribution
+  * Heavier resource consumption
+  * XML-based test plans harder to version control
+- Best For: Protocol-heavy enterprise applications, traditional enterprises
+
+5.4 LOAD TESTING COMPARISON SUMMARY
+-------------------------------------
+- k6 leads in community adoption and cloud-native architecture
+- JMeter remains the protocol breadth champion for legacy systems
+- Gatling offers the best per-agent scalability
+- Resource efficiency: k6 (Go coroutines) > Gatling (JVM event-driven) > JMeter (JVM threads)
+- Trend: k6 gaining momentum in DevOps pipelines; JMeter declining for new projects
+
+============================================================
+6. COMPONENT TESTING: STORYBOOK
+============================================================
+
+6.1 STORYBOOK (v8/v9, 2024-2026)
+----------------------------------
+- Position: Leading component development and testing environment
+- Key Evolution:
+  * Storybook 8: Introduced deep Vitest integration for component testing
+  * Storybook 9: Vitest plugin is part of recommended install; redesigned A11y panel
+- Architecture: Runs tests inside real Chromium browser via Playwright under the hood
+- Key Features:
+  * Stories as component tests: Write stories, get tests automatically
+  * Play functions: Define user interactions (click, type, select) in story definitions
+  * Interaction testing: Step-through debugging with forward/backward navigation
+  * Visual regression testing: Via Chromatic integration
+  * Accessibility testing: Built-in a11y checks, redesigned panel in v9
+  * Coverage reports: Integrated with Vitest
+  * Test widget: Run all tests with single click, results in sidebar
+- Vitest Integration Benefits:
+  * Stories automatically transformed into Vitest tests
+  * Browser mode using Playwright's Chromium (real browser, not JSDom)
+  * Lightning-fast bundling and refresh via Vite
+  * Hot Module Reloading for watch mode
+- Framework Support: React, Vue, Angular, Svelte, Web Components
+- Trend: Slight satisfaction loss but rate of decline slowing; accessibility focus increasing (EU Accessibility Act, June 2025)
+
+============================================================
+7. MOBILE TESTING: APPIUM vs DETOX vs MAESTRO
+============================================================
+
+7.1 APPIUM
+-----------
+- GitHub Stars: 21,200+ (6,300 forks)
+- Type: Black-box testing
+- Platform Support: Android, iOS, Windows; native, hybrid, mobile-web, desktop apps
+- Language Support: Any programming language (WebDriver protocol)
+- License: Apache 2.0
+- Key Strengths:
+  * Broadest cross-platform support
+  * Largest community and plugin ecosystem
+  * Supports system-level interactions
+  * Language-agnostic
+- Key Weaknesses:
+  * Slower than platform-native frameworks
+  * Heavy configuration for test stability
+  * Requires Mac developer license ($99/year) for iOS
+  * Requires specialized automation engineers
+- Best For: Cross-platform native E2E automation with system-level access
+
+7.2 DETOX (Wix)
+-----------------
+- Type: Gray-box testing
+- Platform Support: Android, iOS (React Native focused)
+- Language: JavaScript/TypeScript
+- License: Apache 2.0
+- Key Strengths:
+  * Built specifically for React Native
+  * Smart synchronization model minimizes race conditions
+  * Fast execution due to gray-box access to app internals
+  * Active open-source development
+- Key Weaknesses:
+  * React Native only
+  * Challenging to configure initially
+  * Smaller ecosystem than Appium
+  * Cannot test system-level elements
+- Notable Users: Shopify, Wix (extensive use in major React Native apps)
+- Best For: React Native teams prioritizing speed and UI control
+
+7.3 MAESTRO (mobile.dev)
+--------------------------
+- Type: Black-box testing
+- Platform Support: Android (emulators + physical devices), iOS (simulators), web
+- Language: YAML (language-agnostic, no-code)
+- License: MIT
+- Key Strengths:
+  * YAML syntax lowers barrier to entry; QA analysts can contribute directly
+  * Fast setup and CI/CD integration
+  * Supports gestures, deep links, screen validation
+  * Framework-agnostic (React Native, Flutter, native, web)
+  * Low flakiness
+- Key Weaknesses:
+  * Smaller plugin and community ecosystem
+  * Logic-heavy tests become harder to manage in YAML
+  * Early-stage tool with limited track record
+- Performance: Executes comparable tests in 12-18 seconds (slightly slower than Detox, significantly faster than Appium)
+- Best For: Teams wanting quick, stable UI tests without writing code
+
+7.4 PLATFORM-NATIVE FRAMEWORKS
+--------------------------------
+- Espresso (Android): Gray-box, fast and reliable, deep Android internals access; Android only
+- XCUITest (iOS): Gray-box, native iOS support, high stability; macOS only, $99/year developer license
+- integration_test (Flutter): Gray-box, built into Flutter ecosystem; Flutter only
+
+7.5 MOBILE TESTING SELECTION CRITERIA
+---------------------------------------
+- Native app, broad platform support -> Appium
+- React Native specifically -> Detox
+- Quick setup, no-code, low flakiness -> Maestro
+- Platform-specific optimization -> Espresso (Android) or XCUITest (iOS)
+- Flutter -> integration_test
+- Mobile web / PWA -> Playwright mobile emulation
+
+============================================================
+8. OVERARCHING INDUSTRY TRENDS (2024-2026)
+============================================================
+
+8.1 AI-POWERED TESTING
+------------------------
+- 72.8% of respondents selected AI-powered testing as top priority (TestGuild 2025)
+- 81% of development teams report using AI in testing workflows
+- Capabilities: Auto-generate test cases from code, auto-update scripts when code changes, self-healing test scripts
+- AI tools predict high-risk areas in code and identify test coverage gaps
+- Testers evolving from script writers to organizers/supervisors of autonomous testing systems
+- Trust gap: Everyone wants AI but does not fully trust it without human oversight
+
+8.2 SHIFT-LEFT TESTING
+------------------------
+- Companies doing shift-left testing release 23% faster with half as many production bugs (State of DevOps Report 2026)
+- AI accelerating shift-left: generating test cases from plain-English requirements and user stories
+- Combining Shift-Left (early testing) and Shift-Right (production monitoring) for continuous quality
+- Uptake continues to increase through 2026
+
+8.3 HYPERAUTOMATION
+---------------------
+- Integrating AI, RPA, and analytics for end-to-end automation solutions
+- Autonomous test generation and maintenance
+- Goal-based testing: define goals, rules, and boundaries for AI agents rather than writing scenarios
+
+8.4 KEY MIGRATION PATTERNS
+----------------------------
+- Selenium -> Playwright (dominant migration path)
+- Jest -> Vitest (for Vite-based projects)
+- JMeter -> k6 (for cloud-native teams)
+- Appium -> Maestro (for simpler mobile testing needs)
+- Manual component testing -> Storybook interaction tests
+
+============================================================
+9. FRAMEWORK COMPARISON MATRIX
+============================================================
+
+Category          | Leader (2026)    | Rising Star      | Legacy/Declining
+------------------|------------------|------------------|------------------
+E2E Web Testing   | Playwright       | -                | Selenium
+JS Unit Testing   | Jest (volume)    | Vitest           | Mocha
+Python Testing    | pytest           | -                | unittest
+Go Testing        | testing+Testify  | GoMock v2        | -
+Load Testing      | k6               | Gatling           | JMeter
+Component Testing | Storybook+Vitest | -                | Enzyme
+Mobile Testing    | Appium (breadth) | Maestro          | -
+Mobile (RN)       | Detox            | Maestro          | -
+
+============================================================
+10. REFERENCES
+============================================================
+
+- TestDino Performance Benchmarks (2026): https://testdino.com/blog/performance-benchmarks/
+- TestDino Selenium vs Cypress vs Playwright: https://testdino.com/blog/selenium-vs-cypress-vs-playwright/
+- BrowserStack Popular Test Automation Frameworks 2026: https://www.browserstack.com/guide/best-test-automation-frameworks
+- State of JavaScript 2025 Testing: https://2025.stateofjs.com/en-US/libraries/testing/
+- Vitest vs Jest (Better Stack): https://betterstack.com/community/guides/scaling-nodejs/vitest-vs-jest/
+- Vitest vs Jest (Sauce Labs): https://saucelabs.com/resources/blog/vitest-vs-jest-comparison
+- JetBrains Go Ecosystem 2025: https://blog.jetbrains.com/go/2025/11/10/go-language-trends-ecosystem-2025/
+- Top Golang Testing Frameworks 2026: https://reliasoftware.com/blog/golang-testing-framework
+- Go Tools for API Testing 2026: https://dasroot.net/posts/2026/02/go-tools-api-testing-test-automation-2026/
+- k6 vs Gatling vs JMeter (Codoid): https://codoid.com/latest-post/jmeter-vs-gatling-vs-k6-comparing-top-performance-testing-tools/
+- Best Load Testing Tools 2026 (Vervali): https://www.vervali.com/blog/best-load-testing-tools-in-2026-definitive-guide-to-jmeter-gatling-k6-loadrunner-locust-blazemeter-neoload-artillery-and-more/
+- Load Testing Tools 2025 (TestLeaf): https://www.testleaf.com/blog/5-best-load-testing-tools-in-2025/
+- Storybook Component Testing: https://storybook.js.org/blog/component-testing/
+- Storybook + Vitest Integration: https://storybook.js.org/blog/component-test-with-storybook-and-vitest/
+- QA Wolf Mobile E2E Frameworks 2025: https://www.qawolf.com/blog/the-best-mobile-e2e-testing-frameworks-in-2025-strengths-tradeoffs-and-use-cases
+- Maestro Best Mobile Frameworks 2026: https://maestro.dev/insights/best-mobile-app-testing-frameworks
+- Detox vs Appium vs Maestro (Panto): https://www.getpanto.ai/blog/detox-vs-appium-vs-maestro
+- Playwright Market Share 2025 (TestDino): https://testdino.com/blog/playwright-market-share/
+- Playwright Adoption Statistics (DEV Community): https://dev.to/pratik01/2025-playwright-adoption-statistics-market-share-1ab5
+- Test Automation Trends 2026 (ACCELQ): https://www.accelq.com/blog/key-test-automation-trends/
+- TestGuild Automation Testing Trends: https://testguild.com/automation-testing-trends/
+- Selenium Alternatives 2026 (Quash): https://quashbugs.com/blog/selenium-alternatives-2026
+- Vervali Web Testing Tools Comparison 2026: https://www.vervali.com/blog/web-services-testing-automation-tools-comparison-2026-selenium-vs-playwright-vs-cypress-and-beyond/

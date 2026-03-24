@@ -1,0 +1,141 @@
+{
+  "source": "research__go-echo-deep-dive__q3.txt",
+  "extracted_at": "2026-03-03T15:00:00Z",
+  "entities": [
+    {
+      "name": "Echo BasicAuth Middleware",
+      "type": "Concept",
+      "description": "HTTP basic authentication. Validator MUST use crypto/subtle.ConstantTimeCompare for timing attack prevention."
+    },
+    {
+      "name": "Echo JWT Middleware",
+      "type": "Concept",
+      "description": "JWT auth. External package echo-jwt in v5. 401 for invalid, 400 for missing tokens."
+    },
+    {
+      "name": "Echo KeyAuth Middleware",
+      "type": "Concept",
+      "description": "API key auth via header, query, form, cookie. Default: 'header:Authorization:Bearer'. Constant-time comparison required."
+    },
+    {
+      "name": "CORS Middleware",
+      "type": "Concept",
+      "description": "Echo CORS with configurable origins, methods, headers. Security: never AllowCredentials with wildcard."
+    },
+    {
+      "name": "CSRF Middleware",
+      "type": "Concept",
+      "description": "Echo CSRF with Sec-Fetch-Site validation, token length 32, trusted origins configuration."
+    },
+    {
+      "name": "Echo Secure Middleware",
+      "type": "Concept",
+      "description": "Security headers: X-XSS-Protection, X-Content-Type-Options (nosniff), X-Frame-Options (SAMEORIGIN)."
+    },
+    {
+      "name": "Echo RateLimiter Middleware",
+      "type": "Concept",
+      "description": "Rate limiting with memory store. Configurable rate, burst, expiration. IP-based by default."
+    },
+    {
+      "name": "Echo Recover Middleware",
+      "type": "Concept",
+      "description": "Catches panics. 4KB stack trace default. Returns PanicStackError. Must be explicitly added."
+    },
+    {
+      "name": "Echo Logger Middleware",
+      "type": "Concept",
+      "description": "HTTP request/response logging. Customizable format. v5 adds RequestLogger with enhanced customization."
+    },
+    {
+      "name": "Echo Gzip Middleware",
+      "type": "Concept",
+      "description": "Response compression. Configurable level and minimum length threshold."
+    },
+    {
+      "name": "Echo BodyLimit Middleware",
+      "type": "Concept",
+      "description": "Request body size restriction. Returns 413 if exceeded."
+    },
+    {
+      "name": "Echo Decompress Middleware",
+      "type": "Concept",
+      "description": "Gzip request decompression. 100MB limit for zip bomb prevention."
+    },
+    {
+      "name": "Echo Prometheus Middleware",
+      "type": "Concept",
+      "description": "Prometheus metrics middleware for Echo monitoring."
+    },
+    {
+      "name": "Echo Jaeger Middleware",
+      "type": "Concept",
+      "description": "Jaeger distributed tracing middleware for Echo."
+    },
+    {
+      "name": "Echo Skipper Pattern",
+      "type": "Pattern",
+      "description": "func(c *echo.Context) bool for conditional middleware execution. Supported by all middleware."
+    },
+    {
+      "name": "Echo Casbin Middleware",
+      "type": "Concept",
+      "description": "Policy-based authorization using Casbin engine."
+    },
+    {
+      "name": "Echo ContextTimeout Middleware",
+      "type": "Concept",
+      "description": "Returns 503 on context deadline. Configurable timeout and error handler."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo BasicAuth Middleware",
+      "relation": "contains",
+      "description": "BasicAuth is one of 25 built-in middleware."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo JWT Middleware",
+      "relation": "contains",
+      "description": "JWT provides token-based authentication."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "CORS Middleware",
+      "relation": "contains",
+      "description": "CORS handles cross-origin requests."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "CSRF Middleware",
+      "relation": "contains",
+      "description": "CSRF provides request forgery protection."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Secure Middleware",
+      "relation": "contains",
+      "description": "Secure sets security headers."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo RateLimiter Middleware",
+      "relation": "contains",
+      "description": "RateLimiter provides request rate limiting."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Recover Middleware",
+      "relation": "contains",
+      "description": "Recover catches panics in handler chain."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Skipper Pattern",
+      "relation": "uses",
+      "description": "All middleware support Skipper for conditional execution."
+    }
+  ]
+}

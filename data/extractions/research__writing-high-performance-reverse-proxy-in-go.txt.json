@@ -1,0 +1,271 @@
+{
+  "source": "research__writing-high-performance-reverse-proxy-in-go.txt",
+  "extracted_at": "2026-03-03T23:00:00Z",
+  "entities": [
+    {
+      "name": "httputil.ReverseProxy",
+      "type": "Technology",
+      "description": "Go stdlib reverse proxy handler. Rewrite API (Go 1.20+), BufferPool, ModifyResponse, ErrorHandler, FlushInterval. Uses http.Transport for backend connections."
+    },
+    {
+      "name": "Rewrite API",
+      "type": "Concept",
+      "description": "Go 1.20+ replacement for deprecated Director. ProxyRequest with In (read-only) and Out (modifiable). SetURL(), SetXForwarded(). Fixes hop-by-hop header security issues."
+    },
+    {
+      "name": "http.Transport",
+      "type": "Technology",
+      "description": "Go HTTP client transport. Connection pooling via MaxIdleConns, MaxIdleConnsPerHost (default 2), MaxConnsPerHost. DisableCompression, ForceAttemptHTTP2."
+    },
+    {
+      "name": "MaxIdleConnsPerHost",
+      "type": "Concept",
+      "description": "http.Transport setting defaulting to 2 — the PRIMARY BOTTLENECK for reverse proxy performance. Raise to 32-100. Controls idle connection pool per backend."
+    },
+    {
+      "name": "Buffer Pooling",
+      "type": "Pattern",
+      "description": "sync.Pool-based byte buffer reuse for ReverseProxy.BufferPool interface. Reduces GC pressure ~95%, doubles throughput (4K→7.7K RPS)."
+    },
+    {
+      "name": "sync.Pool",
+      "type": "Technology",
+      "description": "Go stdlib concurrent-safe object pool. Reuses allocated objects across goroutines. Key for buffer pooling, gzip.Writer reuse, reducing GC pressure."
+    },
+    {
+      "name": "Zero-Copy",
+      "type": "Concept",
+      "description": "Techniques avoiding unnecessary data copies: io.CopyBuffer, slice references, sendfile/splice syscalls, mmap. 2-7000x faster depending on pattern."
+    },
+    {
+      "name": "fasthttp",
+      "type": "Technology",
+      "description": "valyala/fasthttp: Alternative Go HTTP library. Zero allocations in hot paths. 5-10x faster than net/http. 200K RPS production. Not API-compatible."
+    },
+    {
+      "name": "Connection Pooling",
+      "type": "Pattern",
+      "description": "Reusing TCP connections across requests via http.Transport. MaxIdleConnsPerHost from 2→50 enables 90-92% bandwidth utilization. TLS reuse: 200ms→50ms."
+    },
+    {
+      "name": "Round Robin",
+      "type": "Concept",
+      "description": "Load balancing algorithm cycling through servers sequentially. O(1). Best for homogeneous backends. atomic counter with modulo."
+    },
+    {
+      "name": "Least Connections",
+      "type": "Concept",
+      "description": "Load balancing routing to server with fewest active connections. O(n). Adaptive to varying request durations. Requires connection tracking."
+    },
+    {
+      "name": "Consistent Hashing",
+      "type": "Concept",
+      "description": "Hash ring algorithm minimizing key redistribution on server changes. O(log n). Cache-friendly. Only ~1/N keys move on topology change."
+    },
+    {
+      "name": "Active Health Check",
+      "type": "Pattern",
+      "description": "Periodic TCP/HTTP probes to backends (5-30s interval). net.DialTimeout or HTTP GET to /health. Mark unhealthy on timeout or 5xx."
+    },
+    {
+      "name": "Passive Health Check",
+      "type": "Pattern",
+      "description": "Monitor actual request failures via ErrorHandler. Mark unhealthy after N consecutive failures. No extra probe traffic. Faster sudden failure detection."
+    },
+    {
+      "name": "Rate Limiting",
+      "type": "Pattern",
+      "description": "Token bucket (golang.org/x/time/rate) or cell-rate algorithm. Per-client with map+mutex+cleanup goroutine. Distributed via Redis."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Closed→Open→Half-Open states. sony/gobreaker or vulcand/oxy Hystrix-style. Wraps http.RoundTripper. Prevents cascade failures."
+    },
+    {
+      "name": "vulcand/oxy",
+      "type": "Technology",
+      "description": "Production Go HTTP middleware library used by Traefik. Buffer/retry, Stream, Forward, Roundrobin, CircuitBreaker, Connlimit, Ratelimit, Trace."
+    },
+    {
+      "name": "golang.org/x/time/rate",
+      "type": "Technology",
+      "description": "Go standard rate limiter. Token bucket algorithm. rate.NewLimiter(r, b) with Allow(), Wait(), Reserve(). Used for HTTP middleware."
+    },
+    {
+      "name": "sony/gobreaker",
+      "type": "Technology",
+      "description": "Go circuit breaker. Closed/Open/Half-Open states. Configurable MaxRequests, Interval, Timeout, ReadyToTrip. Wraps http.RoundTripper."
+    },
+    {
+      "name": "Caddy",
+      "type": "Technology",
+      "description": "Go reverse proxy with automatic HTTPS (ACME). net/http-based. Multi-threaded by default. 30-100MB memory. Graceful degradation under load."
+    },
+    {
+      "name": "Traefik",
+      "type": "Technology",
+      "description": "Go cloud-native ingress. Auto-discovery (K8s, Docker). Uses vulcand/oxy internally. 22% market share. IngressRoute CRDs."
+    },
+    {
+      "name": "Middleware Chain",
+      "type": "Pattern",
+      "description": "Composable http.Handler wrappers. func(http.Handler) http.Handler signature. Order matters: rate limit → auth → circuit breaker → proxy."
+    },
+    {
+      "name": "DisableCompression",
+      "type": "Concept",
+      "description": "http.Transport setting to skip decompression. In proxy: avoids CPU waste of decompress→recompress. Pass compressed responses directly."
+    },
+    {
+      "name": "FlushInterval",
+      "type": "Concept",
+      "description": "ReverseProxy field controlling response streaming. -1 flushes immediately (SSE, streaming). 0 buffers fully. Positive value for periodic flush."
+    },
+    {
+      "name": "ModifyResponse",
+      "type": "Concept",
+      "description": "ReverseProxy callback to modify backend response before forwarding. Called after hop-by-hop header removal. Error triggers ErrorHandler."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "http.Transport",
+      "relation": "uses",
+      "description": "ReverseProxy uses http.Transport for backend connections. Transport controls connection pooling, TLS, timeouts."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "Rewrite API",
+      "relation": "uses",
+      "description": "Go 1.20+ Rewrite API replaces deprecated Director for secure request modification in ReverseProxy."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "Buffer Pooling",
+      "relation": "uses",
+      "description": "ReverseProxy.BufferPool interface enables sync.Pool-based buffer reuse for io.CopyBuffer, reducing GC ~95%."
+    },
+    {
+      "source": "Buffer Pooling",
+      "target": "sync.Pool",
+      "relation": "uses",
+      "description": "BufferPool implementations wrap sync.Pool for concurrent-safe byte buffer reuse across requests."
+    },
+    {
+      "source": "http.Transport",
+      "target": "MaxIdleConnsPerHost",
+      "relation": "contains",
+      "description": "MaxIdleConnsPerHost (default 2) is the primary bottleneck in http.Transport for proxy performance."
+    },
+    {
+      "source": "http.Transport",
+      "target": "Connection Pooling",
+      "relation": "implements",
+      "description": "http.Transport implements TCP connection pooling with configurable idle conn limits and timeouts."
+    },
+    {
+      "source": "http.Transport",
+      "target": "DisableCompression",
+      "relation": "contains",
+      "description": "DisableCompression=true avoids CPU waste of decompress/recompress when proxying pre-compressed responses."
+    },
+    {
+      "source": "fasthttp",
+      "target": "httputil.ReverseProxy",
+      "relation": "alternative_to",
+      "description": "fasthttp is 5-10x faster than net/http but API-incompatible. Zero allocations vs 21-36 allocs/op."
+    },
+    {
+      "source": "Zero-Copy",
+      "target": "Buffer Pooling",
+      "relation": "complements",
+      "description": "Zero-copy (io.CopyBuffer, sendfile) complements buffer pooling — both reduce allocation and GC pressure."
+    },
+    {
+      "source": "Caddy",
+      "target": "httputil.ReverseProxy",
+      "relation": "uses",
+      "description": "Caddy uses net/http with custom extensions for its reverse proxy. Competitive with Nginx at moderate load."
+    },
+    {
+      "source": "Traefik",
+      "target": "vulcand/oxy",
+      "relation": "uses",
+      "description": "Traefik uses vulcand/oxy internally for middleware: buffer/retry, circuit breaker, rate limiting, round-robin."
+    },
+    {
+      "source": "vulcand/oxy",
+      "target": "Circuit Breaker",
+      "relation": "implements",
+      "description": "vulcand/oxy provides Hystrix-style circuit breaker as composable http.Handler middleware."
+    },
+    {
+      "source": "vulcand/oxy",
+      "target": "Rate Limiting",
+      "relation": "implements",
+      "description": "vulcand/oxy provides token bucket rate limiter as composable http.Handler middleware."
+    },
+    {
+      "source": "Rate Limiting",
+      "target": "golang.org/x/time/rate",
+      "relation": "uses",
+      "description": "Standard rate limiting middleware uses golang.org/x/time/rate token bucket algorithm."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "sony/gobreaker",
+      "relation": "uses",
+      "description": "Circuit breaker middleware uses sony/gobreaker wrapping http.RoundTripper for Transport-level protection."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "Active Health Check",
+      "relation": "complements",
+      "description": "Circuit breaker (passive) and active health checks complement each other for comprehensive backend health management."
+    },
+    {
+      "source": "Passive Health Check",
+      "target": "Circuit Breaker",
+      "relation": "uses",
+      "description": "Passive health checks use circuit breaker pattern — mark unhealthy after N consecutive failures via ErrorHandler."
+    },
+    {
+      "source": "Round Robin",
+      "target": "Least Connections",
+      "relation": "alternative_to",
+      "description": "Round robin is O(1) simple but not adaptive. Least connections is O(n) but adapts to varying request durations."
+    },
+    {
+      "source": "Consistent Hashing",
+      "target": "Round Robin",
+      "relation": "alternative_to",
+      "description": "Consistent hashing is cache-friendly and elastic (minimal redistribution). Round robin is simpler but redistributes all on change."
+    },
+    {
+      "source": "Middleware Chain",
+      "target": "Rate Limiting",
+      "relation": "contains",
+      "description": "Rate limiting middleware wraps proxy handler in the middleware chain, running before request reaches backend."
+    },
+    {
+      "source": "Middleware Chain",
+      "target": "Circuit Breaker",
+      "relation": "contains",
+      "description": "Circuit breaker middleware protects backends from cascade failures within the middleware chain."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "ModifyResponse",
+      "relation": "contains",
+      "description": "ModifyResponse callback modifies backend response before forwarding. Called after hop-by-hop header removal."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "FlushInterval",
+      "relation": "contains",
+      "description": "FlushInterval controls streaming: -1 for immediate flush (SSE), 0 for buffered, positive for periodic."
+    }
+  ]
+}

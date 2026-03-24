@@ -1,0 +1,221 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced API Engineering
+SUB-QUESTION: Q2 - What are the essential API design patterns (versioning, pagination, rate limiting, idempotency, error handling, HATEOAS)?
+PROCESSED: 2026-03-03
+============================================================
+
+## API Versioning Strategies
+
+### URI Path Versioning
+- **Format**: `/api/v1/users`, `/api/v2/users`
+- **Pros**: Most visible and explicit, easy to understand, widely adopted
+- **Cons**: Violates REST principle that URIs should identify resources not versions, requires maintaining multiple codepaths
+- **Used by**: GitHub, Stripe, Twitter/X, Google Cloud
+
+### Header Versioning
+- **Format**: `Accept: application/vnd.myapi.v2+json` or custom header `X-API-Version: 2`
+- **Pros**: Clean URIs, separates version from resource identity
+- **Cons**: Less discoverable, harder to test in browser, can be overlooked
+- **Used by**: GitHub (also supports Accept header), Microsoft Azure
+
+### Query Parameter Versioning
+- **Format**: `/api/users?version=2`
+- **Pros**: Easy to implement, optional with default
+- **Cons**: Can be lost in redirects, pollutes query string
+- **Used by**: Google APIs (some), AWS
+
+### Date-Based Versioning
+- **Format**: `Stripe-Version: 2024-12-18`
+- **Pros**: Fine-grained, each API call locked to specific behavior, automatic defaulting for new accounts
+- **Cons**: Many versions to track, complex compatibility matrix
+- **Used by**: Stripe (primary strategy), Twilio
+
+### Content Negotiation
+- **Format**: `Accept: application/vnd.company.resource.v2+json`
+- **Pros**: Truly RESTful, uses HTTP content negotiation
+- **Cons**: Complex implementation, poor tooling support
+
+### Best Practice (2025 Consensus)
+- Use URI path versioning for simplicity in most cases
+- Implement date-based versioning for APIs with frequent, incremental changes
+- Always provide a deprecation policy with sunset headers (`Sunset: Sat, 01 Mar 2026 00:00:00 GMT`)
+- Support at minimum N-1 versions; communicate breaking changes via changelog
+
+## Pagination Patterns
+
+### Offset-Based Pagination
+- **Format**: `GET /users?offset=20&limit=10`
+- **Pros**: Simple, allows jumping to arbitrary pages, familiar UX
+- **Cons**: Inconsistent results with concurrent writes (items skip/duplicate), poor performance on large datasets (DB must scan offset rows)
+- **Best For**: Small-to-medium datasets, admin interfaces
+
+### Cursor-Based Pagination
+- **Format**: `GET /users?cursor=eyJpZCI6MTAwfQ&limit=10`
+- **Pros**: Consistent results regardless of concurrent writes, excellent performance (seeks directly to position), works with real-time data
+- **Cons**: No random page access, cursor opaqueness, harder to implement
+- **Best For**: Large datasets, real-time feeds, infinite scroll, social media timelines
+- **Used by**: Facebook, Twitter/X, Slack, Stripe
+
+### Keyset Pagination
+- **Format**: `GET /users?after_id=100&limit=10` (cursor-based variant using visible keys)
+- **Pros**: Same performance as cursor, but with visible/debuggable keys
+- **Cons**: Requires stable sort column, no arbitrary page jumps
+
+### Page-Based Pagination
+- **Format**: `GET /users?page=3&per_page=25`
+- **Pros**: Most intuitive for users, easy to build UI
+- **Cons**: Same offset performance issues internally, page drift with mutations
+
+### Best Practice
+- Default to cursor-based for APIs serving mobile/frontend clients
+- Include pagination metadata: `{ "data": [...], "pagination": { "next_cursor": "...", "has_more": true } }`
+- Set reasonable defaults (25 items) and max limits (100 items)
+- Return total count only if explicitly requested (expensive on large tables)
+
+## Rate Limiting
+
+### Algorithms
+
+#### Fixed Window
+- Count requests in fixed time intervals (e.g., 100 req/minute)
+- **Issue**: Burst at window boundary (200 requests in 2 seconds spanning boundary)
+
+#### Sliding Window Log
+- Track timestamps of all requests, count within trailing window
+- **Pros**: Smooth, no boundary issues
+- **Cons**: Memory-heavy (stores all timestamps)
+
+#### Sliding Window Counter
+- Hybrid: weighted average of current and previous window counts
+- **Pros**: Memory-efficient, smooth rate limiting
+- **Used by**: Cloudflare, many production systems
+
+#### Token Bucket
+- Tokens added at fixed rate, each request consumes one token
+- **Pros**: Allows controlled bursts, smooth average rate
+- **Used by**: AWS API Gateway, Stripe
+
+#### Leaky Bucket
+- Requests processed at fixed rate, excess queued or dropped
+- **Pros**: Very smooth output rate
+- **Cons**: No burst tolerance
+
+### Implementation Best Practices
+- Return rate limit headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`
+- Return `429 Too Many Requests` with `Retry-After` header
+- Implement tiered limits (per API key, per user, per IP)
+- Use distributed rate limiting (Redis-based) for multi-instance deployments
+- Consider using API gateway for centralized rate limiting (Kong, Envoy)
+
+## Idempotency
+
+### What It Is
+- Same request executed multiple times produces same result as executing once
+- Critical for payment APIs, order creation, any state-changing operation
+
+### Implementation Pattern
+1. Client generates unique `Idempotency-Key` header (UUID v4)
+2. Server checks if key was seen before
+3. If yes: return cached response (same status code, same body)
+4. If no: process request, store result keyed by idempotency key
+5. Key expires after 24-48 hours typically
+
+### Best Practices
+- Required for POST endpoints that create resources or trigger side effects
+- GET, PUT, DELETE are naturally idempotent (PUT replaces, DELETE is no-op on missing)
+- Store: idempotency_key → { status_code, response_body, created_at }
+- Use database transactions to ensure atomicity of check-and-execute
+- Return `409 Conflict` if same key used with different request body
+- **Used by**: Stripe (requires Idempotency-Key), PayPal, AWS
+
+## Error Handling
+
+### RFC 9457 (Problem Details for HTTP APIs)
+Standard error format (supersedes RFC 7807):
+```json
+{
+  "type": "https://api.example.com/errors/insufficient-funds",
+  "title": "Insufficient Funds",
+  "status": 422,
+  "detail": "Account balance of $10.00 is less than the requested transfer of $50.00",
+  "instance": "/transfers/abc123",
+  "balance": 10.00,
+  "required": 50.00
+}
+```
+
+### Best Practices
+- Use appropriate HTTP status codes (don't return 200 for errors)
+- Include machine-readable error codes (`type` field)
+- Include human-readable messages (`detail` field)
+- Add request correlation IDs for debugging
+- Never expose internal implementation details (stack traces, SQL queries)
+- Provide actionable guidance ("Try reducing the amount" not just "Error")
+- Validate early, fail fast, return all validation errors at once
+
+### Common Status Code Usage
+| Code | Meaning | When to Use |
+|------|---------|-------------|
+| 400 | Bad Request | Malformed syntax, invalid parameters |
+| 401 | Unauthorized | Missing or invalid authentication |
+| 403 | Forbidden | Authenticated but not authorized |
+| 404 | Not Found | Resource doesn't exist |
+| 409 | Conflict | State conflict (duplicate, version mismatch) |
+| 422 | Unprocessable Entity | Semantic validation failure |
+| 429 | Too Many Requests | Rate limit exceeded |
+| 500 | Internal Server Error | Unexpected server failure |
+| 502 | Bad Gateway | Upstream service failure |
+| 503 | Service Unavailable | Maintenance or overload |
+
+## HATEOAS (Hypermedia as the Engine of Application State)
+
+### Concept
+- API responses include links to related actions/resources
+- Client doesn't need hardcoded endpoint URLs
+- Full REST maturity (Richardson Maturity Model Level 3)
+
+### Example
+```json
+{
+  "id": 123,
+  "status": "pending",
+  "_links": {
+    "self": { "href": "/orders/123" },
+    "cancel": { "href": "/orders/123/cancel", "method": "POST" },
+    "payment": { "href": "/orders/123/pay", "method": "POST" },
+    "items": { "href": "/orders/123/items" }
+  }
+}
+```
+
+### Reality Check (2025)
+- Very few public APIs implement HATEOAS fully
+- Overhead of link generation and parsing
+- Most teams use OpenAPI specs instead for discoverability
+- Some APIs use partial HATEOAS (pagination links, self links)
+- **Stripe** uses a form of HATEOAS with expandable objects
+- HATEOAS shines for long-lived, evolving APIs where clients need loose coupling
+
+## Additional Design Patterns
+
+### Bulk/Batch Operations
+- Support batch endpoints for reducing round trips: `POST /users/batch`
+- Use JSON arrays or multipart requests
+- Return individual status codes per item in batch
+
+### ETags and Conditional Requests
+- `ETag` header for cache validation and optimistic concurrency
+- `If-None-Match` for cache validation (304 Not Modified)
+- `If-Match` for optimistic locking (409 Conflict if stale)
+
+### API Keys vs Bearer Tokens
+- API keys for app-level identification and rate limiting
+- Bearer tokens (JWT/opaque) for user-level authentication and authorization
+- Never use API keys as sole authentication for sensitive operations
+
+REFERENCES:
+- Zuplo API design patterns: https://zuplo.com/blog/2025/01/06/api-design-patterns
+- Stripe API versioning: https://stripe.com/docs/upgrades
+- RFC 9457 Problem Details: https://www.rfc-editor.org/rfc/rfc9457
+- Richardson Maturity Model: https://martinfowler.com/articles/richardsonMaturityModel.html

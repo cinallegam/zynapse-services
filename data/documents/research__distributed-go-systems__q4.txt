@@ -1,0 +1,686 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Designing Distributed Backend Systems in Golang
+SUB-QUESTION: Distributed locks and coordination in Go
+PROCESSED: 2026-03-05
+============================================================
+
+DISTRIBUTED LOCKS AND COORDINATION IN GO
+==========================================
+
+1. OVERVIEW: WHY DISTRIBUTED LOCKS
+------------------------------------
+
+Distributed locks ensure that multiple nodes in a system do not simultaneously
+perform conflicting operations on shared resources. They function as a
+distributed mutex across processes and machines. Martin Kleppmann identifies
+two distinct motivations for distributed locking:
+
+- EFFICIENCY LOCKS: Prevent redundant work (duplicate computations, double
+  sending of notifications). If they fail, consequences are minor -- perhaps
+  paying extra for redundant cloud processing.
+
+- CORRECTNESS LOCKS: Prevent concurrent processes from corrupting shared state.
+  Failure causes serious damage: corrupted files, data loss, permanent
+  inconsistency, or administering wrong doses of medication.
+
+The choice of locking system depends on which purpose you need. For efficiency,
+a simple single-instance Redis lock suffices. For correctness, you need
+stronger guarantees from systems like etcd or ZooKeeper with fencing tokens.
+
+Key principle: Avoid distributed locking when possible -- it is a coordination
+checkpoint worth questioning. Lock only critical sections to minimize contention.
+
+
+2. REDIS-BASED DISTRIBUTED LOCKS
+----------------------------------
+
+2.1 Single-Instance Redis Lock
+
+The simplest Redis lock uses the SET command with NX (set if not exists) and
+PX (expiration in milliseconds):
+
+    SET resource_name my_random_value NX PX 30000
+
+The random value "signs" each lock so that only the holder can release it.
+Release must be done atomically to avoid deleting another client's lock:
+
+    -- Lua script for safe release (pre Redis 8.4)
+    if redis.call("get", KEYS[1]) == ARGV[1] then
+        return redis.call("del", KEYS[1])
+    else
+        return 0
+    end
+
+In Redis 8.4+, the DELEX command with IFEQ provides atomic conditional delete.
+
+LIMITATION: A single Redis instance is a single point of failure. If the master
+crashes before replicating the lock write to a replica, and the replica is
+promoted, a second client can acquire the same lock -- violating mutual exclusion.
+
+2.2 Redlock Algorithm
+
+Redlock uses N independent Redis masters (typically N=5) to provide stronger
+safety guarantees. The acquisition process:
+
+Step 1: Record current timestamp in milliseconds.
+Step 2: Attempt to acquire the lock on ALL N instances in parallel, using the
+        same key name and random value. Use a small per-instance timeout
+        (5-50ms) to avoid blocking on unavailable nodes.
+Step 3: Compute total elapsed time.
+Step 4: The lock is acquired if and only if:
+        - Lock was acquired on a MAJORITY (N/2 + 1) of instances
+        - Total elapsed time is LESS than the lock validity time
+Step 5: Actual lock validity = initial TTL - elapsed time - clock drift margin
+Step 6: On failure, unlock ALL instances immediately (even those not locked).
+
+Safety argument: If a client acquires majority locks within the validity time,
+those keys simultaneously exist for at least MIN_VALIDITY. During this period,
+no other client can acquire N/2+1 locks because SET NX will fail on those
+instances.
+
+CLOCK DRIFT: The algorithm assumes local clocks drift at similar rates with
+small error margins. Mutual exclusion is only guaranteed if the client completes
+work within: lock_validity_time - (few ms for clock drift compensation). Redis
+does not use monotonic clocks for TTL expiration, so wall-clock shifts can cause
+locks to be acquired by multiple processes simultaneously.
+
+RETRY STRATEGY: When lock acquisition fails, retry after a random delay to
+desynchronize multiple competing clients. Must release partial locks ASAP
+rather than waiting for TTL expiration.
+
+PERSISTENCE CONSIDERATIONS:
+- No persistence: Unsafe. Restarted instances can re-lock already-held resources.
+- AOF persistence: Improves safety for clean shutdowns.
+- fsync=always: Guarantees safety against power outages but impacts performance.
+- Delayed restart: Instance unavailable for > TTL after crash ensures safety
+  without fsync overhead.
+
+CRITICISMS (Martin Kleppmann):
+- Redlock makes unsafe timing assumptions about bounded network delay, bounded
+  process pauses, and accurate clocks -- conditions rarely guaranteed.
+- Redlock lacks facility for generating fencing tokens.
+- It is unnecessarily heavyweight for efficiency purposes yet insufficiently
+  safe for correctness-critical applications.
+- Recommendation: For correctness, use ZooKeeper (probably via Curator recipes)
+  or relational databases with transactional guarantees.
+
+2.3 go-redsync/redsync Library (Go Implementation)
+
+The Redsync library is the primary Go implementation of the Redlock algorithm.
+
+Installation:
+    go get github.com/go-redsync/redsync/v4
+
+Basic usage:
+
+    import (
+        goredislib "github.com/redis/go-redis/v9"
+        "github.com/go-redsync/redsync/v4"
+        "github.com/go-redsync/redsync/v4/redis/goredis/v9"
+    )
+
+    func main() {
+        client := goredislib.NewClient(&goredislib.Options{
+            Addr: "localhost:6379",
+        })
+        pool := goredis.NewPool(client)
+        rs := redsync.New(pool)
+
+        mutex := rs.NewMutex("my-global-mutex")
+
+        if err := mutex.Lock(); err != nil {
+            panic(err)
+        }
+
+        // Critical section
+
+        if ok, err := mutex.Unlock(); !ok || err != nil {
+            panic("unlock failed")
+        }
+    }
+
+Configuration options:
+- WithTries(n): Number of acquisition attempts (default 32).
+- WithRetryDelay(d): Delay between retry attempts.
+- WithExpiry(d): Lock expiration time (TTL).
+- WithSetNXOnExtend: Extends key if exists; tries to set new key if not.
+- Extend(): Resets mutex expiry and returns extension status.
+
+Notable users: Sourcegraph (internal cache), Google Open Match (state store),
+Gocron (distributed job scheduler).
+
+Alternative Go libraries:
+- github.com/bsm/redislock: Simplified distributed locking with Redis.
+- github.com/jefferyjob/go-redis-lock: Redis lock with automatic renewal.
+
+
+3. ETCD DISTRIBUTED LOCKS
+---------------------------
+
+3.1 Architecture
+
+etcd provides strongly consistent distributed coordination through the Raft
+consensus protocol. The clientv3/concurrency package offers first-class
+distributed locking and leader election primitives built on top of leases.
+
+Key concepts:
+- LEASE: A time-limited grant from the etcd cluster. Keys attached to a lease
+  are automatically deleted when the lease expires or is revoked.
+- SESSION: Wraps a lease with automatic keep-alive. When the session ends
+  (process crash, network partition), the lease expires and all associated
+  keys are removed -- providing automatic lock cleanup.
+- MUTEX: Built on sessions, providing distributed mutual exclusion.
+
+3.2 Go Implementation
+
+    import (
+        clientv3 "go.etcd.io/etcd/client/v3"
+        "go.etcd.io/etcd/client/v3/concurrency"
+    )
+
+    // Create client
+    client, err := clientv3.New(clientv3.Config{
+        Endpoints:   []string{"localhost:2379"},
+        DialTimeout: 5 * time.Second,
+    })
+    defer client.Close()
+
+    // Create session with TTL (lease auto-created)
+    session, err := concurrency.NewSession(client, concurrency.WithTTL(15))
+    defer session.Close()
+
+    // Create mutex
+    mutex := concurrency.NewMutex(session, "/my-lock/")
+
+    // Blocking lock acquisition with context timeout
+    ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+    defer cancel()
+    if err := mutex.Lock(ctx); err != nil {
+        log.Fatal(err)
+    }
+
+    // Critical section
+
+    if err := mutex.Unlock(context.Background()); err != nil {
+        log.Fatal(err)
+    }
+
+3.3 Non-Blocking TryLock
+
+    func TryLock(mutex *concurrency.Mutex) (bool, error) {
+        ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+        defer cancel()
+        err := mutex.Lock(ctx)
+        if err != nil {
+            if errors.Is(err, context.DeadlineExceeded) {
+                return false, nil  // Lock held by someone else
+            }
+            return false, err
+        }
+        return true, nil
+    }
+
+3.4 Session Configuration
+
+- WithTTL(seconds): Configure session TTL. Default 60 seconds. If <= 0,
+  uses default.
+- WithLease(leaseID): Attach to existing lease. Useful for process restart
+  scenarios to reclaim leadership.
+- Session context is canceled when lease is orphaned, expires, or is no longer
+  being refreshed.
+- Done() channel: Closes when the lease is orphaned or expires.
+
+3.5 Lease Renewal for Long Operations
+
+For operations that may exceed the TTL, use KeepAlive to continuously renew
+the lease:
+
+    func (dl *DistributedLock) LockWithRenewal(ctx context.Context) error {
+        if err := dl.Lock(ctx); err != nil {
+            return err
+        }
+        if err := dl.KeepAlive(ctx); err != nil {
+            _ = dl.Unlock(context.Background())
+            return fmt.Errorf("failed to start lease renewal: %w", err)
+        }
+        return nil
+    }
+
+3.6 How etcd Lock Works Internally
+
+When mutex.Lock() is called, it creates a key-value pair under the lock prefix
+with the session's lease. The key includes a revision number. The lock is
+granted to the key with the lowest revision. Other waiters watch for deletion
+of lower-revision keys. This provides:
+- Fairness: FIFO ordering of lock acquisition.
+- Automatic cleanup: Lease expiry removes the key.
+- No thundering herd: Each waiter watches only its predecessor.
+
+
+4. ZOOKEEPER LOCKS
+--------------------
+
+4.1 Algorithm: Ephemeral Sequential Nodes
+
+ZooKeeper distributed locks use two key node properties:
+- EPHEMERAL: Node is automatically deleted when the creating client's session
+  ends (crash, disconnect, explicit close).
+- SEQUENTIAL: ZooKeeper appends a monotonically increasing sequence number to
+  the node name.
+
+Lock acquisition algorithm:
+1. Client creates a sequential ephemeral znode under the lock parent path
+   (e.g., /locks/my-resource/lock-).
+2. Client gets all children of the parent node.
+3. If the client's node has the LOWEST sequence number, it holds the lock.
+4. If not, the client sets a watch on the node with the next-lower sequence
+   number and waits for it to be deleted.
+5. When the watched node is deleted, the client rechecks if it now has the
+   lowest sequence number.
+
+Key properties:
+- FAIRNESS: Locks are granted in the order clients request them (FIFO).
+- NO THUNDERING HERD: Each client watches only its predecessor, not all nodes.
+  This avoids burst notifications when a lock is released.
+- FAULT TOLERANCE: Ephemeral nodes are automatically cleaned up when clients
+  crash, preventing permanent deadlocks.
+- FENCING TOKENS: The zxid (ZooKeeper transaction ID) or znode version number
+  can be used as a fencing token for correctness guarantees.
+
+4.2 Go Libraries
+
+Primary library: github.com/go-zookeeper/zk (formerly samuel/go-zookeeper)
+
+Distributed lock wrapper: github.com/nladuo/go-zk-lock
+
+    import DLocker "github.com/nladuo/go-zk-lock"
+
+    // Establish connection
+    hosts := []string{"127.0.0.1:2181"}
+    err := DLocker.EstablishZkConn(hosts, 20*time.Second)
+    defer DLocker.CloseZkConn()
+
+    // Create and use lock
+    locker := DLocker.NewLocker("/my-lock", 1*time.Minute)
+    locker.Lock()
+    // Critical section
+    if !locker.Unlock() {
+        log.Println("Unlock failed")
+    }
+
+Curator.go (github.com/flier/curator.go): A Go port of Apache Curator that
+provides higher-level recipes including InterProcessMutex on top of
+go-zookeeper. It handles connection management, retries, and edge cases.
+
+
+5. CONSUL SESSIONS AND LOCKS
+-------------------------------
+
+5.1 Session Mechanism
+
+Consul sessions act as a binding layer connecting nodes, health checks, and
+key/value data, inspired by Google's Chubby Lock Service.
+
+Session parameters:
+- Name: Human-readable identifier.
+- Behavior: "release" (default) or "delete".
+- TTL: Time-to-live for heartbeat-based sessions.
+- LockDelay: Grace period (0-60 seconds, default 15s) preventing reacquisition
+  after session invalidation.
+- Health checks: List of checks to monitor.
+
+Session invalidation occurs when:
+- Associated node is deregistered.
+- Any associated health check enters critical state.
+- TTL expires without renewal.
+- Session is explicitly destroyed.
+
+5.2 Lock Behaviors
+
+RELEASE (default): When session is invalidated, held locks are released and
+the key's ModifyIndex increments. The key and its value remain.
+
+DELETE: When session is invalidated, the associated key is deleted entirely.
+This creates ephemeral entries similar to ZooKeeper ephemeral nodes.
+
+5.3 Lock-Delay
+
+The lock-delay (default 15 seconds) prevents previously held locks from being
+reacquired immediately after session invalidation. This allows the former leader
+to detect invalidation and halt potentially inconsistent operations before a
+new leader takes over.
+
+5.4 K/V Integration for Locking
+
+ACQUIRE operation: Functions like Check-And-Set but succeeds only when no lock
+holder exists. The current holder can reacquire without incrementing LockIndex.
+
+RELEASE operation: Releases locks using Check-And-Set semantics. Fails with
+invalid sessions.
+
+SEQUENCER TUPLE: (Key, LockIndex, Session) creates a unique identifier that
+can detect stale requests and invalidated sessions -- functionally similar to
+fencing tokens.
+
+5.5 Go Implementation for Leader Election
+
+    import "github.com/hashicorp/consul/api"
+
+    client, _ := api.NewClient(&api.Config{
+        Address: "127.0.0.1:8500",
+        Scheme:  "http",
+    })
+
+    // Register service with health check
+    client.Agent().ServiceRegister(&api.AgentServiceRegistration{
+        Address: "http://127.0.0.1:8080",
+        ID:      "node01_monitoring",
+        Name:    "monitoring",
+        Check: &api.AgentServiceCheck{
+            HTTP:     "http://127.0.0.1:8080/_health",
+            Interval: "10s",
+        },
+    })
+
+    // Create session
+    sessionID, _, _ := client.Session().Create(&api.SessionEntry{
+        Name:     "service/monitoring/leader",
+        Behavior: "delete",
+        TTL:      "10s",
+    }, nil)
+
+    // Attempt to acquire leadership
+    isLeader, _, _ := client.KV().Acquire(&api.KVPair{
+        Key:     "service/monitoring/leader",
+        Value:   []byte(sessionID),
+        Session: sessionID,
+    }, nil)
+
+    // Renew session periodically
+    doneChan := make(chan struct{})
+    defer close(doneChan)
+    go func() {
+        client.Session().RenewPeriodic("10s", sessionID, nil, doneChan)
+    }()
+
+IMPORTANT: Consul locks are purely advisory. There is no enforcement that
+clients must acquire a lock to perform any operation. The system does not
+protect against misbehaving clients who bypass locking mechanisms.
+
+5.6 Failure Detection Mechanisms
+
+GOSSIP-BASED: Default. Detects node failures automatically. Provides liveness
+but may have false positives (nodes incorrectly marked as failed).
+
+NO HEALTH CHECKS: Removes false positives but trades liveness for safety.
+Requires manual operator intervention on failures.
+
+TTL-BASED (HEARTBEAT): Less scalable. TTLs represent a lower bound for
+invalidation; Consul may delay expiration beyond the specified interval.
+
+
+6. FENCING TOKENS
+-------------------
+
+6.1 The Problem
+
+A client acquires a distributed lock, then experiences a long GC pause, network
+delay, or process pause. The lock expires. Another client acquires the lock and
+begins working. The first client resumes, unaware its lock has expired, and
+corrupts the shared resource.
+
+6.2 The Solution
+
+Fencing tokens are monotonically increasing numbers issued with each lock
+acquisition. When performing operations on shared resources, clients include
+their fencing token. The storage server remembers the highest token it has
+seen and rejects any operation with a lower or equal token number.
+
+How it works:
+1. Client A acquires lock, receives token 33.
+2. Client A pauses (GC, network).
+3. Lock expires.
+4. Client B acquires lock, receives token 34.
+5. Client B writes to storage with token 34. Storage records highest=34.
+6. Client A resumes, tries to write with token 33.
+7. Storage rejects: 33 < 34 (highest seen). Data integrity preserved.
+
+6.3 Implementation by System
+
+ZOOKEEPER: The zxid (ZooKeeper transaction ID) or znode version number serves
+as a natural fencing token. Monotonically increasing by design.
+
+ETCD: The revision number of the key created during lock acquisition can serve
+as a fencing token. etcd revisions are globally ordered and monotonically
+increasing.
+
+CONSUL: The (Key, LockIndex, Session) sequencer tuple detects stale requests
+and invalidated sessions.
+
+REDIS/REDLOCK: Does NOT natively provide fencing tokens. This is one of
+Kleppmann's primary criticisms. Applications must implement their own fencing
+mechanism externally if using Redis for correctness-critical locks.
+
+6.4 Requirements
+
+- The lock service must generate strictly monotonically increasing tokens.
+- The storage/resource server must actively check tokens and reject writes
+  with outdated tokens.
+- The system must tolerate arbitrary process pauses, network delays, and
+  clock skew.
+
+
+7. LEADER ELECTION PATTERNS IN GO
+------------------------------------
+
+7.1 etcd Leader Election
+
+The concurrency package provides Election for leader election:
+
+    session, _ := concurrency.NewSession(client, concurrency.WithTTL(15))
+    election := concurrency.NewElection(session, "/my-election/")
+
+    // Campaign for leadership (blocks until elected)
+    if err := election.Campaign(ctx, "node-1"); err != nil {
+        log.Fatal(err)
+    }
+
+    // Now this node is the leader
+    // Do leader work...
+
+    // Voluntarily resign
+    if err := election.Resign(ctx); err != nil {
+        log.Fatal(err)
+    }
+
+OBSERVE PATTERN: Other nodes can watch for leader changes:
+
+    ch := election.Observe(ctx)
+    for resp := range ch {
+        fmt.Printf("Current leader: %s\n", resp.Kvs[0].Value)
+    }
+
+How Campaign works internally: It creates a key under the election prefix with
+the session's lease. The node whose key has the lowest revision wins the
+election. Other nodes watch for the deletion of lower-revision keys. When the
+leader's session expires (crash, network partition), its key is deleted, and
+the next node in line becomes leader.
+
+7.2 Consul Leader Election
+
+Uses sessions and KV store (see Section 5.5 above). Multiple nodes create
+sessions and attempt KV.Acquire on the same key. Only one succeeds (the leader).
+Others periodically poll or watch the key to detect leadership changes.
+
+7.3 ZooKeeper Leader Election
+
+Similar to the lock algorithm: all candidates create sequential ephemeral nodes.
+The node with the lowest sequence number is the leader. Others watch their
+predecessor. When the leader crashes, its ephemeral node is deleted, and the
+next-in-line node becomes the new leader.
+
+
+8. COMPARISON: REDIS vs ETCD vs CONSUL
+-----------------------------------------
+
++------------------+------------------+------------------+------------------+
+| Aspect           | Redis            | etcd             | Consul           |
++------------------+------------------+------------------+------------------+
+| Consistency      | Eventual (single | Strong (Raft     | Strong (Raft     |
+| Model            | instance) or     | consensus)       | consensus)       |
+|                  | Redlock quorum   |                  |                  |
++------------------+------------------+------------------+------------------+
+| Primary Purpose  | Cache, data      | Distributed      | Service          |
+|                  | store            | coordination,    | discovery,       |
+|                  |                  | configuration    | configuration    |
++------------------+------------------+------------------+------------------+
+| Lock Mechanism   | SET NX with TTL  | Lease-based with | Session-based    |
+|                  | (Redlock for     | revision         | with KV acquire  |
+|                  | multi-node)      | ordering         |                  |
++------------------+------------------+------------------+------------------+
+| Fencing Tokens   | NOT supported    | Revision number  | Sequencer tuple  |
+|                  | natively         | (natural fencing)| (Key, LockIndex, |
+|                  |                  |                  | Session)         |
++------------------+------------------+------------------+------------------+
+| Fairness         | No (retry-based) | Yes (revision    | No (first-come   |
+|                  |                  | ordering, FIFO)  | retry-based)     |
++------------------+------------------+------------------+------------------+
+| Auto Cleanup     | TTL expiration   | Lease expiry     | Session          |
+|                  |                  | removes keys     | invalidation     |
++------------------+------------------+------------------+------------------+
+| Performance      | Fastest under    | Moderate (Raft   | Moderate (Raft   |
+|                  | heavy workloads  | consensus        | consensus        |
+|                  |                  | overhead)        | overhead)        |
++------------------+------------------+------------------+------------------+
+| Leader Election  | Not built-in     | Built-in         | Built-in via     |
+|                  |                  | (Election API)   | sessions         |
++------------------+------------------+------------------+------------------+
+| Coordination     | Limited          | Watches, leases, | Health checks,   |
+| Primitives       |                  | elections, locks, | sessions, locks, |
+|                  |                  | barriers         | KV store         |
++------------------+------------------+------------------+------------------+
+| Go Library       | go-redsync/      | etcd client/v3   | hashicorp/consul |
+|                  | redsync          | concurrency      | /api             |
++------------------+------------------+------------------+------------------+
+| Best For         | Efficiency locks | Correctness      | Service mesh     |
+|                  | when Redis       | locks,           | environments,    |
+|                  | already in stack | Kubernetes       | multi-datacenter |
+|                  |                  | environments     | coordination     |
++------------------+------------------+------------------+------------------+
+
+WHEN TO USE WHICH:
+
+- REDIS: Use when you already have Redis in your stack and need efficiency
+  locks (preventing duplicate work). Simple, fast, minimal overhead. Not
+  recommended for correctness-critical locking without external fencing.
+
+- ETCD: Use when you need strong consistency and correctness guarantees.
+  Ideal for Kubernetes environments (etcd is already the backing store).
+  First-class support for locks, elections, watches. Natural fencing via
+  revision numbers.
+
+- CONSUL: Use when you need service discovery alongside coordination.
+  Good for multi-datacenter deployments. Built-in health checking ties
+  lock validity to service health. Advisory locks only.
+
+- ZOOKEEPER: Use when you need the strongest correctness guarantees with
+  natural fencing tokens. Most mature coordination system. Higher
+  operational complexity. Recommended by Kleppmann for correctness-critical
+  applications.
+
+
+9. BEST PRACTICES FOR LOCK TIMEOUT, RENEWAL, AND FAILURE HANDLING
+--------------------------------------------------------------------
+
+9.1 Lock Timeout
+
+- Always set a TTL/timeout on distributed locks to prevent permanent deadlocks
+  from crashes or network partitions.
+- Set the timeout slightly longer than the expected maximum execution time
+  for the critical section.
+- Use context.WithTimeout in Go to enforce client-side deadlines on lock
+  acquisition attempts.
+- Without automatic expiration, a crashed process holding a lock will block
+  all other processes indefinitely.
+
+9.2 Lock Renewal / Extension
+
+- For long-running operations, periodically renew the lock by extending the
+  TTL/lease before it expires.
+- In etcd: Use session KeepAlive for automatic lease renewal.
+- In Redis/Redsync: Use mutex.Extend() to reset expiry. Only extend if
+  successfully updating majority of instances within validity window.
+- In Consul: Use Session().RenewPeriodic() for automatic session renewal.
+- Start with smaller TTLs and extend as needed, rather than using very long
+  TTLs that delay recovery on failure.
+- Limit reacquisition/extension attempts to preserve liveness.
+- Ensure no long-term blocking during task execution that could cause renewal
+  to fail.
+
+9.3 Failure Handling
+
+- Design for failure: Assume locks can expire unexpectedly at any time.
+- Always verify ownership before releasing a lock (use unique random values
+  in Redis, check session validity in Consul/etcd).
+- Use fencing tokens for correctness-critical operations to prevent stale
+  lock holders from corrupting data.
+- Implement idempotent operations where possible so that duplicate execution
+  from lock re-acquisition is safe.
+- Handle edge cases:
+  - Network partition: Lock may appear held locally but expired in the
+    coordination service.
+  - GC pauses: Process may pause long enough for lock to expire.
+  - Clock skew: Especially relevant for Redis TTL-based locks.
+- Release partial locks immediately on acquisition failure (Redlock).
+- Use context cancellation to propagate lock loss to ongoing operations.
+
+9.4 Deadlock Prevention
+
+- Maintain consistent global ordering when acquiring multiple locks.
+- Never hold one lock while waiting to acquire another without a timeout.
+- Use TryLock with short timeout for non-blocking acquisition attempts.
+- Monitor lock contention metrics -- frequent locking can serialize your
+  entire system and negate the benefits of distribution.
+
+
+10. KEY RELATIONSHIPS AND CONCEPTS
+-------------------------------------
+
+RELATIONSHIPS:
+- Distributed Lock USES Consensus Protocol (Raft for etcd/Consul, ZAB for ZK)
+- Redlock REQUIRES Multiple Independent Redis Instances (N >= 5 recommended)
+- Session MANAGES Lease Lifecycle (etcd, Consul)
+- Lease CONTROLS Key Expiration (automatic cleanup)
+- Fencing Token PREVENTS Stale Lock Holder Corruption
+- Leader Election BUILDS ON Distributed Lock Primitives
+- Ephemeral Node PROVIDES Automatic Failure Cleanup (ZooKeeper)
+- Lock-Delay PREVENTS Premature Reacquisition (Consul)
+- Watch/Observe ENABLES Reactive Leadership Detection
+- Mutex IMPLEMENTS Mutual Exclusion across distributed processes
+- go-redsync IMPLEMENTS Redlock algorithm in Go
+- clientv3/concurrency PROVIDES Lock, Election, Session for etcd in Go
+- consul/api PROVIDES Session, KV, Lock for Consul in Go
+- go-zookeeper PROVIDES ZooKeeper client primitives in Go
+
+
+REFERENCES:
+-----------
+- Redis official documentation on distributed locks: https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/
+- go-redsync/redsync GitHub: https://github.com/go-redsync/redsync
+- Redsync Go package docs: https://pkg.go.dev/github.com/go-redsync/redsync/v4
+- etcd concurrency package: https://pkg.go.dev/go.etcd.io/etcd/client/v3/concurrency
+- Martin Kleppmann, "How to do distributed locking" (2016): https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html
+- Antirez response to Kleppmann, "Is Redlock safe?": https://antirez.com/news/101
+- HashiCorp Consul sessions documentation: https://developer.hashicorp.com/consul/docs/dynamic-app-config/sessions
+- Consul leader election tutorial: https://developer.hashicorp.com/consul/tutorials/developer-configuration/application-leader-elections
+- Consul lock API source: https://github.com/hashicorp/consul/blob/main/api/lock.go
+- go-zk-lock library: https://github.com/nladuo/go-zk-lock
+- curator.go (Go port of Apache Curator): https://github.com/flier/curator.go
+- bsm/redislock simplified Redis locking: https://github.com/bsm/redislock
+- etcd election source: https://github.com/etcd-io/etcd/blob/main/client/v3/concurrency/election.go
+- ZooKeeper Recipes and Solutions: https://zookeeper.apache.org/doc/r3.8.5/recipes.html
+- "Prevent Race Conditions in Go Microservices with Distributed Locks": https://dev.to/kittipat1413/prevent-race-conditions-in-go-microservices-with-distributed-locks-5609
+- "Building a distributed lock system with Go and etcd": https://reintech.io/blog/building-distributed-lock-system-go-etcd
+- "Leader Election with Consul and Golang": https://clivern.com/leader-election-with-consul-and-golang/
+- "Distributed Locking: A Practical Guide" by Oskar Dudycz: https://www.architecture-weekly.com/p/distributed-locking-a-practical-guide

@@ -1,0 +1,95 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Hexagonal Architecture (Ports & Adapters)
+SUB-QUESTION: Q1 - What is the origin, core principles, and structure of Hexagonal Architecture as defined by Alistair Cockburn?
+PROCESSED: 2026-03-03
+============================================================
+
+## Origin and History
+
+Hexagonal Architecture was created by Alistair Cockburn. He first drew the hexagonal picture in 1994, discussed it with colleagues around 1998, and formally researched the pattern around 2002, realizing the hexagon's sides represented "ports" in a formal sense. He published the technical report in 2005. In April 2024, Cockburn published a comprehensive book "Hexagonal Architecture Explained" coauthored with Juan Manuel Garrido de Paz.
+
+The pattern is also known as "Ports and Adapters" — a name Cockburn himself prefers as more descriptive.
+
+## Intent (Original Definition)
+
+"Allow an application to equally be driven by users, programs, automated test or batch scripts, and to be developed and tested in isolation from its eventual run-time devices and databases."
+
+## Motivation — Three Problems It Solves
+
+1. **Business logic infiltration into UI**: When logic bleeds into UI code, testing becomes difficult. Automated test suites and batch execution become impossible.
+2. **Database coupling**: Application logic becomes tied to specific database implementations, blocking development when databases change.
+3. **Layered architecture failures**: Traditional layered approaches lack mechanisms to prevent logic violations across boundaries.
+
+## Why a Hexagon?
+
+The hexagon shape is NOT because the number six is important. It provides:
+- Room to insert ports and adapters as needed
+- Visual symmetry rather than one-dimensional layered thinking
+- An inside-outside asymmetry rather than left-right layering
+- A metaphor that breaks the traditional "top-to-bottom" layer mindset
+
+## Core Principles
+
+### 1. Inside-Outside Asymmetry
+The application (inside the hexagon) is completely separated from external concerns (outside the hexagon). Code must remain inside; external concerns stay outside through adapters.
+
+### 2. Ports
+- Represent purposeful conversations between the application and external entities
+- Follow defined protocols similar to hardware ports
+- Any compatible device/system can connect via the appropriate adapter
+- Technology-agnostic entry/exit points
+- Typically 2-4 ports per application
+
+### 3. Adapters
+- Convert between the application's API and specific external technologies
+- Multiple adapters can serve a single port
+- Examples: GUI adapter, test harness adapter, REST API adapter, database adapter, mock adapter
+
+### 4. Primary (Driving) vs Secondary (Driven)
+
+**Primary (Driving) Side — Left of Hexagon:**
+- External actors that INITIATE conversations with the application
+- Examples: Users, test frameworks (FIT), CLI tools, other applications, REST clients
+- Driving adapters convert external requests into calls on the application's API
+- The application EXPOSES interfaces (provided interfaces)
+
+**Secondary (Driven) Side — Right of Hexagon:**
+- External actors that RESPOND to queries/commands from the application
+- Examples: Databases, external APIs, message queues, file systems, email services
+- Driven adapters implement interfaces REQUIRED by the application
+- The application REQUIRES interfaces (required interfaces)
+
+### 5. Dependency Inversion
+High-level application logic depends on abstractions (port interfaces), not concrete implementations (adapters). This enables runtime adapter substitution through constructor injection or configuration frameworks.
+
+## Configurable Dependency
+
+Cockburn introduced the term "Configurable Dependency" as the core mechanism:
+- The application defines WHAT it needs (interfaces/ports)
+- Configuration determines WHICH adapter is plugged in
+- At test time: mock/stub adapters
+- At runtime: real technology adapters
+
+## Example: Development Progression
+
+Cockburn demonstrates a discount calculator developing through stages:
+1. **FIT tests + mock database**: Application tested in complete isolation
+2. **GUI addition**: User interface added while maintaining mock database
+3. **Real database integration**: Swapping mock for actual database during integration testing
+4. **Production deployment**: Full system with human users and live database
+
+Each stage only changes the adapters, never the application core.
+
+## Key Rules
+
+1. All source code dependencies point from outside to inside the hexagon
+2. Business logic has ZERO knowledge of which adapters are connected
+3. Ports define the boundary — the "API" of the application
+4. Use cases are written at the application boundary, not tied to external technologies
+5. Never allow technology specifics to leak across hexagon boundaries
+
+REFERENCES:
+- Alistair Cockburn, "Hexagonal Architecture" (2005): https://alistair.cockburn.us/hexagonal-architecture
+- Alistair Cockburn & Juan Manuel Garrido de Paz, "Hexagonal Architecture Explained" (2024, book)
+- Interview with Alistair Cockburn: https://jmgarridopaz.github.io/content/interviewalistair.html

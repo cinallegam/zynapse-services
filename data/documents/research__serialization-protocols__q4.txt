@@ -1,0 +1,185 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Serialization & Protocols
+SUB-QUESTION: Q4 - How does schema evolution work? What are backward/forward compatibility, versioning strategies, and best practices?
+PROCESSED: 2026-03-04
+============================================================
+
+## Overview
+
+Schema evolution is the process of changing data schemas over time while maintaining compatibility with existing data and applications. It is critical for any system where producers and consumers may be upgraded independently — microservices, event streaming (Kafka), data pipelines, and API versioning.
+
+## Compatibility Types
+
+### Backward Compatibility
+- **Definition**: New schema can read data written by old schema
+- **Rule**: Consumers using schema X can process data produced with schema X or X-1
+- **Upgrade Order**: Upgrade consumers FIRST, then producers
+- **Default in**: Confluent Schema Registry (default mode)
+- **Why default for Kafka**: Allows rewinding consumers to beginning of topic safely
+- **Safe changes**: Add optional fields with defaults, remove fields
+- **Unsafe changes**: Add required fields without defaults, change field types
+
+### Forward Compatibility
+- **Definition**: Old schema can read data written by new schema
+- **Rule**: Consumers using schema X can process data produced with schema X or X+1
+- **Upgrade Order**: Upgrade producers FIRST, then consumers
+- **Difficulty**: Harder to work with — requires anticipating future changes
+- **Safe changes**: Remove optional fields, add fields (old consumers ignore them)
+- **Unsafe changes**: Add required fields, remove fields that old consumers depend on
+
+### Full Compatibility
+- **Definition**: Both backward AND forward compatible
+- **Rule**: Schema X, X-1, and X+1 can all read each other's data
+- **Upgrade Order**: Producers and consumers can be upgraded independently in any order
+- **Safe changes**: Add/remove optional fields with default values only
+- **Benefit**: Maximum flexibility for independent deployments
+
+### Transitive Compatibility
+- **Backward Transitive**: New schema compatible with ALL previous versions (not just the immediately previous one)
+- **Forward Transitive**: Old schema compatible with ALL future versions
+- **Full Transitive**: Both backward and forward compatible with ALL versions
+- **Why it matters**: Non-transitive (default) only checks against immediately previous version. Transitive checking validates against all prior versions — important when multiple schema versions exist simultaneously.
+
+### No Compatibility
+- **Definition**: No compatibility checks enforced
+- **Risk**: Requires simultaneous upgrade of all producers and consumers
+- **Use Case**: Development/testing environments, or migration to entirely new topics
+
+## Schema Evolution by Format
+
+### Protocol Buffers (Protobuf)
+- **Identification**: Field numbers (not names) identify fields. Changing a field number breaks all existing data.
+- **Safe Changes**:
+  - Add new optional fields (with sensible defaults)
+  - Remove optional fields (old readers ignore unknown fields in proto3)
+  - Rename fields (field numbers are what matter)
+  - Add new message types or enum values
+- **Unsafe Changes**:
+  - Change field numbers (breaks all existing data)
+  - Change field types (except compatible promotions like int32→int64)
+  - Remove or reuse field numbers (use `reserved` keyword)
+  - Change between `optional`, `repeated`, `map` types
+- **Proto3 Advantage**: All fields optional by default, making evolution easier
+- **Best Practice**: Use `BACKWARD_TRANSITIVE` compatibility because adding new message types is not forward compatible
+- **Tooling**: `buf breaking` for automated breaking change detection in CI
+
+### Apache Avro
+- **Identification**: Field names (not numbers) identify fields
+- **Schema Model**: Writer schema (at write time) and reader schema (at read time) can differ. Avro performs schema resolution to map between them.
+- **Safe Changes**:
+  - Add fields with default values (backward compatible)
+  - Remove fields with default values (forward compatible)
+  - Use `aliases` to rename fields
+  - Promote types: int→long→float→double
+- **Unsafe Changes**:
+  - Add fields without defaults (breaks backward compat)
+  - Remove fields without defaults (breaks forward compat)
+  - Change field type incompatibly
+  - Rename without aliases
+- **Union-with-null Pattern**: Avro lacks `optional` keyword. Use `["null", "string"]` union type for optional fields. Default must conform to first branch of union.
+- **Advantage**: Schema stored alongside data enables automatic resolution
+
+### JSON Schema
+- **Identification**: Property names
+- **Safe Changes**:
+  - Add optional properties (not in `required` array)
+  - Relax validation rules (e.g., remove min/max constraints)
+  - Add enum values
+- **Unsafe Changes**:
+  - Add required properties
+  - Tighten validation rules
+  - Remove properties used by consumers
+  - Change property types
+- **Limitation**: Lacks explicit compatibility rules compared to Avro/Protobuf
+- **Tooling**: JSON Schema validators, but less sophisticated evolution tooling
+
+## Schema Registry
+
+### Confluent Schema Registry
+- **Supported Formats**: Avro, Protobuf, JSON Schema
+- **Features**:
+  - Version tracking with unique schema IDs
+  - Per-subject or global compatibility settings
+  - Pre-validation before schema registration
+  - REST API for schema management
+  - Maven/Gradle plugins for CI validation
+- **Compatibility Enforcement**: Rejects schemas that violate configured compatibility mode
+- **Important**: For Kafka Streams, only BACKWARD compatibility is supported (streams read from input topics and internal state stores)
+
+### buf (for Protobuf)
+- **Features**:
+  - `buf lint`: Enforce proto style guidelines
+  - `buf breaking`: Detect breaking changes between schema versions
+  - Buf Schema Registry (BSR): Hosted proto module registry with versioning
+  - CI integration for automated schema validation
+- **Advantage**: Much simpler than Confluent for Protobuf-only projects
+
+## Versioning Strategies
+
+### Semantic Versioning for Schemas
+- **Major**: Breaking changes (require consumer updates)
+- **Minor**: Backward-compatible additions
+- **Patch**: Backward-compatible fixes
+- **Challenge**: Defining what constitutes a "breaking change" varies by format
+
+### URL/Path Versioning (APIs)
+- **Pattern**: `/v1/users`, `/v2/users`
+- **Pros**: Explicit, easy routing
+- **Cons**: URL proliferation, hard to deprecate
+
+### Header Versioning (APIs)
+- **Pattern**: `Accept: application/vnd.api.v2+json`
+- **Pros**: Clean URLs
+- **Cons**: Harder to discover, test
+
+### Field Number Reservations (Protobuf)
+- **Pattern**: `reserved 5, 6; reserved "old_field_name";`
+- **Purpose**: Prevent reuse of removed field numbers or names
+- **Critical**: Reusing a field number with a different type silently corrupts data
+
+### Schema Evolution with Kafka
+- **Pattern**: Schema Registry + compatibility checks + topic-per-event-type
+- **Workflow**: Producer registers new schema → Registry validates compatibility → Consumer uses reader schema
+- **Zero Downtime**: With proper compatibility, producers and consumers upgrade independently
+
+## Best Practices
+
+### General
+1. **Always use compatibility checking** — never disable in production
+2. **Prefer FULL_TRANSITIVE** for maximum flexibility (or BACKWARD_TRANSITIVE minimum)
+3. **Make all fields optional with defaults** — enables both adding and removing
+4. **Never reuse field numbers/names** for different types
+5. **Validate in CI** — use `buf breaking` or Schema Registry validation in build pipelines
+6. **Test compatibility** before deploying schema changes
+7. **Document breaking changes** and communicate to consumers
+
+### Protobuf-Specific
+1. Use `reserved` keyword for removed fields
+2. Never change field numbers
+3. Plan field number ranges (e.g., 1-100 for core fields, 100+ for extensions)
+4. Use `buf breaking` in CI pipelines
+5. Prefer proto3 for easier evolution (all fields optional by default)
+
+### Avro-Specific
+1. Always add default values for new fields
+2. Use `aliases` for field renames
+3. Store writer schema with data (or use Schema Registry)
+4. Be careful with union types — default must match first branch
+5. Leverage schema resolution for cross-version compatibility
+
+### Organizational
+1. **Schema ownership**: Clear team ownership per schema/topic
+2. **Review process**: Schema changes reviewed like code changes
+3. **Migration playbooks**: Document upgrade procedures
+4. **Monitoring**: Track schema version distribution in production
+5. **Deprecation policy**: Clear timeline for old version support
+
+REFERENCES:
+- Confluent Schema Evolution: https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html
+- Schema Evolution in Avro, Protobuf, JSON Schema: https://www.javacodegeeks.com/2025/06/schema-evolution-in-apache-avro-protobuf-and-json-schema.html
+- Protobuf Schema Evolution Guide: https://jsontotable.org/blog/protobuf/protobuf-schema-evolution
+- Schema Evolution in Data Pipelines: https://dataengineeracademy.com/module/best-practices-for-managing-schema-evolution-in-data-pipelines/
+- Avro/Protobuf Strategies (DZone): https://dzone.com/articles/schema-evolution-avro-protobuf-event-driven
+- Real-Time Schema Evolution (Medium): https://medium.com/@balachandra.keley/real-time-schema-evolution-with-avro-and-protobuf-ensuring-backward-compatibility-d4b96aacb4e3
+- Schema Evolution with Protobuf (SoftwareMill): https://softwaremill.com/schema-evolution-protobuf-scalapb-fs2grpc/

@@ -1,0 +1,193 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced CNI & eBPF
+SUB-QUESTION: What are the current limitations, challenges, and future direction of eBPF networking?
+PROCESSED: 2026-02-22
+============================================================
+
+## eBPF LIMITATIONS, CHALLENGES, AND FUTURE
+
+### 1. Kernel Compatibility & Portability
+
+**The Core Challenge:**
+eBPF programs access kernel data structures, but the kernel provides NO ABI guarantees for struct layouts. A read at a static offset may return wrong values if the struct changes between kernel versions.
+
+**Minimum Kernel Requirements for Networking eBPF:**
+| Feature | Minimum Kernel |
+|---------|---------------|
+| Basic eBPF | 4.1 |
+| XDP | 4.8 |
+| BPF-to-BPF calls | 4.16 |
+| AF_XDP | 4.18 |
+| BTF | 5.2 |
+| Bounded loops | 5.3 |
+| SK_LOOKUP | 5.9 |
+| CO-RE relocations | 5.5+ |
+| tcx | 6.6 |
+| BPF Arena / Tokens | 6.9 |
+
+**Distribution Variations:**
+- Some distributions backport eBPF features (e.g., RHEL 8 on 4.18 kernel has features from 5.x)
+- Others don't compile kernels with BTF enabled (CONFIG_DEBUG_INFO_BTF=y)
+- Cloud providers have different kernel baselines (EKS, GKE, AKS)
+- Edge/IoT devices often run older kernels without BTF
+
+---
+
+### 2. BTF (BPF Type Format)
+
+**What it is:**
+Metadata format describing kernel data structure layouts, embedded in the kernel binary. Enables eBPF programs to understand struct field offsets at runtime.
+
+**Status (2025):**
+- Most major Linux distributions now ship BTF-enabled kernels
+- CONFIG_DEBUG_INFO_BTF=y is increasingly the default
+- BTFhub (Aqua Security) provides BTF files for kernels that lack native BTF support
+- Libbpf can use BTFhub archives as fallback for kernels without embedded BTF
+
+**Remaining Gaps:**
+- Legacy kernels in production environments (enterprise, embedded)
+- Custom/vendor kernels without BTF
+- Some cloud providers' optimized kernels may lack BTF
+
+---
+
+### 3. CO-RE (Compile Once, Run Everywhere)
+
+**What it is:**
+Framework allowing eBPF programs compiled against one kernel's types to run on different kernel versions. Uses BTF + libbpf relocations to adapt field offsets at load time.
+
+**How it works:**
+1. Program compiled with target kernel BTF headers
+2. Compiler records field access relocations in .BTF.ext section
+3. At load time, libbpf reads the target kernel's BTF
+4. libbpf adjusts all struct field offsets to match the running kernel
+5. Program works across kernel versions without recompilation
+
+**Limitations:**
+- Requires BTF on the target kernel (or BTFhub fallback)
+- Cannot handle struct fields that were removed or fundamentally changed
+- Complex patterns (unions, bitfields) may not relocate correctly
+- Testing across multiple kernel versions still needed
+
+---
+
+### 4. Verifier Limitations
+
+**Current Constraints:**
+- 512-byte stack size limit — constrains complex networking programs
+- 1M instruction complexity limit — can be hit by programs with many branches
+- Bounded loop verification expands each iteration — combinatorial explosion
+- Some valid programs rejected (false negatives) — requires workarounds
+- Error messages can be cryptic and hard to debug
+
+**Ongoing Improvements:**
+- Better scalar range tracking reduces false rejections
+- Function-by-function verification for large programs
+- bpf_loop() helper avoids loop unrolling (up to 8M iterations)
+- BPF Exceptions (6.7) for cleaner error handling
+- Community work on verifier log improvements
+
+---
+
+### 5. Debugging Challenges
+
+**Current Debugging Tools:**
+- bpftool: Inspect loaded programs, maps, attachments
+- bpf_printk(): Printf-like debugging (limited, goes to trace_pipe)
+- BPF_PROG_TEST_RUN: Unit test individual programs with mock input
+- LLVM/GDB support for eBPF debugging (limited)
+- Verifier log: Shows verification path (can be very large)
+
+**Challenges:**
+- No traditional debugger (breakpoints, stepping) in kernel eBPF
+- Printf debugging via bpf_printk() is rate-limited and goes to shared trace_pipe
+- Map inspection is manual (bpftool map dump)
+- Production debugging is difficult — can't easily reproduce kernel context
+- Verifier errors don't always point to the actual issue in C source
+
+**Improving:**
+- bpftool gen min_core: Create minimal BTF for portability debugging
+- Better IDE integration (VSCode eBPF extension)
+- eBPF unit testing frameworks (bpf_prog_test_run)
+
+---
+
+### 6. Security Concerns
+
+**Attack Surface:**
+- eBPF programs run in kernel space — bugs can cause kernel crashes
+- Verifier has had vulnerabilities (CVEs for verifier bypasses)
+- Spectre-class attacks possible via eBPF (mitigated by JIT hardening)
+- Unprivileged eBPF disabled by default in many distributions (kernel.unprivileged_bpf_disabled=1)
+
+**Mitigations:**
+- Verifier is constantly improved and audited
+- JIT hardening (constant blinding, speculative store bypass)
+- CAP_BPF capability (since 5.8) — fine-grained eBPF permissions
+- BPF Tokens (6.9) — delegated permissions for containers
+- Signed BPF programs being discussed for future kernels
+
+---
+
+### 7. Windows eBPF
+
+**Status:** Microsoft's eBPF for Windows (github.com/microsoft/ebpf-for-windows)
+- Implements eBPF runtime on Windows
+- Uses a custom verifier (PREVAIL) instead of Linux verifier
+- Supports limited program types (XDP, socket bind, cgroup)
+- NOT production-ready: requires kernel debugger attached or test-signing mode
+- JIT compilation blocked when HVCI (Hypervisor-protected Code Integrity) is enabled
+- Performance: interpreted mode only in production (slower than Linux JIT)
+
+**Implications for Kubernetes:**
+- Windows nodes in mixed clusters cannot run eBPF CNIs
+- Calico and Antrea support Windows via HNS (Host Networking Service) data plane
+- Cilium does NOT support Windows
+- True cross-platform eBPF networking remains years away
+
+---
+
+### 8. Complexity and Operational Challenges
+
+**Learning Curve:**
+- eBPF programming requires deep kernel knowledge
+- C programming with verifier constraints is different from normal C
+- Understanding hook points, context structures, helper functions
+- Debugging requires kernel-level expertise
+
+**Operational Complexity:**
+- Kernel version dependencies across cluster nodes
+- eBPF feature matrix varies by kernel version and distribution
+- Upgrading kernels can break eBPF programs (despite CO-RE)
+- Monitoring eBPF program health and performance
+
+---
+
+### 9. Future Directions (2025-2026+)
+
+**Near-term:**
+- BPF Arena for efficient kernel-userspace data sharing
+- Signed BPF programs for supply chain security
+- Better Windows support (Microsoft actively developing)
+- sched_ext for eBPF-based CPU scheduling
+- More struct_ops for custom kernel behaviors
+
+**Medium-term:**
+- Full XDP offloading to more NIC hardware (SmartNICs)
+- eBPF as the standard networking data plane (replacing iptables entirely)
+- Cross-platform eBPF (Linux + Windows) for unified CNIs
+- Hardware-accelerated eBPF (FPGA, P4 switch integration)
+
+**Long-term:**
+- eBPF as a general kernel extension mechanism
+- Replacing kernel modules with verified eBPF programs
+- eBPF-defined networking protocols and custom L4/L7 processing
+- AI-assisted eBPF program generation and optimization
+
+### References
+- https://labs.iximiuz.com/tutorials/portable-ebpf-programs-46216e54
+- https://blog.px.dev/ebpf-portability/
+- https://eunomia.dev/blog/2025/02/12/ebpf-ecosystem-progress-in-20242025-a-technical-deep-dive/
+- https://github.com/microsoft/ebpf-for-windows
+- https://github.com/aquasecurity/btfhub

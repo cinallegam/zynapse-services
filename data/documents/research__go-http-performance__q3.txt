@@ -1,0 +1,434 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: High-performance HTTP APIs in Golang
+SUB-QUESTION: Fiber vs Echo vs net/http comparison for high-performance Go HTTP APIs
+PROCESSED: 2026-03-05
+============================================================
+
+FIBER vs ECHO vs NET/HTTP: COMPREHENSIVE FRAMEWORK COMPARISON FOR HIGH-PERFORMANCE GO APIs
+
+1. ARCHITECTURE DIFFERENCES (fasthttp vs net/http)
+============================================================
+
+The most fundamental architectural divide in this comparison is that Fiber is built on
+fasthttp while Echo and the standard library use net/http. This difference permeates
+every aspect of performance, compatibility, and developer experience.
+
+1.1 net/http Architecture
+
+- Connection model: supports both HTTP/1.1 ("one connection = one request" with
+  keep-alive) and HTTP/2 ("one connection = multiple streams" via multiplexing).
+- Per-request allocation: creates new http.Request and http.ResponseWriter objects for
+  each incoming request. These objects remain valid for the lifetime of the handler,
+  making them safe to pass to goroutines for async processing.
+- Standard interface: uses http.Handler and http.HandlerFunc interfaces that the entire
+  Go ecosystem builds upon. Every Go HTTP library, middleware, and testing tool assumes
+  these interfaces.
+- Goroutine model: spawns a new goroutine per connection via `go c.serve()`, allocating
+  memory for each goroutine (~2-8KB initial stack, growing as needed).
+- Internal pooling: uses sync.Pool internally for I/O buffers (bufioReaderPool,
+  bufioWriter2kPool, bufioWriter4kPool) to reuse readers/writers between connections,
+  but request objects themselves are allocated fresh each time.
+
+1.2 fasthttp Architecture (underlying Fiber)
+
+- Connection model: optimized exclusively for HTTP/1.1 with sequential request processing.
+  Operates on a "one connection = one goroutine" model optimized for keep-alive.
+- Zero-allocation design: aggressively reuses RequestCtx objects via sync.Pool. The
+  RequestCtx is returned to the pool and reused immediately after the handler returns.
+  This eliminates GC pressure but introduces a critical constraint: passing RequestCtx
+  to background goroutines is unsafe because the context may already be serving a
+  different request by the time the goroutine accesses it.
+- Worker pool model: pre-initializes workers rather than spawning goroutines per request,
+  achieving zero allocation in hot paths. Benchmarks show 0 B/op and 0 allocs/op.
+- Byte-oriented processing: operates primarily on []byte to avoid string conversion
+  overhead, reducing allocations further.
+- Non-standard interface: uses RequestHandler rather than http.Handler. Standard net/http
+  middleware cannot be used directly; adapters are required, adding overhead.
+- Capacity: can handle 200,000+ requests per second with 1.5 million concurrent
+  keep-alive connections on a single physical server.
+
+1.3 Fiber (fasthttp wrapper)
+
+- Express.js-Inspired API: Fiber's developer-facing API is modeled after Express.js,
+  making it familiar to JavaScript developers transitioning to Go.
+- Inherits all fasthttp characteristics: zero allocation, worker pools, byte processing.
+- Incompatibility trade-off: because Fiber does not use net/http, standard Go HTTP
+  middleware and handlers are not directly compatible. Using net/http handlers through
+  compatibility layers incurs additional overhead.
+
+1.4 Echo (net/http wrapper)
+
+- Built on top of net/http with a high-performance optimized router and context pooling.
+- Uses standard context.Context and returns errors from handlers rather than calling
+  panic, which many Go developers prefer as more idiomatic.
+- Fully compatible with the entire net/http ecosystem including middleware, handlers,
+  and testing utilities (httptest).
+- Optimized router avoids dynamic memory allocation during route matching.
+
+
+2. TECHEMPOWER BENCHMARK RESULTS
+============================================================
+
+TechEmpower Framework Benchmarks provide the most rigorous cross-framework comparisons
+using standardized hardware and test scenarios.
+
+2.1 TechEmpower Round 22-23 Results
+
+Test categories: JSON Serialization, Single Query, Multiple Queries, Data Updates,
+Plaintext, and Fortunes (server-side template rendering).
+
+Key results from Round 22:
+- Fiber achieved approximately 7.2 million requests/second on the JSON serialization test.
+- net/http achieved approximately 2.1 million requests/second on the same JSON test,
+  roughly 3.4x slower than Fiber.
+
+Round 23 results (ProLiant DL360 Gen10 Plus, Intel Xeon Gold 6330 CPUs):
+- GoFrame (net/http-based): 658,423 RPS in JSON serialization, ranked 6th among Go
+  frameworks and top 15% among all 400+ frameworks tested.
+- Fiber leads Go frameworks in JSON serialization throughput.
+- Echo is competitive, identified as top performer in some independent hello-world tests.
+
+Critical observation: for database-heavy operations (single query, multiple queries,
+data updates), differences between frameworks narrow dramatically. Framework overhead
+becomes negligible compared to I/O costs.
+
+2.2 Fiber Official Benchmarks
+
+From Fiber's documentation (56-core hardware, 64GB RAM, updated March 2026):
+
+| Test               | Fiber RPS      | Avg Latency |
+|--------------------|----------------|-------------|
+| Plaintext          | 11,987,976     | 1.0ms       |
+| JSON Serialization | 2,363,294      | 0.2ms       |
+| Single Query       | 953,016        | 0.6ms       |
+| Multiple Queries   | 54,002         | 9.4ms       |
+| Data Updates       | 29,984         | 16.9ms      |
+
+2.3 fasthttp vs net/http Raw Performance
+
+Per fasthttp documentation and independent benchmarks:
+- Synthetic benchmarks: fasthttp is up to 6-10x faster than net/http.
+- Real-world production load: approximately 3x faster, narrowing to 30-70% faster
+  when target CPU utilization approaches 70%.
+- fasthttp's own README states: "unless your server needs to handle thousands of small
+  to medium requests per second and needs consistent low millisecond response time,
+  fasthttp might not be for you. For most cases net/http is much better."
+
+2.4 Real-World API Performance
+
+In practical benchmarks with database interactions, JSON processing, and middleware:
+- Fiber: ~36,000 requests/sec
+- Echo: ~34,000 requests/sec
+- net/http: comparable range with appropriate optimizations
+- Differences become negligible once real I/O is involved.
+
+One developer reported ~40% improvement in API response times switching from Echo to
+Fiber in a production application, though this varies by workload characteristics.
+
+
+3. ROUTING PERFORMANCE
+============================================================
+
+3.1 net/http (Go 1.22+)
+
+Go 1.22 introduced enhanced ServeMux routing with method matching and wildcards:
+- Patterns like GET /task/{id}/ are now natively supported.
+- Wildcards can match entire segments ({id}) or remaining path segments ({path...}).
+- The routing algorithm matches the performance of Julien Schmidt's static benchmark
+  in reference implementations.
+- For many projects, enhanced ServeMux eliminates the need for third-party routers.
+
+3.2 Echo
+
+- Uses a highly optimized radix-tree/trie-based router.
+- Avoids dynamic memory allocation during route matching.
+- Prioritizes routes for efficient matching.
+- Supports route grouping, parameterized routes, and wildcard matching.
+- Performance is competitive with the fastest radix tree implementations.
+
+3.3 Fiber
+
+- Uses Express.js-inspired routing patterns built on fasthttp's routing layer.
+- Route matching is extremely fast due to fasthttp's byte-level optimizations.
+- Supports parameterized routes, wildcards, and route grouping.
+
+In practice, routing performance differences between these frameworks are negligible.
+Router lookup is a tiny fraction of overall request processing time compared to
+serialization, business logic, and I/O operations.
+
+
+4. MIDDLEWARE OVERHEAD
+============================================================
+
+4.1 Echo Middleware
+
+- Comprehensive built-in middleware: rate limiting, CORS, JWT authentication,
+  compression, request logging, Prometheus metrics, Jaeger tracing.
+- Middleware can be applied at root level, group level, or individual route level.
+- Chain-of-responsibility pattern with standard net/http compatibility.
+- Defaults to JSON logging output natively.
+- Critical advantage for microservice deployments: native Prometheus and Jaeger support
+  means observability tooling works without third-party dependencies.
+
+4.2 Fiber Middleware
+
+- Growing middleware collection maintained by the gofiber GitHub organization.
+- Follows Express.js middleware patterns.
+- Native Fiber middleware runs directly on fasthttp.RequestCtx for maximum performance.
+- Gaps: lacks native middleware for Prometheus and Jaeger; relies on third-party
+  packages with uncertain long-term maintenance.
+- Auto-recovery middleware logs through a non-JSON logger by default, which can break
+  structured log ingestion pipelines in production.
+- Customization is harder due to zero-allocation design constraining how middleware
+  can interact with request context.
+- Using net/http-compatible middleware through adapters adds overhead.
+
+4.3 net/http Middleware
+
+- Requires manual middleware implementation via handler wrapping: func(http.Handler) http.Handler.
+- Simple but verbose pattern.
+- Full ecosystem of third-party middleware available (gorilla, chi, alice, negroni).
+- Maximum flexibility, maximum boilerplate.
+- Most transparent approach with no framework overhead per layer.
+
+General observation: middleware overhead is measured in microseconds per layer and is
+rarely the bottleneck in production systems where I/O dominates.
+
+
+5. HTTP/2 SUPPORT
+============================================================
+
+This is a critical differentiator between the frameworks.
+
+net/http:
+- Full, automatic HTTP/2 support built into the standard library since Go 1.6.
+- HTTP/2 is enabled by default when using TLS.
+- Also supports HTTP/3 via experimental packages.
+- Handles multiplexing, server push, header compression (HPACK) natively.
+
+Echo:
+- Full HTTP/2 support inherited from net/http.
+- Configurable via StartTLS() or custom HTTP server with TLS configuration.
+- Documentation provides HTTP/2 recipes and configuration guides.
+- Also supports HTTP/3 by leveraging standard library capabilities.
+
+Fiber:
+- NO native HTTP/2 support. This is a FUNDAMENTAL architectural limitation.
+- fasthttp's core design ("one connection = one request" with object reuse) fundamentally
+  conflicts with HTTP/2's multiplexing model ("one connection = multiple streams").
+  HTTP/2 allows multiple requests and responses simultaneously over a single connection,
+  requiring complex state management that fasthttp's simple memory reuse architecture
+  makes virtually impossible.
+- An experimental fasthttp/http2 library exists on GitHub but remains "under construction"
+  with no official release.
+- Workaround: deploy behind a reverse proxy (nginx, Cloudflare, Envoy, F5, Incapsula)
+  that terminates HTTP/2 from clients and forwards HTTP/1.1 to Fiber. Most proxies do
+  not support HTTP/2 to origin servers anyway, so this is standard practice.
+- This is NOT a simple feature gap; it is an architectural impossibility given fasthttp's
+  design philosophy.
+
+
+6. WEBSOCKET SUPPORT
+============================================================
+
+All three support WebSockets, but through different mechanisms:
+
+net/http:
+- WebSocket support via third-party libraries: gorilla/websocket (community-maintained)
+  or nhooyr.io/websocket.
+- Standard HTTP hijacker interface enables WebSocket upgrades.
+- Maximum library choice and flexibility.
+
+Echo:
+- WebSocket support built in with WebSocket reverse proxy middleware.
+- Uses gorilla/websocket or compatible libraries under the hood.
+- Supports real-time communication for chat applications, live data feeds.
+- Any standard net/http WebSocket library works directly.
+
+Fiber:
+- WebSocket support via gofiber/contrib/websocket package.
+- Built on fasthttp/websocket (a fork of gorilla/websocket adapted for fasthttp).
+- Fiber context methods (Locals, Params, Query, Cookies) are available within WebSocket
+  handlers, providing good integration with the framework.
+- Well-tested implementation that continues independent development.
+
+
+7. MEMORY USAGE
+============================================================
+
+7.1 fasthttp / Fiber
+
+- Zero memory allocations in hot paths: 0 B/op, 0 allocs/op in benchmarks.
+- Worker pool pre-allocates workers, eliminating per-request goroutine allocation.
+- sync.Pool reuse of RequestCtx objects minimizes GC pressure.
+- Low, predictable memory footprint under high concurrency.
+- Trade-off: developers must understand the RequestCtx lifecycle. Context data cannot
+  be safely referenced after handler returns without explicit copying. Failure to
+  respect this can cause data corruption or security vulnerabilities.
+
+7.2 Echo
+
+- Uses context pooling to reduce allocations but inherits net/http's per-request
+  allocation model for Request and ResponseWriter.
+- Memory usage is moderate and predictable.
+- GC-friendly but not zero-allocation.
+
+7.3 net/http
+
+- Creates new objects per request, relying on Go's garbage collector.
+- Higher allocation rate under extreme concurrency.
+- Memory usage grows with concurrent connections as each goroutine consumes stack
+  space (starting at ~2-8KB, growing as needed).
+- Uses sync.Pool internally for I/O buffers to partially mitigate allocation overhead.
+
+In practice, fasthttp's memory advantage is most pronounced under extreme concurrency
+(tens of thousands of concurrent connections). For moderate workloads (hundreds to low
+thousands of connections), the difference is less significant and Go's efficient GC
+handles the allocation pressure well.
+
+
+8. COMMUNITY AND ECOSYSTEM SIZE (2025-2026)
+============================================================
+
+GitHub Stars (approximate, early 2026):
+- Fiber: ~35,000+ stars (fastest growing among Go web frameworks)
+- Echo:  ~30,000 stars (stable, mature community)
+- net/http: part of Go standard library (not separately starred)
+
+Developer Adoption (JetBrains Go Ecosystem Survey 2025):
+- Gin:   48% of Go developers (dominant leader)
+- Echo:  16% of Go developers
+- Fiber: 11% of Go developers
+- Chi:   growing steadily, popular in microservices
+
+Development Velocity:
+- Fiber has the most aggressive release cadence with frequent performance optimizations
+  and new features.
+- Echo has stable, mature releases with excellent documentation quality.
+- net/http evolves with Go releases (significant routing upgrade in Go 1.22).
+
+Ecosystem Compatibility:
+- net/http: universal compatibility. Every Go HTTP library, middleware, and testing
+  tool works with it. This is the foundation everything else builds on.
+- Echo: full net/http compatibility. All standard middleware and testing utilities work.
+- Fiber: limited compatibility. net/http middleware requires adapters. Some Go libraries
+  assume net/http interfaces and cannot work with Fiber directly. Standard testing
+  utilities (httptest.NewRequest, httptest.ResponseRecorder) do not work directly.
+
+
+9. WHEN TO CHOOSE EACH
+============================================================
+
+Choose net/http (standard library) when:
+- Minimizing external dependencies is a hard requirement.
+- Building simple services with straightforward routing needs.
+- Go 1.22+ enhanced routing with method matching and wildcards is sufficient.
+- HTTP/2 support is required without reverse proxy.
+- Learning Go and wanting to understand HTTP fundamentals.
+- Building libraries or packages that must work without framework dependencies.
+- Long-term stability and zero dependency risk matters most.
+- The team values the most idiomatic Go patterns.
+
+Choose Echo when:
+- Building production REST APIs that need structured middleware (JWT, CORS, rate
+  limiting, Prometheus, Jaeger) out of the box.
+- Clean API design and excellent documentation are valued.
+- OpenAPI/Swagger integration is needed.
+- HTTP/2 native support is required.
+- Team wants a framework that follows Go idioms (error returns, standard context).
+- Production microservice deployments where observability tooling is critical.
+- Moderate performance gains over raw net/http without sacrificing compatibility.
+- Enterprise environments where ecosystem maturity and stability matter.
+
+Choose Fiber when:
+- Maximum raw throughput is the primary requirement.
+- Team is transitioning from Node.js/Express and values familiar API patterns.
+- Application handles extreme concurrency with many small requests (API gateway, proxy).
+- Memory efficiency under load is critical (zero-allocation matters).
+- HTTP/2 is handled by a reverse proxy in front of the application (standard in
+  Kubernetes/cloud deployments).
+- The performance-compatibility trade-off is acceptable.
+- WebSocket performance is important alongside HTTP performance.
+- Willing to accept reduced middleware ecosystem maturity and net/http incompatibility.
+
+
+10. KEY TRADE-OFFS AND RELATIONSHIPS
+============================================================
+
+Performance vs Compatibility:
+- Fiber's fasthttp base provides the highest raw throughput (3-10x over net/http in
+  synthetic benchmarks) but at the cost of net/http ecosystem compatibility and
+  HTTP/2 support.
+- The performance gap narrows dramatically with real I/O: from 10x in synthetic
+  benchmarks to <10% in real-world APIs with database interactions.
+
+Framework Overhead vs Application Logic:
+- In production systems, framework overhead (routing, middleware) typically accounts
+  for less than 5% of total request latency.
+- Database queries, network calls, and business logic dominate response time.
+- JSON serialization library choice (sonic, jsoniter, encoding/json v2) often matters
+  more than framework choice for API throughput.
+
+Simplicity vs Features:
+- net/http offers simplicity and universal compatibility with manual middleware.
+- Echo offers rich built-in middleware and tooling at minimal complexity cost.
+- Fiber offers maximum performance but requires understanding fasthttp's constraints,
+  context lifecycle rules, and ecosystem limitations.
+
+Community Consensus (2025-2026):
+- Framework choice should be driven primarily by developer experience, ecosystem needs,
+  and architectural requirements rather than benchmark numbers.
+- Performance differences are negligible for the vast majority of production workloads.
+- The most common recommendation: use Echo or Gin for most projects, Fiber only when
+  raw throughput requirements are proven to exceed what net/http-based frameworks deliver.
+
+
+SUMMARY COMPARISON TABLE
+============================================================
+
+| Feature               | net/http (stdlib)     | Echo                  | Fiber                  |
+|-----------------------|-----------------------|-----------------------|------------------------|
+| HTTP Engine           | net/http              | net/http              | fasthttp               |
+| HTTP/2                | Native, automatic     | Native (via net/http) | Not supported          |
+| HTTP/3                | Experimental          | Via stdlib            | Not supported          |
+| WebSocket             | Via gorilla/nhooyr    | Built-in + libraries  | Via contrib package    |
+| Zero Allocation       | No                    | No (context pooling)  | Yes (hot paths)        |
+| JSON RPS (TechEmp.)   | ~2.1M                | Competitive with Gin  | ~7.2M                  |
+| Plaintext RPS         | Baseline              | ~6x over Express      | ~12M                   |
+| Middleware Ecosystem  | Manual + third-party  | Comprehensive built-in| Growing, some gaps     |
+| net/http Compatible   | Yes (is the standard) | Yes                   | No (adapter needed)    |
+| Testing Compatibility | Full httptest support | Full httptest support | Requires custom setup  |
+| GitHub Stars          | N/A (stdlib)          | ~30K                  | ~35K                   |
+| Developer Adoption    | Universal             | ~16%                  | ~11%                   |
+| Go 1.22+ Routing      | Enhanced ServeMux     | Own optimized router  | Express-style router   |
+| Best For              | Simple/learning/libs  | REST APIs/microsvcs   | Max throughput/Express |
+
+
+REFERENCES
+============================================================
+
+- TechEmpower Framework Benchmarks Round 23: https://www.techempower.com/benchmarks/
+- GoFrame TechEmpower Analysis: https://goframe.org/en/articles/techempower-web-benchmarks-r23
+- Fiber Official Benchmarks: https://docs.gofiber.io/extra/benchmarks/
+- Fiber Official Site: https://gofiber.io/
+- Fiber GitHub: https://github.com/gofiber/fiber
+- fasthttp Repository: https://github.com/valyala/fasthttp
+- fasthttp HTTP/2 Experimental: https://github.com/fasthttp/http2
+- Fiber HTTP/2 Issue #1541: https://github.com/gofiber/fiber/issues/1541
+- Fiber HTTP/2 Issue #262: https://github.com/gofiber/fiber/issues/262
+- Echo Official Documentation: https://echo.labstack.com/
+- Echo GitHub: https://github.com/labstack/echo
+- Echo HTTP/2 Recipe: https://echo.labstack.com/cookbook/http2/
+- Go 1.22 Routing Enhancements: https://go.dev/blog/routing-enhancements
+- net/http Enhanced ServeMux Proposal: https://github.com/golang/go/issues/61410
+- fasthttp vs net/http Architecture: https://wnjoon.github.io/comparison-go-http-lib/
+- Fiber vs Echo Developer Comparison: https://dev.to/andreidascalu/fiber-vs-echo-a-developer-point-4lo3
+- Encore Best Go Backend Frameworks 2026: https://encore.dev/articles/best-go-backend-frameworks
+- JetBrains Go Ecosystem 2025: https://blog.jetbrains.com/go/2025/11/10/go-language-trends-ecosystem-2025/
+- LogRocket Best Go Frameworks 2025: https://blog.logrocket.com/top-go-frameworks-2025/
+- Go Web Framework Benchmark Repository: https://github.com/smallnest/go-web-framework-benchmark
+- Fiber vs Gin vs Echo 2025: https://www.buanacoding.com/2025/09/fiber-vs-gin-vs-echo-golang-framework-comparison-2025.html
+- TechEdubyte Go Frameworks 2026: https://www.techedubyte.com/go-web-frameworks-2026-gin-fiber-echo-chi-beego-comparison/
+- Fiber WebSocket Contrib: https://docs.gofiber.io/contrib/websocket/
+- Eli Bendersky Go 1.22 Routing: https://eli.thegreenplace.net/2023/better-http-server-routing-in-go-122/

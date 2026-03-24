@@ -1,0 +1,165 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Service Mesh & Zero Trust (Layer 7)
+SUB-QUESTION: What are the current service mesh implementations and how do they compare?
+PROCESSED: 2026-02-22
+============================================================
+
+## SERVICE MESH IMPLEMENTATIONS COMPARISON
+
+### 1. Istio (CNCF Graduated)
+
+**Architecture:**
+- Control plane: Istiod (discovery, configuration, certificate management)
+- Data plane: Envoy sidecar proxies OR ambient mode (ztunnel + waypoint)
+- xDS protocol for configuration distribution
+
+**Two Data Plane Modes:**
+
+**Sidecar Mode (traditional):**
+- Envoy sidecar injected into every Pod
+- Full L7 processing per-pod
+- ~50MB memory per sidecar
+- ~10ms additional latency per hop
+- All traffic intercepted via iptables REDIRECT
+
+**Ambient Mode (sidecar-less, since v1.18):**
+- Layer 1: ztunnel (Rust DaemonSet) — mTLS, L4 auth, TCP metrics
+- Layer 2: Waypoint proxy (Envoy Deployment) — optional L7 features
+- >90% memory reduction, >50% CPU reduction vs sidecars
+- HBONE protocol for inter-node tunneling
+- Graduated to stable in Istio 1.24 (2025)
+
+**Key Features:**
+- mTLS everywhere (automatic, SPIFFE-based)
+- Rich traffic management (routing, splitting, retries, circuit breaking, fault injection)
+- AuthorizationPolicy for L7 access control
+- RequestAuthentication for JWT validation
+- Multi-cluster support (Cluster Mesh)
+- VirtualService, DestinationRule, Gateway CRDs
+- Migrating to Gateway API
+
+**Strengths:** Most feature-rich, largest community, broadest platform support
+**Weaknesses:** Complexity, resource overhead (sidecar mode), learning curve
+
+---
+
+### 2. Linkerd (CNCF Graduated)
+
+**Architecture:**
+- Control plane: Linkerd control plane (Go, minimal footprint)
+- Data plane: linkerd2-proxy (Rust, purpose-built micro-proxy)
+- NOT Envoy — custom ultralight proxy
+
+**linkerd2-proxy:**
+- Written in Rust for memory safety and performance
+- ~10MB memory per proxy (vs ~50MB for Envoy)
+- Purpose-built for service mesh (not general-purpose)
+- Automatic mTLS, protocol detection, load balancing
+- No configuration language — "it just works"
+
+**Key Features:**
+- Automatic mTLS (SPIFFE-based)
+- Per-request load balancing (EWMA — Exponentially Weighted Moving Average)
+- Automatic retries and timeouts
+- TCP/HTTP metrics, golden signals
+- Traffic splitting for canary deployments
+- Multi-cluster support (service mirroring)
+- Server and ServerAuthorization policies
+
+**Strengths:** Simplicity, performance, smallest resource footprint, Rust security
+**Weaknesses:** Fewer L7 features (no fault injection, rate limiting, Wasm), smaller community
+
+**Performance:** Fastest service mesh in benchmarks. ~5% latency overhead vs ~25-35% for Istio.
+
+---
+
+### 3. Cilium Service Mesh (CNCF Graduated — Cilium)
+
+**Architecture:**
+- eBPF-based L3/L4 processing in kernel
+- Per-node Envoy proxy for L7 features (not per-pod sidecar)
+- Hubble for observability
+- No sidecar injection needed
+
+**Key Features:**
+- eBPF kernel-level networking and policy
+- Mutual authentication (WireGuard or SPIFFE-based)
+- L7 traffic management via per-node Envoy
+- Hubble flow visibility and service maps
+- Gateway API support
+- Network policies enforced in kernel space
+- Multi-cluster (ClusterMesh)
+
+**Strengths:** Best performance (eBPF kernel path), integrated CNI+mesh, Hubble observability
+**Weaknesses:** L7 features less mature than Istio, requires Cilium as CNI
+
+---
+
+### 4. Consul Connect (HashiCorp)
+
+**Architecture:**
+- Control plane: Consul server cluster
+- Data plane: Envoy sidecar proxies (connect-proxy)
+- Consul's service discovery as backbone
+- Supports both Kubernetes and VMs natively
+
+**Key Features:**
+- Mutual TLS (built-in CA or Vault integration)
+- Intentions: service-to-service access control (allow/deny)
+- Traffic management: routing, splitting, failover
+- L7 traffic management
+- Multi-datacenter, multi-platform (K8s + VMs + bare metal)
+- Service discovery (DNS + HTTP API)
+- Key-value store for configuration
+
+**Strengths:** Multi-platform (K8s + VM), HashiCorp ecosystem, Vault integration
+**Weaknesses:** HashiCorp license change (BSL), less K8s-native than Istio/Linkerd
+
+---
+
+### 5. Kuma (CNCF Sandbox, Kong)
+
+**Architecture:**
+- Control plane: Kuma CP (Go)
+- Data plane: Envoy sidecar proxies
+- Multi-zone deployment model
+- Kubernetes and Universal (VM) mode
+
+**Key Features:**
+- Envoy-based mTLS
+- Traffic routing, rate limiting, circuit breaking
+- Multi-zone mesh (for multi-cluster/multi-cloud)
+- Supports both K8s and VM workloads
+- MeshTrafficPermission policies
+- Built-in DNS resolution
+- Zone-aware routing
+
+**Strengths:** Multi-zone/multi-cloud, simpler than Istio, Kong ecosystem
+**Weaknesses:** Smaller community, fewer integrations
+
+---
+
+### Comparison Matrix
+
+| Feature | Istio | Linkerd | Cilium Mesh | Consul | Kuma |
+|---------|-------|---------|-------------|--------|------|
+| Data plane | Envoy/ztunnel | linkerd2-proxy (Rust) | eBPF + Envoy | Envoy | Envoy |
+| mTLS | Auto (SPIFFE) | Auto (SPIFFE) | WireGuard/SPIFFE | Auto (built-in CA) | Auto (Envoy) |
+| L7 routing | Full | Basic | Via Envoy | Full | Full |
+| Circuit breaking | Yes | No | Via Envoy | Yes | Yes |
+| Fault injection | Yes | No | Via Envoy | Yes | Yes |
+| Rate limiting | Yes | No | Via Envoy | Yes | Yes |
+| Wasm extensions | Yes | No | Yes | Yes | No |
+| Ambient/sidecar-less | Yes (ambient) | No | Yes (eBPF) | No | No |
+| Multi-platform | K8s + VM | K8s only | K8s only | K8s + VM + bare metal | K8s + VM |
+| Gateway API | Yes | Yes | Yes | Partial | No |
+| Memory/proxy | ~50MB sidecar | ~10MB sidecar | Kernel (eBPF) | ~50MB sidecar | ~50MB sidecar |
+| Latency overhead | ~25-35% | ~5% | ~20-30% | ~25-35% | ~25-35% |
+| CNCF status | Graduated | Graduated | Graduated (Cilium) | N/A (BSL) | Sandbox |
+
+### References
+- https://servicemesh.es/
+- https://livewyer.io/blog/service-meshes-decoded-istio-vs-linkerd-vs-cilium/
+- https://tetrate.io/blog/istio-vs-linkerd-vs-consul
+- https://medium.com/elca-it/service-mesh-performance-evaluation-istio-linkerd-kuma-and-consul-d8a89390d630

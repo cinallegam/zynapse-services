@@ -1,0 +1,208 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: API Design & Best Practices (Framework Agnostic)
+PROCESSED: 2026-03-03
+============================================================
+
+## OVERVIEW
+
+API design is the discipline of creating well-structured, consistent, and maintainable interfaces between software systems. Framework-agnostic best practices apply regardless of whether you're using Go (Fiber/Echo/Gin), Node.js (Express), Python (FastAPI), or any other technology. The foundation is REST (Representational State Transfer), which organizes APIs around resources identified by URIs, manipulated via standard HTTP methods, and returning appropriate status codes.
+
+The Richardson Maturity Model (RMM) classifies REST APIs into four levels: Level 0 (single endpoint, POST only), Level 1 (individual resources), Level 2 (proper HTTP verbs and status codes — most common in practice), and Level 3 (HATEOAS with hypermedia links). Most production APIs target Level 2, which provides the best balance of REST compliance and practical simplicity.
+
+Beyond REST fundamentals, modern API design encompasses pagination (offset vs cursor-based), filtering/sorting, versioning strategies (URL path, header, media type), standardized error handling (RFC 9457 Problem Details), security (OWASP API Top 10, OAuth 2.0, JWT), caching (ETags, Cache-Control), idempotency, rate limiting, API-first design with OpenAPI specifications, contract testing, and observability (metrics, logs, traces). These cross-cutting concerns determine API quality more than the choice of framework.
+
+## KEY CONCEPTS
+
+### Richardson Maturity Model
+- Name: Richardson Maturity Model
+- Description: Four-level classification of REST API maturity: Level 0 (POX), Level 1 (Resources), Level 2 (HTTP Verbs + Status Codes), Level 3 (HATEOAS). Most APIs implement Level 2.
+- Why it matters: Provides clear framework for evaluating and improving REST API design quality.
+
+### Resource-Oriented Design
+- Name: Resource-Oriented Design
+- Description: APIs organized around resources (nouns, not verbs). Plural nouns for collections (/users). Collection/item hierarchy (/users/123). Avoid nesting deeper than collection/item/collection.
+- Why it matters: Foundation of REST. Clean, intuitive URIs that map to business domain concepts.
+
+### HTTP Methods & Status Codes
+- Name: HTTP Methods & Status Codes
+- Description: GET (retrieve, safe/idempotent), POST (create), PUT (replace, idempotent), PATCH (partial update), DELETE (remove, idempotent). Status codes: 2xx success, 4xx client errors, 5xx server errors.
+- Why it matters: Standardized semantics enable interoperability, caching, and correct client behavior.
+
+### RFC 9457 Problem Details
+- Name: RFC 9457 Problem Details
+- Description: Standardized error format: type URI, title, status, detail, instance. application/problem+json content type. Extension members for custom fields. Obsoletes RFC 7807.
+- Why it matters: Machine-readable, consistent error responses across all APIs. Enables automated error handling by clients.
+
+### Pagination
+- Name: API Pagination
+- Description: Three strategies: Offset-based (simple, performance degrades), Cursor-based (consistent, performant, can't jump pages), Page-based (human-friendly). Include metadata (total, links).
+- Why it matters: Essential for any list endpoint — without pagination, queries can return millions of results.
+
+### API Versioning
+- Name: API Versioning
+- Description: Four strategies: URL path (/v1/, most common), query parameter, header-based, media type. URL path recommended for simplicity and cacheability.
+- Why it matters: Breaking changes are inevitable. Versioning enables evolution without breaking existing clients.
+
+### Idempotency
+- Name: Idempotency
+- Description: Same request produces same result regardless of repetition. GET/PUT/DELETE are naturally idempotent. POST requires Idempotency-Key header for safe retries. Keys expire after 24-48 hours.
+- Why it matters: Enables safe retries after network failures. Critical for payment and financial APIs.
+
+### OWASP API Security Top 10
+- Name: OWASP API Security Top 10
+- Description: Top API vulnerabilities (2023): BOLA, Broken Auth, Property-Level Auth, Resource Consumption, Function-Level Auth, Business Flow Access, SSRF, Misconfiguration, Inventory Management, Unsafe API Consumption.
+- Why it matters: Framework for identifying and mitigating the most critical API security risks.
+
+### OAuth 2.0
+- Name: OAuth 2.0
+- Description: Industry standard for delegated authorization. Grant types: Authorization Code (web), Client Credentials (M2M), PKCE (SPA/mobile). Scopes for granular permissions.
+- Why it matters: Standard for API authentication/authorization used by virtually all major platforms.
+
+### HTTP Caching
+- Name: HTTP Caching
+- Description: Cache-Control directives (max-age, no-cache, no-store, public/private). ETags for conditional requests (If-None-Match → 304). Combined: max-age for short-term + ETag for revalidation.
+- Why it matters: Dramatically reduces server load and latency. 304 responses save bandwidth.
+
+### API-First Design
+- Name: API-First Design
+- Description: Design API contract (OpenAPI spec) before implementation. Single source of truth. Enables parallel development, contract testing, SDK generation, always-current docs.
+- Why it matters: Prevents implementation-driven API design. Ensures consistency and team alignment.
+
+### Contract Testing
+- Name: Contract Testing
+- Description: Verifies API implementation matches OpenAPI specification. Pipeline: lint spec → test env → contract tests → functional tests. Tools: Dredd, Schemathesis, Pact, Prism.
+- Why it matters: Catches API regressions before production. Ensures spec and implementation stay in sync.
+
+## KEY RELATIONSHIPS
+
+- "Richardson Maturity Model classifies REST APIs into 4 levels of maturity"
+- "Resource-Oriented Design uses plural nouns for collection URIs and HTTP methods for actions"
+- "RFC 9457 Problem Details standardizes error responses with machine-readable JSON format"
+- "Cursor-based pagination provides consistency and performance advantages over offset-based"
+- "URL path versioning (/v1/) is the most common and simplest API versioning strategy"
+- "Idempotency Keys enable safe retries for non-idempotent POST requests"
+- "OAuth 2.0 provides delegated authorization while JWT provides stateless token format"
+- "OWASP API Top 10 identifies BOLA as the #1 API security risk"
+- "ETags enable conditional requests that return 304 Not Modified, saving bandwidth"
+- "Cache-Control max-age combined with ETags provides optimal caching strategy"
+- "API-First Design uses OpenAPI spec as single source of truth before implementation"
+- "Contract Testing verifies implementation matches the OpenAPI specification"
+- "Rate limiting returns 429 Too Many Requests with Retry-After header"
+- "Exponential backoff with jitter prevents thundering herd during retries"
+- "RBAC provides role-based authorization while ABAC provides attribute-based fine-grained control"
+
+## DETAILED FINDINGS
+
+### Sub-topic 1: REST Principles
+
+Richardson Maturity Model with 4 levels. Level 2 (HTTP verbs + status codes) is most common. Resource naming: plural nouns, collection/item hierarchy, max 2 levels deep. Microsoft Azure guide: avoid chatty APIs, don't mirror database structure. HATEOAS (Level 3) provides discoverable APIs but is rarely implemented. Async operations: 202 Accepted with status polling. PATCH supports JSON Merge Patch (RFC 7396) and JSON Patch (RFC 6902).
+
+### Sub-topic 2: Request/Response Patterns
+
+Pagination: offset-based (simple, poor at scale), cursor-based (consistent, performant), page-based (human-friendly). Always paginate from day one. Filtering via query params. Sorting with deterministic tiebreaker. Partial responses with fields parameter. Bulk operations with 207 Multi-Status. Versioning: URL path (most common), header (65% developer preference), media type (most RESTful), query param (simplest). Content negotiation via Accept header.
+
+### Sub-topic 3: Error Handling & Validation
+
+RFC 9457 replaces 7807 with Problem Details format (type, title, status, detail, instance + extensions). Validate at API boundary with whitelist approach. Return ALL validation errors at once. Idempotency keys for POST retries (Stripe pattern). Rate limiting algorithms: fixed window, sliding window, token bucket, leaky bucket. Retry: exponential backoff with jitter, circuit breaker pattern. Never retry 4xx client errors.
+
+### Sub-topic 4: Security
+
+OWASP API Security Top 10 (2023): BOLA is #1, Broken Auth #2. OAuth 2.0 with PKCE for SPAs/mobile. JWT pitfalls: reject unsigned tokens, short TTL, validate audience. API keys for server-to-server only. RBAC/ABAC/ReBAC authorization models. CORS: never wildcard with credentials. Always HTTPS (TLS 1.2+). Security headers: HSTS, X-Content-Type-Options, X-Frame-Options.
+
+### Sub-topic 5: Documentation, Testing, Performance
+
+OpenAPI 3.1.0 (JSON Schema aligned). API-first: design spec before code. Contract testing: Dredd, Schemathesis, Pact, Prism. HTTP caching: Cache-Control directives + ETags for conditional requests. Compression: gzip/brotli/zstd. Observability: RED method (Rate, Errors, Duration), three pillars (metrics, logs, traces). OpenTelemetry for vendor-neutral observability.
+
+## TOOLS & TECHNOLOGIES
+
+| Tool | Type | Description |
+|------|------|-------------|
+| OpenAPI/Swagger | Specification | Standard API description format (v3.1.0), machine-readable YAML/JSON |
+| Swagger UI | Tool | Interactive API documentation from OpenAPI spec |
+| Swagger Editor | Tool | Write/edit OpenAPI specs with live preview |
+| OpenAPI Generator | Tool | Generate client SDKs and server stubs from spec |
+| Redoc | Tool | Beautiful API documentation from OpenAPI |
+| Stoplight | Platform | API design platform with OpenAPI |
+| Dredd | Testing | Tests API implementation against OpenAPI spec |
+| Schemathesis | Testing | Property-based testing from OpenAPI |
+| Prism | Tool | Mock server from OpenAPI spec |
+| Pact | Testing | Consumer-driven contract testing |
+| Spectral | Tool | OpenAPI linting and validation |
+| Prometheus | Monitoring | Metrics collection and alerting |
+| Grafana | Monitoring | Metrics dashboards and visualization |
+| Jaeger | Tracing | Distributed tracing |
+| Zipkin | Tracing | Distributed tracing |
+| OpenTelemetry | Observability | Vendor-neutral observability framework |
+| OAuth 2.0 | Protocol | Industry standard for delegated authorization |
+| JWT | Standard | JSON Web Tokens for stateless authentication |
+
+## TRADE-OFFS & COMPARISONS
+
+### Pagination Strategies
+| Aspect | Offset | Cursor | Page |
+|--------|--------|--------|------|
+| Simplicity | Simple | Moderate | Simple |
+| Performance | Degrades at scale | Consistent | Degrades at scale |
+| Consistency | Poor (data changes) | Excellent | Poor |
+| Jump to page | Yes | No | Yes |
+| Best for | Small datasets | Large/realtime | Human UIs |
+
+### Versioning Strategies
+| Aspect | URL Path | Header | Media Type | Query Param |
+|--------|----------|--------|------------|-------------|
+| Visibility | Explicit | Hidden | Hidden | Moderate |
+| Cacheability | Excellent | Needs config | Needs config | Moderate |
+| Testability | Easy (curl) | Harder | Harder | Easy |
+| RESTfulness | Moderate | Good | Best | Poor |
+| Adoption | Most common | Growing | Rare | Uncommon |
+
+### Auth Mechanisms
+| Aspect | OAuth 2.0 | JWT | API Keys |
+|--------|-----------|-----|----------|
+| Use case | User auth | Stateless tokens | Server-to-server |
+| Complexity | High | Moderate | Simple |
+| Revocation | Token introspection | Hard (short TTL) | Immediate |
+| Scalability | Needs auth server | Stateless | Stateless |
+
+### Rate Limiting Algorithms
+| Aspect | Fixed Window | Sliding Window | Token Bucket | Leaky Bucket |
+|--------|-------------|----------------|--------------|--------------|
+| Simplicity | Simple | Moderate | Moderate | Moderate |
+| Burst handling | Allows boundary burst | Smooth | Allows controlled burst | Smooths rate |
+| Memory | Low | Higher | Low | Low |
+
+## BEST PRACTICES
+
+1. USE PLURAL NOUNS for resource URIs (/users, /orders) — HTTP methods define actions
+2. IMPLEMENT PAGINATION FROM DAY ONE — adding later is a breaking change
+3. USE CURSOR-BASED PAGINATION for large/real-time datasets
+4. RETURN CONSISTENT ERROR RESPONSES using RFC 9457 Problem Details
+5. RETURN ALL VALIDATION ERRORS at once, not one at a time
+6. USE IDEMPOTENCY KEYS for non-idempotent operations (POST payments)
+7. IMPLEMENT RATE LIMITING with proper headers (X-RateLimit-*, Retry-After)
+8. VERSION YOUR API from the start — URL path versioning is simplest
+9. USE OAUTH 2.0 + PKCE for user-facing authentication
+10. NEVER USE API KEYS FOR USER AUTHENTICATION — they're for server-to-server
+11. ALWAYS USE HTTPS — TLS 1.2+ minimum
+12. IMPLEMENT CACHING with Cache-Control + ETags for GET responses
+13. DESIGN API-FIRST — write OpenAPI spec before implementation
+14. RUN CONTRACT TESTS in CI/CD pipeline
+15. FOLLOW OWASP API TOP 10 — BOLA is the #1 risk
+16. USE EXPONENTIAL BACKOFF WITH JITTER for retry strategies
+17. INCLUDE REQUEST-ID IN ALL RESPONSES for distributed tracing
+18. MONITOR RED METRICS — Rate, Errors, Duration
+19. AVOID CHATTY APIs — denormalize where needed
+20. SEPARATE DTOs FROM DOMAIN MODELS — never bind API input directly to domain
+
+## REFERENCES
+- [Microsoft Azure API Design Guide](https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design) — Comprehensive REST best practices
+- [Richardson Maturity Model](https://martinfowler.com/articles/richardsonMaturityModel.html) — Martin Fowler's explanation of RMM
+- [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) — Problem Details for HTTP APIs standard
+- [RFC 7807](https://datatracker.ietf.org/doc/html/rfc7807) — Original Problem Details (obsoleted by 9457)
+- [OWASP API Security Top 10](https://owasp.org/API-Security/) — API vulnerability framework
+- [OpenAPI Specification](https://swagger.io/specification/) — OAS 3.1.0 standard
+- [REST API Design: Filtering, Sorting, Pagination](https://www.moesif.com/blog/technical/api-design/REST-API-Design-Filtering-Sorting-and-Pagination/) — Moesif guide
+- [Stack Overflow REST Best Practices](https://stackoverflow.blog/2020/03/02/best-practices-for-rest-api-design/) — Practical REST guide
+- [API Versioning Strategies](https://www.lonti.com/blog/api-versioning-url-vs-header-vs-media-type-versioning) — Versioning comparison
+- [API Caching Best Practices](https://www.speakeasy.com/api-design/caching) — Caching strategies guide

@@ -1,0 +1,149 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Writing high-performance reverse proxy in Go
+SUB-QUESTION: How do real-world Go proxy projects (Caddy, Traefik, fasthttp-based proxies, Envoy alternatives) achieve high performance, and what benchmarks exist?
+PROCESSED: 2026-03-03T23:00:00Z
+============================================================
+
+## Real-World Go Reverse Proxy Projects
+
+### Caddy
+- Written in Go, automatic HTTPS (ACME/Let's Encrypt)
+- Uses net/http standard library + custom extensions
+- Plugin architecture via Go modules
+- Caddyfile or JSON configuration
+
+#### Performance Characteristics
+- Multi-threaded by default (goroutines, no manual worker config)
+- Zero-error failure mode: accepts all connections, degrades gracefully under extreme load
+- Memory scales with connection count (GC visible in proxy workloads)
+- ~0.02ms latency penalty vs Nginx for synthetic responses ("golang runtime tax")
+- At 10,000 concurrent clients: ~306-343ms median latency, 0% errors, ~1GB memory
+- Disabling metrics: ~8% throughput gain
+
+#### Benchmark vs Nginx (c5.xlarge, 4 cores)
+| Scenario | Caddy | Nginx (optimized) |
+|----------|-------|-------------------|
+| Synthetic 200 clients | 1,025,549 req | 1,016,499 req |
+| Reverse proxy 200 clients | 449,154 req | 580,416 req |
+| Synthetic 1000 clients | 825,893 req | 812,550 req |
+| Reverse proxy 1000 clients | Higher latency | Lower latency |
+| 10K clients errors | 0% (degrades) | 99%+ (refuses) |
+
+#### Key Insight
+- Caddy competitive at moderate load, Nginx wins at high-concurrency reverse proxy
+- Caddy better at graceful degradation, Nginx better at raw throughput
+- Real-world scenarios (backend I/O) minimize the difference
+
+### Traefik
+- Written in Go, cloud-native ingress controller
+- Auto-discovery: Kubernetes, Docker, Consul, etcd
+- Uses vulcand/oxy middleware library internally
+- IngressRoute CRDs for Kubernetes
+
+#### Performance
+- 50-200MB memory (service discovery components)
+- ~22% market share in reverse proxy space
+- Performance lags behind Nginx and Caddy in raw throughput
+- Strength: dynamic configuration, not raw performance
+- Traefik Proxy v3: improved performance with new router
+
+### fasthttp (valyala/fasthttp)
+- Alternative HTTP library for Go — NOT net/http compatible
+- Designed for extreme performance, zero memory allocations in hot paths
+- Server: up to 5.6x faster than net/http
+- Client: up to 10x faster than net/http
+
+#### Benchmarks (GOMAXPROCS=1)
+| Metric | net/http | fasthttp | Speedup |
+|--------|----------|----------|---------|
+| Server ns/op | 7,151 | 1,422 | 5.0x |
+| Client TCP ns/op | 55,619 | 26,558 | 2.1x |
+| Client in-memory ns/op | 26,878 | 4,827 | 5.6x |
+| Allocations/op | 21-36 | 0 | ∞ |
+| Bytes/op | 2,385-3,529 | 0 | ∞ |
+
+#### GOMAXPROCS=4
+| Metric | net/http | fasthttp | Speedup |
+|--------|----------|----------|---------|
+| Server ns/op | 2,179 | 451.4 | 4.8x |
+
+#### Why fasthttp is Faster
+1. **Zero allocations**: Request/response objects reused via pooling
+2. **No interface overhead**: Direct byte slice operations
+3. **Connection pooling**: Efficient keep-alive management
+4. **Worker pool**: Fixed goroutine pool vs goroutine-per-request (net/http)
+5. **Request/response reuse**: Objects recycled, not GC'd
+
+#### Production Scale
+- VertaMedia: 200K RPS from 1.5M+ concurrent keep-alive connections per physical server
+- fiber framework built on fasthttp
+
+#### Trade-offs
+- NOT net/http API compatible — different API entirely
+- RequestCtx lifetime limited to handler — no holding references
+- "Might not be for you" unless handling thousands of small-to-medium requests/sec
+- Less ecosystem compatibility (middleware designed for net/http won't work)
+
+### fasthttp-based Reverse Proxy
+- fasthttpproxy package provides basic proxy functionality
+- fiber framework has proxy middleware using fasthttp
+- Custom implementation needed for advanced features (load balancing, circuit breaking)
+
+### Other Notable Go Proxies
+
+#### Zoraxy
+- Open-source reverse proxy built on Go net/http
+- Discovered and documented MaxIdleConnsPerHost=2 bottleneck
+- Achieved 90-92% bandwidth utilization with optimized Transport settings
+
+#### go-httpproxy
+- Lightweight HTTP/HTTPS proxy library
+- MITM (man-in-the-middle) support for inspection
+- Used for debugging and testing
+
+#### goproxy
+- Programmable HTTP proxy library (github.com/elazarl/goproxy)
+- Supports HTTPS MITM
+- Flexible request/response manipulation
+
+## Market Share (2025)
+
+| Proxy | Market Share | Written In | Strength |
+|-------|-------------|-----------|----------|
+| Nginx | 65% | C | Raw performance, stability |
+| Traefik | 22% | Go | Cloud-native, auto-discovery |
+| Caddy | 13% | Go | Simplicity, auto-HTTPS |
+
+## Performance Hierarchy
+
+### Raw Throughput (highest to lowest)
+1. Nginx (C) — highly optimized, event-driven, sendfile
+2. HAProxy (C) — specialized L4/L7, extreme performance
+3. fasthttp-based Go proxy — zero allocations, 5x net/http
+4. Caddy (Go, net/http) — competitive, graceful degradation
+5. Traefik (Go, net/http + oxy) — feature-rich, slightly slower
+
+### Go-Specific Optimizations Used in Production
+1. **Connection pooling**: Custom Transport with high MaxIdleConnsPerHost
+2. **Buffer pooling**: sync.Pool for byte buffers (BufferPool interface)
+3. **Goroutine management**: Worker pools or goroutine-per-request
+4. **Zero-copy**: io.Copy leveraging sendfile/splice
+5. **Disable compression**: Pass through compressed responses
+6. **HTTP/2 multiplexing**: Fewer TCP connections needed
+7. **Object pooling**: Reuse request/response structs (fasthttp pattern)
+
+## Benchmark Methodology Notes
+- Test with wrk, k6, or hey for HTTP benchmarking
+- Test at multiple concurrency levels (10, 100, 1000, 10000)
+- Measure: RPS, latency percentiles (p50, p95, p99), error rate, CPU, memory
+- Separate test client from proxy from backend (different machines)
+- Test both synthetic (no backend I/O) and realistic (with backend latency) scenarios
+- 30+ second test windows for statistical stability
+
+## References
+- blog.tjll.net — Benchmarking Caddy vs Nginx (35 million hot dogs)
+- github.com/valyala/fasthttp — fasthttp repository with benchmarks
+- community.traefik.io — Traefik performance discussion
+- drcodes.com — Nginx vs Caddy vs Traefik comparison 2025
+- homelabsec.com — Reverse proxy benchmark results

@@ -1,0 +1,958 @@
+{
+  "source": "research__security-engineering.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Security Engineering",
+      "type": "Concept",
+      "description": "Discipline of designing, building, and maintaining systems that remain dependable and resilient against malicious attacks, accidental failures, and evolving threats. Encompasses foundational principles, domain-specific practices, and operational tooling."
+    },
+    {
+      "name": "CIA Triad",
+      "type": "Concept",
+      "description": "Foundational model for information security: Confidentiality (data access only by authorized parties), Integrity (data accuracy and trustworthiness), Availability (systems accessible when needed). Extended to CIANA adding Non-repudiation and Authentication."
+    },
+    {
+      "name": "Zero Trust Architecture",
+      "type": "Pattern",
+      "description": "Never trust, always verify — every access request is verified regardless of network location. Core principles: least privilege, micro-segmentation, continuous verification, assume breach. Replaces traditional perimeter security."
+    },
+    {
+      "name": "Threat Modeling",
+      "type": "Method",
+      "description": "Structured process for identifying potential threats early in design. Includes STRIDE, PASTA, DREAD, and attack tree methodologies. Most cost-effective when done during requirements/design phases."
+    },
+    {
+      "name": "STRIDE",
+      "type": "Method",
+      "description": "Threat modeling framework covering Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, and Elevation of Privilege. Used for identifying technical threats."
+    },
+    {
+      "name": "PASTA",
+      "type": "Method",
+      "description": "Process for Attack Simulation and Threat Analysis. Risk-centric 7-stage threat modeling methodology focused on business risk alignment."
+    },
+    {
+      "name": "Defense in Depth",
+      "type": "Pattern",
+      "description": "Layered security strategy with multiple controls at different levels: physical, network, host, application, data, and administrative. If one layer fails, the next provides protection. Complements zero trust."
+    },
+    {
+      "name": "DevSecOps",
+      "type": "Concept",
+      "description": "Integrating security into every SDLC stage with automation. Evolving from shift-left to shift-smart with AI-powered context-aware feedback. $10 billion market by 2026. Transforms security from gate to enabler."
+    },
+    {
+      "name": "Secure SDLC",
+      "type": "Method",
+      "description": "Security integrated at every software development lifecycle phase: requirements (abuse cases), design (threat modeling), implementation (SAST in IDE), testing (DAST, pen testing), deployment (container scanning), operations (runtime monitoring)."
+    },
+    {
+      "name": "Software Supply Chain Security",
+      "type": "Concept",
+      "description": "Securing the entire chain from code to deployment. Addresses $138B projected losses by 2031. Regulatory mandates (US EO 14028, EU CRA) require SBOMs. Key tools: Sigstore, SLSA, SBOM standards."
+    },
+    {
+      "name": "SBOM",
+      "type": "Standard",
+      "description": "Software Bill of Materials — tracks all components in software. Standards include SPDX, CycloneDX, and SWID. Required by US EO 14028 and EU Cyber Resilience Act."
+    },
+    {
+      "name": "SLSA",
+      "type": "Standard",
+      "description": "Supply-chain Levels for Software Artifacts. 4-level maturity framework for supply chain integrity. Level 2+ recommended as best practice for artifact provenance."
+    },
+    {
+      "name": "Sigstore",
+      "type": "Technology",
+      "description": "Keyless artifact signing infrastructure. Components: Cosign (container signing), Fulcio (certificate authority), Rekor (transparency log). Enables verifiable supply chain integrity."
+    },
+    {
+      "name": "Post-Quantum Cryptography",
+      "type": "Concept",
+      "description": "NIST-standardized algorithms resistant to quantum computing attacks. Addresses 'harvest now, decrypt later' threat. Migration mandatory by 2026, full transition by 2035 (NSA CNSA 2.0). Cryptographic agility essential."
+    },
+    {
+      "name": "ML-KEM",
+      "type": "Standard",
+      "description": "Module-Lattice Key Encapsulation Mechanism (formerly Kyber). NIST-standardized PQC algorithm for key exchange. Finalized August 2024."
+    },
+    {
+      "name": "ML-DSA",
+      "type": "Standard",
+      "description": "Module-Lattice Digital Signature Algorithm (formerly Dilithium). NIST-standardized PQC algorithm for digital signatures. Finalized August 2024."
+    },
+    {
+      "name": "SLH-DSA",
+      "type": "Standard",
+      "description": "Stateless Hash-Based Digital Signature Algorithm. NIST-standardized PQC signature algorithm finalized August 2024. Part of the post-quantum cryptography standard suite."
+    },
+    {
+      "name": "AI Security",
+      "type": "Concept",
+      "description": "Dual nature discipline — AI as attack tool (deepfakes, automated exploits, AI-driven ransomware) and defense tool (SOC automation, threat hunting, anomaly detection). 75%+ organizations experienced AI-related breaches. Formal discipline emerging in 2026."
+    },
+    {
+      "name": "OWASP Top 10",
+      "type": "Standard",
+      "description": "Widely adopted standard for web application security risks. 2025 edition introduced Software Supply Chain Failures (#3) and Mishandling of Exceptional Conditions (#10). Security Misconfiguration surged to #2."
+    },
+    {
+      "name": "OWASP LLM Top 10",
+      "type": "Standard",
+      "description": "OWASP framework identifying the top 10 security risks specific to Large Language Model applications. Part of AI security governance alongside NIST AI RMF."
+    },
+    {
+      "name": "OWASP NHI Top 10",
+      "type": "Standard",
+      "description": "OWASP framework for Non-Human Identity security risks. Addresses improper offboarding, secret sprawl, and overpermissive roles for service accounts and API tokens."
+    },
+    {
+      "name": "NIST CSF 2.0",
+      "type": "Standard",
+      "description": "NIST Cybersecurity Framework version 2.0. Six functions including new Govern function. Provides strategic governance framework that maps to MITRE ATT&CK technical detection capabilities."
+    },
+    {
+      "name": "MITRE ATT&CK",
+      "type": "Standard",
+      "description": "Adversarial Tactics, Techniques, and Common Knowledge framework. 14 tactics, 200+ techniques. Used for threat detection mapping in SIEM/SOAR/XDR platforms."
+    },
+    {
+      "name": "ISO 27001",
+      "type": "Standard",
+      "description": "International ISMS certification framework. 2022 edition has 93 controls in 4 themes. Incorporates NIST and CIS control mappings. Embedded in CIA Triad framework usage."
+    },
+    {
+      "name": "CIS Controls v8",
+      "type": "Standard",
+      "description": "Center for Internet Security Controls version 8. Prioritized security actions in 3 implementation groups. Used for practical security implementation guidance."
+    },
+    {
+      "name": "PCI DSS 4.0",
+      "type": "Standard",
+      "description": "Payment Card Industry Data Security Standard version 4.0. Compliance framework for organizations handling payment card data."
+    },
+    {
+      "name": "SOC 2",
+      "type": "Standard",
+      "description": "Service Organization Control 2 audit framework. Evaluates security, availability, processing integrity, confidentiality, and privacy of service providers."
+    },
+    {
+      "name": "NIST AI RMF",
+      "type": "Standard",
+      "description": "NIST Artificial Intelligence Risk Management Framework. Governance framework for AI security alongside OWASP LLM Top 10 and EU AI Act."
+    },
+    {
+      "name": "Application Security",
+      "type": "Concept",
+      "description": "Security domain covering web and application vulnerabilities. Testing methods include SAST, DAST, IAST, SCA, and RASP. Guided by OWASP Top 10 priorities."
+    },
+    {
+      "name": "SAST",
+      "type": "Method",
+      "description": "Static Application Security Testing. Analyzes source code during development. Fast (minutes), higher false positives, covers all code paths. Best for early detection."
+    },
+    {
+      "name": "DAST",
+      "type": "Method",
+      "description": "Dynamic Application Security Testing. Tests running applications in testing/staging. Lower false positives, covers reachable paths. Best for finding real-world vulnerabilities."
+    },
+    {
+      "name": "IAST",
+      "type": "Method",
+      "description": "Interactive Application Security Testing. Tests instrumented applications during testing. Lowest false positives, covers executed paths. Best for precision."
+    },
+    {
+      "name": "SCA",
+      "type": "Method",
+      "description": "Software Composition Analysis. Scans open-source dependencies for known vulnerabilities. Integrated into CI/CD pipelines for continuous dependency monitoring."
+    },
+    {
+      "name": "RASP",
+      "type": "Technology",
+      "description": "Runtime Application Self-Protection. Security technology integrated into application runtime to detect and block attacks in real time."
+    },
+    {
+      "name": "Network Security",
+      "type": "Concept",
+      "description": "Security domain evolved beyond firewalls to include NDR, ZTNA, micro-segmentation, and DNS security. Next-gen firewalls from Palo Alto, Fortinet, Check Point."
+    },
+    {
+      "name": "Cloud Security",
+      "type": "Concept",
+      "description": "Security domain based on shared responsibility model. CSPM monitors configurations, CWPP protects workloads, CNAPP unifies both. Key risks: misconfigured storage, overpermissive IAM, exposed APIs."
+    },
+    {
+      "name": "CSPM",
+      "type": "Technology",
+      "description": "Cloud Security Posture Management. Monitors cloud configurations for security misconfigurations and compliance violations. Part of the CNAPP convergence."
+    },
+    {
+      "name": "CWPP",
+      "type": "Technology",
+      "description": "Cloud Workload Protection Platform. Protects cloud workloads including VMs, containers, and serverless. Part of the CNAPP convergence."
+    },
+    {
+      "name": "CNAPP",
+      "type": "Technology",
+      "description": "Cloud-Native Application Protection Platform. Unifies CSPM and CWPP capabilities for comprehensive cloud-native security. Implements defense in depth for cloud architectures."
+    },
+    {
+      "name": "IAM",
+      "type": "Concept",
+      "description": "Identity and Access Management. Includes passwordless authentication (FIDO2, passkeys), continuous adaptive authentication, JIT access. Critical for Zero Trust enforcement."
+    },
+    {
+      "name": "Non-Human Identity Security",
+      "type": "Concept",
+      "description": "Security for service accounts, API tokens, and workload identities. NHIs outnumber human identities 10:1. Extends Zero Trust to machine identities. Covered by OWASP NHI Top 10."
+    },
+    {
+      "name": "FIDO2",
+      "type": "Standard",
+      "description": "Fast Identity Online 2 standard enabling passwordless authentication via passkeys. Uses public key cryptography with device biometrics or security keys. Phishing-resistant."
+    },
+    {
+      "name": "SIEM",
+      "type": "Technology",
+      "description": "Security Information and Event Management. Collects and analyzes logs from any source. High customization, used for compliance and SOC operations. Leaders: Splunk, Microsoft Sentinel, Elastic Security."
+    },
+    {
+      "name": "SOAR",
+      "type": "Technology",
+      "description": "Security Orchestration, Automation and Response. Automates incident response workflows. Leaders: Palo Alto Cortex XSOAR, Splunk SOAR, Tines."
+    },
+    {
+      "name": "XDR",
+      "type": "Technology",
+      "description": "Extended Detection and Response. Integrates detection across vendor ecosystem with lower complexity than SIEM. Leaders: CrowdStrike Falcon, Microsoft Defender, SentinelOne."
+    },
+    {
+      "name": "Splunk",
+      "type": "Technology",
+      "description": "SIEM market leader. Enterprise security analytics and log management platform for threat detection and compliance."
+    },
+    {
+      "name": "Microsoft Sentinel",
+      "type": "Technology",
+      "description": "Cloud-native SIEM from Microsoft. Integrates with Azure ecosystem for security analytics and automated response."
+    },
+    {
+      "name": "Elastic Security",
+      "type": "Technology",
+      "description": "Open-source SIEM built on Elasticsearch. Provides security analytics, threat hunting, and endpoint protection."
+    },
+    {
+      "name": "CrowdStrike Falcon",
+      "type": "Technology",
+      "description": "XDR/EDR market leader. Cloud-native platform for endpoint detection, threat intelligence, and incident response."
+    },
+    {
+      "name": "SentinelOne",
+      "type": "Technology",
+      "description": "Autonomous XDR platform providing AI-powered endpoint protection, detection, and response."
+    },
+    {
+      "name": "Palo Alto Cortex XSOAR",
+      "type": "Technology",
+      "description": "SOAR platform from Palo Alto Networks. Automates security operations with playbooks, case management, and threat intelligence integration."
+    },
+    {
+      "name": "Semgrep",
+      "type": "Technology",
+      "description": "Lightweight SAST tool with support for custom rules. Open-source static analysis for finding bugs and security vulnerabilities in code."
+    },
+    {
+      "name": "SonarQube",
+      "type": "Technology",
+      "description": "Code quality and security analysis platform. Combines code quality metrics with security vulnerability detection."
+    },
+    {
+      "name": "Checkmarx",
+      "type": "Technology",
+      "description": "Enterprise SAST platform for application security testing. Provides comprehensive static code analysis for security vulnerabilities."
+    },
+    {
+      "name": "OWASP ZAP",
+      "type": "Technology",
+      "description": "Open-source DAST tool from OWASP. Automated web application security scanner for finding vulnerabilities in running applications."
+    },
+    {
+      "name": "Burp Suite",
+      "type": "Technology",
+      "description": "Web security testing platform. Industry-standard tool for penetration testing and vulnerability assessment of web applications."
+    },
+    {
+      "name": "Snyk",
+      "type": "Technology",
+      "description": "Developer-first security platform covering SCA, container scanning, and IaC security. Integrates into developer workflows and CI/CD pipelines."
+    },
+    {
+      "name": "Trivy",
+      "type": "Technology",
+      "description": "Comprehensive open-source vulnerability scanner for containers, IaC, filesystems, and SBOM generation. From Aqua Security."
+    },
+    {
+      "name": "Dependabot",
+      "type": "Technology",
+      "description": "GitHub-integrated tool for automated dependency updates. Creates pull requests to update vulnerable or outdated dependencies."
+    },
+    {
+      "name": "Wiz",
+      "type": "Technology",
+      "description": "CNAPP market leader. Agentless cloud security platform providing comprehensive visibility across cloud environments."
+    },
+    {
+      "name": "Orca Security",
+      "type": "Technology",
+      "description": "Agentless cloud security platform. API-based scanning with no performance impact, providing broad configuration coverage."
+    },
+    {
+      "name": "Prisma Cloud",
+      "type": "Technology",
+      "description": "Comprehensive cloud security platform from Palo Alto Networks. Covers CSPM, CWPP, and cloud code security."
+    },
+    {
+      "name": "Aqua Security",
+      "type": "Technology",
+      "description": "Container security platform. Provides runtime protection, vulnerability scanning, and compliance for containerized workloads."
+    },
+    {
+      "name": "Falco",
+      "type": "Technology",
+      "description": "Runtime security tool for Kubernetes. Detects anomalous activity and security threats in containers at runtime using system call monitoring."
+    },
+    {
+      "name": "Okta",
+      "type": "Technology",
+      "description": "Identity platform for workforce and customer identity management. Provides SSO, MFA, and lifecycle management."
+    },
+    {
+      "name": "Azure Entra ID",
+      "type": "Technology",
+      "description": "Microsoft identity platform (formerly Azure AD). Provides identity and access management for cloud and hybrid environments."
+    },
+    {
+      "name": "CyberArk",
+      "type": "Technology",
+      "description": "Privileged access management platform. Secures, manages, and monitors privileged credentials and sessions. CyberArk Conjur for secrets management."
+    },
+    {
+      "name": "HashiCorp Vault",
+      "type": "Technology",
+      "description": "Secrets management platform. Centralized storage, dynamic secrets, encryption as a service, and identity-based access for managing sensitive data."
+    },
+    {
+      "name": "SailPoint",
+      "type": "Technology",
+      "description": "Identity governance and administration platform. Manages identity lifecycle, access certifications, and compliance for enterprise identity programs."
+    },
+    {
+      "name": "Syft",
+      "type": "Technology",
+      "description": "SBOM generation tool from Anchore. Creates software bills of materials in SPDX and CycloneDX formats for dependency tracking."
+    },
+    {
+      "name": "Socket",
+      "type": "Technology",
+      "description": "Supply chain attack detection platform. Analyzes package behavior to detect malicious or compromised dependencies before they enter the build."
+    },
+    {
+      "name": "OPA",
+      "type": "Technology",
+      "description": "Open Policy Agent. General-purpose policy engine for policy as code. Used for Kubernetes admission control, API authorization, and infrastructure governance."
+    },
+    {
+      "name": "Kyverno",
+      "type": "Technology",
+      "description": "Kubernetes-native policy engine. Validates, mutates, and generates Kubernetes resources using policies written as Kubernetes resources."
+    },
+    {
+      "name": "Checkov",
+      "type": "Technology",
+      "description": "Infrastructure as Code scanning tool. Static analysis for Terraform, CloudFormation, Kubernetes, and other IaC frameworks to find security misconfigurations."
+    },
+    {
+      "name": "Terraform Sentinel",
+      "type": "Technology",
+      "description": "Policy as code framework for Terraform by HashiCorp. Enforces governance policies on infrastructure provisioning."
+    },
+    {
+      "name": "Policy as Code",
+      "type": "Pattern",
+      "description": "Practice of defining security and compliance policies in code using tools like OPA, Kyverno, and Sentinel. Enables version-controlled, automated policy enforcement in DevSecOps."
+    },
+    {
+      "name": "liboqs",
+      "type": "Technology",
+      "description": "Open Quantum Safe C library. Provides implementations of post-quantum cryptographic algorithms for integration into applications."
+    },
+    {
+      "name": "oqs-provider",
+      "type": "Technology",
+      "description": "OpenSSL 3.x provider for post-quantum cryptography. Enables PQC algorithm usage through the standard OpenSSL interface."
+    },
+    {
+      "name": "PQClean",
+      "type": "Technology",
+      "description": "Clean, portable implementations of post-quantum cryptographic algorithms. Reference implementations for PQC algorithm integration."
+    },
+    {
+      "name": "Micro-segmentation",
+      "type": "Pattern",
+      "description": "Network security technique dividing the network into small isolated segments. Core component of Zero Trust Architecture, limiting lateral movement after breach."
+    },
+    {
+      "name": "Least Privilege",
+      "type": "Concept",
+      "description": "Security principle granting minimum necessary permissions. Core to Zero Trust Architecture. Applied to both human and non-human identities."
+    },
+    {
+      "name": "Shared Responsibility Model",
+      "type": "Concept",
+      "description": "Foundational cloud security concept where cloud provider and customer share security obligations. Provider secures infrastructure; customer secures data, identity, and application configurations."
+    },
+    {
+      "name": "CTEM",
+      "type": "Method",
+      "description": "Continuous Threat Exposure Management. Proactive strategy for ongoing assessment and reduction of attack surface. Part of operational resilience approach."
+    },
+    {
+      "name": "NIS2",
+      "type": "Standard",
+      "description": "EU Network and Information Security Directive 2. Regulation mandating cybersecurity measures for essential and important entities across the EU."
+    },
+    {
+      "name": "EU Cyber Resilience Act",
+      "type": "Standard",
+      "description": "EU regulation requiring cybersecurity requirements for products with digital elements. Mandates SBOMs and security-by-design. Drives supply chain security adoption."
+    },
+    {
+      "name": "DORA",
+      "type": "Standard",
+      "description": "Digital Operational Resilience Act. EU regulation for financial sector requiring ICT risk management, incident reporting, and resilience testing."
+    },
+    {
+      "name": "US EO 14028",
+      "type": "Standard",
+      "description": "US Executive Order 14028 on Improving the Nation's Cybersecurity. Mandates SBOM requirements, zero trust adoption, and supply chain security for federal agencies."
+    },
+    {
+      "name": "EU AI Act",
+      "type": "Standard",
+      "description": "European Union regulation governing AI systems. Risk-based framework for AI governance alongside NIST AI RMF and OWASP LLM Top 10."
+    },
+    {
+      "name": "Cryptographic Agility",
+      "type": "Concept",
+      "description": "Design principle enabling systems to swap cryptographic algorithms without major redesign. Essential for post-quantum migration — design for algorithm rotation."
+    },
+    {
+      "name": "Metasploit",
+      "type": "Technology",
+      "description": "Open-source penetration testing framework. Provides exploit modules, payloads, and auxiliary tools for security assessment and vulnerability verification."
+    },
+    {
+      "name": "Nmap",
+      "type": "Technology",
+      "description": "Network discovery and security auditing tool. Used for network scanning, port discovery, and service enumeration in penetration testing."
+    },
+    {
+      "name": "SPDX",
+      "type": "Standard",
+      "description": "Software Package Data Exchange. ISO standard format for communicating SBOM information including components, licenses, and security references."
+    },
+    {
+      "name": "CycloneDX",
+      "type": "Standard",
+      "description": "OWASP SBOM standard designed for application security contexts. Supports software, hardware, and service bill of materials."
+    },
+    {
+      "name": "Container Security",
+      "type": "Concept",
+      "description": "Security practices for containerized workloads including image scanning (Trivy), runtime protection (Falco), and Kubernetes policy enforcement (OPA Gatekeeper, Kyverno)."
+    },
+    {
+      "name": "CI/CD Security Pipeline",
+      "type": "Pattern",
+      "description": "Automated security integration in continuous integration/delivery: Pre-commit hooks, SAST + SCA, Container Scan, SBOM Generation, DAST, Runtime Monitoring."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "CIA Triad",
+      "relation": "defines",
+      "target": "Security Engineering"
+    },
+    {
+      "source": "CIA Triad",
+      "relation": "enables",
+      "target": "Zero Trust Architecture"
+    },
+    {
+      "source": "Zero Trust Architecture",
+      "relation": "implements",
+      "target": "CIA Triad"
+    },
+    {
+      "source": "Zero Trust Architecture",
+      "relation": "uses",
+      "target": "Micro-segmentation"
+    },
+    {
+      "source": "Zero Trust Architecture",
+      "relation": "uses",
+      "target": "Least Privilege"
+    },
+    {
+      "source": "Zero Trust Architecture",
+      "relation": "depends_on",
+      "target": "IAM"
+    },
+    {
+      "source": "Defense in Depth",
+      "relation": "enables",
+      "target": "Security Engineering"
+    },
+    {
+      "source": "Defense in Depth",
+      "relation": "enables",
+      "target": "Zero Trust Architecture"
+    },
+    {
+      "source": "Threat Modeling",
+      "relation": "contains",
+      "target": "STRIDE"
+    },
+    {
+      "source": "Threat Modeling",
+      "relation": "contains",
+      "target": "PASTA"
+    },
+    {
+      "source": "Threat Modeling",
+      "relation": "enables",
+      "target": "Secure SDLC"
+    },
+    {
+      "source": "DevSecOps",
+      "relation": "implements",
+      "target": "Secure SDLC"
+    },
+    {
+      "source": "DevSecOps",
+      "relation": "uses",
+      "target": "SAST"
+    },
+    {
+      "source": "DevSecOps",
+      "relation": "uses",
+      "target": "DAST"
+    },
+    {
+      "source": "DevSecOps",
+      "relation": "uses",
+      "target": "SCA"
+    },
+    {
+      "source": "DevSecOps",
+      "relation": "uses",
+      "target": "CI/CD Security Pipeline"
+    },
+    {
+      "source": "Policy as Code",
+      "relation": "enables",
+      "target": "DevSecOps"
+    },
+    {
+      "source": "OPA",
+      "relation": "implements",
+      "target": "Policy as Code"
+    },
+    {
+      "source": "Kyverno",
+      "relation": "implements",
+      "target": "Policy as Code"
+    },
+    {
+      "source": "Terraform Sentinel",
+      "relation": "implements",
+      "target": "Policy as Code"
+    },
+    {
+      "source": "Software Supply Chain Security",
+      "relation": "uses",
+      "target": "SBOM"
+    },
+    {
+      "source": "Software Supply Chain Security",
+      "relation": "uses",
+      "target": "SLSA"
+    },
+    {
+      "source": "Software Supply Chain Security",
+      "relation": "uses",
+      "target": "Sigstore"
+    },
+    {
+      "source": "SBOM",
+      "relation": "uses",
+      "target": "SPDX"
+    },
+    {
+      "source": "SBOM",
+      "relation": "uses",
+      "target": "CycloneDX"
+    },
+    {
+      "source": "Syft",
+      "relation": "creates",
+      "target": "SBOM"
+    },
+    {
+      "source": "Socket",
+      "relation": "enables",
+      "target": "Software Supply Chain Security"
+    },
+    {
+      "source": "US EO 14028",
+      "relation": "enables",
+      "target": "Software Supply Chain Security"
+    },
+    {
+      "source": "EU Cyber Resilience Act",
+      "relation": "enables",
+      "target": "Software Supply Chain Security"
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "relation": "contains",
+      "target": "ML-KEM"
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "relation": "contains",
+      "target": "ML-DSA"
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "relation": "contains",
+      "target": "SLH-DSA"
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "relation": "prevents",
+      "target": "CIA Triad"
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "relation": "uses",
+      "target": "Cryptographic Agility"
+    },
+    {
+      "source": "liboqs",
+      "relation": "implements",
+      "target": "Post-Quantum Cryptography"
+    },
+    {
+      "source": "oqs-provider",
+      "relation": "implements",
+      "target": "Post-Quantum Cryptography"
+    },
+    {
+      "source": "PQClean",
+      "relation": "implements",
+      "target": "Post-Quantum Cryptography"
+    },
+    {
+      "source": "AI Security",
+      "relation": "uses",
+      "target": "OWASP LLM Top 10"
+    },
+    {
+      "source": "AI Security",
+      "relation": "uses",
+      "target": "NIST AI RMF"
+    },
+    {
+      "source": "EU AI Act",
+      "relation": "enables",
+      "target": "AI Security"
+    },
+    {
+      "source": "OWASP Top 10",
+      "relation": "enables",
+      "target": "Application Security"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "SAST"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "DAST"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "IAST"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "SCA"
+    },
+    {
+      "source": "Application Security",
+      "relation": "uses",
+      "target": "RASP"
+    },
+    {
+      "source": "Semgrep",
+      "relation": "implements",
+      "target": "SAST"
+    },
+    {
+      "source": "SonarQube",
+      "relation": "implements",
+      "target": "SAST"
+    },
+    {
+      "source": "Checkmarx",
+      "relation": "implements",
+      "target": "SAST"
+    },
+    {
+      "source": "OWASP ZAP",
+      "relation": "implements",
+      "target": "DAST"
+    },
+    {
+      "source": "Burp Suite",
+      "relation": "implements",
+      "target": "DAST"
+    },
+    {
+      "source": "Snyk",
+      "relation": "implements",
+      "target": "SCA"
+    },
+    {
+      "source": "Dependabot",
+      "relation": "implements",
+      "target": "SCA"
+    },
+    {
+      "source": "NIST CSF 2.0",
+      "relation": "enables",
+      "target": "Security Engineering"
+    },
+    {
+      "source": "NIST CSF 2.0",
+      "relation": "enables",
+      "target": "MITRE ATT&CK"
+    },
+    {
+      "source": "ISO 27001",
+      "relation": "uses",
+      "target": "NIST CSF 2.0"
+    },
+    {
+      "source": "ISO 27001",
+      "relation": "uses",
+      "target": "CIS Controls v8"
+    },
+    {
+      "source": "SIEM",
+      "relation": "uses",
+      "target": "MITRE ATT&CK"
+    },
+    {
+      "source": "XDR",
+      "relation": "uses",
+      "target": "MITRE ATT&CK"
+    },
+    {
+      "source": "SOAR",
+      "relation": "extends",
+      "target": "SIEM"
+    },
+    {
+      "source": "Splunk",
+      "relation": "implements",
+      "target": "SIEM"
+    },
+    {
+      "source": "Microsoft Sentinel",
+      "relation": "implements",
+      "target": "SIEM"
+    },
+    {
+      "source": "Elastic Security",
+      "relation": "implements",
+      "target": "SIEM"
+    },
+    {
+      "source": "CrowdStrike Falcon",
+      "relation": "implements",
+      "target": "XDR"
+    },
+    {
+      "source": "SentinelOne",
+      "relation": "implements",
+      "target": "XDR"
+    },
+    {
+      "source": "Palo Alto Cortex XSOAR",
+      "relation": "implements",
+      "target": "SOAR"
+    },
+    {
+      "source": "Cloud Security",
+      "relation": "implements",
+      "target": "Defense in Depth"
+    },
+    {
+      "source": "Cloud Security",
+      "relation": "depends_on",
+      "target": "Shared Responsibility Model"
+    },
+    {
+      "source": "CNAPP",
+      "relation": "contains",
+      "target": "CSPM"
+    },
+    {
+      "source": "CNAPP",
+      "relation": "contains",
+      "target": "CWPP"
+    },
+    {
+      "source": "Wiz",
+      "relation": "implements",
+      "target": "CNAPP"
+    },
+    {
+      "source": "Orca Security",
+      "relation": "implements",
+      "target": "Cloud Security"
+    },
+    {
+      "source": "Prisma Cloud",
+      "relation": "implements",
+      "target": "Cloud Security"
+    },
+    {
+      "source": "Aqua Security",
+      "relation": "implements",
+      "target": "Container Security"
+    },
+    {
+      "source": "Falco",
+      "relation": "implements",
+      "target": "Container Security"
+    },
+    {
+      "source": "Trivy",
+      "relation": "implements",
+      "target": "Container Security"
+    },
+    {
+      "source": "Container Security",
+      "relation": "part_of",
+      "target": "Cloud Security"
+    },
+    {
+      "source": "IAM",
+      "relation": "uses",
+      "target": "FIDO2"
+    },
+    {
+      "source": "Non-Human Identity Security",
+      "relation": "extends",
+      "target": "Zero Trust Architecture"
+    },
+    {
+      "source": "Non-Human Identity Security",
+      "relation": "uses",
+      "target": "OWASP NHI Top 10"
+    },
+    {
+      "source": "Okta",
+      "relation": "implements",
+      "target": "IAM"
+    },
+    {
+      "source": "Azure Entra ID",
+      "relation": "implements",
+      "target": "IAM"
+    },
+    {
+      "source": "CyberArk",
+      "relation": "implements",
+      "target": "IAM"
+    },
+    {
+      "source": "SailPoint",
+      "relation": "implements",
+      "target": "IAM"
+    },
+    {
+      "source": "HashiCorp Vault",
+      "relation": "enables",
+      "target": "Non-Human Identity Security"
+    },
+    {
+      "source": "Checkov",
+      "relation": "implements",
+      "target": "Policy as Code"
+    },
+    {
+      "source": "CTEM",
+      "relation": "enables",
+      "target": "Security Engineering"
+    },
+    {
+      "source": "NIS2",
+      "relation": "enables",
+      "target": "Security Engineering"
+    },
+    {
+      "source": "DORA",
+      "relation": "enables",
+      "target": "Security Engineering"
+    },
+    {
+      "source": "CI/CD Security Pipeline",
+      "relation": "uses",
+      "target": "SAST"
+    },
+    {
+      "source": "CI/CD Security Pipeline",
+      "relation": "uses",
+      "target": "SCA"
+    },
+    {
+      "source": "CI/CD Security Pipeline",
+      "relation": "uses",
+      "target": "DAST"
+    },
+    {
+      "source": "CI/CD Security Pipeline",
+      "relation": "creates",
+      "target": "SBOM"
+    },
+    {
+      "source": "Metasploit",
+      "relation": "enables",
+      "target": "Application Security"
+    },
+    {
+      "source": "Nmap",
+      "relation": "enables",
+      "target": "Network Security"
+    }
+  ]
+}

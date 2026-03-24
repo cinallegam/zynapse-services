@@ -1,0 +1,395 @@
+{
+  "source": "research__gateway-api-edge-architecture__q3.txt",
+  "extracted_at": "2026-02-22T18:00:00Z",
+  "entities": [
+    {
+      "name": "Multi-Layer Traffic Architecture",
+      "type": "Pattern",
+      "description": "Modern cloud-native edge architecture organized into four distinct layers: Cloud Edge/CDN, External Load Balancer, Kubernetes Gateway/Ingress, and Service Mesh, providing defense in depth for traffic handling."
+    },
+    {
+      "name": "CDN",
+      "type": "Technology",
+      "description": "Content Delivery Network that caches static assets at edge locations worldwide, reduces latency by serving from the nearest edge POP, and offloads origin servers for static content such as images, JS, and CSS."
+    },
+    {
+      "name": "Edge Computing",
+      "type": "Concept",
+      "description": "Running compute at CDN edge locations for sub-millisecond routing decisions. Used for A/B testing, geolocation, header manipulation, and authentication. Implementations include CloudFlare Workers, AWS Lambda@Edge, and Fastly Compute."
+    },
+    {
+      "name": "Global Load Balancing",
+      "type": "Concept",
+      "description": "Layer 1 routing using Anycast VIP for a single global IP address, geographic DNS routing, latency-based routing to nearest region, and cross-region failover."
+    },
+    {
+      "name": "External Load Balancer",
+      "type": "Technology",
+      "description": "Layer 2 cloud provider load balancers (AWS ALB/NLB, Google Cloud Load Balancing, Azure Application Gateway) providing managed TLS termination, health checking of backend targets, and auto-scaling based on traffic."
+    },
+    {
+      "name": "TLS Termination",
+      "type": "Concept",
+      "description": "The process of decrypting HTTPS traffic at a specific layer. Can occur at the external load balancer (most common outer edge), at the Kubernetes Gateway, or as TLS passthrough/re-encryption. Modern implementations use TLS 1.3 with AEAD ciphers and OCSP stapling."
+    },
+    {
+      "name": "DDoS Protection",
+      "type": "Concept",
+      "description": "Mitigation of volumetric and L7 DDoS attacks at the cloud edge through rate limiting, request inspection, and automatic scaling to absorb traffic spikes. Provided by AWS Shield, Google Cloud Armor, Azure DDoS Protection, and CloudFlare."
+    },
+    {
+      "name": "WAF",
+      "type": "Technology",
+      "description": "Web Application Firewall that inspects HTTP requests for malicious patterns, provides OWASP Top 10 protection (SQL injection, XSS, SSRF), supports custom rules, and offers rate limiting per IP/client/header."
+    },
+    {
+      "name": "Cloud Edge WAF",
+      "type": "Pattern",
+      "description": "WAF placement at the cloud edge before the load balancer, using services like AWS WAF or Google Cloud Armor to filter malicious traffic at the outermost layer."
+    },
+    {
+      "name": "Gateway-Integrated WAF",
+      "type": "Pattern",
+      "description": "WAF placement at the Kubernetes gateway layer using solutions like Edge Stack or the Coraza plugin, providing application-aware filtering within the cluster ingress."
+    },
+    {
+      "name": "Sidecar WAF",
+      "type": "Pattern",
+      "description": "Per-service WAF deployment using ModSecurity in Envoy sidecars, providing granular per-service protection within the service mesh."
+    },
+    {
+      "name": "ModSecurity",
+      "type": "Technology",
+      "description": "Classic open-source WAF engine that uses the OWASP Core Rule Set (CRS). Can be integrated into Envoy/Gateway API via Wasm or extensionRef."
+    },
+    {
+      "name": "Coraza",
+      "type": "Technology",
+      "description": "Go-native open-source WAF compatible with ModSecurity rules, designed to run as an Envoy filter. Can be integrated into Envoy/Gateway API via Wasm or extensionRef."
+    },
+    {
+      "name": "Identity-Aware Proxy",
+      "type": "Technology",
+      "description": "Zero-trust access proxy (Google Cloud IAP, Azure AD Application Proxy) that authenticates users before traffic reaches the application, replacing VPN for internal application access."
+    },
+    {
+      "name": "Kubernetes Gateway",
+      "type": "Technology",
+      "description": "Layer 3 in the edge architecture implementing the Gateway API standard (HTTPRoute, GRPCRoute). Provides API gateway features including auth, rate limiting, request transformation, TLS re-encryption or passthrough, traffic splitting, and canary routing."
+    },
+    {
+      "name": "Gateway API",
+      "type": "Standard",
+      "description": "Unified Kubernetes standard replacing both Ingress controllers and vendor-specific API gateway annotations. Provides standardized, portable configuration with policy attachment for extensibility."
+    },
+    {
+      "name": "API Gateway Authentication",
+      "type": "Concept",
+      "description": "Edge authentication mechanisms at the API gateway layer including OAuth 2.0, OIDC, JWT validation, and API key verification to secure inbound requests."
+    },
+    {
+      "name": "Rate Limiting",
+      "type": "Concept",
+      "description": "Traffic throttling at the edge to block abuse before it reaches the application. Can be applied per-client, per-route, or per-IP at both the cloud edge and the Kubernetes gateway layers."
+    },
+    {
+      "name": "Request Transformation",
+      "type": "Concept",
+      "description": "API gateway capability to modify inbound and outbound traffic including header manipulation, path rewriting, body modification, header injection, and CORS handling."
+    },
+    {
+      "name": "Envoy Gateway",
+      "type": "Technology",
+      "description": "Envoy-based Kubernetes API gateway that is Gateway API native with rich policy CRDs for traffic management and security."
+    },
+    {
+      "name": "Kong Gateway",
+      "type": "Technology",
+      "description": "Plugin-based Kubernetes API gateway with API management features and a developer portal for managing and exposing APIs."
+    },
+    {
+      "name": "Edge Stack",
+      "type": "Technology",
+      "description": "Envoy-based Kubernetes API gateway (formerly Ambassador) with built-in WAF, OAuth, and rate limiting capabilities for edge security."
+    },
+    {
+      "name": "cert-manager",
+      "type": "Technology",
+      "description": "Kubernetes certificate lifecycle automation tool that works with ACME (Let's Encrypt), HashiCorp Vault, and custom CAs to automate TLS certificate issuance and renewal."
+    },
+    {
+      "name": "Service Mesh",
+      "type": "Technology",
+      "description": "Layer 4 east-west traffic infrastructure providing mTLS between all services, L7 authorization policies, observability (metrics, traces), retries, circuit breaking, and timeouts via sidecar or ambient proxies."
+    },
+    {
+      "name": "mTLS",
+      "type": "Protocol",
+      "description": "Mutual TLS authentication used within the service mesh to encrypt and authenticate all service-to-service communication. Uses SPIFFE-based identities for workload authentication."
+    },
+    {
+      "name": "Edge-to-Mesh Traffic Flow",
+      "type": "Pattern",
+      "description": "Reference architecture (Google Cloud) where traffic flows: Client → Cloud LB (GKE Gateway) → Mesh Ingress Proxies → Sidecar Proxies → Application Pods, with each layer handling distinct security and routing concerns."
+    },
+    {
+      "name": "Security Zones",
+      "type": "Concept",
+      "description": "Distinct trust boundaries in edge architecture: Client-to-LB (HTTPS with public certificates), LB-to-Mesh-Ingress (encrypted HTTP/2 with TLS or plaintext in VPC), and Within-Mesh (mTLS between all proxies using SPIFFE)."
+    },
+    {
+      "name": "Defense in Depth",
+      "type": "Pattern",
+      "description": "Best practice of layering multiple security mechanisms across the edge architecture: CDN DDoS filtering → WAF inspection → Gateway authentication → mesh mTLS, ensuring no single point of failure for security."
+    },
+    {
+      "name": "BackendTLSPolicy",
+      "type": "Resource",
+      "description": "Gateway API resource that configures mTLS between the Kubernetes Gateway and backend services, enabling encrypted communication from the gateway to application pods."
+    },
+    {
+      "name": "SPIFFE",
+      "type": "Standard",
+      "description": "Secure Production Identity Framework for Everyone — provides SPIFFE-based workload identities used by service meshes for mTLS authentication between proxies."
+    },
+    {
+      "name": "Google Cloud Armor",
+      "type": "Technology",
+      "description": "Google's cloud edge DDoS protection and WAF service that provides volumetric attack mitigation, L7 protection, and custom security rules at the cloud edge layer."
+    },
+    {
+      "name": "AWS Shield",
+      "type": "Technology",
+      "description": "AWS DDoS protection service providing volumetric attack mitigation at the cloud edge, working with AWS WAF for L7 protection."
+    },
+    {
+      "name": "CloudFlare",
+      "type": "Technology",
+      "description": "Edge platform providing CDN, DDoS protection, WAF, and edge computing (CloudFlare Workers) as an integrated cloud edge solution."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Multi-Layer Traffic Architecture",
+      "target": "CDN",
+      "relation": "contains",
+      "description": "Layer 1 of the multi-layer architecture handles CDN caching and edge computing."
+    },
+    {
+      "source": "Multi-Layer Traffic Architecture",
+      "target": "External Load Balancer",
+      "relation": "contains",
+      "description": "Layer 2 of the multi-layer architecture handles TLS termination, WAF, and DDoS protection."
+    },
+    {
+      "source": "Multi-Layer Traffic Architecture",
+      "target": "Kubernetes Gateway",
+      "relation": "contains",
+      "description": "Layer 3 of the multi-layer architecture handles API gateway features and application-level routing."
+    },
+    {
+      "source": "Multi-Layer Traffic Architecture",
+      "target": "Service Mesh",
+      "relation": "contains",
+      "description": "Layer 4 of the multi-layer architecture handles east-west traffic with mTLS and authorization policies."
+    },
+    {
+      "source": "CDN",
+      "target": "DDoS Protection",
+      "relation": "provides",
+      "description": "CDN edge locations provide the first line of DDoS protection by absorbing volumetric attacks at globally distributed POPs."
+    },
+    {
+      "source": "CDN",
+      "target": "Edge Computing",
+      "relation": "provides",
+      "description": "CDN platforms offer edge computing capabilities (Workers, Lambda@Edge) for running logic at edge locations."
+    },
+    {
+      "source": "External Load Balancer",
+      "target": "TLS Termination",
+      "relation": "provides",
+      "description": "External load balancers perform TLS termination with automatic certificate management, decrypting HTTPS before forwarding to backends."
+    },
+    {
+      "source": "External Load Balancer",
+      "target": "WAF",
+      "relation": "integrates_with",
+      "description": "External load balancers integrate with WAF services to inspect HTTP requests for OWASP Top 10 threats and custom rules."
+    },
+    {
+      "source": "External Load Balancer",
+      "target": "DDoS Protection",
+      "relation": "uses",
+      "description": "External load balancers use cloud DDoS protection (AWS Shield, Cloud Armor) for L7 attack mitigation and rate limiting."
+    },
+    {
+      "source": "External Load Balancer",
+      "target": "Identity-Aware Proxy",
+      "relation": "integrates_with",
+      "description": "External load balancers integrate with Identity-Aware Proxy to authenticate users before traffic reaches the application."
+    },
+    {
+      "source": "WAF",
+      "target": "Cloud Edge WAF",
+      "relation": "provides",
+      "description": "WAF can be deployed as cloud edge WAF (AWS WAF, Cloud Armor) before the load balancer."
+    },
+    {
+      "source": "WAF",
+      "target": "Gateway-Integrated WAF",
+      "relation": "provides",
+      "description": "WAF can be deployed at the Kubernetes gateway using Edge Stack or the Coraza plugin."
+    },
+    {
+      "source": "WAF",
+      "target": "Sidecar WAF",
+      "relation": "provides",
+      "description": "WAF can be deployed per-service as a sidecar using ModSecurity in Envoy."
+    },
+    {
+      "source": "Coraza",
+      "target": "WAF",
+      "relation": "provides",
+      "description": "Coraza is a Go-native WAF engine compatible with ModSecurity rules that runs as an Envoy filter."
+    },
+    {
+      "source": "ModSecurity",
+      "target": "WAF",
+      "relation": "provides",
+      "description": "ModSecurity is a classic WAF engine using the OWASP Core Rule Set for HTTP request inspection."
+    },
+    {
+      "source": "Kubernetes Gateway",
+      "target": "Gateway API",
+      "relation": "uses",
+      "description": "Kubernetes Gateway implements the Gateway API standard (HTTPRoute, GRPCRoute) for unified traffic management."
+    },
+    {
+      "source": "Kubernetes Gateway",
+      "target": "API Gateway Authentication",
+      "relation": "provides",
+      "description": "The Kubernetes gateway handles authentication via OAuth 2.0, OIDC, JWT validation, and API keys."
+    },
+    {
+      "source": "Kubernetes Gateway",
+      "target": "Rate Limiting",
+      "relation": "provides",
+      "description": "The Kubernetes gateway enforces rate limiting per-client, per-route, and per-IP to protect backend services."
+    },
+    {
+      "source": "Kubernetes Gateway",
+      "target": "Request Transformation",
+      "relation": "provides",
+      "description": "The Kubernetes gateway performs request/response transformation including header manipulation, path rewriting, and CORS."
+    },
+    {
+      "source": "Kubernetes Gateway",
+      "target": "TLS Termination",
+      "relation": "provides",
+      "description": "The Kubernetes gateway can terminate TLS, passthrough TLS to backends, or re-encrypt traffic to backend services."
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Gateway API",
+      "relation": "uses",
+      "description": "Envoy Gateway is a Gateway API-native implementation built on Envoy proxy with rich policy CRDs."
+    },
+    {
+      "source": "Kong Gateway",
+      "target": "Gateway API",
+      "relation": "uses",
+      "description": "Kong Gateway supports the Gateway API standard with additional plugin-based API management features."
+    },
+    {
+      "source": "Edge Stack",
+      "target": "Gateway API",
+      "relation": "uses",
+      "description": "Edge Stack (Ambassador) is an Envoy-based gateway with built-in WAF, OAuth, and rate limiting implementing Gateway API."
+    },
+    {
+      "source": "cert-manager",
+      "target": "TLS Termination",
+      "relation": "provides",
+      "description": "cert-manager automates TLS certificate lifecycle for Kubernetes gateways using ACME (Let's Encrypt), Vault, or custom CAs."
+    },
+    {
+      "source": "Service Mesh",
+      "target": "mTLS",
+      "relation": "provides",
+      "description": "Service mesh enforces mTLS between all services using sidecar or ambient proxies for encrypted east-west communication."
+    },
+    {
+      "source": "mTLS",
+      "target": "SPIFFE",
+      "relation": "uses",
+      "description": "mTLS within the service mesh uses SPIFFE-based identities for workload authentication between proxies."
+    },
+    {
+      "source": "Edge-to-Mesh Traffic Flow",
+      "target": "External Load Balancer",
+      "relation": "uses",
+      "description": "Traffic enters via cloud LB which handles edge security, global load balancing, DDoS, and IAP."
+    },
+    {
+      "source": "Edge-to-Mesh Traffic Flow",
+      "target": "Kubernetes Gateway",
+      "relation": "uses",
+      "description": "After the external LB, traffic flows to mesh ingress proxies for application-level routing and traffic splitting."
+    },
+    {
+      "source": "Edge-to-Mesh Traffic Flow",
+      "target": "Service Mesh",
+      "relation": "uses",
+      "description": "Inside the mesh, traffic is handled by sidecar/ambient proxies with mTLS, authorization, and observability."
+    },
+    {
+      "source": "Security Zones",
+      "target": "TLS Termination",
+      "relation": "uses",
+      "description": "Security zones define TLS boundaries: public HTTPS at edge, encrypted HTTP/2 to mesh ingress, mTLS within mesh."
+    },
+    {
+      "source": "Security Zones",
+      "target": "mTLS",
+      "relation": "uses",
+      "description": "The innermost security zone uses mTLS between all proxies with SPIFFE-based identity for zero-trust communication."
+    },
+    {
+      "source": "Defense in Depth",
+      "target": "Multi-Layer Traffic Architecture",
+      "relation": "uses",
+      "description": "Defense in depth is achieved through the multi-layer architecture: CDN DDoS → WAF → Gateway auth → mesh mTLS."
+    },
+    {
+      "source": "BackendTLSPolicy",
+      "target": "Gateway API",
+      "relation": "uses",
+      "description": "BackendTLSPolicy is a Gateway API resource configuring mTLS between the gateway and backend services."
+    },
+    {
+      "source": "Identity-Aware Proxy",
+      "target": "Defense in Depth",
+      "relation": "provides",
+      "description": "IAP adds a zero-trust authentication layer that replaces VPN for internal application access, strengthening defense in depth."
+    },
+    {
+      "source": "CloudFlare",
+      "target": "CDN",
+      "relation": "provides",
+      "description": "CloudFlare provides integrated CDN, DDoS protection, WAF, and edge computing as a Layer 1 cloud edge solution."
+    },
+    {
+      "source": "Google Cloud Armor",
+      "target": "DDoS Protection",
+      "relation": "provides",
+      "description": "Google Cloud Armor provides cloud edge DDoS mitigation, L7 protection, and WAF rules for Google Cloud workloads."
+    },
+    {
+      "source": "AWS Shield",
+      "target": "DDoS Protection",
+      "relation": "provides",
+      "description": "AWS Shield provides managed DDoS protection at the cloud edge for AWS-hosted workloads."
+    }
+  ]
+}

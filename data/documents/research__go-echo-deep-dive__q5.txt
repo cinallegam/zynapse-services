@@ -1,0 +1,146 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Echo – Deep Dive
+SUB-QUESTION: Q5 - Performance benchmarks, best practices, production patterns, comparison with Gin/Fiber/Chi
+PROCESSED: 2026-03-03
+============================================================
+
+## PERFORMANCE BENCHMARKS
+
+### Synthetic (Hello World)
+- Echo slightly edges out both Gin and Fiber for raw throughput in hello world tests
+- All three frameworks within 5-10% of each other
+- Echo has more predictable memory patterns, easier to profile and optimize
+
+### Real-World API (DB + JSON + Middleware)
+- Fiber: ~36,000 req/s
+- Gin: ~34,000 req/s
+- Echo: ~34,000 req/s
+- Chi: ~33,000 req/s
+- Difference: 5-8% — often negligible in practice
+- Median latency: Echo ~3ms (vs Fiber ~2.8ms)
+
+### Key Insight
+Framework overhead is tiny compared to business logic. Real-world testing reveals differences are often negligible — decision should focus on developer experience, ecosystem, and architectural fit.
+
+## FRAMEWORK COMPARISON
+
+### Echo vs Gin
+| Aspect | Echo | Gin |
+|--------|------|-----|
+| Stars | ~30K | ~79K |
+| Foundation | net/http | net/http |
+| Context | Interface (v4) / Struct (v5) | Custom struct |
+| Error model | Clean error returns | Panic recovery |
+| Documentation | Excellent | Good |
+| Middleware | 25 built-in | ~10 built-in |
+| OpenAPI | Built-in integration | Third-party |
+| Community | Smaller but active | Largest Go framework |
+| Learning curve | Moderate | Easier entry |
+| Best for | Enterprise APIs, REST | General APIs |
+
+### Echo vs Fiber
+| Aspect | Echo | Fiber |
+|--------|------|-------|
+| Stars | ~30K | ~35K |
+| Foundation | net/http | fasthttp |
+| Context safety | Safe per request | Mutable (pitfall) |
+| HTTP/2 | Full support | Limited |
+| Middleware compat | Standard Go | fasthttp-only |
+| Performance | ~34K req/s | ~36K req/s |
+| API style | Go-idiomatic | Express.js-like |
+| Best for | Go-native development | Express.js developers |
+
+### Echo vs Chi
+| Aspect | Echo | Chi |
+|--------|------|-----|
+| Stars | ~30K | ~18K |
+| Type | Full framework | Lightweight router |
+| Middleware | 25 built-in | stdlib compatible |
+| Features | Comprehensive | Minimal, composable |
+| stdlib compat | Good (net/http) | 100% native |
+| Best for | Feature-rich APIs | stdlib-first projects |
+
+### When to Choose Echo
+- Enterprise applications requiring structure and built-in features
+- Complex APIs with sophisticated middleware requirements
+- Need HTTP/2 and WebSocket support
+- Larger teams where consistency and type safety matter
+- Want excellent documentation and learning materials
+- Prefer Go-idiomatic API design over Express-like patterns
+- Need OpenAPI/Swagger integration
+- Building REST APIs with clean error handling
+
+### When NOT to Choose Echo
+- Need the largest community/third-party ecosystem (Gin wins)
+- Building simple services that don't need framework features (Chi)
+- Coming from Express.js and want familiar patterns (Fiber)
+- Need absolute maximum throughput (Fiber, though margin is small)
+- Want 100% stdlib compatibility (Chi)
+
+## BEST PRACTICES
+
+### General
+1. Use Echo#Group for API versioning and middleware scoping
+2. Implement custom HTTPErrorHandler for structured JSON error responses
+3. Always add Recover middleware to prevent panic crashes
+4. Use RequestID middleware for distributed tracing
+5. Leverage route naming for URI generation and refactoring safety
+
+### Performance
+6. Use sync.Pool reuse — Echo does this internally for routing
+7. Keep middleware chain lean — unnecessary middleware adds latency
+8. Use Gzip middleware for response compression
+9. Profile with pprof for bottleneck identification
+10. Set appropriate BodyLimit to prevent resource exhaustion
+
+### Security
+11. Enable CORS with specific origins (never wildcard with credentials)
+12. Use Secure middleware for security headers
+13. Enable CSRF for form submissions
+14. Use constant-time comparison in auth validators
+15. Set Decompress max size to prevent zip bombs
+16. Use BodyLimit to prevent large payload attacks
+
+### Architecture
+17. Use dependency injection via constructor for handlers
+18. Separate DTOs from domain models (never bind directly to domain)
+19. Use Context.Set()/Get() for request-scoped data passing
+20. Implement the Validator interface for input validation
+21. Use custom Renderer for template engines
+22. Use Proxy middleware for microservice routing
+
+### v5 Migration
+23. Update all handler signatures from echo.Context to *echo.Context
+24. Replace custom Logger with slog
+25. Update generic parameter extraction to PathParam[T](), QueryParam[T]()
+26. Refactor custom error handlers for swapped signature
+
+## PRODUCTION DEPLOYMENT PATTERNS
+
+### Graceful Shutdown
+Always implement graceful shutdown with context timeout for production
+
+### TLS
+Use StartAutoTLS for Let's Encrypt or StartTLS for custom certificates
+
+### Middleware Stack (recommended order)
+1. Recover (first — catches panics)
+2. RequestID (trace correlation)
+3. Logger (request logging)
+4. Secure (security headers)
+5. CORS (cross-origin)
+6. BodyLimit (request size)
+7. Gzip (compression)
+8. Auth middleware (JWT/KeyAuth/BasicAuth)
+9. Application-specific middleware
+10. Route handlers
+
+### Monitoring
+Use Prometheus and Jaeger middleware for observability
+
+## REFERENCES
+- Encore Framework Comparison — https://encore.dev/articles/best-go-backend-frameworks
+- Fiber vs Gin vs Echo 2025 — https://www.buanacoding.com/2025/09/fiber-vs-gin-vs-echo-golang-framework-comparison-2025.html
+- Real-world API Benchmark — https://medium.com/deno-the-complete-reference/go-gin-vs-fiber-vs-echo-how-much-performance-difference-is-really-there-for-a-real-world-use-1ed29d6a3e4d
+- LogRocket Go Frameworks 2025 — https://blog.logrocket.com/top-go-frameworks-2025/

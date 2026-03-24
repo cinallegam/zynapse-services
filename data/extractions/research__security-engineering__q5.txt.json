@@ -1,0 +1,330 @@
+{
+  "source": "research__security-engineering__q5.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Post-Quantum Cryptography",
+      "type": "Concept",
+      "description": "Cryptographic algorithms resistant to quantum computer attacks. NIST finalized standards August 2024. Industry projected $0.42B (2025) to $2.84B (2030)."
+    },
+    {
+      "name": "Harvest Now Decrypt Later",
+      "type": "Concept",
+      "description": "Threat model where adversaries collect encrypted data today to decrypt once quantum computers become powerful enough. Accelerated by AI advancements."
+    },
+    {
+      "name": "ML-KEM",
+      "type": "Standard",
+      "description": "CRYSTALS-Kyber based Key Encapsulation Mechanism. NIST PQC standard for quantum-safe key exchange. Finalized August 2024."
+    },
+    {
+      "name": "ML-DSA",
+      "type": "Standard",
+      "description": "CRYSTALS-Dilithium based Digital Signature Algorithm. NIST PQC standard for quantum-safe digital signatures. Finalized August 2024."
+    },
+    {
+      "name": "SLH-DSA",
+      "type": "Standard",
+      "description": "SPHINCS+ based hash-only signature scheme. NIST PQC standard providing conservative quantum-safe signatures. Finalized August 2024."
+    },
+    {
+      "name": "FN-DSA",
+      "type": "Standard",
+      "description": "FALCON based compact lattice-based digital signature algorithm. NIST PQC standard expected finalization 2025."
+    },
+    {
+      "name": "Cryptographic Agility",
+      "type": "Concept",
+      "description": "Architectural approach enabling systems to swap cryptographic primitives without full redesign. Requires crypto inventory, visibility, and algorithm abstraction layers."
+    },
+    {
+      "name": "NIST",
+      "type": "Organization",
+      "description": "National Institute of Standards and Technology. Published PQC standards (Aug 2024), AI RMF, and targets RSA-2048/ECC-256 deprecation by 2030."
+    },
+    {
+      "name": "NSA CNSA 2.0",
+      "type": "Standard",
+      "description": "NSA Commercial National Security Algorithm Suite 2.0. Mandates full PQC transition deadline by 2035 for national security systems."
+    },
+    {
+      "name": "RSA-2048",
+      "type": "Concept",
+      "description": "Widely used public-key cryptosystem with 2048-bit key. NIST targets deprecation by 2030 due to quantum threat."
+    },
+    {
+      "name": "ECC-256",
+      "type": "Concept",
+      "description": "Elliptic Curve Cryptography with 256-bit key. NIST targets deprecation by 2030 due to quantum vulnerability."
+    },
+    {
+      "name": "AI-Driven Attacks",
+      "type": "Concept",
+      "description": "Use of AI for offensive security: real-time deepfakes, personalized phishing, automated vulnerability discovery, exploit generation, and AI-powered ransomware operations."
+    },
+    {
+      "name": "AI-Driven Defense",
+      "type": "Concept",
+      "description": "Use of AI for defensive security: SOC triage acceleration, threat hunting, anomaly detection, incident response automation, and playbook execution."
+    },
+    {
+      "name": "Prompt Injection",
+      "type": "Concept",
+      "description": "Attack against LLM applications where crafted inputs manipulate model behavior to bypass safety constraints or exfiltrate data."
+    },
+    {
+      "name": "Shadow AI",
+      "type": "Concept",
+      "description": "Unauthorized use of AI tools within organizations, creating unmanaged security risks, data leakage paths, and compliance gaps."
+    },
+    {
+      "name": "Agentic AI",
+      "type": "Concept",
+      "description": "Autonomous AI agents with system access that introduce new attack surfaces. Requires automated data governance platforms for management."
+    },
+    {
+      "name": "EU AI Act",
+      "type": "Standard",
+      "description": "European Union regulation (2024) establishing risk-based classification and requirements for AI systems. Landmark AI governance framework."
+    },
+    {
+      "name": "NIST AI RMF",
+      "type": "Standard",
+      "description": "NIST AI Risk Management Framework. Provides structured approach to identifying, assessing, and mitigating risks in AI systems."
+    },
+    {
+      "name": "OWASP Top 10 for LLM Applications",
+      "type": "Standard",
+      "description": "OWASP security guidance identifying top 10 vulnerability categories specific to Large Language Model applications including prompt injection and data leakage."
+    },
+    {
+      "name": "Automated Moving Target Defense",
+      "type": "Method",
+      "description": "AMTD. Defense strategy that continuously changes the attack surface to shorten the shelf-life of attacker knowledge until planning becomes fragile."
+    },
+    {
+      "name": "Continuous Threat Exposure Management",
+      "type": "Method",
+      "description": "CTEM. Proactive security approach for continuous assessment of threat exposure across the organization's attack surface."
+    },
+    {
+      "name": "Advanced Cyber Deception",
+      "type": "Method",
+      "description": "Defensive technique using honeypots, deceptoys, and misdirection to detect, delay, and confuse attackers."
+    },
+    {
+      "name": "Supply Chain Attacks",
+      "type": "Concept",
+      "description": "Escalating attacks targeting software supply chains via compromised open-source packages, CI/CD pipeline infiltration, and dependency confusion."
+    },
+    {
+      "name": "EU NIS2 Directive",
+      "type": "Standard",
+      "description": "EU Network and Information Systems Directive 2 (2024). Expanded scope for critical infrastructure cybersecurity obligations across member states."
+    },
+    {
+      "name": "EU Cyber Resilience Act",
+      "type": "Standard",
+      "description": "EU regulation (2024) imposing security requirements for all products with digital elements sold in the European market."
+    },
+    {
+      "name": "DORA",
+      "type": "Standard",
+      "description": "Digital Operational Resilience Act. EU regulation for financial sector operational resilience including ICT risk management and incident reporting."
+    },
+    {
+      "name": "PCI DSS 4.0",
+      "type": "Standard",
+      "description": "Payment Card Industry Data Security Standard version 4.0 (2024). Updated payment security requirements with enhanced authentication and monitoring."
+    },
+    {
+      "name": "Data Security Posture Management",
+      "type": "Method",
+      "description": "DSPM. Automated approach to discover, classify, and protect data across cloud environments. Key trend in data governance."
+    },
+    {
+      "name": "Privacy-Enhancing Technologies",
+      "type": "Concept",
+      "description": "PETs including homomorphic encryption, differential privacy, and secure multi-party computation. Enable data utility while preserving privacy."
+    },
+    {
+      "name": "Non-Human Identity Management",
+      "type": "Concept",
+      "description": "NHI management for service accounts, API tokens, and workload identities that outnumber human identities 10:1. Covers creation, rotation, revocation lifecycle."
+    },
+    {
+      "name": "Continuous Access Evaluation",
+      "type": "Method",
+      "description": "Real-time session token evaluation based on behavior, location, and device risk scoring. Replaces login-only authentication with continuous verification."
+    },
+    {
+      "name": "Chaos Engineering for Security",
+      "type": "Method",
+      "description": "Application of chaos engineering principles to security: game days, red team exercises, blast radius analysis, and recovery time optimization."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Harvest Now Decrypt Later",
+      "target": "Post-Quantum Cryptography",
+      "relation": "enables",
+      "description": "The harvest-now-decrypt-later threat is the primary driver motivating the urgency of PQC adoption."
+    },
+    {
+      "source": "NIST",
+      "target": "ML-KEM",
+      "relation": "defines",
+      "description": "NIST standardized ML-KEM (CRYSTALS-Kyber) as a post-quantum key encapsulation mechanism in August 2024."
+    },
+    {
+      "source": "NIST",
+      "target": "ML-DSA",
+      "relation": "defines",
+      "description": "NIST standardized ML-DSA (CRYSTALS-Dilithium) as a post-quantum digital signature algorithm in August 2024."
+    },
+    {
+      "source": "NIST",
+      "target": "SLH-DSA",
+      "relation": "defines",
+      "description": "NIST standardized SLH-DSA (SPHINCS+) as a hash-based post-quantum signature scheme in August 2024."
+    },
+    {
+      "source": "NIST",
+      "target": "FN-DSA",
+      "relation": "defines",
+      "description": "NIST is finalizing FN-DSA (FALCON) as a compact lattice-based post-quantum signature algorithm."
+    },
+    {
+      "source": "ML-KEM",
+      "target": "Post-Quantum Cryptography",
+      "relation": "part_of",
+      "description": "ML-KEM is the key exchange component of the NIST PQC standard suite."
+    },
+    {
+      "source": "ML-DSA",
+      "target": "Post-Quantum Cryptography",
+      "relation": "part_of",
+      "description": "ML-DSA is the primary digital signature component of the NIST PQC standard suite."
+    },
+    {
+      "source": "SLH-DSA",
+      "target": "Post-Quantum Cryptography",
+      "relation": "part_of",
+      "description": "SLH-DSA is the hash-based signature component of the NIST PQC standard suite."
+    },
+    {
+      "source": "FN-DSA",
+      "target": "Post-Quantum Cryptography",
+      "relation": "part_of",
+      "description": "FN-DSA is the compact lattice signature component of the NIST PQC standard suite."
+    },
+    {
+      "source": "Cryptographic Agility",
+      "target": "Post-Quantum Cryptography",
+      "relation": "enables",
+      "description": "Cryptographic agility enables organizations to migrate to PQC algorithms without full system redesign."
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "target": "RSA-2048",
+      "relation": "prevents",
+      "description": "PQC algorithms will replace RSA-2048, which NIST targets for deprecation by 2030."
+    },
+    {
+      "source": "Post-Quantum Cryptography",
+      "target": "ECC-256",
+      "relation": "prevents",
+      "description": "PQC algorithms will replace ECC-256, which NIST targets for deprecation by 2030."
+    },
+    {
+      "source": "NSA CNSA 2.0",
+      "target": "Post-Quantum Cryptography",
+      "relation": "uses",
+      "description": "NSA CNSA 2.0 mandates full PQC transition by 2035 for national security systems."
+    },
+    {
+      "source": "AI-Driven Attacks",
+      "target": "AI-Driven Defense",
+      "relation": "enables",
+      "description": "The rise of AI-driven attacks has directly driven the development of AI-powered defensive capabilities."
+    },
+    {
+      "source": "Prompt Injection",
+      "target": "Agentic AI",
+      "relation": "enables",
+      "description": "Prompt injection attacks are amplified against agentic AI systems that have autonomous system access."
+    },
+    {
+      "source": "OWASP Top 10 for LLM Applications",
+      "target": "Prompt Injection",
+      "relation": "defines",
+      "description": "OWASP Top 10 for LLMs defines and categorizes prompt injection as a critical LLM vulnerability."
+    },
+    {
+      "source": "EU AI Act",
+      "target": "Agentic AI",
+      "relation": "enables",
+      "description": "EU AI Act provides risk-based regulatory framework governing deployment of agentic AI systems."
+    },
+    {
+      "source": "NIST",
+      "target": "NIST AI RMF",
+      "relation": "defines",
+      "description": "NIST developed the AI Risk Management Framework for structured AI risk assessment."
+    },
+    {
+      "source": "Automated Moving Target Defense",
+      "target": "Supply Chain Attacks",
+      "relation": "prevents",
+      "description": "AMTD continuously changes attack surfaces, reducing effectiveness of supply chain and zero-day attacks."
+    },
+    {
+      "source": "Advanced Cyber Deception",
+      "target": "AI-Driven Attacks",
+      "relation": "prevents",
+      "description": "Cyber deception techniques detect and misdirect AI-driven attackers through honeypots and deceptoys."
+    },
+    {
+      "source": "Continuous Threat Exposure Management",
+      "target": "Supply Chain Attacks",
+      "relation": "prevents",
+      "description": "CTEM provides proactive exposure assessment to identify and remediate supply chain vulnerabilities."
+    },
+    {
+      "source": "EU NIS2 Directive",
+      "target": "EU Cyber Resilience Act",
+      "relation": "extends",
+      "description": "NIS2 and the Cyber Resilience Act together form the EU's expanded cybersecurity regulatory framework for 2024."
+    },
+    {
+      "source": "Data Security Posture Management",
+      "target": "Privacy-Enhancing Technologies",
+      "relation": "uses",
+      "description": "DSPM leverages PETs like homomorphic encryption and differential privacy to protect discovered data."
+    },
+    {
+      "source": "Non-Human Identity Management",
+      "target": "Continuous Access Evaluation",
+      "relation": "enables",
+      "description": "NHI management provides the identity infrastructure for continuous access evaluation of machine identities."
+    },
+    {
+      "source": "Chaos Engineering for Security",
+      "target": "DORA",
+      "relation": "implements",
+      "description": "Chaos engineering for security implements operational resilience testing requirements mandated by DORA."
+    },
+    {
+      "source": "Shadow AI",
+      "target": "Agentic AI",
+      "relation": "enables",
+      "description": "Unauthorized shadow AI usage creates unmanaged agentic AI deployments with uncontrolled system access."
+    },
+    {
+      "source": "AI-Driven Defense",
+      "target": "Continuous Threat Exposure Management",
+      "relation": "enables",
+      "description": "AI-powered threat hunting and anomaly detection accelerate continuous threat exposure management workflows."
+    }
+  ]
+}

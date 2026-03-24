@@ -1,0 +1,312 @@
+{
+  "source": "research__go-with-wasm.txt",
+  "extracted_at": "2026-03-03T22:30:00Z",
+  "entities": [
+    {
+      "name": "WebAssembly",
+      "type": "Technology",
+      "description": "Binary instruction format for stack-based virtual machine. Portable compilation target for C/C++/Rust/Go. Runs in browsers and server-side runtimes."
+    },
+    {
+      "name": "Go WASM Compilation",
+      "type": "Concept",
+      "description": "Go compiles to WASM via GOOS=js (browser, wasm_exec.js) and GOOS=wasip1 (WASI, standalone). Go 1.24 adds go:wasmexport for reactor mode."
+    },
+    {
+      "name": "TinyGo",
+      "type": "Technology",
+      "description": "LLVM-based alternative Go compiler. Produces 10-100x smaller WASM binaries (50-500KB vs 2-10MB). Essential for browser and edge deployment."
+    },
+    {
+      "name": "wazero",
+      "type": "Technology",
+      "description": "Pure Go, zero-dependency WASM runtime. No CGO. 1.2-3x overhead. ~15MB Docker. Cross-compilation friendly. Recommended default for Go apps."
+    },
+    {
+      "name": "wasmtime-go",
+      "type": "Technology",
+      "description": "Go bindings for Wasmtime (Bytecode Alliance). Requires CGO. Highest performance (Cranelift JIT). WASI P2 + Component Model. x86_64 only."
+    },
+    {
+      "name": "wasmer-go",
+      "type": "Technology",
+      "description": "Go bindings for Wasmer runtime. Requires CGO. Multiple backends (Cranelift, LLVM, Singlepass). Less actively maintained."
+    },
+    {
+      "name": "WASI",
+      "type": "Technology",
+      "description": "WebAssembly System Interface. Standardized syscall API. P1 (stable, filesystem/stdio), P2 (Component Model, networking), P3 (async I/O for goroutines)."
+    },
+    {
+      "name": "WASI Preview 1",
+      "type": "Concept",
+      "description": "Stable WASI milestone (wasi_snapshot_preview1). Provides filesystem, clock, random, env vars, args, stdio. No networking or async I/O."
+    },
+    {
+      "name": "WASI Preview 2",
+      "type": "Concept",
+      "description": "Released early 2024. Adds Component Model, wasi-http, wasi-sockets (TCP/UDP), wasi-cli, WIT interfaces. Wasmtime has full support."
+    },
+    {
+      "name": "WASI Preview 3",
+      "type": "Concept",
+      "description": "Expected 2025-2026. Native async I/O enabling goroutine-compatible concurrency. Full TCP/UDP. Go proposal: golang/go#77141 (wasip3)."
+    },
+    {
+      "name": "Component Model",
+      "type": "Concept",
+      "description": "W3C draft standard for composable WASM modules with typed WIT interfaces. Async functions, typed streams, composable futures. Wasmtime first to support."
+    },
+    {
+      "name": "WIT",
+      "type": "Technology",
+      "description": "WebAssembly Interface Types. Interface definition language for Component Model. Defines typed imports/exports between WASM components."
+    },
+    {
+      "name": "Reactor Mode",
+      "type": "Concept",
+      "description": "Go 1.24 WASM build mode (-buildmode=c-shared). Modules use _initialize instead of _start, stay alive for repeated exported function calls. Key for plugins."
+    },
+    {
+      "name": "go:wasmexport",
+      "type": "Concept",
+      "description": "Go 1.24 directive to export Go functions from WASM module. Makes functions callable by host application. Works with reactor mode."
+    },
+    {
+      "name": "go:wasmimport",
+      "type": "Concept",
+      "description": "Go directive to import host functions into Go WASM module. Used internally for WASI syscalls. Developers can import custom host functions."
+    },
+    {
+      "name": "proxy-wasm",
+      "type": "Technology",
+      "description": "Open-source ABI specification for proxy WASM extensions. Supported by Envoy, Istio, Kong. Go SDK via TinyGo (tetratelabs/proxy-wasm-go-sdk)."
+    },
+    {
+      "name": "Fermyon Spin",
+      "type": "Technology",
+      "description": "Open-source serverless WASM framework. CNCF project (Jan 2025). ~0.5ms cold starts. Supports Go via TinyGo SDK. HTTP/Redis/cron triggers."
+    },
+    {
+      "name": "SpinKube",
+      "type": "Technology",
+      "description": "Run Spin WASM workloads natively on Kubernetes. CNCF project. containerd shims for WASM containers alongside traditional containers."
+    },
+    {
+      "name": "Fastly Compute",
+      "type": "Technology",
+      "description": "Edge computing platform with WASM support. Sub-millisecond cold starts. Go/TinyGo support. Global CDN distribution."
+    },
+    {
+      "name": "WasmEdge",
+      "type": "Technology",
+      "description": "WASM runtime with AI/ML optimizations (WASI-NN). Go SDK (WasmEdge-Go). Kubernetes container runtime integration. Requires CGO."
+    },
+    {
+      "name": "wasm-opt",
+      "type": "Technology",
+      "description": "Binaryen post-compilation WASM optimizer. Language-agnostic. 5-20% additional size reduction. Levels: -O1 to -O4, -Os, -Oz."
+    },
+    {
+      "name": "wasm_exec.js",
+      "type": "Concept",
+      "description": "JavaScript glue code for GOOS=js Go WASM target. Provides Go runtime bridge in browser. NOT needed for WASI target."
+    },
+    {
+      "name": "Host Functions",
+      "type": "Pattern",
+      "description": "Bridge between WASM sandbox and host system. wazero NewHostModuleBuilder defines functions WASM modules can call. Controlled API exposure."
+    },
+    {
+      "name": "WASM Plugin System",
+      "type": "Pattern",
+      "description": "Architecture where host Go app embeds wazero, loads .wasm plugins at runtime. Sandboxed, multi-language, deny-by-default security model."
+    },
+    {
+      "name": "Envoy",
+      "type": "Technology",
+      "description": "High-performance proxy. Supports WASM extensions via proxy-wasm ABI. Dynamic loading without recompilation. 10-20% overhead vs native C++."
+    },
+    {
+      "name": "WASIX",
+      "type": "Concept",
+      "description": "Wasmer's non-standard WASI extension adding fork(), threads, sockets. Risks ecosystem fragmentation. Not endorsed by W3C/Bytecode Alliance."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go WASM Compilation",
+      "target": "WebAssembly",
+      "relation": "implements",
+      "description": "Go compiles to WebAssembly via GOOS=js (browser) and GOOS=wasip1 (WASI) targets."
+    },
+    {
+      "source": "TinyGo",
+      "target": "Go WASM Compilation",
+      "relation": "alternative_to",
+      "description": "TinyGo is LLVM-based alternative producing 10-100x smaller WASM binaries than standard Go compiler."
+    },
+    {
+      "source": "TinyGo",
+      "target": "WebAssembly",
+      "relation": "implements",
+      "description": "TinyGo compiles Go to WASM with targets: wasm (browser), wasi (P1), wasip2 (P2)."
+    },
+    {
+      "source": "wazero",
+      "target": "WebAssembly",
+      "relation": "implements",
+      "description": "wazero is a pure Go WASM runtime with zero dependencies. No CGO required."
+    },
+    {
+      "source": "wasmtime-go",
+      "target": "WebAssembly",
+      "relation": "implements",
+      "description": "wasmtime-go provides Go bindings for Wasmtime runtime. Requires CGO. Highest performance."
+    },
+    {
+      "source": "wasmer-go",
+      "target": "WebAssembly",
+      "relation": "implements",
+      "description": "wasmer-go provides Go bindings for Wasmer runtime. Requires CGO. Less maintained."
+    },
+    {
+      "source": "wazero",
+      "target": "wasmtime-go",
+      "relation": "alternative_to",
+      "description": "wazero (no CGO, broader platform) vs wasmtime-go (CGO, higher perf, Component Model). wazero recommended default."
+    },
+    {
+      "source": "WASI",
+      "target": "WebAssembly",
+      "relation": "extends",
+      "description": "WASI provides standardized system interface for WASM, enabling filesystem, networking, and OS-level operations."
+    },
+    {
+      "source": "WASI Preview 2",
+      "target": "WASI Preview 1",
+      "relation": "extends",
+      "description": "P2 adds Component Model, wasi-http, wasi-sockets, WIT interfaces on top of P1 filesystem/stdio."
+    },
+    {
+      "source": "WASI Preview 3",
+      "target": "WASI Preview 2",
+      "relation": "extends",
+      "description": "P3 adds native async I/O enabling goroutine-compatible concurrency. Expected 2025-2026."
+    },
+    {
+      "source": "Component Model",
+      "target": "WASI Preview 2",
+      "relation": "enables",
+      "description": "Component Model introduced in WASI P2 for composable WASM modules with typed WIT interfaces."
+    },
+    {
+      "source": "WIT",
+      "target": "Component Model",
+      "relation": "enables",
+      "description": "WIT (WebAssembly Interface Types) defines typed interfaces for Component Model module composition."
+    },
+    {
+      "source": "Reactor Mode",
+      "target": "go:wasmexport",
+      "relation": "uses",
+      "description": "Reactor mode (-buildmode=c-shared) enables go:wasmexport functions to be called repeatedly on live modules."
+    },
+    {
+      "source": "go:wasmexport",
+      "target": "Go WASM Compilation",
+      "relation": "extends",
+      "description": "Go 1.24 directive exporting Go functions from WASM module, enabling plugin and reactor patterns."
+    },
+    {
+      "source": "go:wasmimport",
+      "target": "Host Functions",
+      "relation": "implements",
+      "description": "go:wasmimport wraps host functions for use within Go WASM modules, including custom host APIs."
+    },
+    {
+      "source": "proxy-wasm",
+      "target": "Envoy",
+      "relation": "extends",
+      "description": "proxy-wasm ABI allows writing Envoy extensions in Go/TinyGo without recompiling Envoy."
+    },
+    {
+      "source": "proxy-wasm",
+      "target": "TinyGo",
+      "relation": "uses",
+      "description": "proxy-wasm Go SDK requires TinyGo compiler for WASM output targeting Envoy."
+    },
+    {
+      "source": "Fermyon Spin",
+      "target": "TinyGo",
+      "relation": "uses",
+      "description": "Fermyon Spin uses TinyGo to compile Go serverless functions with ~0.5ms cold starts."
+    },
+    {
+      "source": "Fermyon Spin",
+      "target": "WASI",
+      "relation": "uses",
+      "description": "Spin runs WASM modules targeting WASI for serverless edge computing."
+    },
+    {
+      "source": "SpinKube",
+      "target": "Fermyon Spin",
+      "relation": "extends",
+      "description": "SpinKube runs Spin WASM workloads natively on Kubernetes via containerd shims."
+    },
+    {
+      "source": "SpinKube",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "SpinKube extends Kubernetes to run WASM containers alongside traditional containers. CNCF project."
+    },
+    {
+      "source": "Fastly Compute",
+      "target": "WebAssembly",
+      "relation": "uses",
+      "description": "Fastly Compute runs WASM modules at the edge for sub-millisecond cold starts and global distribution."
+    },
+    {
+      "source": "WASM Plugin System",
+      "target": "wazero",
+      "relation": "uses",
+      "description": "Plugin systems embed wazero runtime in Go apps to load and execute sandboxed .wasm plugins."
+    },
+    {
+      "source": "WASM Plugin System",
+      "target": "Host Functions",
+      "relation": "uses",
+      "description": "Plugin systems expose controlled APIs to WASM plugins via host functions (deny-by-default)."
+    },
+    {
+      "source": "WASM Plugin System",
+      "target": "Reactor Mode",
+      "relation": "uses",
+      "description": "Reactor mode keeps WASM plugins alive for repeated function calls, essential for plugin architectures."
+    },
+    {
+      "source": "wasm-opt",
+      "target": "TinyGo",
+      "relation": "complements",
+      "description": "wasm-opt (Binaryen) post-processes TinyGo WASM output for 5-20% additional size reduction."
+    },
+    {
+      "source": "WasmEdge",
+      "target": "WebAssembly",
+      "relation": "implements",
+      "description": "WasmEdge is a WASM runtime with AI/ML optimizations and Kubernetes integration. Requires CGO for Go SDK."
+    },
+    {
+      "source": "WASIX",
+      "target": "WASI",
+      "relation": "extends",
+      "description": "WASIX is Wasmer's non-standard fork adding threads, fork(), sockets. Risks ecosystem fragmentation."
+    },
+    {
+      "source": "Host Functions",
+      "target": "wazero",
+      "relation": "uses",
+      "description": "wazero's NewHostModuleBuilder API defines host functions that WASM modules can call via imports."
+    }
+  ]
+}

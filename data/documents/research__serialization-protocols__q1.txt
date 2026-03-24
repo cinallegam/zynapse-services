@@ -1,0 +1,115 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Serialization & Protocols
+SUB-QUESTION: Q1 - What are the major serialization formats (Protobuf, JSON, MessagePack, Avro, FlatBuffers, Cap'n Proto, CBOR, BSON), their encoding approaches, and performance characteristics?
+PROCESSED: 2026-03-04
+============================================================
+
+## Overview of Serialization Formats
+
+Data serialization formats can be categorized into two main groups: schema-based formats (requiring a predefined schema) and schema-less/simple formats (self-describing). Each has distinct encoding approaches, performance characteristics, and ideal use cases.
+
+## Schema-Based Formats
+
+### Protocol Buffers (Protobuf)
+- **Creator**: Google
+- **Encoding**: Base 128 varint encoding for numeric types with Tag-Length-Value (TLV) encoding. Tags can take up to 2 bytes, lengths up to 10 bytes.
+- **Schema**: `.proto` files define message structures; code generation via `protoc` or `buf`
+- **Performance**: 3-10x smaller than JSON, 20-100x faster parsing. In benchmarks (10,000 operations): serialization 89ms vs JSON 245ms (64% faster), deserialization 102ms vs JSON 312ms (67% faster), message size 82 bytes vs JSON 187 bytes (56% smaller)
+- **Use Cases**: gRPC microservices, IoT telemetry, high-performance APIs
+- **Strengths**: Excellent backward/forward compatibility, strong ecosystem, language-neutral code generation
+- **Limitations**: Not human-readable, requires schema definition, binary payloads harder to debug
+
+### Apache Avro
+- **Creator**: Apache Software Foundation (part of Hadoop ecosystem)
+- **Encoding**: Variable-length zigzag encoding for int and long types (similar to Protobuf's varint). Schema stored with data or in registry.
+- **Schema**: JSON-based schema definition. Writer schema and reader schema can differ (schema resolution)
+- **Performance**: More space-efficient encoding than Protobuf in some cases, but slower to read/write. Better compression ratios for large datasets.
+- **Use Cases**: Big data pipelines, Kafka event streaming, Hadoop ecosystem, data warehousing
+- **Strengths**: Excellent schema evolution (writer/reader schema model), native Kafka integration, schema stored alongside data
+- **Limitations**: No optional keyword (uses union-with-null pattern), more complex schema definition, primarily Java ecosystem
+
+### FlatBuffers
+- **Creator**: Google (designed for game development)
+- **Encoding**: Table-based encoding with offsets to values. Aligns to scalar type (more space-efficient than Cap'n Proto). Zero-copy access.
+- **Schema**: `.fbs` schema files with code generation
+- **Performance**: Dramatically faster than Protobuf for decoding. Benchmarks (1 million iterations): FlatBuffers decode 0.08s vs Protobuf LITE 302s. Encode: FlatBuffers 3.2s vs Protobuf 185s. Wire size: FlatBuffers 344 bytes vs Protobuf 228 bytes (FlatBuffers larger uncompressed but competitive with compression: 220 vs 174 bytes)
+- **Use Cases**: Real-time systems, game engines, IoT edge processing, Lambda@Edge, GameLift multiplayer state sync
+- **Strengths**: Zero-copy deserialization (no parsing overhead), minimal memory allocation, data readable directly from buffer
+- **Limitations**: Larger wire format than Protobuf, more complex API, smaller ecosystem
+
+### Cap'n Proto
+- **Creator**: Kenton Varda (original Protobuf v2 author)
+- **Encoding**: Internal data representation is identical to encoded representation — zero serialization/deserialization step. 8-byte aligned segments.
+- **Schema**: `.capnp` schema files
+- **Performance**: Best-in-class for serialization speed (effectively zero). Competitive compression ratios with Protobuf. "Time travel" RPC feature allows pipelining calls before previous results arrive.
+- **Use Cases**: Ultra-low-latency systems, inter-process communication, systems where serialization overhead matters
+- **Strengths**: True zero-copy, unique RPC "time travel" pipelining, no encode/decode step
+- **Limitations**: Larger uncompressed wire format (8-byte alignment), smaller ecosystem than Protobuf, fewer language bindings
+
+### Apache Thrift
+- **Creator**: Facebook (now Apache project)
+- **Encoding**: Multiple serialization formats: Binary (fixed-size, fastest), Compact (variable-length, smallest), JSON (human-readable)
+- **Schema**: `.thrift` IDL files with code generation for 20+ languages
+- **Performance**: Best throughput among protocol-based serialization methods. Compact protocol competitive with Protobuf on size.
+- **Use Cases**: Multi-language distributed systems, services needing flexible serialization
+- **Strengths**: Multiple serialization format options, extensive language support (20+), flexible transport protocols (TCP, HTTP, Kafka)
+- **Limitations**: Less active development than gRPC ecosystem, complex setup, weaker streaming support
+
+## Schema-Less / Simple Formats
+
+### MessagePack
+- **Description**: "Binary JSON" — maintains same structure as JSON but in compressed binary format
+- **Encoding**: Type-prefixed encoding similar to JSON structure but binary. No schema required.
+- **Performance**: 50-70% smaller payloads compared to JSON. Up to 25% Lambda runtime improvement. 30-40% API Gateway cost reduction.
+- **Use Cases**: REST/HTTP payload compression, caching layers, session storage, Kinesis event encoding
+- **Strengths**: Easiest migration from JSON (minimal code changes), no schema required, widely supported
+- **Limitations**: No schema validation, not as compact as Protobuf/Avro, limited type system
+
+### CBOR (Concise Binary Object Representation)
+- **Creator**: IETF (RFC 8949)
+- **Encoding**: Self-describing binary format with embedded data types. Similar to JSON structure but optimized for constrained environments.
+- **Performance**: ~60% message size reduction for constrained devices. Natively supported in AWS IoT Core.
+- **Use Cases**: IoT devices, constrained environments, MQTT payloads, embedded systems
+- **Strengths**: IETF standard, native AWS IoT Core support, self-describing (no external schema needed), good for constrained devices
+- **Limitations**: Smaller ecosystem than MessagePack, less human tooling
+
+### BSON (Binary JSON)
+- **Creator**: MongoDB
+- **Encoding**: Binary-encoded JSON-like documents with additional types (Date, Binary, ObjectId, Decimal128)
+- **Performance**: Competitive compression with CBOR and Protobuf. Slightly larger than MessagePack due to richer type system.
+- **Use Cases**: MongoDB storage, document databases, applications needing rich types beyond JSON
+- **Strengths**: Rich type system, native MongoDB integration, traversable without full deserialization
+- **Limitations**: Larger than other binary formats, primarily MongoDB ecosystem
+
+## Benchmark Summary (2024-2025)
+
+From empirical studies:
+- **Best throughput**: Thrift (protocol-based), MessagePack (binary)
+- **Best compression**: Cap'n Proto packed, Protobuf, CBOR, BSON, Thrift (all competitive)
+- **Best decode speed**: FlatBuffers, Cap'n Proto (zero-copy)
+- **Best encode speed**: Cap'n Proto (zero serialization), FlatBuffers
+- **Best for text-based**: JSON (lightweight markup, smaller than YAML/XML)
+- **Best ecosystem**: Protobuf (widest adoption, most tools)
+
+## Selection Guide
+
+| Scenario | Recommended Format |
+|----------|-------------------|
+| Microservices (gRPC) | Protocol Buffers |
+| Big data / Kafka | Apache Avro |
+| Real-time / Gaming | FlatBuffers |
+| Ultra-low latency IPC | Cap'n Proto |
+| JSON replacement (easy) | MessagePack |
+| IoT constrained devices | CBOR |
+| Document databases | BSON |
+| Multi-language legacy | Apache Thrift |
+| Human readability needed | JSON |
+
+REFERENCES:
+- Data Serialization Formats: https://lik.ai/blog/data-serialization-formats/
+- FlatBuffers Benchmarks: https://flatbuffers.dev/benchmarks/
+- Optimizing API Performance with Binary Formats: https://www.cloudthat.com/resources/blog/optimizing-api-performance-with-protocol-buffers-flatbuffers-messagepack-and-cbor
+- Protobuf vs JSON Benchmarks: https://jsontotable.org/blog/protobuf/protobuf-vs-json
+- Streaming Technologies and Serialization Protocols Empirical Analysis: https://arxiv.org/html/2407.13494v2
+- JSON-compatible Binary Serialization Benchmark: https://arxiv.org/abs/2201.03051

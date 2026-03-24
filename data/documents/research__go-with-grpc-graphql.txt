@@ -1,0 +1,280 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Go with gRPC & GraphQL
+PROCESSED: 2026-03-04
+============================================================
+
+## OVERVIEW
+
+Go has become one of the premier languages for building high-performance API services, with gRPC and GraphQL representing two of the most important paradigms for modern backend architecture. gRPC, powered by Protocol Buffers and HTTP/2, excels at internal microservice communication with binary serialization that is 3-10x smaller than JSON and up to 10x faster for parsing. GraphQL, typically implemented in Go via gqlgen, provides a flexible query language that lets clients request exactly the data they need, solving the over-fetching and under-fetching problems of traditional REST APIs.
+
+The dominant production pattern in 2025-2026 combines both: a **GraphQL Backend for Frontend (BFF)** built with gqlgen serves as the client-facing API layer, while **gRPC microservices** handle internal domain logic and inter-service communication. This architecture leverages the strengths of each: GraphQL's client flexibility for web and mobile consumers, and gRPC's performance for service-to-service calls. Go's goroutines, strong typing, and excellent concurrency model make it ideal for both sides of this architecture.
+
+The ecosystem has matured significantly with Connect-Go (browser-compatible gRPC without proxies), buf (modern protobuf toolchain replacing raw protoc), gqlgen's schema-first code generation, and comprehensive OpenTelemetry instrumentation for both protocols. Production patterns around error handling, authentication propagation, dataloaders, and observability are now well-established in the Go community.
+
+## KEY CONCEPTS
+
+1. **gRPC (Google Remote Procedure Call)**
+   - Description: High-performance RPC framework using HTTP/2 and Protocol Buffers for binary serialization with four RPC types (unary, server streaming, client streaming, bidirectional)
+   - Why it matters: Up to 10x faster than REST; ideal for Go microservice communication with strong contracts
+
+2. **Protocol Buffers (Protobuf)**
+   - Description: Language-neutral binary serialization format using .proto schema files. Code generation via protoc/buf produces Go structs and service interfaces
+   - Why it matters: 3-10x smaller payloads than JSON, 20-100x faster parsing; enables gRPC's performance
+
+3. **gqlgen**
+   - Description: Go's de facto GraphQL library using schema-first approach. Define SDL schema, generate type-safe resolver interfaces, implement business logic
+   - Why it matters: Most popular Go GraphQL library (10k+ stars), type-safe code generation, active ecosystem
+
+4. **Connect-Go**
+   - Description: Slim library supporting three protocols simultaneously (Connect, gRPC, gRPC-Web) over standard net/http. Browser-compatible without Envoy proxy
+   - Why it matters: Modern alternative to grpc-go; works with HTTP/1.1, uses standard Go HTTP stack, interoperable with grpc-go
+
+5. **GraphQL BFF (Backend for Frontend)**
+   - Description: Architecture pattern where a GraphQL server (gqlgen) serves as the client-facing API layer, calling gRPC microservices via resolvers
+   - Why it matters: Combines GraphQL client flexibility with gRPC internal performance; dominant Go microservices pattern
+
+6. **buf**
+   - Description: Modern protobuf toolchain replacing raw protoc. Provides linting, breaking change detection, code generation, and Buf Schema Registry (BSR)
+   - Why it matters: Dramatically improves protobuf developer experience; standard in Go gRPC projects
+
+7. **Dataloaders**
+   - Description: Pattern for batching and caching database queries within a GraphQL request to solve the N+1 problem. Go implementation: dataloadgen
+   - Why it matters: Non-negotiable for production GraphQL; reduces N+1 queries from 101 to 2 queries
+
+8. **gRPC Interceptors**
+   - Description: Middleware for gRPC — four types (unary server, stream server, unary client, stream client). Chain with ChainUnaryInterceptor/ChainStreamInterceptor
+   - Why it matters: Production gRPC requires interceptors for auth, logging, metrics, recovery, validation
+
+9. **go-grpc-middleware**
+   - Description: Community ecosystem of production-ready gRPC interceptors: auth, logging (zap/slog), recovery, validation, rate limiting, retry, Prometheus, selector
+   - Why it matters: Battle-tested middleware collection; saves significant development time
+
+10. **gRPC-Gateway**
+    - Description: Reverse proxy that translates REST HTTP/JSON to gRPC. Auto-generated from proto annotations
+    - Why it matters: Exposes gRPC services as REST APIs for backward compatibility or external consumers
+
+11. **gRPC Streaming**
+    - Description: Four RPC types beyond unary: server streaming, client streaming, bidirectional streaming over HTTP/2
+    - Why it matters: Native real-time communication; more efficient than WebSocket for high-throughput scenarios
+
+12. **GraphQL Subscriptions**
+    - Description: Real-time GraphQL updates via WebSocket. gqlgen supports channel-based subscription resolvers
+    - Why it matters: Enables real-time features (notifications, live updates) in GraphQL APIs
+
+13. **OpenTelemetry for Go gRPC/GraphQL**
+    - Description: Vendor-neutral instrumentation via otelgrpc (gRPC interceptors) and otelgqlgen (GraphQL middleware) for distributed tracing
+    - Why it matters: End-to-end trace visibility from GraphQL request through gRPC to database
+
+14. **protovalidate**
+    - Description: CEL-based validation rules defined in .proto files, enforced via gRPC interceptor (bufbuild/protovalidate-go)
+    - Why it matters: Validation at the schema level, auto-enforced without manual code
+
+15. **bufconn**
+    - Description: In-memory gRPC connection for testing (google.golang.org/grpc/test/bufconn). Creates listener without network overhead
+    - Why it matters: Enables fast, reliable unit testing of gRPC services in Go
+
+## KEY RELATIONSHIPS
+
+- gRPC depends on Protocol Buffers for schema definition and binary serialization
+- gRPC depends on HTTP/2 for multiplexing, streaming, and connection efficiency
+- Connect-Go extends gRPC by adding HTTP/1.1 and browser compatibility without proxy
+- Connect-Go is interoperable with grpc-go (clients/servers work cross-library)
+- gqlgen implements the schema-first approach to GraphQL in Go
+- GraphQL BFF uses gqlgen for the client-facing API layer
+- GraphQL BFF uses gRPC clients to call backend microservices
+- Dataloaders solve gqlgen's N+1 problem by batching resolver database calls
+- go-grpc-middleware provides production interceptors for gRPC servers
+- gRPC interceptors are equivalent to HTTP middleware for cross-cutting concerns
+- buf replaces protoc as the modern protobuf toolchain for Go projects
+- gRPC-Gateway exposes gRPC services as REST APIs via proto annotations
+- OpenTelemetry instruments both gRPC (otelgrpc) and GraphQL (otelgqlgen) for unified tracing
+- protovalidate uses CEL expressions in proto files enforced by gRPC interceptor
+- bufconn enables unit testing gRPC services without network overhead
+- gRPC status codes map to GraphQL error extensions for BFF error handling
+- gRPC metadata propagates auth tokens and trace context from GraphQL resolvers
+- CQRS pattern maps naturally: GraphQL queries → gRPC read services, mutations → write services
+- GraphQL complexity limits prevent query abuse that could amplify gRPC calls
+- gRPC health checking integrates with Kubernetes liveness/readiness probes
+
+## DETAILED FINDINGS
+
+### Building gRPC Services in Go
+
+Go's gRPC ecosystem is built on `google.golang.org/grpc` (reference implementation) and `connectrpc.com/connect` (modern alternative). Code generation from .proto files produces strongly-typed Go interfaces that map naturally to Go's interface patterns.
+
+The ecosystem has standardized on **buf** for protobuf tooling, replacing the complex protoc toolchain. buf provides linting (buf lint), breaking change detection (buf breaking), and the Buf Schema Registry for sharing proto modules.
+
+Four RPC types serve different communication patterns: unary (request-response), server streaming (one request, many responses), client streaming (many requests, one response), and bidirectional streaming (concurrent independent streams). Go's goroutines handle concurrent streams efficiently.
+
+**Connect-Go** has emerged as the modern gRPC library for Go. It supports three protocols simultaneously (Connect, gRPC, gRPC-Web), works over HTTP/1.1 and HTTP/2, and uses standard `net/http` handlers. This makes it browser-compatible without needing an Envoy proxy, while remaining fully interoperable with traditional grpc-go clients and servers.
+
+### Building GraphQL APIs with gqlgen
+
+gqlgen is the undisputed Go GraphQL standard. Its schema-first approach means you write `.graphqls` files, then generate type-safe Go resolvers. The generated project structure separates concerns: schema definition, generated runtime code, model types, and resolver implementations.
+
+**Dataloaders are critical** for production GraphQL. Without them, nested queries cause N+1 database calls. The `vikstrous/dataloadgen` library batches resolver calls within a configurable time window (typically 1ms) and executes a single bulk query. This is implemented as HTTP middleware injecting loaders into the request context.
+
+Advanced features include **directives** for field-level authorization (`@hasRole`), **complexity limits** to prevent abuse, **field collection** for query optimization, and **custom scalars** for proper type handling.
+
+### Combining gRPC and GraphQL — The BFF Pattern
+
+The dominant Go architecture pattern: gqlgen BFF → gRPC microservices. The BFF handles client-specific concerns (authentication, data aggregation, query optimization) while gRPC services handle domain logic.
+
+Key implementation details:
+- **Resolver struct** holds gRPC client connections (created once at startup, not per request)
+- **Proto-to-GraphQL conversion** functions translate between protobuf types and GraphQL models
+- **Error mapping** converts gRPC status codes to GraphQL error extensions
+- **Context propagation** forwards auth tokens and trace IDs as gRPC metadata
+- **Dataloaders + BatchGet RPCs** combine for optimal batching across the network boundary
+
+The pattern supports CQRS naturally: GraphQL queries → read-optimized gRPC services, mutations → write services, subscriptions → event streaming.
+
+### Production Patterns
+
+**Error handling** requires mapping gRPC status codes (NotFound, PermissionDenied, InvalidArgument) to GraphQL error extensions (NOT_FOUND, FORBIDDEN, BAD_USER_INPUT) without exposing internal implementation details.
+
+**Authentication** flows through HTTP middleware (JWT extraction) → GraphQL context → gRPC metadata. The go-grpc-middleware auth package provides a customizable `AuthFunc` interceptor.
+
+**Observability** with OpenTelemetry provides end-to-end tracing: HTTP span → GraphQL resolver span → gRPC client span → gRPC server span → DB span, all sharing the same trace ID.
+
+**Testing** leverages bufconn for in-memory gRPC testing, httptest for GraphQL integration tests, and testcontainers for full integration tests with real databases.
+
+### Trade-offs and Best Practices
+
+gRPC excels at performance (binary serialization, HTTP/2 multiplexing, bidirectional streaming) but has poor browser support (mitigated by Connect-Go) and harder debugging (binary payloads). GraphQL excels at client flexibility and data aggregation but introduces complexity with N+1 queries, caching, and query cost management.
+
+The Go community consensus for large systems: use both. gRPC internally, GraphQL externally, with a BFF mediating between them.
+
+## TOOLS & TECHNOLOGIES
+
+### gRPC Ecosystem
+- **google.golang.org/grpc**: Reference Go gRPC implementation
+- **connectrpc.com/connect**: Modern multi-protocol gRPC library
+- **buf.build/buf**: Modern protobuf toolchain (lint, breaking, generate, BSR)
+- **protoc-gen-go**: Protobuf Go code generator
+- **protoc-gen-connect-go**: Connect-Go code generator
+- **grpc-ecosystem/go-grpc-middleware/v2**: Production interceptor collection
+- **bufbuild/protovalidate-go**: CEL-based proto message validation
+- **grpc-ecosystem/grpc-gateway**: REST reverse proxy for gRPC
+- **grpcurl**: Command-line gRPC client (like curl for gRPC)
+- **Evans**: Interactive gRPC client with REPL
+
+### GraphQL Ecosystem
+- **99designs/gqlgen**: Schema-first GraphQL Go library (de facto standard)
+- **vikstrous/dataloadgen**: Generic dataloader for N+1 prevention
+- **vektah/gqlparser**: GraphQL query parser used by gqlgen
+- **graphql-go/graphql**: Code-first GraphQL (less popular alternative)
+- **graph-gophers/graphql-go**: Struct-tag based GraphQL
+
+### Observability
+- **otelgrpc**: OpenTelemetry gRPC interceptors
+- **otelgqlgen**: OpenTelemetry gqlgen middleware
+- **go-grpc-middleware/providers/prometheus**: Prometheus metrics for gRPC
+
+### Testing
+- **google.golang.org/grpc/test/bufconn**: In-memory gRPC testing
+- **net/http/httptest**: Standard Go HTTP testing (works with gqlgen and Connect-Go)
+- **testcontainers-go**: Containerized integration testing
+
+## TRADE-OFFS & COMPARISONS
+
+### gRPC vs GraphQL in Go
+
+| Dimension | gRPC (grpc-go / connect-go) | GraphQL (gqlgen) |
+|-----------|----------------------------|-------------------|
+| Performance | Excellent (binary, HTTP/2) | Good (JSON, flexible) |
+| Type Safety | Proto contracts | SDL schema + codegen |
+| Browser Support | Connect-Go: yes; grpc-go: needs proxy | Native (HTTP/JSON) |
+| Client Flexibility | Fixed responses | Client-driven queries |
+| Streaming | Native bidirectional | WebSocket subscriptions |
+| N+1 Problem | N/A (explicit calls) | Requires dataloaders |
+| Debugging | Hard (binary) | Easy (JSON, playground) |
+| Testing | bufconn (in-memory) | httptest (standard) |
+| Ecosystem | Very mature | Mature (gqlgen dominant) |
+
+### grpc-go vs Connect-Go
+
+| Feature | grpc-go | Connect-Go |
+|---------|---------|------------|
+| HTTP/1.1 | No | Yes |
+| Browser native | No (needs Envoy proxy) | Yes |
+| Standard net/http | No (custom server) | Yes |
+| Protocols | gRPC only | Connect + gRPC + gRPC-Web |
+| Interoperability | N/A | Full with grpc-go |
+| Ecosystem | Largest | Growing |
+| Maintained by | Google/gRPC team | Buf team |
+
+### When to Use Each
+
+| Scenario | Recommendation |
+|----------|---------------|
+| Internal microservices | gRPC (grpc-go or connect-go) |
+| Client-facing API | GraphQL (gqlgen) |
+| Browser-facing gRPC | Connect-Go |
+| Large distributed system | GraphQL BFF + gRPC microservices |
+| Simple CRUD service | REST or Connect-Go |
+| Real-time streaming | gRPC bidirectional streaming |
+| Complex data aggregation | GraphQL |
+| Polyglot services | gRPC (cross-language codegen) |
+
+## BEST PRACTICES
+
+### Architecture
+1. Use GraphQL BFF + gRPC microservices for large Go systems
+2. Keep gRPC for internal communication, GraphQL for client-facing APIs
+3. Create gRPC connections once at startup, inject into resolver struct
+4. Design BatchGet gRPC methods for dataloader integration
+5. Map gRPC errors to GraphQL errors without leaking internals
+
+### gRPC Development
+1. Use buf instead of raw protoc for all proto tooling
+2. Consider Connect-Go for new projects (HTTP/1.1, browser-native, standard net/http)
+3. Chain interceptors: tracing → metrics → logging → rate limit → auth → recovery → validation
+4. Implement health checking with `grpc/health` for Kubernetes
+5. Use graceful shutdown with `GracefulStop()`
+6. Enable reflection in development for grpcurl debugging
+7. Use protovalidate for schema-level message validation
+8. Version proto packages carefully; use buf breaking in CI
+
+### GraphQL Development (gqlgen)
+1. Always use schema-first approach
+2. Implement dataloaders — non-negotiable for production
+3. Set complexity limits with `extension.FixedComplexityLimit()`
+4. Use directives for authorization (`@hasRole`, `@authenticated`)
+5. Disable introspection in production
+6. Use field collection to optimize database queries
+7. Separate GraphQL models from database entities
+
+### Observability
+1. Instrument both gRPC (otelgrpc) and GraphQL (otelgqlgen) with OpenTelemetry
+2. Propagate trace context from GraphQL through gRPC to database
+3. Use structured logging with trace ID correlation
+4. Monitor per-resolver latency and per-method gRPC metrics
+5. Use composite sampling (100% errors, probabilistic for normal traffic)
+
+### Testing
+1. Use bufconn for fast in-memory gRPC unit tests
+2. Use httptest for GraphQL integration tests
+3. Use testcontainers for full integration tests with real databases
+4. Test proto-to-GraphQL conversion functions thoroughly
+5. Validate schema changes don't break clients (schema diffing)
+
+## REFERENCES
+
+- gRPC Go Quick Start: https://grpc.io/docs/languages/go/quickstart/
+- gRPC Go Basics Tutorial: https://grpc.io/docs/languages/go/basics/
+- Connect-Go Getting Started: https://connectrpc.com/docs/go/getting-started/
+- VictoriaMetrics gRPC Guide: https://victoriametrics.com/blog/go-grpc-basic-streaming-interceptor/
+- gqlgen Getting Started: https://gqlgen.com/getting-started/
+- gqlgen Dataloaders: https://gqlgen.com/reference/dataloaders/
+- go-grpc-middleware: https://github.com/grpc-ecosystem/go-grpc-middleware
+- GraphQL BFF + gRPC Microservices: https://blog.stackademic.com/learn-grpc-graphql-and-kubernetes-by-building-microservices-in-go-part-2-graphql-bff-cefff3536591
+- gRPC vs GraphQL WunderGraph: https://wundergraph.com/blog/is-grpc-really-better-for-microservices-than-graphql
+- gRPC vs GraphQL Security 2026: https://www.levo.ai/resources/blogs/grpc-vs-graphql-api-security
+- OpenTelemetry gRPC Go: https://uptrace.dev/guides/opentelemetry-go-grpc
+- OTel gRPC Interceptors: https://oneuptime.com/blog/post/2026-02-06-instrument-go-grpc-services-opentelemetry-interceptors/view
+- buf.build: https://buf.build
+- gRPC-Gateway: https://grpc-ecosystem.github.io/grpc-gateway/
+- gRPC Health Checking: https://grpc.io/docs/guides/health-checking/
+- gRPC Graceful Shutdown: https://grpc.io/docs/guides/server-graceful-stop/

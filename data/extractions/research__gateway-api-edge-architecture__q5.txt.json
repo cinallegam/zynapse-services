@@ -1,0 +1,377 @@
+{
+  "source": "research__gateway-api-edge-architecture__q5.txt",
+  "extracted_at": "2026-02-22T18:00:00Z",
+  "entities": [
+    {
+      "name": "Gateway API",
+      "type": "Standard",
+      "description": "Kubernetes-native API standard for configuring traffic routing, providing a single API surface for both north-south (ingress) and east-west (mesh) traffic. Reached GA with v1.0.0 in October 2023 and has evolved through multiple releases to v1.4.0."
+    },
+    {
+      "name": "GAMMA Initiative",
+      "type": "Concept",
+      "description": "Gateway API for Mesh Management and Administration. Extends Gateway API for east-west service-to-service mesh traffic, part of the Standard Channel since v1.1.0. Routes attach to Service (not Gateway) via parentRef, supporting producer routes (same namespace) and consumer routes (different namespace)."
+    },
+    {
+      "name": "Service Mesh",
+      "type": "Concept",
+      "description": "Infrastructure layer handling service-to-service (east-west) communication within a cluster. GAMMA brings mesh traffic management under the Gateway API umbrella, unifying north-south and east-west configuration."
+    },
+    {
+      "name": "Istio",
+      "type": "Technology",
+      "description": "Service mesh implementation with full GAMMA conformance as of Gateway API v1.4.0, supporting unified north-south and east-west traffic management via Gateway API resources."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "eBPF-based networking and service mesh platform with full GAMMA conformance as of Gateway API v1.4.0."
+    },
+    {
+      "name": "Linkerd",
+      "type": "Technology",
+      "description": "Lightweight service mesh with current GAMMA support for Gateway API mesh traffic management."
+    },
+    {
+      "name": "Kuadrant",
+      "type": "Technology",
+      "description": "Red Hat project that combines Gateway API with policy resources for multi-cluster environments. Uses a hub-spoke architecture with OCM (Open Cluster Management) for placement and status aggregation. v0.6.0 (2025) added DNSPolicy and TLSPolicy for single-cluster use."
+    },
+    {
+      "name": "GKE Gateway Controller",
+      "type": "Technology",
+      "description": "Google Cloud's Gateway API controller that provisions Cloud Load Balancer, enabling multi-cluster service discovery via MCS API, global load balancing across regions, automatic failover, and single VIP for multi-cluster backends."
+    },
+    {
+      "name": "Multi-Cluster Gateway",
+      "type": "Pattern",
+      "description": "Architecture pattern for managing gateway resources across multiple Kubernetes clusters, providing global load balancing, cross-cluster service discovery, and automatic failover. Implemented by GKE and Kuadrant."
+    },
+    {
+      "name": "Envoy Gateway",
+      "type": "Technology",
+      "description": "Gateway API implementation built on Envoy proxy. Supports standalone mode without Kubernetes using file provider for gateway-api resources from filesystem and host infrastructure provider for running Envoy as a host process. Post-1.0 roadmap targets non-Kubernetes environments explicitly."
+    },
+    {
+      "name": "Envoy Gateway Standalone Mode",
+      "type": "Pattern",
+      "description": "Deployment mode for Envoy Gateway without Kubernetes dependency, using file-based configuration (gateway-api YAML files) and running a single Envoy proxy as a host process. Useful for edge, bare metal, and VM environments."
+    },
+    {
+      "name": "Envoy AI Gateway",
+      "type": "Technology",
+      "description": "Extension of Envoy Gateway for AI/LLM workloads, providing AI model routing and load balancing, token-based rate limiting, model failover and fallback, usage tracking and cost management, with support for OpenAI, Anthropic, and Google AI APIs."
+    },
+    {
+      "name": "GEP-1742",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for HTTPRoute Timeouts. Reached Standard channel since Gateway API v1.2."
+    },
+    {
+      "name": "GEP-1731",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for HTTPRoute Retries. Experimental since Gateway API v1.2."
+    },
+    {
+      "name": "GEP-1619",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for Session Persistence via BackendLBPolicy. Experimental status."
+    },
+    {
+      "name": "GEP-1911",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for named rules for routes. Reached GA in Gateway API v1.4."
+    },
+    {
+      "name": "GEP-1897",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for BackendTLSPolicy. Reached GA in Gateway API v1.4."
+    },
+    {
+      "name": "GEP-2162",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for the Mesh Resource. Experimental in Gateway API v1.4, enabling explicit mesh configuration within the Gateway API framework."
+    },
+    {
+      "name": "GEP-1867",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for externalAuth filter. Experimental in Gateway API v1.4."
+    },
+    {
+      "name": "GEP-3388",
+      "type": "Standard",
+      "description": "Gateway Enhancement Proposal for retry budget (maximum percentage of active requests). Currently in progress."
+    },
+    {
+      "name": "DNSPolicy",
+      "type": "Resource",
+      "description": "Kuadrant policy resource for managing DNS for application hosts centrally across clusters, supporting DNS weighting, geo-based routing, load balancing, and endpoint health checks."
+    },
+    {
+      "name": "TLSPolicy",
+      "type": "Resource",
+      "description": "Kuadrant policy resource for certificate management via cert-manager, distributing TLS certificates to the right clusters with automatic renewal."
+    },
+    {
+      "name": "RateLimitPolicy",
+      "type": "Resource",
+      "description": "Kuadrant policy resource for distributed rate limiting across clusters with shared state for aggregate limits."
+    },
+    {
+      "name": "AuthPolicy",
+      "type": "Resource",
+      "description": "Kuadrant policy resource for centralized authentication and authorization configuration across multi-cluster environments."
+    },
+    {
+      "name": "XBackendTrafficPolicy",
+      "type": "Resource",
+      "description": "Experimental Gateway API resource using the new X-prefix naming convention and gateway.networking.x-k8s.io API group. Expected to graduate to BackendTrafficPolicy as it matures."
+    },
+    {
+      "name": "Policy Standardization",
+      "type": "Concept",
+      "description": "Future direction (2025-2026) to move from implementation-specific policies to standardized Gateway API policies, including common rate limiting, auth, and circuit breaking specifications to reduce vendor lock-in."
+    },
+    {
+      "name": "Edge Convergence",
+      "type": "Concept",
+      "description": "Future direction envisioning Gateway API as universal edge configuration, integrating CDN and edge compute, WAF policies as Gateway API attachments, and unifying north-south, east-west, and edge-to-cloud traffic management."
+    },
+    {
+      "name": "AI Gateway Pattern",
+      "type": "Pattern",
+      "description": "Emerging pattern for gateway-level AI/LLM traffic management including token-based rate limiting, model routing and failover, cost optimization across AI providers, and prompt caching at the gateway level."
+    },
+    {
+      "name": "Open Cluster Management",
+      "type": "Technology",
+      "description": "OCM framework used by Kuadrant for multi-cluster placement and status aggregation in hub-spoke architecture."
+    },
+    {
+      "name": "X-Prefix Naming Convention",
+      "type": "Concept",
+      "description": "Convention introduced in Gateway API v1.3+ where experimental objects use an X prefix (e.g., XBackendTrafficPolicy) and the gateway.networking.x-k8s.io API group to distinguish experimental from stable APIs."
+    },
+    {
+      "name": "HTTPRoute",
+      "type": "Resource",
+      "description": "Core Gateway API resource for HTTP traffic routing. Can attach to Gateway for north-south ingress traffic or to Service for east-west mesh traffic under GAMMA. Became Standard in v0.5.0."
+    },
+    {
+      "name": "BackendTLSPolicy",
+      "type": "Resource",
+      "description": "Gateway API resource for configuring TLS to backend services. Reached GA in Gateway API v1.4 via GEP-1897."
+    },
+    {
+      "name": "Mesh Resource",
+      "type": "Resource",
+      "description": "Gateway API resource for explicit mesh configuration, introduced as experimental in v1.4 via GEP-2162. Expected to graduate from experimental as mesh maturity increases."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "GAMMA Initiative",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "GAMMA extends Gateway API to support east-west service mesh traffic management alongside north-south ingress"
+    },
+    {
+      "source": "GAMMA Initiative",
+      "target": "Service Mesh",
+      "relation": "enables",
+      "description": "GAMMA enables service mesh traffic management through Gateway API resources by attaching routes to Service via parentRef"
+    },
+    {
+      "source": "Istio",
+      "target": "GAMMA Initiative",
+      "relation": "implements",
+      "description": "Istio provides full GAMMA conformance as of Gateway API v1.4.0"
+    },
+    {
+      "source": "Cilium",
+      "target": "GAMMA Initiative",
+      "relation": "implements",
+      "description": "Cilium provides full GAMMA conformance as of Gateway API v1.4.0"
+    },
+    {
+      "source": "Linkerd",
+      "target": "GAMMA Initiative",
+      "relation": "implements",
+      "description": "Linkerd provides GAMMA support for mesh traffic management"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "Multi-Cluster Gateway",
+      "relation": "implements",
+      "description": "Kuadrant implements multi-cluster gateway pattern using hub-spoke architecture with centralized policy management"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "Kuadrant extends Gateway API with policy resources (DNSPolicy, TLSPolicy, RateLimitPolicy, AuthPolicy) for multi-cluster environments"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "Open Cluster Management",
+      "relation": "uses",
+      "description": "Kuadrant uses OCM for multi-cluster placement decisions and status aggregation across hub and spoke clusters"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "DNSPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines DNSPolicy for centralized DNS management with geo-based routing and health checks"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "TLSPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines TLSPolicy for certificate management and distribution across clusters"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "RateLimitPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines RateLimitPolicy for distributed rate limiting with shared state across clusters"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "AuthPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines AuthPolicy for centralized authentication and authorization"
+    },
+    {
+      "source": "GKE Gateway Controller",
+      "target": "Multi-Cluster Gateway",
+      "relation": "implements",
+      "description": "GKE Gateway Controller implements multi-cluster gateway with global load balancing, automatic failover, and single VIP"
+    },
+    {
+      "source": "GKE Gateway Controller",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "GKE Gateway Controller implements Gateway API by provisioning Google Cloud Load Balancer resources"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Envoy Gateway is a Gateway API implementation built on the Envoy proxy, targeting both Kubernetes and non-Kubernetes environments"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Envoy Gateway Standalone Mode",
+      "relation": "enables",
+      "description": "Envoy Gateway enables standalone deployment without Kubernetes using file-based configuration and host infrastructure provider"
+    },
+    {
+      "source": "Envoy AI Gateway",
+      "target": "Envoy Gateway",
+      "relation": "extends",
+      "description": "Envoy AI Gateway extends Envoy Gateway with AI/LLM-specific capabilities like token-based rate limiting and model routing"
+    },
+    {
+      "source": "Envoy AI Gateway",
+      "target": "AI Gateway Pattern",
+      "relation": "implements",
+      "description": "Envoy AI Gateway implements the AI gateway pattern with model routing, failover, and cost management"
+    },
+    {
+      "source": "GEP-1742",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "GEP-1742 adds HTTPRoute Timeouts to Gateway API, Standard since v1.2"
+    },
+    {
+      "source": "GEP-1731",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "GEP-1731 adds HTTPRoute Retries to Gateway API, Experimental since v1.2"
+    },
+    {
+      "source": "GEP-1619",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "GEP-1619 adds Session Persistence via BackendLBPolicy to Gateway API"
+    },
+    {
+      "source": "GEP-2162",
+      "target": "Mesh Resource",
+      "relation": "defines",
+      "description": "GEP-2162 defines the Mesh Resource introduced as experimental in Gateway API v1.4"
+    },
+    {
+      "source": "GEP-1897",
+      "target": "BackendTLSPolicy",
+      "relation": "defines",
+      "description": "GEP-1897 defines BackendTLSPolicy, which reached GA in Gateway API v1.4"
+    },
+    {
+      "source": "GEP-1867",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "GEP-1867 adds externalAuth filter to Gateway API as experimental in v1.4"
+    },
+    {
+      "source": "GEP-3388",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "GEP-3388 proposes retry budget capability for Gateway API, currently in progress"
+    },
+    {
+      "source": "Policy Standardization",
+      "target": "Gateway API",
+      "relation": "drives",
+      "description": "Policy standardization drives Gateway API evolution toward common rate limiting, auth, and circuit breaking specifications to reduce vendor lock-in"
+    },
+    {
+      "source": "Edge Convergence",
+      "target": "Gateway API",
+      "relation": "drives",
+      "description": "Edge convergence vision drives Gateway API toward becoming universal edge configuration covering CDN, WAF, and edge compute"
+    },
+    {
+      "source": "X-Prefix Naming Convention",
+      "target": "XBackendTrafficPolicy",
+      "relation": "defines",
+      "description": "The X-prefix naming convention defines how experimental resources like XBackendTrafficPolicy are named to distinguish them from stable APIs"
+    },
+    {
+      "source": "Gateway API",
+      "target": "X-Prefix Naming Convention",
+      "relation": "uses",
+      "description": "Gateway API v1.3+ adopted the X-prefix naming convention for experimental objects"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "Gateway API",
+      "relation": "defines",
+      "description": "HTTPRoute is a core resource defined by Gateway API for HTTP traffic routing in both ingress and mesh contexts"
+    },
+    {
+      "source": "GAMMA Initiative",
+      "target": "HTTPRoute",
+      "relation": "extends",
+      "description": "GAMMA extends HTTPRoute usage to attach to Service for east-west mesh traffic, in addition to attaching to Gateway for north-south"
+    },
+    {
+      "source": "Mesh Resource",
+      "target": "GAMMA Initiative",
+      "relation": "enables",
+      "description": "The Mesh Resource enables explicit mesh configuration within GAMMA, graduating mesh management beyond implicit route attachment"
+    },
+    {
+      "source": "GEP-1911",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "GEP-1911 adds named rules for routes to Gateway API, reaching GA in v1.4"
+    },
+    {
+      "source": "Envoy Gateway Standalone Mode",
+      "target": "Edge Convergence",
+      "relation": "enables",
+      "description": "Envoy Gateway standalone mode enables edge convergence by bringing Gateway API configuration to non-Kubernetes edge and IoT environments"
+    }
+  ]
+}

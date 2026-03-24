@@ -1,0 +1,126 @@
+{
+  "source": "research__security-deep-dive__q3.txt",
+  "extracted_at": "2026-03-03T18:00:00Z",
+  "entities": [
+    {
+      "name": "XSS",
+      "type": "Concept",
+      "description": "Cross-Site Scripting. Reflected (non-persistent), Stored (persistent, most dangerous), DOM-based (client-side)."
+    },
+    {
+      "name": "CSRF",
+      "type": "Concept",
+      "description": "Cross-Site Request Forgery. SameSite=Lax default since 2020. CSRF tokens, double-submit cookie."
+    },
+    {
+      "name": "SQL Injection",
+      "type": "Concept",
+      "description": "Insert SQL via user input. Parameterized queries (always). Part of A05:2025 Injection."
+    },
+    {
+      "name": "Content Security Policy",
+      "type": "Concept",
+      "description": "HTTP header. Nonce-based or hash-based for inline scripts. Directives: default-src, script-src."
+    },
+    {
+      "name": "SAST",
+      "type": "Concept",
+      "description": "Static analysis without execution. Early detection. Higher false positives. Semgrep, CodeQL, SonarQube."
+    },
+    {
+      "name": "DAST",
+      "type": "Concept",
+      "description": "Tests running application. Auth, config, runtime issues. Slower. ZAP, Burp Suite, Nuclei."
+    },
+    {
+      "name": "SCA",
+      "type": "Concept",
+      "description": "Dependency scanning for CVEs. License compliance. Snyk, Dependabot, Trivy, Dependency-Check."
+    },
+    {
+      "name": "IAST",
+      "type": "Concept",
+      "description": "Interactive AST. Instruments app during testing. Combines SAST+DAST. Lower false positives. Contrast Security."
+    },
+    {
+      "name": "Semgrep",
+      "type": "Technology",
+      "description": "Open-source SAST. Custom rules. Multi-language. Pattern-based."
+    },
+    {
+      "name": "CodeQL",
+      "type": "Technology",
+      "description": "GitHub SAST engine. Semantic code analysis. Query language for vulnerabilities."
+    },
+    {
+      "name": "OWASP ZAP",
+      "type": "Technology",
+      "description": "Free DAST proxy. OWASP flagship. Web app security testing."
+    },
+    {
+      "name": "Nuclei",
+      "type": "Technology",
+      "description": "Fast template-based vulnerability scanner. Open-source. ProjectDiscovery."
+    },
+    {
+      "name": "Template Injection",
+      "type": "Concept",
+      "description": "SSTI — Server-Side Template Injection. Execute expressions in server templates. Sandbox templates."
+    },
+    {
+      "name": "Security Headers",
+      "type": "Concept",
+      "description": "HSTS, CSP, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP, COEP."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Content Security Policy",
+      "target": "XSS",
+      "relation": "prevents",
+      "description": "CSP restricts script sources to prevent XSS execution."
+    },
+    {
+      "source": "SAST",
+      "target": "Semgrep",
+      "relation": "uses",
+      "description": "Semgrep is a leading open-source SAST tool."
+    },
+    {
+      "source": "SAST",
+      "target": "CodeQL",
+      "relation": "uses",
+      "description": "CodeQL is GitHub's semantic SAST engine."
+    },
+    {
+      "source": "DAST",
+      "target": "OWASP ZAP",
+      "relation": "uses",
+      "description": "ZAP is the primary free DAST tool."
+    },
+    {
+      "source": "DAST",
+      "target": "Nuclei",
+      "relation": "uses",
+      "description": "Nuclei provides template-based vulnerability scanning."
+    },
+    {
+      "source": "IAST",
+      "target": "SAST",
+      "relation": "extends",
+      "description": "IAST combines static and dynamic analysis during testing."
+    },
+    {
+      "source": "Security Headers",
+      "target": "Content Security Policy",
+      "relation": "contains",
+      "description": "CSP is one of the critical security headers."
+    },
+    {
+      "source": "Security Headers",
+      "target": "HSTS",
+      "relation": "contains",
+      "description": "HSTS forces HTTPS via security header."
+    }
+  ]
+}

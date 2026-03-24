@@ -1,0 +1,176 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Kubernetes Control Plane Networking & Data Path Internals
+PROCESSED: 2026-02-22
+============================================================
+
+## OVERVIEW
+
+Kubernetes networking is a multi-layered system spanning from the control plane's internal API server communication down to the kernel-level packet processing on each node. The control plane uses a hub-and-spoke architecture centered on the API server, which is the sole gateway to etcd and the coordination point for all components. The data plane implements a flat networking model where every Pod gets a unique IP and can communicate with any other Pod without NAT, achieved through CNI plugins that configure veth pairs, bridges, and routing rules.
+
+The data path has evolved significantly: from iptables-based kube-proxy (sequential O(n) rule matching) to nftables (O(1) verdict map lookups, GA expected in K8s 1.33) to eBPF-based solutions like Cilium that perform service translation at the socket level before packets are even constructed. Service mesh data planes have similarly evolved from per-pod Envoy sidecars to Istio's ambient mode with node-level ztunnel agents, reducing resource overhead by over 90%.
+
+This document covers the complete networking stack: control plane communication, kube-proxy implementations, CNI plugin architecture, Service networking (ClusterIP, CoreDNS, EndpointSlices), and advanced technologies (eBPF, XDP, service mesh data planes).
+
+## KEY CONCEPTS
+
+- **Hub-and-Spoke Architecture**: API server is the central communication hub; all components connect through it, never directly to each other or etcd.
+- **Kubernetes Networking Model**: Three rules — every Pod gets a unique IP, Pod-to-Pod without NAT, Pod sees its own real IP.
+- **kube-proxy**: Node-level component implementing Virtual IP mechanism for Services via iptables/nftables/eBPF rules.
+- **CNI (Container Network Interface)**: Plugin specification for configuring Pod networking — creates veth pairs, assigns IPs, sets up routing.
+- **Virtual Ethernet (veth) Pair**: Virtual network cable connecting Pod namespace to host namespace.
+- **ClusterIP**: Virtual IP allocated from Service CIDR, intercepted by kube-proxy rules for DNAT to backend Pods.
+- **CoreDNS**: Cluster DNS server that watches Kubernetes API and creates A/AAAA/SRV records for Services.
+- **EndpointSlices**: Scalable replacement for Endpoints — breaks endpoint lists into smaller chunks for efficient updates.
+- **eBPF (extended Berkeley Packet Filter)**: Programmable kernel technology enabling packet processing without kernel module changes.
+- **XDP (eXpress Data Path)**: eBPF at the network driver level — earliest possible packet processing point.
+- **nftables**: Modern Linux packet classification framework replacing iptables, using maps/sets instead of sequential rules.
+- **IPVS (IP Virtual Server)**: Kernel-level L4 load balancer (deprecated in K8s v1.35 in favor of nftables).
+- **Conntrack**: Linux connection tracking table that records NAT translations for return traffic.
+- **Direct Server Return (DSR)**: Optimization where reply traffic bypasses the original load balancer node.
+- **Maglev Consistent Hashing**: Algorithm ensuring same 5-tuple always maps to same backend across all nodes.
+- **Istio Ambient Mesh**: Sidecar-less service mesh with node-level ztunnel (L4) and optional waypoint proxies (L7).
+- **HBONE Protocol**: HTTP-Based Overlay Network Environment — HTTP CONNECT tunneling with mTLS used by ztunnel.
+- **Konnectivity Service**: Replaces deprecated SSH tunnels for secure control-plane-to-node communication.
+
+## KEY RELATIONSHIPS
+
+- API server → etcd: Only component with direct read/write access, uses gRPC with mutual TLS
+- kubelet → API server: Authenticates via TLS bootstrapping, reports node/pod status via watches
+- kube-proxy → API server: Watches Service and EndpointSlice changes to program node rules
+- CoreDNS → API server: Watches Service/Endpoint changes to update DNS records
+- CNI plugin → kubelet: Called during Pod creation (ADD) and deletion (DEL) to configure networking
+- Cilium eBPF → replaces kube-proxy: Socket-level load balancing eliminates per-packet DNAT
+- nftables → replaces iptables: Verdict maps provide O(1) lookup vs O(n) sequential rules
+- nftables → replaces IPVS: Same performance without API mismatch edge cases
+- Istio ambient → replaces Istio sidecar: ztunnel DaemonSet replaces per-pod Envoy sidecars
+- VXLAN/IP-in-IP → used by overlay CNIs: Encapsulate Pod packets for cross-node communication
+- BGP → used by Calico/Cilium: Native routing without encapsulation overhead
+- EndpointSlices → replaced Endpoints: Breaks endpoint data into smaller chunks for scalable updates
+
+## DETAILED FINDINGS
+
+### 1. Control Plane Internal Communication
+
+The API server is the central hub of all Kubernetes communication. It exposes a REST API over HTTPS (port 443) and is the ONLY component with direct etcd access. The request processing pipeline follows: Authentication → Authorization (RBAC) → Mutating Admission → Schema Validation → Validating Admission → etcd Persistence.
+
+All components use the Watch mechanism to react to state changes: kubelet watches for Pod assignments, kube-scheduler watches for unscheduled Pods, controllers watch for drift between desired and actual state. The API server's Watch Cache serves watches from in-memory event history, reducing etcd load.
+
+Node-to-control-plane communication is secure by default (HTTPS + client certs). Control-plane-to-node communication is NOT secure by default — the Konnectivity Service (beta since v1.18) provides secure tunneling, replacing deprecated SSH tunnels.
+
+Key ports: API server (443), etcd client (2379), etcd peer (2380), kubelet (10250), kube-scheduler (10259), controller-manager (10257).
+
+### 2. kube-proxy Modes
+
+**iptables (current default):** Sequential O(n) rule matching per Service. At 10,000 Services, p50 latency ~100-200μs. Uses probability-based chains for random backend selection. Since v1.28, uses minimal-change approach for updates.
+
+**IPVS (deprecated v1.35):** Hash-table O(1) lookups. Supports multiple LB algorithms (round-robin, least-connections). Deprecated because kernel IPVS API doesn't map cleanly to Kubernetes Services API — edge case failures.
+
+**nftables (beta, expected GA v1.33):** Uses verdict maps for O(1) Service lookup. At 10,000 Services, p50 latency ~5-10μs (20x faster than iptables). Supports incremental updates (only changed Services). No global lock contention. Requires kernel 5.13+.
+
+**eBPF/Cilium (kube-proxy replacement):** Socket-level translation at connect() time — zero per-packet overhead. Uses XDP for north-south acceleration. Supports DSR, Maglev consistent hashing, session affinity.
+
+### 3. Pod Data Path (CNI, veth, routing)
+
+CNI plugins are invoked by the container runtime during Pod lifecycle: ADD (create networking), DEL (tear down), CHECK (validate). The plugin chain creates veth pairs, assigns IPs via IPAM, and configures routing.
+
+**Same-node communication:**
+- Bridge mode (Flannel): Pod A → veth → cni0 bridge → veth → Pod B (L2 switching)
+- Routed mode (Calico): Pod A → veth → host routing table → veth → Pod B (L3 routing)
+
+**Cross-node communication:**
+- VXLAN overlay: ~50 bytes overhead, encapsulates in UDP, works everywhere
+- IP-in-IP overlay: ~20 bytes overhead, simpler than VXLAN
+- BGP native routing: Zero overhead, requires BGP-capable network fabric
+
+### 4. Service Networking
+
+ClusterIP allocation uses a dual-band strategy: lower band for static allocations (user-specified), upper band for dynamic (auto-assigned). Band offset = min(max(16, cidrSize/16), 256).
+
+CoreDNS creates DNS records for Services: A/AAAA records for ClusterIP, SRV records for named ports, CNAME for ExternalName. Headless Services return all Pod IPs directly. The ndots:5 default causes 4 extra DNS lookups for external names.
+
+EndpointSlices break endpoint data into chunks of max 100 endpoints. Only affected slices are updated on changes, dramatically reducing watch event sizes at scale.
+
+Load balancing: iptables uses probability chains (random), IPVS supports multiple algorithms, nftables uses random selection via verdict maps, Cilium uses Maglev consistent hashing for external traffic.
+
+### 5. Advanced Data Path Technologies
+
+**Cilium eBPF:** Replaces kube-proxy at three layers — socket (cgroup hooks for east-west), TC (per-packet for external), XDP (driver-level for high throughput). Socket-level LB intercepts connect()/sendmsg()/recvmsg() syscalls, rewriting destinations before packets are constructed. eBPF maps store Service→backend mappings with 65,536 default capacity.
+
+**XDP:** Processes packets in the network driver before sk_buff allocation. Actions: PASS, DROP, TX, REDIRECT. Used by Cilium for NodePort/LoadBalancer acceleration.
+
+**DSR (Direct Server Return):** Backend replies directly to client without returning through the load balancer node. Dispatch modes: IP options, Geneve encapsulation, hybrid (DSR for TCP, SNAT for UDP).
+
+**Istio Ambient Mesh:** Two-layer architecture replacing sidecars. Layer 1: ztunnel (Rust, DaemonSet) handles mTLS, L4 auth, TCP metrics via HBONE protocol. Layer 2: waypoint proxy (Envoy Deployment) for optional L7 features. Memory reduction >90%, CPU reduction >50% vs sidecars.
+
+## TOOLS & TECHNOLOGIES
+
+- **kube-proxy**: Built-in Kubernetes node proxy (iptables/nftables modes)
+- **Cilium**: eBPF-based CNI, kube-proxy replacement, and service mesh (Isovalent/CNCF graduated)
+- **Calico**: CNI using BGP routing or VXLAN/IP-in-IP overlays, fine-grained network policies (Tigera)
+- **Flannel**: Simple overlay CNI using VXLAN, default in K3s (CoreOS/CNCF)
+- **CoreDNS**: Cluster DNS server, CNCF graduated project
+- **Istio**: Service mesh with sidecar and ambient modes (CNCF graduated)
+- **Envoy**: L7 proxy used by Istio, Cilium, and many service meshes (CNCF graduated)
+- **Hubble**: eBPF-powered observability platform for Cilium
+- **etcd**: Distributed key-value store for Kubernetes state (CNCF graduated)
+- **Konnectivity**: Secure tunneling for control-plane-to-node communication
+- **WireGuard**: Used by Cilium and Calico for transparent encryption
+
+## TRADE-OFFS & COMPARISONS
+
+### kube-proxy Mode Selection
+| Aspect | iptables | nftables | Cilium eBPF |
+|--------|----------|----------|-------------|
+| Maturity | Production-hardened | Beta (GA 1.33) | Production (CNCF graduated) |
+| Performance (10k svcs) | ~100-200μs p50 | ~5-10μs p50 | ~0μs (socket-level) |
+| Kernel requirement | Any modern | 5.13+ | 4.19+ (5.10+ recommended) |
+| L7 capability | No | No | Optional (Envoy) |
+| Observability | Basic | Basic | Hubble (full eBPF tracing) |
+| Complexity | Low | Low | Medium-High |
+
+### CNI Cross-Node Networking
+| Aspect | VXLAN | IP-in-IP | BGP |
+|--------|-------|----------|-----|
+| Per-packet overhead | ~50 bytes | ~20 bytes | 0 bytes |
+| Network requirements | Any L3 | Any L3 | BGP-capable fabric |
+| Visibility | Obscured | Obscured | Full |
+| Best for | Cloud/universal | Hybrid | On-prem/perf-critical |
+
+### Service Mesh Data Plane
+| Aspect | Istio Sidecar | Istio Ambient | Cilium Mesh |
+|--------|---------------|---------------|-------------|
+| Architecture | Per-pod Envoy | ztunnel + waypoint | Per-node Envoy + eBPF |
+| Memory overhead | ~50MB/pod | >90% reduction | Low (shared) |
+| L4 processing | Envoy (userspace) | ztunnel (Rust) | eBPF (kernel) |
+| L7 processing | Envoy sidecar | Waypoint proxy | Per-node Envoy |
+| mTLS | Per-pod Envoy | ztunnel HBONE | WireGuard or SPIFFE |
+
+## BEST PRACTICES
+
+1. **Use nftables mode** for kube-proxy on kernel 5.13+ — 20x faster than iptables at scale
+2. **Consider Cilium** for large clusters (>1000 nodes) — socket-level LB eliminates per-packet overhead
+3. **Use BGP routing** on-prem when the network fabric supports it — zero encapsulation overhead
+4. **Use VXLAN** in cloud environments where you can't control the network fabric
+5. **Prefer EndpointSlices** (default since v1.21) over legacy Endpoints for scalability
+6. **Set externalTrafficPolicy: Local** when you need to preserve client IP addresses
+7. **Consider Istio Ambient** over sidecar mode for new deployments — dramatically lower resource usage
+8. **Enable Konnectivity Service** instead of relying on default insecure control-plane-to-node communication
+9. **Use topology-aware routing** to reduce cross-zone traffic and latency
+10. **Monitor ndots:5 impact** — external DNS queries generate 4 extra lookups; consider reducing for DNS-heavy workloads
+
+## REFERENCES
+- [Kubernetes Control Plane Node Communication](https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/) — Official docs on control plane ↔ node communication
+- [Kubernetes Components](https://kubernetes.io/docs/concepts/overview/components/) — Official component reference
+- [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) — kube-proxy mode details
+- [NFTables Mode for kube-proxy](https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/) — nftables performance analysis
+- [Cilium kube-proxy Replacement](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) — eBPF-based kube-proxy replacement
+- [Cilium Introduction](https://docs.cilium.io/en/stable/overview/intro/) — eBPF networking overview
+- [Tigera: Comparing kube-proxy modes](https://www.tigera.io/blog/comparing-kube-proxy-modes-iptables-or-ipvs/) — iptables vs IPVS comparison
+- [Tigera: BGP vs VXLAN vs IP-in-IP](https://www.tigera.io/blog/when-to-use-bgp-vxlan-or-ip-in-ip-a-practical-guide-for-kubernetes-networking/) — Cross-node networking guide
+- [Kubernetes Service ClusterIP Allocation](https://kubernetes.io/docs/concepts/services-networking/cluster-ip-allocation/) — Dual-band allocation strategy
+- [Kubernetes DNS Specification](https://github.com/kubernetes/dns/blob/master/docs/specification.md) — DNS record format specification
+- [Istio Ambient Mesh Overview](https://istio.io/latest/docs/ambient/overview/) — Sidecar-less service mesh architecture
+- [Istio Dataplane Modes](https://istio.io/latest/docs/overview/dataplane-modes/) — Sidecar vs ambient comparison
+- [Kubernetes Admission Controllers](https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/) — API server admission pipeline
+- [Tigera: Kubernetes CNI Explained](https://www.tigera.io/learn/guides/kubernetes-networking/kubernetes-cni/) — CNI plugin architecture

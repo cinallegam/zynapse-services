@@ -1,0 +1,530 @@
+{
+  "source": "research__hexagonal-architecture-ports-adapters.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern (Ports and Adapters) created by Alistair Cockburn in 2005 placing application business logic inside a hexagon surrounded by ports (interfaces) and adapters (implementations). Dependencies point inward."
+    },
+    {
+      "name": "Port",
+      "type": "Concept",
+      "description": "Technology-agnostic interface defining a purposeful conversation between the application and external actors. Uses domain language. Analogous to a USB port — any compatible device connects through the right adapter."
+    },
+    {
+      "name": "Driving Port",
+      "type": "Concept",
+      "description": "Primary/Input port — an interface the application PROVIDES to the outside world. Located on the left side of the hexagon. Called by driving adapters, implemented by the application core."
+    },
+    {
+      "name": "Driven Port",
+      "type": "Concept",
+      "description": "Secondary/Output port — an interface the application REQUIRES from external systems. Located on the right side of the hexagon. Defined by the application core, implemented by driven adapters."
+    },
+    {
+      "name": "Driving Adapter",
+      "type": "Concept",
+      "description": "Primary adapter that INITIATES conversations with the application. Converts external requests (HTTP, CLI, gRPC, messages) into domain-language calls on driving ports. Examples: REST controllers, test harnesses."
+    },
+    {
+      "name": "Driven Adapter",
+      "type": "Concept",
+      "description": "Secondary adapter that the application CALLS through driven ports. Implements port interfaces for specific technologies (PostgreSQL, Redis, Stripe, SMTP). Pluggable and swappable."
+    },
+    {
+      "name": "Application Core",
+      "type": "Concept",
+      "description": "The inside of the hexagon containing all business logic, domain entities, value objects, and use cases. Has zero knowledge of which adapters are connected. Depends only on port interfaces."
+    },
+    {
+      "name": "Configurable Dependency",
+      "type": "Concept",
+      "description": "Cockburn's term for the mechanism where the application defines WHAT it needs (port interfaces) and configuration determines WHICH adapter is plugged in at test time vs runtime."
+    },
+    {
+      "name": "Composition Root",
+      "type": "Concept",
+      "description": "The single location (main function or DI container) where all adapters are instantiated and connected to ports. The only place that knows about concrete implementations."
+    },
+    {
+      "name": "Inside-Outside Asymmetry",
+      "type": "Concept",
+      "description": "The fundamental structural concept: there is an inside (application core) and an outside (everything else). Replaces traditional top-to-bottom layered thinking with a boundary-based model."
+    },
+    {
+      "name": "Two-Way Mapping",
+      "type": "Pattern",
+      "description": "Recommended data mapping strategy where adapters have their own model classes and map bidirectionally with domain models, keeping database annotations and HTTP serialization out of the domain."
+    },
+    {
+      "name": "Dependency Inversion Principle",
+      "type": "Concept",
+      "description": "SOLID principle where high-level modules depend on abstractions, not concrete implementations. The core mechanism enabling inward dependency direction in Hexagonal Architecture."
+    },
+    {
+      "name": "Alistair Cockburn",
+      "type": "Person",
+      "description": "Software engineer who created Hexagonal Architecture (Ports and Adapters) in 2005 and published 'Hexagonal Architecture Explained' in 2024 with Juan Manuel Garrido de Paz."
+    },
+    {
+      "name": "Juan Manuel Garrido de Paz",
+      "type": "Person",
+      "description": "Co-author of 'Hexagonal Architecture Explained' (2024) with Alistair Cockburn, contributing to the definitive reference for the pattern."
+    },
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern by Robert C. Martin (2012) with 4 explicit concentric circles and strict Dependency Rule. Nearly identical concepts to Hexagonal but with more governance and prescriptive layering."
+    },
+    {
+      "name": "Onion Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern by Jeffrey Palermo (2008) with concentric rings around a domain core. More internal guidance than Hexagonal, less prescriptive than Clean Architecture."
+    },
+    {
+      "name": "Vertical Slice Architecture",
+      "type": "Pattern",
+      "description": "Alternative architecture organizing code by feature/use case rather than technical layer. Better for CRUD-heavy applications. Can be combined with Hexagonal in hybrid approaches."
+    },
+    {
+      "name": "Robert C. Martin",
+      "type": "Person",
+      "description": "Software engineer (Uncle Bob) who created Clean Architecture in 2012, building on Hexagonal and Onion Architecture with more prescriptive layering."
+    },
+    {
+      "name": "Jeffrey Palermo",
+      "type": "Person",
+      "description": "Software engineer who created Onion Architecture in 2008, bridging Hexagonal Architecture and Clean Architecture chronologically."
+    },
+    {
+      "name": "REST Controller",
+      "type": "Concept",
+      "description": "A driving adapter that converts HTTP REST requests into domain-language calls on driving ports. The most common driving adapter in web applications."
+    },
+    {
+      "name": "Repository Adapter",
+      "type": "Concept",
+      "description": "A driven adapter implementing a repository port (data access interface) for a specific database technology (PostgreSQL, MongoDB, DynamoDB). The most common driven adapter."
+    },
+    {
+      "name": "Test Harness Adapter",
+      "type": "Concept",
+      "description": "A driving adapter for automated testing that directly calls driving ports with test data, bypassing HTTP/CLI layers. Enables pure unit testing of application logic."
+    },
+    {
+      "name": "In-Memory Adapter",
+      "type": "Concept",
+      "description": "A driven adapter implementing repository ports using in-memory data structures instead of a real database. Used for fast unit testing and early development."
+    },
+    {
+      "name": "Adapter Integration Test",
+      "type": "Concept",
+      "description": "Testing strategy for driven adapters using real external systems (containerized databases, API sandboxes) instead of mocks. Provides confidence that adapters work correctly."
+    },
+    {
+      "name": "Domain-Driven Hexagon",
+      "type": "Technology",
+      "description": "12k+ star GitHub reference project (Sairyss) combining Domain-Driven Design with Hexagonal Architecture in TypeScript/NestJS. Comprehensive guide with code examples."
+    },
+    {
+      "name": "NestJS",
+      "type": "Technology",
+      "description": "TypeScript framework with built-in DI and modules that align naturally with hexagonal port/adapter organization. Most popular choice for hexagonal TypeScript projects."
+    },
+    {
+      "name": "Spring Boot",
+      "type": "Technology",
+      "description": "Java enterprise framework whose DI container serves as a natural composition root for hexagonal architecture. De facto standard for hexagonal Java projects."
+    },
+    {
+      "name": "ArchUnit",
+      "type": "Technology",
+      "description": "Java test library that enforces hexagonal architecture dependency rules in automated tests. Validates that adapters don't bypass ports."
+    },
+    {
+      "name": "MapStruct",
+      "type": "Technology",
+      "description": "Java annotation processor that auto-generates mapping code between domain models and adapter models, reducing two-way mapping boilerplate."
+    },
+    {
+      "name": "TestContainers",
+      "type": "Technology",
+      "description": "Library for running real databases and services in Docker containers during tests. Essential for adapter integration testing in hexagonal architecture."
+    },
+    {
+      "name": "Fiber",
+      "type": "Technology",
+      "description": "High-performance Go web framework used as a driving HTTP adapter in hexagonal Go projects."
+    },
+    {
+      "name": "Chi",
+      "type": "Technology",
+      "description": "Lightweight idiomatic Go HTTP router used as a driving adapter in hexagonal Go projects."
+    },
+    {
+      "name": "sqlc",
+      "type": "Technology",
+      "description": "Generates type-safe Go from SQL queries. Used for repository driven adapters in hexagonal Go projects."
+    },
+    {
+      "name": "Wire",
+      "type": "Technology",
+      "description": "Google's compile-time dependency injection for Go. Used to build composition roots in hexagonal Go projects."
+    },
+    {
+      "name": "samber/do",
+      "type": "Technology",
+      "description": "Runtime dependency injection framework for Go. Alternative to Wire for building composition roots in hexagonal projects."
+    },
+    {
+      "name": "FastAPI",
+      "type": "Technology",
+      "description": "Modern async Python framework used for driving HTTP adapters in hexagonal Python projects."
+    },
+    {
+      "name": "ASP.NET Core",
+      "type": "Technology",
+      "description": "Microsoft's web framework for .NET. Controllers serve as driving adapters, Program.cs as composition root in hexagonal C# projects."
+    },
+    {
+      "name": "AWS Lambda Hexagonal",
+      "type": "Pattern",
+      "description": "Official AWS guidance for applying hexagonal architecture to serverless Lambda functions with DynamoDB adapters. Lambda handler serves as both driving adapter and composition root."
+    },
+    {
+      "name": "Interface Segregation Principle",
+      "type": "Concept",
+      "description": "SOLID principle applied to port design: group related operations in cohesive ports rather than creating one giant interface or too many single-method interfaces."
+    },
+    {
+      "name": "Over-Abstraction Anti-Pattern",
+      "type": "Concept",
+      "description": "Common hexagonal pitfall of creating too many interfaces, ports, and adapters when a simpler approach suffices. Every class having a matching single-implementation interface adds no value."
+    },
+    {
+      "name": "Leaking Infrastructure Anti-Pattern",
+      "type": "Concept",
+      "description": "Hexagonal pitfall where domain logic depends on database types, HTTP types, or framework annotations. Domain code should break nothing when infrastructure changes."
+    },
+    {
+      "name": "Fat Adapter Anti-Pattern",
+      "type": "Concept",
+      "description": "Hexagonal pitfall where business logic ends up in adapters (controllers or repositories) instead of the application core. Adapters should be pure translation layers."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Alistair Cockburn",
+      "target": "Hexagonal Architecture",
+      "relation": "creates",
+      "description": "Alistair Cockburn created Hexagonal Architecture (Ports and Adapters) in 2005, conceptualized since 1994."
+    },
+    {
+      "source": "Alistair Cockburn",
+      "target": "Juan Manuel Garrido de Paz",
+      "relation": "related_to",
+      "description": "Co-authored 'Hexagonal Architecture Explained' (2024), the definitive reference for the pattern."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Port",
+      "relation": "defines",
+      "description": "Hexagonal Architecture defines ports as technology-agnostic interfaces at the application boundary."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Driving Port",
+      "relation": "defines",
+      "description": "Hexagonal Architecture defines driving (primary/input) ports as interfaces the application provides."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Driven Port",
+      "relation": "defines",
+      "description": "Hexagonal Architecture defines driven (secondary/output) ports as interfaces the application requires."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Driving Adapter",
+      "relation": "defines",
+      "description": "Hexagonal Architecture defines driving adapters as components that initiate conversations with the application."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Driven Adapter",
+      "relation": "defines",
+      "description": "Hexagonal Architecture defines driven adapters as infrastructure implementations of driven port interfaces."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Application Core",
+      "relation": "contains",
+      "description": "The application core (hexagon) contains all business logic, isolated from external systems."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Inside-Outside Asymmetry",
+      "relation": "defines",
+      "description": "Hexagonal Architecture introduces inside-outside asymmetry replacing traditional layered thinking."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Configurable Dependency",
+      "relation": "uses",
+      "description": "Hexagonal Architecture uses configurable dependencies to select adapters at test time vs runtime."
+    },
+    {
+      "source": "Port",
+      "target": "Driving Port",
+      "relation": "contains",
+      "description": "Ports are categorized into driving (primary/input) ports for provided interfaces."
+    },
+    {
+      "source": "Port",
+      "target": "Driven Port",
+      "relation": "contains",
+      "description": "Ports are categorized into driven (secondary/output) ports for required interfaces."
+    },
+    {
+      "source": "Driving Adapter",
+      "target": "Driving Port",
+      "relation": "uses",
+      "description": "Driving adapters call driving ports to invoke application logic, converting external requests to domain calls."
+    },
+    {
+      "source": "Driven Adapter",
+      "target": "Driven Port",
+      "relation": "implements",
+      "description": "Driven adapters implement driven port interfaces for specific technologies (databases, APIs, messaging)."
+    },
+    {
+      "source": "Application Core",
+      "target": "Driving Port",
+      "relation": "implements",
+      "description": "The application core implements driving ports as the provided interfaces for external actors."
+    },
+    {
+      "source": "Application Core",
+      "target": "Driven Port",
+      "relation": "defines",
+      "description": "The application core defines driven ports as required interfaces that infrastructure must implement."
+    },
+    {
+      "source": "Dependency Inversion Principle",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "The Dependency Inversion Principle enables the inward dependency direction that is core to Hexagonal Architecture."
+    },
+    {
+      "source": "Composition Root",
+      "target": "Hexagonal Architecture",
+      "relation": "part_of",
+      "description": "The composition root wires all adapters to ports at startup, the only place knowing about concrete implementations."
+    },
+    {
+      "source": "Two-Way Mapping",
+      "target": "Application Core",
+      "relation": "enables",
+      "description": "Two-way mapping protects the application core from adapter-specific data formats by separating domain and adapter models."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Clean Architecture",
+      "relation": "related_to",
+      "description": "Hexagonal Architecture (2005) precedes Clean Architecture (2012). Clean adds 4 explicit concentric layers and more governance."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Onion Architecture",
+      "relation": "related_to",
+      "description": "Hexagonal Architecture (2005) precedes Onion Architecture (2008). Onion adds explicit domain/application/infrastructure rings."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Hexagonal Architecture",
+      "relation": "extends",
+      "description": "Clean Architecture extends Hexagonal with 4 explicit concentric circles and strict Dependency Rule."
+    },
+    {
+      "source": "Onion Architecture",
+      "target": "Hexagonal Architecture",
+      "relation": "extends",
+      "description": "Onion Architecture extends Hexagonal with explicit layered rings around a domain core."
+    },
+    {
+      "source": "Vertical Slice Architecture",
+      "target": "Hexagonal Architecture",
+      "relation": "related_to",
+      "description": "Vertical Slice Architecture is an alternative organizing by feature; can be combined with Hexagonal in hybrid approaches."
+    },
+    {
+      "source": "Robert C. Martin",
+      "target": "Clean Architecture",
+      "relation": "creates",
+      "description": "Robert C. Martin created Clean Architecture in 2012, building on Hexagonal and Onion Architecture."
+    },
+    {
+      "source": "Jeffrey Palermo",
+      "target": "Onion Architecture",
+      "relation": "creates",
+      "description": "Jeffrey Palermo created Onion Architecture in 2008, bridging Hexagonal and Clean Architecture."
+    },
+    {
+      "source": "REST Controller",
+      "target": "Driving Adapter",
+      "relation": "part_of",
+      "description": "A REST controller is the most common type of driving adapter, converting HTTP requests to domain calls."
+    },
+    {
+      "source": "Repository Adapter",
+      "target": "Driven Adapter",
+      "relation": "part_of",
+      "description": "A repository adapter is the most common driven adapter, implementing data access for specific databases."
+    },
+    {
+      "source": "Test Harness Adapter",
+      "target": "Driving Adapter",
+      "relation": "part_of",
+      "description": "A test harness adapter directly calls driving ports for automated testing, bypassing HTTP/CLI layers."
+    },
+    {
+      "source": "In-Memory Adapter",
+      "target": "Driven Adapter",
+      "relation": "part_of",
+      "description": "An in-memory adapter implements repository ports using in-memory data for fast unit testing."
+    },
+    {
+      "source": "Adapter Integration Test",
+      "target": "Driven Adapter",
+      "relation": "uses",
+      "description": "Adapter integration tests validate driven adapters against real external systems instead of mocks."
+    },
+    {
+      "source": "TestContainers",
+      "target": "Adapter Integration Test",
+      "relation": "enables",
+      "description": "TestContainers provides containerized databases and services for adapter integration testing."
+    },
+    {
+      "source": "Interface Segregation Principle",
+      "target": "Port",
+      "relation": "enables",
+      "description": "ISP guides port design: group related operations cohesively, avoiding overly fine-grained or overly broad interfaces."
+    },
+    {
+      "source": "NestJS",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "NestJS modules and DI align naturally with hexagonal port/adapter organization in TypeScript."
+    },
+    {
+      "source": "Spring Boot",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "Spring Boot's DI container serves as a natural composition root for hexagonal Java projects."
+    },
+    {
+      "source": "ArchUnit",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "ArchUnit enforces hexagonal dependency rules in automated Java tests."
+    },
+    {
+      "source": "MapStruct",
+      "target": "Two-Way Mapping",
+      "relation": "implements",
+      "description": "MapStruct auto-generates mapping code between domain and adapter models in Java."
+    },
+    {
+      "source": "Fiber",
+      "target": "Driving Adapter",
+      "relation": "implements",
+      "description": "Go Fiber serves as a driving HTTP adapter framework in hexagonal Go projects."
+    },
+    {
+      "source": "Chi",
+      "target": "Driving Adapter",
+      "relation": "implements",
+      "description": "Go Chi serves as a lightweight driving HTTP adapter in hexagonal Go projects."
+    },
+    {
+      "source": "sqlc",
+      "target": "Driven Adapter",
+      "relation": "implements",
+      "description": "sqlc generates type-safe Go code for repository driven adapters from SQL queries."
+    },
+    {
+      "source": "Wire",
+      "target": "Composition Root",
+      "relation": "implements",
+      "description": "Google Wire provides compile-time DI for building composition roots in hexagonal Go projects."
+    },
+    {
+      "source": "samber/do",
+      "target": "Composition Root",
+      "relation": "implements",
+      "description": "samber/do provides runtime DI for building composition roots in hexagonal Go projects."
+    },
+    {
+      "source": "FastAPI",
+      "target": "Driving Adapter",
+      "relation": "implements",
+      "description": "FastAPI serves as a driving HTTP adapter framework in hexagonal Python projects."
+    },
+    {
+      "source": "ASP.NET Core",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "ASP.NET Core controllers serve as driving adapters with Program.cs as composition root."
+    },
+    {
+      "source": "AWS Lambda Hexagonal",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "AWS provides official guidance for hexagonal architecture in serverless Lambda with DynamoDB adapters."
+    },
+    {
+      "source": "Domain-Driven Hexagon",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "The domain-driven-hexagon project (12k+ stars) is the definitive TypeScript reference for hexagonal + DDD."
+    },
+    {
+      "source": "Over-Abstraction Anti-Pattern",
+      "target": "Hexagonal Architecture",
+      "relation": "prevents",
+      "description": "Over-abstraction creates unnecessary ceremony — only create ports where you genuinely need swappability."
+    },
+    {
+      "source": "Leaking Infrastructure Anti-Pattern",
+      "target": "Application Core",
+      "relation": "prevents",
+      "description": "Leaking infrastructure into domain violates hexagonal boundaries — domain must have zero framework dependencies."
+    },
+    {
+      "source": "Fat Adapter Anti-Pattern",
+      "target": "Application Core",
+      "relation": "prevents",
+      "description": "Fat adapters with business logic defeat the purpose — push all business logic into the application core."
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Domain-Driven Design",
+      "relation": "extends",
+      "description": "Hexagonal Architecture complements DDD through ports (repositories, services) and a domain-centric application core."
+    },
+    {
+      "source": "Driving Port",
+      "target": "Use Cases Layer",
+      "relation": "related_to",
+      "description": "Driving ports are equivalent to Use Case interfaces in Clean Architecture terminology."
+    },
+    {
+      "source": "Driven Port",
+      "target": "Repository Pattern",
+      "relation": "related_to",
+      "description": "Driven ports are equivalent to Gateway/Repository interfaces in Clean Architecture terminology."
+    }
+  ]
+}

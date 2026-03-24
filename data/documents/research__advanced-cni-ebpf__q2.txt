@@ -1,0 +1,158 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced CNI & eBPF
+SUB-QUESTION: How do advanced CNI plugins use eBPF in their data paths?
+PROCESSED: 2026-02-22
+============================================================
+
+## ADVANCED CNI eBPF DATA PATHS
+
+### 1. Cilium: eBPF-Native Architecture
+
+Cilium is the most comprehensive eBPF-based CNI, with every feature running through eBPF programs in the kernel.
+
+**Four Primary BPF Hooks:**
+
+1. **XDP (eXpress Data Path)**
+   - Earliest hook in the receive path (network driver level)
+   - Used for: prefiltering, DDoS mitigation, NodePort/LoadBalancer acceleration
+   - CIDR map lookup drops invalid destination traffic immediately
+
+2. **TC Ingress/Egress (tcx)**
+   - Attached to every container's virtual interface (lxc*)
+   - Runs after initial kernel processing but before L3
+   - Used for: endpoint policy, service load balancing, NAT, encapsulation
+   - tcx is the modern replacement for legacy tc classifiers
+
+3. **Socket Operations (cgroup/sock_ops)**
+   - Attached to root cgroup, monitors TCP state transitions
+   - Identifies sockets reaching ESTABLISHED state for acceleration
+   - Enables sockmap-based fast path (bypasses kernel network stack)
+
+4. **Socket Send/Recv (cgroup/sendmsg, cgroup/connect)**
+   - Intercepts every send/connect operation
+   - Cilium's socket-level load balancing for east-west traffic
+   - Rewrites destination at connect() time → zero per-packet overhead
+
+**Cilium Datapath Pipeline:**
+```
+Ingress: XDP Prefilter → TC Ingress → [Service LB] → [L3 Encryption] → Endpoint Policy → [L7 Proxy] → Destination
+Egress: Source → TC Egress → [Service LB] → [Encryption] → [Encapsulation] → Physical NIC
+Socket: connect() → cgroup hook → Backend selection → Direct socket connect (bypasses TC/XDP entirely)
+```
+
+**Virtual Interfaces:**
+- cilium_host / cilium_net: Host-side veth pair for Cilium agent communication
+- cilium_vxlan / cilium_geneve: Overlay tunnel interfaces (optional)
+- lxc*: Per-container veth interfaces with TC eBPF programs attached
+
+**eBPF Program Chaining:**
+- Cilium uses tail calls to chain processing stages
+- Each stage (prefilter, policy, service LB, NAT) is a separate verified eBPF program
+- Tail call maps (BPF_MAP_TYPE_PROG_ARRAY) dispatch to the next stage
+- Max chain depth: 33 (kernel limit), Cilium typically uses 5-10
+
+**Key eBPF Maps:**
+- CT (Connection Tracking) map: Stateful connection tracking in eBPF
+- NAT map: Source/destination NAT state
+- Service map: ClusterIP → backend endpoint mapping
+- Policy map: Identity-based allow/deny rules
+- Endpoint map: Pod identity → interface mapping
+- Metrics map: Per-endpoint packet/byte counters
+- Events map: Ring buffer for Hubble flow events
+
+---
+
+### 2. Calico: Multi-Dataplane Architecture
+
+Calico supports multiple data planes (iptables, nftables, eBPF, Windows HNS, VPP), making it more flexible but less eBPF-integrated than Cilium.
+
+**Calico eBPF Data Plane:**
+- Optional mode (not default) — default is iptables
+- Replaces iptables/nftables for policy enforcement and service proxying
+- Attaches eBPF programs at TC ingress/egress hooks
+- Implements kube-proxy replacement (similar to Cilium)
+- Connection tracking in eBPF maps
+
+**Calico eBPF Architecture:**
+- TC programs on host and workload interfaces
+- eBPF programs handle: routing, NAT, policy, conntrack
+- Falls back to iptables for features not yet in eBPF
+- Uses Felix agent for programming eBPF maps from userspace
+
+**Calico vs Cilium eBPF:**
+| Feature | Cilium | Calico eBPF |
+|---------|--------|-------------|
+| XDP acceleration | Yes (native, offloaded) | Limited |
+| Socket-level LB | Yes (cgroup hooks) | No |
+| L7 policy | Yes (integrated Envoy) | No (needs separate proxy) |
+| Observability | Hubble (eBPF-native) | Requires external tools |
+| Multi-dataplane | No (eBPF only) | Yes (iptables/nft/eBPF/VPP) |
+| BGP peering | Yes | Yes (native, more mature) |
+| WireGuard encryption | Yes | Yes (6x faster per Tigera) |
+
+---
+
+### 3. Antrea: OVS + eBPF Hybrid
+
+Antrea uses Open vSwitch (OVS) as its primary data plane with growing eBPF integration.
+
+**Architecture:**
+- OVS (Open vSwitch) as the core packet forwarding engine
+- OVS flow tables for L2/L3/L4 forwarding and policy
+- eBPF used for specific optimizations (NodePort, external traffic)
+- Geneve tunneling for overlay networking
+- IPsec or WireGuard for encryption
+
+**Antrea vs Cilium/Calico:**
+- More traditional approach (OVS is well-understood)
+- Better VMware/vSphere integration
+- Less eBPF coverage than Cilium
+- Growing feature set, rapidly evolving
+
+---
+
+### 4. Performance Benchmarks (2025)
+
+**Pod-to-Pod Throughput (40 Gbps network):**
+| CNI | TCP Throughput | P95 Latency | CPU Overhead |
+|-----|---------------|-------------|-------------|
+| Cilium (eBPF) | ~39 Gbps | 0.35ms | 0.2 cores |
+| Calico (iptables) | ~35 Gbps | 0.45ms | 0.3 cores |
+| Calico (eBPF) | ~37 Gbps | 0.38ms | 0.25 cores |
+| Flannel (VXLAN) | ~32 Gbps | 0.55ms | 0.35 cores |
+
+**Policy Application Time:**
+- Cilium: 87ms (eBPF map update)
+- Calico (iptables): 245ms (iptables rule regeneration)
+- Cilium is 64% faster at applying policy changes
+
+**At 100 Gbps (Cilium benchmark):**
+- Cilium CPU: <10% utilization, 0.15% average steady state on 2 vCPU
+- Calico nftables CPU: 15-20% at same throughput
+
+---
+
+### 5. Sockmap Acceleration
+
+Both Cilium and (partially) Calico support sockmap-based acceleration:
+
+**How it works:**
+1. Pod A connects to Pod B (same node)
+2. eBPF cgroup/sock_ops program detects ESTABLISHED state
+3. Both sockets added to a SOCKMAP
+4. SK_MSG program attached to the SOCKMAP
+5. Data from Pod A's sendmsg() is redirected directly to Pod B's receive queue
+6. Bypasses entire kernel network stack (no TC hooks, no netfilter, no routing)
+
+**Performance impact:**
+- Up to 3-4x throughput improvement for same-node connections
+- Dramatically lower latency (eliminates kernel stack traversal)
+- Only works for same-node TCP connections
+
+### References
+- https://docs.cilium.io/en/stable/network/ebpf/intro/
+- https://docs.cilium.io/en/stable/bpf/
+- https://sanj.dev/post/cilium-vs-calico-kubernetes-cni-comparison-2025
+- https://www.tigera.io/learn/guides/cilium-vs-calico/
+- https://cilium.io/blog/2021/05/11/cni-benchmark/

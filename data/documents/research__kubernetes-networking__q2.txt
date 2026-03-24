@@ -1,0 +1,103 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes networking
+SUB-QUESTION: How do Kubernetes Services work (ClusterIP, NodePort, LoadBalancer, ExternalName) and how does kube-proxy implement them?
+PROCESSED: 2026-02-22T00:00:00Z
+============================================================
+
+## Kubernetes Services
+
+### Overview
+A Kubernetes Service is an abstraction that defines a logical set of Pods and a policy to access them. Services provide stable networking endpoints (virtual IPs) for dynamic Pod backends.
+
+### Service Types
+
+#### ClusterIP (Default)
+- Exposes the Service on a cluster-internal virtual IP
+- Only reachable from within the cluster
+- Used for internal service-to-service communication
+- The kube-apiserver assigns a virtual IP (e.g., 10.0.0.1) from the configured service CIDR
+
+#### NodePort
+- Exposes the Service on each Node's IP at a static port (range 30000-32767)
+- kube-proxy allocates a port and opens it on eth0 of every node
+- Connections to NodeIP:NodePort are forwarded to the Service's ClusterIP
+- Enables external access without a cloud load balancer
+- Client IP is altered (SNAT applied) to the node IP
+
+#### LoadBalancer
+- Exposes the Service externally using a cloud provider's load balancer
+- Cloud controller manager provisions a load balancer and assigns an external IP
+- The load balancer forwards requests to the Service's NodePort
+- kube-proxy directs traffic to the appropriate Pod
+- Client IP is altered (SNAT applied)
+
+#### ExternalName
+- Maps a Service to a DNS name (CNAME record)
+- No proxying of any kind is set up
+- Returns a CNAME record with the configured external name
+
+### kube-proxy Implementation
+
+#### Overview
+- Runs on every node in the cluster
+- Implements the virtual IP mechanism for all Service types (except ExternalName)
+- Watches the control plane for Service and EndpointSlice object changes
+- Configures kernel-level packet forwarding rules
+
+#### Proxy Modes
+
+##### iptables Mode (Default, Linux)
+- Configures packet forwarding using kernel netfilter's iptables API
+- Creates iptables rules that redirect traffic from Service ClusterIP to backend Pods
+- Per-endpoint rules perform destination NAT (DNAT)
+- Client IP preserved for ClusterIP Services
+- In large clusters: can result in tens of thousands of rules
+- Since Kubernetes v1.28: minimal approach, updating only changed Services/EndpointSlices
+- Config: minSyncPeriod (default 1s), syncPeriod (default 30s)
+- Monitor: sync_proxy_rules_duration_seconds metric
+
+##### IPVS Mode (Deprecated since Kubernetes v1.35)
+- Uses kernel IPVS and iptables APIs
+- Hash table as underlying data structure
+- Better rule-synchronization performance than iptables
+- Higher network-traffic throughput than iptables
+- Limitation: kernel IPVS API is a poor match for Kubernetes Services API
+- Cannot implement all edge cases correctly
+- Being replaced by nftables mode
+
+##### nftables Mode (Recommended for modern Linux)
+- Uses kernel nftables API for packet forwarding rules
+- Better performance than both iptables and IPVS
+- Full Kubernetes Service API support
+- Recommended for new deployments
+
+##### kernelspace Mode (Windows only)
+- Configures packet forwarding rules directly in Windows kernel
+
+#### Why Proxying Instead of DNS?
+- DNS implementations often ignore TTLs and cache results indefinitely
+- Applications frequently cache DNS lookups permanently
+- Low/zero TTLs create excessive DNS load
+
+### Traffic Flow Example (iptables mode)
+1. Client connects to Service virtual IP (e.g., 10.0.0.1:1234)
+2. iptables rule redirects to per-Service rules
+3. Per-endpoint rules select a backend (random or session affinity)
+4. Destination NAT redirects to actual backend Pod IP
+5. Response traffic is reversed
+
+### Session Affinity
+- Can be configured to route requests from the same client to the same Pod
+- Based on client IP address
+- Configurable timeout
+
+### Traffic Policies
+- Internal traffic policy: controls traffic from within the cluster
+- External traffic policy: controls traffic from external sources
+- Can prefer node-local endpoints to reduce latency
+
+REFERENCES:
+- https://kubernetes.io/docs/concepts/services-networking/service/
+- https://kubernetes.io/docs/reference/networking/virtual-ips/
+- https://learnkube.com/kubernetes-services-and-load-balancing

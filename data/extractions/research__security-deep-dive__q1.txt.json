@@ -1,0 +1,89 @@
+{
+  "source": "research__security-deep-dive__q1.txt",
+  "extracted_at": "2026-03-03T18:00:00Z",
+  "entities": [
+    {
+      "name": "OWASP Top 10 2025",
+      "type": "Standard",
+      "description": "8th edition. 175K+ CVEs, 589 CWEs. New: Supply Chain (#3), Error Handling (#10). Misconfiguration surged to #2."
+    },
+    {
+      "name": "Broken Access Control",
+      "type": "Concept",
+      "description": "A01:2025. #1 risk. Authorization failures. Includes SSRF. Deny by default, least privilege."
+    },
+    {
+      "name": "Software Supply Chain Failures",
+      "type": "Concept",
+      "description": "A03:2025 (NEW). Dependency compromises. Driven by Log4Shell, SolarWinds, xz-utils."
+    },
+    {
+      "name": "Mishandling Exceptional Conditions",
+      "type": "Concept",
+      "description": "A10:2025 (NEW). Programs failing to handle unusual situations. Information disclosure through errors."
+    },
+    {
+      "name": "OWASP API Security Top 10 2023",
+      "type": "Standard",
+      "description": "API-specific risks. BOLA #1 (40% attacks). Covers auth, property auth, resource consumption, SSRF."
+    },
+    {
+      "name": "BOLA",
+      "type": "Concept",
+      "description": "Broken Object Level Authorization. API1:2023. 40% of API attacks. Verify access per object."
+    },
+    {
+      "name": "Unrestricted Resource Consumption",
+      "type": "Concept",
+      "description": "API4:2023. APIs without resource limits → DoS or cost increase. Rate limiting, quotas."
+    },
+    {
+      "name": "Improper Inventory Management",
+      "type": "Concept",
+      "description": "API9:2023. Stale API documentation. Many exposed endpoints. Maintain inventory, version control."
+    },
+    {
+      "name": "Unsafe API Consumption",
+      "type": "Concept",
+      "description": "API10:2023. Developers trust third-party API data more than user input. Validate all external data."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "OWASP Top 10 2025",
+      "target": "Broken Access Control",
+      "relation": "contains",
+      "description": "Broken Access Control is #1 in OWASP 2025."
+    },
+    {
+      "source": "OWASP Top 10 2025",
+      "target": "Software Supply Chain Failures",
+      "relation": "contains",
+      "description": "Supply Chain Failures is NEW at #3 in OWASP 2025."
+    },
+    {
+      "source": "OWASP Top 10 2025",
+      "target": "Mishandling Exceptional Conditions",
+      "relation": "contains",
+      "description": "Error Handling is NEW at #10 in OWASP 2025."
+    },
+    {
+      "source": "OWASP API Security Top 10 2023",
+      "target": "BOLA",
+      "relation": "contains",
+      "description": "BOLA is #1 API security risk (40% of attacks)."
+    },
+    {
+      "source": "OWASP API Security Top 10 2023",
+      "target": "Unrestricted Resource Consumption",
+      "relation": "contains",
+      "description": "Unrestricted Resource Consumption is #4 API risk."
+    },
+    {
+      "source": "OWASP API Security Top 10 2023",
+      "target": "Unsafe API Consumption",
+      "relation": "contains",
+      "description": "Unsafe API Consumption is #10 API risk."
+    }
+  ]
+}

@@ -1,0 +1,386 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Background Processing & Async Jobs
+SUB-QUESTION: What are the modern workflow orchestration and durable execution platforms?
+PROCESSED: 2026-03-04
+============================================================
+
+MODERN WORKFLOW ORCHESTRATION AND DURABLE EXECUTION PLATFORMS
+=============================================================
+
+The landscape of workflow orchestration has evolved significantly, splitting into two
+major categories: (1) durable execution engines focused on application-level workflow
+orchestration, and (2) data pipeline orchestrators focused on ETL/ML workflows. This
+document covers both categories comprehensively.
+
+---
+
+## CATEGORY 1: DURABLE EXECUTION ENGINES
+
+These platforms focus on making application code resilient, handling retries, state
+persistence, and long-running processes in distributed systems.
+
+### 1. TEMPORAL
+
+**Overview:** Temporal is the market leader in durable execution, originating from
+Uber's Cadence project. It enables developers to write fault-tolerant distributed
+applications using familiar programming constructs.
+
+**Architecture:**
+- Temporal Service: Central server that provides durability, scalability, and reliability
+- Workflows: Business logic defined in code, the main unit of execution
+- Activities: Individual units of work that interact with external systems (API calls,
+  DB writes, etc.) -- these are the "messy real world" interactions
+- Workers: Application-side processes (provided by Temporal SDK) that poll the Temporal
+  Service for tasks and execute Workflows and Activities
+- Event History: Complete, durable log of every event in a Workflow Execution lifecycle
+- Task Queues: Used to route tasks to appropriate Workers
+
+**Durable Execution Mechanism:**
+- Temporal automatically captures state at every step via Event History
+- On failure, another Worker takes over by replaying the Event History to recover
+  pre-crash state, then continues execution
+- Commands are requested actions from Workers; the Service records them as Events
+- Workflows can run for years, surviving infrastructure failures
+- Activities support heartbeating for long-running operations, automatic retries
+  (configurable policies), and routing to specific processes
+
+**SDKs:** .NET, Go, Java, PHP, Python, Ruby, TypeScript (7 SDKs)
+
+**Scale & Adoption (2025-2026):**
+- 183,000+ weekly active open-source developers
+- 7 million+ unique Temporal clusters deployed
+- 600% growth in developer adoption over 18 months
+- 2,500+ Temporal Cloud customers globally
+- Revenue growing 4.4x in 18 months
+- $300M Series D at $5B valuation
+- Used by OpenAI, ADP, Yum! Brands, Block in production
+- OpenAI's VP of App Infrastructure: "Durable Execution is a core requirement for
+  modern AI systems"
+
+**Key Differentiators:**
+- Most mature durable execution platform
+- Explicit separation of control flow (Workflows) from side effects (Activities)
+- Deterministic replay-based recovery
+- Self-hosted or managed cloud offering
+- Strong enterprise adoption
+
+**Trade-offs:**
+- Requires running/managing the Temporal Service (unless using Temporal Cloud)
+- Learning curve around determinism constraints in Workflow code
+- Heavier operational footprint compared to lightweight alternatives
+
+---
+
+### 2. RESTATE
+
+**Overview:** Restate is a lightweight, modern durable execution engine built in Rust,
+designed for low-latency workflow execution. Founded by former Apache Flink contributors.
+
+**Architecture:**
+- Restate Server: Single Rust binary, acts as a reverse proxy/message broker in front
+  of your services
+- Journal-based Tracking: Records every step of code execution (operations and results)
+- Stream-processing Architecture: For low latency and high throughput
+- Storage: RocksDB for state indexes, periodically snapshotted to object store
+- Services remain stateless; Restate Server stores all state and execution history
+
+**Key Features:**
+- Durable webhooks and timers
+- Flexible async/sync mode switching by re-attaching to ongoing tasks
+- Fan-out tasks and collect results
+- Thin SDK library (comparable to a KafkaConsumer or JDBC client, but higher-level)
+- SDKs for TypeScript/JavaScript, Java, Kotlin, Python, Go, Rust
+- Can run on serverless platforms (services stay stateless)
+
+**Differentiators vs Temporal:**
+- Functions-calling-functions model (vs Temporal's explicit Workflow/Activity separation)
+- Designed for low-latency path (can sit in user request path)
+- Single binary deployment (much simpler ops)
+- No determinism constraints on user code
+- Lighter weight, faster to get started
+
+**Funding:** $7M raised (as of 2024)
+
+---
+
+### 3. INNGEST
+
+**Overview:** Inngest is an event-driven durable workflow platform focused on developer
+experience, particularly for TypeScript/JavaScript ecosystems.
+
+**Architecture:**
+- Functions composed of Steps (individually retriable blocks)
+- Event-driven: workflows triggered by events
+- Automatic state capture at every step
+- Works on serverless, servers, or edge
+
+**Key Features:**
+- Automatic retry with durable execution
+- Built-in flow control: concurrency management, prioritization, rate limiting,
+  debouncing, idempotency
+- No need for separate queueing, event streaming, or scheduling infrastructure
+- SOC 2 compliant
+- Performance: 450,000+ actions per second, thousands to millions of concurrent workflows
+
+**Differentiators:**
+- Zero infrastructure to manage (no separate queue or broker)
+- First-class serverless/edge support
+- Event-driven by default
+- Excellent developer experience for TypeScript teams
+- Built-in flow control primitives (rate limiting, debouncing, etc.)
+
+---
+
+### 4. TRIGGER.DEV
+
+**Overview:** Open-source platform for building AI workflows and long-running background
+jobs in TypeScript. Originally focused on background jobs, now expanding into AI agent
+orchestration.
+
+**Key Features:**
+- Long-running tasks with retries, queues, observability, elastic scaling
+- Checkpoint-Resume System for durable execution
+- Idempotency keys for efficient retries and result caching
+- Handles AI content generation, video processing, audio, PDFs, large CSVs
+- No timeout limitations
+
+**v4 Updates (2025):**
+- Self-hosting via Kubernetes (in addition to Docker)
+- GitHub integration for true GitOps (auto-deploy on push)
+- Vercel integration (sync deployments, env vars, preview branches)
+
+**Differentiators:**
+- Purpose-built for AI workflows and agents
+- TypeScript-native
+- Open-source with self-hosting options
+- Strong integration with modern deployment platforms (Vercel, GitHub)
+
+---
+
+### 5. HATCHET
+
+**Overview:** Platform for building distributed web applications, solving scaling
+problems like concurrency, fairness, and rate limiting.
+
+**Key Features:**
+- Supports three execution modes: single tasks, durable tasks, and DAG-based execution
+- Functions distributed between workers with minimal configuration
+- Focus on concurrency, fairness, and rate limiting at the platform level
+
+**Differentiators:**
+- Flexible execution model (not purely durable execution)
+- DAG support alongside durable execution
+- Focus on distributed web app patterns
+
+---
+
+## CATEGORY 2: CLOUD PROVIDER WORKFLOW SERVICES
+
+### 6. AWS STEP FUNCTIONS
+
+**Overview:** AWS-native serverless workflow orchestration service using JSON/YAML-based
+state machine definitions (Amazon States Language).
+
+**Key Features:**
+- Integration with 220+ AWS services
+- Visual workflow designer
+- Standard and Express workflow types
+- Built-in error handling and retry logic
+- Pay-per-state-transition pricing
+
+**Strengths:**
+- Deep AWS ecosystem integration
+- No servers to manage
+- Visual workflow builder
+- Suitable for integration-heavy workflows
+
+**Trade-offs:**
+- JSON-based workflow definitions feel disconnected from application code
+- Vendor lock-in to AWS
+- Less suitable for logic-heavy workflows
+
+### 7. AWS LAMBDA DURABLE FUNCTIONS (NEW - December 2025)
+
+**Overview:** Announced at re:Invent 2025, this is AWS's code-first approach to
+durable execution directly inside Lambda, without requiring Step Functions state machines.
+
+**Key Features:**
+- Sequential code in preferred programming language
+- Automatic progress tracking and failure retries
+- Suspend execution for up to one year at defined points
+- No charges for idle compute during waits
+- Community benchmarks: 3x faster to develop than Step Functions, 20-30% lower costs
+  for intermittent use
+
+**Significance:** AWS validating the durable execution / workflow-as-code paradigm
+by building it natively into Lambda, directly competing with Temporal's model.
+
+### 8. AZURE DURABLE FUNCTIONS
+
+**Overview:** Microsoft's durable execution extension for Azure Functions, available
+for several years before AWS's equivalent.
+
+**Key Features:**
+- Stateful, long-running, resilient workflows
+- Orchestration engine with replay-optimized persistence
+- Cross-language orchestration
+- Better debugging tools than many alternatives
+- Multiple patterns: function chaining, fan-out/fan-in, async HTTP APIs, monitoring,
+  human interaction
+
+**Differentiators:**
+- Mature (available for years)
+- Strong .NET ecosystem integration
+- Cross-language support
+- Replay-optimized persistence
+
+---
+
+## CATEGORY 3: DATA PIPELINE ORCHESTRATORS
+
+These platforms focus on scheduling, running, and monitoring data pipelines (ETL, ML,
+analytics workflows).
+
+### 9. APACHE AIRFLOW
+
+**Overview:** The industry standard for data workflow orchestration. Originally created
+at Airbnb, now an Apache Software Foundation project.
+
+**Scale:** 320 million downloads in 2024 alone (10x nearest competitor), 30 million+
+monthly downloads, 80,000+ organizations.
+
+**Airflow 3.0 (April 2025) - Major Update:**
+- DAG versioning (most requested feature)
+- Multi-language support via Task SDKs
+- Event-driven scheduling with Data Assets
+- Backward compatibility via Python TaskSDK
+- 30% of users now leverage it for MLOps workflows
+- 10% for GenAI applications
+
+**Strengths:**
+- Most mature and battle-tested
+- Massive community and ecosystem
+- Deep integration with diverse systems
+- Proven production deployments at scale
+- Complex static DAG support
+
+**Use Cases:** Complex, time-based production workflows; traditional data infrastructure;
+organizations valuing proven, scalable solutions.
+
+### 10. PREFECT
+
+**Overview:** Modern, cloud-friendly, API-driven workflow orchestration emphasizing
+developer experience and dynamic flows.
+
+**2025 Updates:**
+- Dropped Python 3.9 support (embracing Python 3.10+ features)
+- New self-serve pricing tiers
+- Incidents feature for managing workflow disruptions
+- Enhanced automations with metrics-based triggers
+- Native Modal integration
+- Hybrid execution support (local and managed control planes)
+
+**Strengths:**
+- Dynamic flows and runtime control (circuit-breakers, real-time SLA alerting)
+- Strong failure handling and event-driven pipelines
+- Minimal DevOps overhead
+- Excellent developer iteration speed for cloud-native teams
+
+**Use Cases:** Startups and agile teams; event-driven pipelines; limited DevOps
+resources; dynamic workflow requirements.
+
+### 11. DAGSTER
+
+**Overview:** Developer-first, asset-centric orchestrator that treats pipelines as
+versioned data assets rather than just tasks.
+
+**2025 Updates:**
+- Components framework reached GA (October 2025)
+- Enhanced catalog features in Dagster 1.7
+- Real-world results: Clippd eliminated 8+ hours of weekly manual work; Belgium's
+  Federation Wallonie-Bruxelles doubled pipeline delivery speed
+
+**Strengths:**
+- Asset-centric design with data lineage tracking
+- Strong typing and local development ergonomics
+- Rich observability for metadata
+- Explicit tracking of data assets
+- Particularly compelling for data quality and lineage
+
+**Use Cases:** ML pipelines; teams prioritizing data quality and lineage; organizations
+wanting explicit data asset tracking.
+
+---
+
+## KEY CONCEPTS AND RELATIONSHIPS
+
+### Durable Execution Paradigm
+The core idea: persist intermediate workflow state so that if a process crashes, it can
+resume from the last checkpoint rather than restarting from scratch. This eliminates the
+need for manual state management, complex retry logic, and distributed transaction
+coordination.
+
+**Two architectural approaches:**
+1. **Replay-based (Temporal):** Re-execute the workflow code, skipping completed steps
+   using the event history. Requires deterministic workflow code.
+2. **Journal-based (Restate):** Log each operation and its result. On recovery, replay
+   the journal to reconstruct state. No determinism constraints on user code.
+
+### Workflow-as-Code vs Configuration-based
+- **Workflow-as-Code:** Temporal, Restate, Inngest, Trigger.dev, AWS Lambda Durable
+  Functions, Azure Durable Functions -- define workflows in general-purpose programming
+  languages
+- **Configuration-based:** AWS Step Functions (Amazon States Language JSON), traditional
+  Airflow (DAG definitions, though increasingly code-first)
+- **Asset-centric:** Dagster -- define data assets and their dependencies rather than
+  tasks
+
+### Market Trend: Convergence of AI and Workflow Orchestration
+Gartner predicts 40% of enterprise applications will feature task-specific AI agents by
+end of 2026 (up from <5% in 2025). This is driving adoption of durable execution
+platforms for AI agent orchestration, as AI workflows require:
+- Long-running processes (LLM calls, tool use loops)
+- Reliable retry and recovery (API failures, rate limits)
+- State persistence across steps
+- Human-in-the-loop patterns
+
+### Platform Selection Matrix
+
+| Need                                  | Best Fit                                          |
+|---------------------------------------|---------------------------------------------------|
+| Enterprise distributed systems        | Temporal                                          |
+| Lightweight, low-latency durability   | Restate                                           |
+| Serverless TypeScript workflows       | Inngest                                           |
+| AI agent background jobs              | Trigger.dev                                       |
+| AWS-native integrations               | Step Functions / Lambda Durable Functions          |
+| Azure/.NET ecosystem                  | Azure Durable Functions                           |
+| Data pipeline orchestration           | Airflow (mature), Prefect (modern), Dagster (asset)|
+| ML pipeline with data lineage         | Dagster                                           |
+
+---
+
+## REFERENCES
+
+- Temporal official site: https://temporal.io/
+- Temporal architecture: https://temporal.io/how-it-works
+- Temporal $300M Series D: https://temporal.io/blog/temporal-raises-usd300m-series-d-at-a-usd5b-valuation
+- Restate official site: https://www.restate.dev/
+- Restate durable execution: https://www.restate.dev/what-is-durable-execution
+- Restate architecture: https://www.restate.dev/blog/building-a-modern-durable-execution-engine-from-first-principles
+- Inngest official site: https://www.inngest.com/
+- Inngest vs Temporal: https://www.inngest.com/compare-to-temporal
+- Trigger.dev official site: https://trigger.dev/
+- Trigger.dev GitHub: https://github.com/triggerdotdev/trigger.dev
+- Hatchet durable execution: https://hatchet.run/blog/durable-execution
+- AWS Step Functions: https://aws.amazon.com/step-functions/
+- AWS Lambda Durable Functions announcement: https://aws.amazon.com/blogs/aws/build-multi-step-applications-and-ai-workflows-with-aws-lambda-durable-functions/
+- AWS Durable Functions InfoQ coverage: https://www.infoq.com/news/2025/12/aws-lambda-durable-functions/
+- Azure Durable Functions: https://azure.microsoft.com/en-us/products/functions
+- Workflow orchestration comparison: https://branchboston.com/apache-airflow-vs-prefect-vs-dagster-modern-data-orchestration-compared/
+- State of workflow orchestration 2025: https://www.pracdata.io/p/state-of-workflow-orchestration-ecosystem-2025
+- Orchestration comparison (ZenML): https://www.zenml.io/blog/orchestration-showdown-dagster-vs-prefect-vs-airflow
+- Data orchestration comparison (FreeAgent): https://engineering.freeagent.com/2025/05/29/decoding-data-orchestration-tools-comparing-prefect-dagster-airflow-and-mage/
+- Rise of Durable Execution Engines (Kai Waehner): https://www.kai-waehner.de/blog/2025/06/05/the-rise-of-the-durable-execution-engine-temporal-restate-in-an-event-driven-architecture-apache-kafka/
+- Demystifying Determinism in Durable Execution: https://jack-vanlightly.com/blog/2025/11/24/demystifying-determinism-in-durable-execution
+- Agentic AI with Temporal: https://intuitionlabs.ai/articles/agentic-ai-temporal-orchestration

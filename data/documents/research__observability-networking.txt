@@ -1,0 +1,164 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Observability Networking (Production Skill)
+PROCESSED: 2026-02-23
+============================================================
+
+## OVERVIEW
+
+Production observability networking encompasses the tools, architectures, and practices needed to understand the behavior of distributed systems in Kubernetes environments. At its core is the OpenTelemetry (OTel) framework — the CNCF's vendor-neutral standard for generating, collecting, and exporting telemetry data (metrics, traces, logs). OTel provides a unified API/SDK separation, context propagation via W3C Trace Context, and the OTLP protocol for transport, supported by 12+ language SDKs and every major observability backend.
+
+The Grafana LGTM stack (Loki, Grafana, Tempo, Mimir) has emerged as the dominant open-source observability platform, with each component optimized for its signal type: Loki for cost-effective log aggregation (label-indexed, not full-text), Tempo for full-fidelity distributed tracing (index-free, object storage), Mimir for horizontally-scalable metrics (ring-based sharding, multi-tenant), and Grafana for unified visualization with cross-signal correlation. Alternative long-term metrics stores (VictoriaMetrics for simplicity/performance, Thanos for Prometheus compatibility) complement or compete with Mimir.
+
+Kubernetes-specific network observability leverages eBPF to capture packet-level data without instrumentation: Cilium Hubble for CNI-integrated visibility, Microsoft Retina for CNI-agnostic monitoring, Pixie for protocol-level auto-instrumentation, and Calico for policy-focused observability. Production best practices center on SLO-driven alerting (multi-window, multi-burn-rate), the RED/USE/Golden Signals methodologies, observability cost management through cardinality control and tail-based sampling, and tiered pipeline architectures using OpenTelemetry Collector in agent+gateway deployment patterns.
+
+## KEY CONCEPTS
+
+### OpenTelemetry (OTel)
+- **Description**: CNCF graduated, vendor-neutral observability framework with API/SDK separation, supporting metrics, traces, logs, and baggage signals
+- **Why it matters**: The universal standard for telemetry — all major backends support OTLP, eliminating vendor lock-in
+
+### Three Pillars of Observability
+- **Description**: Metrics (aggregated numerical measurements), Traces (distributed request flows as DAGs of spans), Logs (timestamped event records)
+- **Why it matters**: Each pillar provides unique diagnostic value; cross-correlation between them enables root cause analysis
+
+### LGTM Stack
+- **Description**: Grafana's integrated observability platform — Loki (logs), Grafana (visualization), Tempo (traces), Mimir (metrics)
+- **Why it matters**: Dominant open-source stack with read/write path separation, object storage backends, and cross-signal correlation
+
+### eBPF Network Observability
+- **Description**: Kernel-level packet capture and protocol parsing without application instrumentation, used by Hubble, Retina, Pixie
+- **Why it matters**: Provides L3/L4/L7 visibility, DNS monitoring, service maps, and network policy verification with minimal overhead
+
+### SLO-Driven Alerting
+- **Description**: Multi-window, multi-burn-rate alerting based on error budget consumption rather than static thresholds
+- **Why it matters**: Eliminates alert noise, focuses on user impact, provides actionable severity (page vs ticket)
+
+### Observability Pipelines
+- **Description**: Data routing architectures using OTel Collector (agent+gateway), Vector, Fluent Bit for collection, transformation, and delivery
+- **Why it matters**: Controls data flow, enables sampling/filtering/routing, manages cost while preserving diagnostic value
+
+### Tail-Based Sampling
+- **Description**: Sampling decision made after complete trace is collected — keeps errors and anomalies, drops routine successful requests
+- **Why it matters**: Reduces trace storage 90-99% while preserving 100% of diagnostically valuable traces
+
+### Cardinality Management
+- **Description**: Controlling the number of unique metric time series by limiting label values and pre-aggregating
+- **Why it matters**: Unbounded cardinality causes exponential cost growth and system meltdowns
+
+## KEY RELATIONSHIPS
+
+- "OpenTelemetry SDK generates telemetry that flows through OTel Collector pipelines to backends like Tempo, Mimir, and Loki"
+- "Tempo auto-generates RED metrics from traces, pushing them to Mimir — enabling alerting on trace-derived data"
+- "Grafana correlates across signals: metric exemplars link to Tempo traces, trace IDs link to Loki logs"
+- "Loki indexes only labels (not content), making it 10x cheaper than Elasticsearch for log storage"
+- "Mimir provides horizontally-scalable Prometheus storage via ring-based sharding on object storage"
+- "VictoriaMetrics achieves 10x compression vs Prometheus with single-binary simplicity; Thanos adds global query to existing Prometheus"
+- "Hubble embeds in Cilium agent for CNI-integrated observability; Retina works CNI-agnostically with Hubble API compatibility"
+- "Pixie auto-instruments at kernel level, parsing HTTP/gRPC/SQL/Redis protocols without SDK integration"
+- "SLO error budgets drive alerting: 14.4x burn rate = page immediately, 1x burn rate = create ticket"
+- "Tail-based sampling in OTel Collector keeps 100% errors + slow traces, drops 99% of successes"
+- "Fluent Bit collects logs at edge with minimal resources; OTel Collector aggregates and routes at gateway tier"
+- "Grafana Alloy replaces Grafana Agent as the OTel Collector distribution for LGTM stack"
+
+## DETAILED FINDINGS
+
+### OpenTelemetry Architecture (Q1)
+
+OpenTelemetry uses API/SDK separation — libraries instrument with the lightweight API, applications configure the SDK. Four signal types: Traces (spans as DAGs with trace/span IDs), Metrics (Counter, UpDownCounter, Histogram, Gauge with temporal aggregation), Logs (bridge existing loggers via Bridge API), and Baggage (context propagation mechanism). The Collector provides a Receivers → Processors → Exporters pipeline in agent (DaemonSet) or gateway (centralized) modes. Context propagation via W3C Trace Context links spans across services. Signal correlation: trace_id in logs, exemplars in metrics pointing to traces, shared Resource for entity correlation. OTLP v1.9.0 is the standard transport (gRPC:4317, HTTP:4318), supported by all major backends.
+
+### Production Observability Stacks (Q2)
+
+The Grafana LGTM stack: Loki (label-indexed logs, LogQL, 3 deployment modes), Grafana (unified dashboards, 100+ data sources), Tempo (index-free traces, TraceQL, 10-100x cheaper than Jaeger), Mimir (ring-sharded metrics, multi-tenant, 500K-2M samples/sec/pod). Grafana Alloy is the new OTel Collector distribution replacing Grafana Agent (EOL Nov 2025). Long-term metrics: VictoriaMetrics (single binary, 10x compression, 1M samples/sec, lowest ops), Thanos (Prometheus sidecar, global query, 2-4x compression), Mimir (microservices, native multi-tenancy, 2-3x compression). Alternatives: SigNoz (ClickHouse-based), Elastic (full-text search), Honeycomb (high-cardinality events). Grafana Beyla provides eBPF auto-instrumentation for RED metrics. Pyroscope adds continuous profiling.
+
+### Kubernetes Network Observability (Q3)
+
+eBPF-based tools: Cilium Hubble (Server/Relay/CLI/UI/Metrics — requires Cilium CNI, L3/L4/L7 visibility, DNS tracking, service dependency maps, network policy observation), Microsoft Retina (CNI-agnostic, Hubble API compatible, DNS latency, TCP quality, multi-cloud), Pixie (full protocol parsing — HTTP/gRPC/SQL/Redis, <5% CPU, in-cluster data, PxL scripting), Calico (deepest policy visibility, Dynamic Service Graph, DNS Dashboard), NetObserv (OpenShift-native, IPFIX flows, RTT), Kubeshark (deep packet inspection, traffic recording/replay). Cloud-native: AWS EKS service maps, Azure AKS ACNS with Retina, GKE Dataplane V2 with Hubble.
+
+### Production Best Practices (Q4)
+
+Methodologies: Golden Signals (latency/traffic/errors/saturation), RED (rate/errors/duration for services), USE (utilization/saturation/errors for resources). SLOs: SLI = good events / total events, SLO = target percentage, error budget = 100% - SLO. Multi-window multi-burn-rate alerting: 14.4x burn/1h+5m = page, 6x burn/6h+30m = page, 1x burn/3d+6h = ticket. Alert quality: precision + recall + detection time + reset time. Dashboards: hierarchy (executive → service → infrastructure → investigation), percentiles over averages, deployment markers. Runbooks embedded in alert notifications. Cost management: cardinality control (no user_id in metrics), tail-based sampling, tiered storage (hot/warm/cold saves 30-50%), observability budgets (max data per service), pre-ingestion filtering.
+
+### Observability Pipelines (Q5)
+
+OTel Collector pipeline: Receivers → Processors → Exporters with connectors bridging pipelines. Essential processors: memory_limiter (first), batch (always), k8s_attributes, filter, transform, tail_sampling. Deployment: agent (DaemonSet, minimal processing) + gateway (centralized, heavy processing/sampling/routing). Tail sampling: decision_wait 30s, policies for errors + latency + probabilistic, requires trace-ID routing to same instance. Vector (Rust, VRL transforms, best for complex log routing), Fluent Bit (C, lightest footprint, best for edge log collection, CNCF Graduated), Grafana Alloy (Go, OTel+Prometheus native, LGTM integration). Hybrid: Fluent Bit at edge → OTel Collector gateway → multiple backends. Emerging: ClickHouse as unified backend, Kafka as buffer, GitOps for pipeline config.
+
+## TOOLS & TECHNOLOGIES
+
+- **OpenTelemetry**: CNCF vendor-neutral observability framework (API, SDK, Collector, OTLP)
+- **OpenTelemetry Collector**: Pipeline-based telemetry processor (receivers → processors → exporters)
+- **Grafana**: Unified observability visualization and alerting platform (100+ data sources)
+- **Grafana Loki**: Horizontally-scalable log aggregation (label-indexed, LogQL, object storage)
+- **Grafana Tempo**: Cost-effective distributed tracing backend (index-free, TraceQL, object storage)
+- **Grafana Mimir**: Horizontally-scalable Prometheus long-term storage (ring-sharded, multi-tenant)
+- **Grafana Alloy**: OTel Collector distribution with Prometheus pipelines (replaces Grafana Agent)
+- **Grafana Beyla**: eBPF auto-instrumentation for RED metrics and traces (zero-code)
+- **Grafana Pyroscope**: Continuous profiling backend (flame graphs, linked to traces)
+- **Prometheus**: Pull-based metrics collection with PromQL and AlertManager
+- **Thanos**: Prometheus extension for global query and long-term object storage
+- **VictoriaMetrics**: High-performance metrics storage with MetricsQL (10x compression)
+- **Cilium Hubble**: eBPF network observability (Server/Relay/CLI/UI/Metrics, Cilium CNI)
+- **Microsoft Retina**: CNI-agnostic eBPF network observability (Hubble API compatible)
+- **Pixie**: eBPF auto-instrumentation with protocol parsing (HTTP/gRPC/SQL/Redis)
+- **Calico**: Network policy + observability with Dynamic Service Graph
+- **Kubeshark**: Deep packet inspection for Kubernetes (Wireshark for K8s)
+- **Fluent Bit**: CNCF lightweight log processor and forwarder (C, minimal footprint)
+- **Vector**: High-performance data pipeline (Rust, VRL transforms, Datadog)
+- **SigNoz**: Open-source observability platform on ClickHouse (OTel-native)
+- **Jaeger**: Distributed tracing with full indexing (Cassandra/Elasticsearch)
+
+## TRADE-OFFS & COMPARISONS
+
+| Aspect | LGTM Stack | Elastic | SigNoz | Datadog/NewRelic |
+|--------|-----------|---------|--------|-----------------|
+| Cost | Low (OSS + object storage) | Medium (indexing overhead) | Low (ClickHouse) | High (per-host/GB) |
+| Log search | Label-based (Loki) | Full-text (best) | Columnar analytics | Full managed |
+| Trace storage | Index-free (cheapest) | Indexed | ClickHouse | Full managed |
+| Metrics | Prometheus-native | Custom | Prometheus-compat | Custom |
+| Operational complexity | Medium-high | High | Medium | None (SaaS) |
+| Vendor lock-in | None (OSS) | Low | None (OSS) | High |
+
+| Metrics Store | VictoriaMetrics | Thanos | Mimir |
+|---------------|----------------|--------|-------|
+| Complexity | Lowest (single binary) | Medium | Highest (microservices) |
+| Compression | 10x vs Prometheus | 2-4x | 2-3x |
+| Multi-tenancy | Basic | External labels | Native isolation |
+| Query latency (recent) | 20-50ms | 50-100ms | 30-80ms |
+| Migration from Prom | Easy | Smoothest | Medium |
+| Best for | Performance + simplicity | Existing Prometheus | Enterprise multi-tenant |
+
+| Pipeline Tool | OTel Collector | Vector | Fluent Bit | Alloy |
+|---------------|---------------|--------|------------|-------|
+| Data types | All signals | Logs + partial metrics | Logs only | All signals |
+| Resource usage | Medium | Low-medium | Lowest | Medium |
+| Transforms | OTTL | VRL (powerful) | Filters (basic) | Alloy syntax |
+| Sampling | Head + tail | Basic | None | Head + tail |
+| Best for | Full observability | Log routing | Edge collection | LGTM stack |
+
+## BEST PRACTICES
+
+1. **Use OpenTelemetry everywhere** — OTel SDK for instrumentation, OTLP for transport, OTel Collector for pipelines
+2. **Deploy agent + gateway Collectors** — DaemonSet agents for collection, centralized gateways for processing/sampling
+3. **Implement SLO-driven alerting** — Multi-burn-rate alerts on error budget, not static CPU/memory thresholds
+4. **Control cardinality at the source** — Never use unbounded values (user_id, request_path) as metric labels
+5. **Use tail-based sampling** — Keep 100% errors + anomalies, sample routine requests at 1-10%
+6. **Correlate across signals** — Metric exemplars → traces → logs; shared resource labels for entity joining
+7. **Apply RED for services, USE for infrastructure** — Complementary methodologies for complete coverage
+8. **Choose metrics store by needs** — VictoriaMetrics for simplicity, Thanos for existing Prometheus, Mimir for enterprise multi-tenancy
+9. **Tier your storage** — Hot (7d SSD) → Warm (30d HDD) → Cold (1y+ object storage) saves 30-50%
+10. **Automate with GitOps** — Store OTel Collector configs, dashboards, and alert rules in Git
+
+## REFERENCES
+
+- [OpenTelemetry Spec Overview](https://opentelemetry.io/docs/specs/otel/overview/) — Architecture and signal definitions
+- [OTel Collector Architecture](https://opentelemetry.io/docs/collector/architecture/) — Pipeline model and components
+- [LGTM Stack Guide](https://oneuptime.com/blog/post/2026-02-06-lgtm-stack-opentelemetry/view) — Complete OTel + LGTM integration
+- [Loki Architecture](https://grafana.com/docs/loki/latest/get-started/architecture/) — Components and deployment modes
+- [Tempo vs Jaeger](https://last9.io/blog/grafana-tempo-vs-jaeger/) — Distributed tracing comparison
+- [Metrics Storage Comparison](https://onidel.com/blog/prometheus-storage-comparison-2025) — Thanos vs VictoriaMetrics vs Mimir benchmarks
+- [Grafana Alloy](https://grafana.com/oss/alloy-opentelemetry-collector/) — Next-gen OTel Collector distribution
+- [Hubble GitHub](https://github.com/cilium/hubble) — eBPF network observability architecture
+- [K8s Network Observability Comparison](https://www.tigera.io/blog/kubernetes-network-observability-comparing-calico-cilium-retina-and-netobserv/) — Calico vs Cilium vs Retina vs NetObserv
+- [SRE Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/) — Multi-burn-rate alerting guide
+- [OTel Sampling](https://opentelemetry.io/docs/concepts/sampling/) — Head vs tail sampling strategies
+- [OTel Collector vs Fluent Bit](https://signoz.io/comparisons/opentelemetry-collector-vs-fluentbit/) — Pipeline tool comparison

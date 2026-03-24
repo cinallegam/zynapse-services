@@ -1,0 +1,529 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Designing Distributed Backend Systems in Golang
+SUB-QUESTION: Kafka and NATS integration with Go backends
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. Go Kafka Clients: Overview and Trade-offs
+
+There are three major Kafka client libraries for Go, each with distinct characteristics.
+
+### 1.1 confluent-kafka-go (Confluent / librdkafka)
+
+- Repository: github.com/confluentinc/confluent-kafka-go
+- Built on top of librdkafka, the battle-tested C library that also powers Kafka clients in Python, .NET, and other languages.
+- Considered the "gold standard" for high-throughput, reliable Kafka applications in Go.
+- Provides the most complete feature set: transactions, exactly-once semantics (EOS), cooperative rebalancing, idempotent producers, and schema registry integration.
+- The confluent-kafka-go library includes a built-in schema registry client (schemaregistry package) supporting Avro, Protobuf, and JSON Schema serialization/deserialization.
+
+Trade-offs:
+- Requires CGO because it wraps librdkafka. This makes static compilation and cross-compilation more difficult.
+- Does not follow idiomatic Go patterns. Uses a poll-driven, callback-heavy model inherited from librdkafka rather than channels and goroutines.
+- Larger binary size due to the C library dependency.
+- More complex build pipeline (needs C compiler, librdkafka headers).
+
+When to choose: Enterprise environments needing full Kafka feature support (transactions, EOS), maximum throughput at scale, and where CGO is acceptable.
+
+### 1.2 segmentio/kafka-go
+
+- Repository: github.com/segmentio/kafka-go
+- Pure Go implementation with no CGO dependencies.
+- Provides both a low-level Conn API and high-level Reader/Writer APIs.
+- The high-level API is concurrency-safe, includes built-in connection pooling, and handles retries without developer implementation.
+- Has been running in production at Segment (Twilio) and many other companies.
+
+Trade-offs:
+- Does not support Kafka transactions or exactly-once semantics natively.
+- No built-in schema registry integration (must use third-party libraries like srclient).
+- Smaller community compared to sarama historically, though growing.
+- Some benchmarks show it as the best overall performer among pure Go clients, particularly in throughput.
+
+When to choose: Pure Go projects where simplicity, modern API design, and no CGO dependencies matter more than advanced Kafka features like transactions.
+
+### 1.3 IBM/sarama (formerly Shopify/sarama)
+
+- Repository: github.com/IBM/sarama (transferred from Shopify)
+- The oldest and historically most widely used Go Kafka client.
+- Pure Go implementation with broad compatibility across Kafka versions (old and new).
+- Supports consumer groups, manual offset management, and sync/async producers.
+
+Trade-offs:
+- The project has been in maintenance mode / low activity. IBM took over from Shopify but active development has slowed.
+- Earlier versions (e.g., v1.30.0) had known issues with "lost messages" in concurrent write scenarios.
+- API is more complex and has more pitfalls than kafka-go.
+- Good memory allocation efficiency but may lag behind kafka-go in overall throughput.
+- Does not support Kafka transactions natively.
+
+When to choose: Legacy projects already using sarama, or when broad Kafka version compatibility is the primary concern.
+
+### 1.4 Benchmark Summary
+
+Benchmarks across these clients show varied results depending on the scenario:
+- confluent-kafka-go generally wins in raw throughput due to the optimized C library, especially for high-volume production workloads.
+- segmentio/kafka-go performs best among pure Go clients, with lower latency on the high-level API due to built-in connection pooling and batching.
+- sarama shows advantages in memory allocation but trails in overall throughput compared to kafka-go.
+- For consuming, confluent-kafka-go and sarama are close, with segmentio/kafka-go competitive but sometimes slower depending on configuration.
+
+Reference benchmarks: github.com/gguridi/benchmark-kafka-go-clients, github.com/toefel18/go-kafka-client-comparison.
+
+## 2. Kafka Consumer Groups in Go
+
+### 2.1 Concept
+
+Consumer groups allow multiple consumers to divide topic partitions among themselves for parallel processing. Each partition is assigned to exactly one consumer within a group. When consumers join or leave, Kafka triggers a rebalance to redistribute partitions.
+
+### 2.2 Implementation by Client
+
+confluent-kafka-go:
+- Uses the Subscribe() method with a group.id configuration.
+- Supports cooperative-sticky partition assignment (incremental rebalancing) via partition.assignment.strategy.
+- Provides rebalance callbacks for custom logic during partition reassignment.
+
+segmentio/kafka-go:
+- The Reader type with GroupID set acts as a consumer group member.
+- Handles rebalancing automatically under the hood.
+- Example: kafka.NewReader(kafka.ReaderConfig{Brokers: brokers, GroupID: "my-group", Topic: "my-topic"})
+
+sarama:
+- Uses ConsumerGroup interface with a ConsumerGroupHandler.
+- The handler implements Setup(), Cleanup(), and ConsumeClaim() methods.
+- Rebalancing is handled via the Setup/Cleanup lifecycle.
+
+### 2.3 Key Consumer Group Configurations
+
+- session.timeout.ms: How long a consumer can be out of contact before being considered dead (default 10s, production recommendation: 30-45s).
+- heartbeat.interval.ms: Frequency of heartbeats to the group coordinator (default 3s, should be 1/3 of session timeout).
+- max.poll.interval.ms: Maximum time between poll invocations before the consumer is removed from the group.
+- auto.offset.reset: What to do when there is no initial offset (earliest or latest).
+- enable.auto.commit: Whether offsets are committed automatically (disable for at-least-once or exactly-once guarantees).
+
+## 3. Kafka Exactly-Once Semantics (EOS)
+
+### 3.1 How Kafka Transactions Work
+
+Kafka provides end-to-end exactly-once semantics through transactions. A transactional producer can atomically:
+1. Send messages to multiple partitions.
+2. Commit consumer offsets.
+3. Either commit all operations or roll back entirely.
+
+The mechanism relies on a Transaction Coordinator (a broker component) that manages a two-phase commit protocol:
+- Phase 1: Producer registers partitions involved in the transaction.
+- Phase 2: Coordinator writes commit/abort markers to all involved partitions.
+
+### 3.2 Idempotent Producer (Foundation of EOS)
+
+The idempotent producer prevents duplicate messages caused by retries. It works by:
+- Assigning a Producer ID (PID) and sequence numbers to each message.
+- The broker deduplicates messages with the same PID and sequence number.
+- Enabled by default in Kafka 3.0+ (enable.idempotence=true).
+- Requires acks=all.
+
+### 3.3 Transactional Producer Configuration
+
+Key settings:
+- transactional.id: A persistent identifier unique to the application instance. Survives restarts and enables zombie fencing (old producers with the same transactional.id are fenced out).
+- enable.idempotence: Must be true (set automatically when transactional.id is configured).
+- acks: Must be "all".
+
+### 3.4 Consumer-Side Configuration for EOS
+
+- isolation.level=read_committed: Consumer only sees committed transactional messages.
+- enable.auto.commit=false: Offsets must be committed within the transaction.
+- Use SendOffsetsToTransaction() to commit consumed offsets as part of the transaction.
+
+### 3.5 Go Implementation (confluent-kafka-go)
+
+confluent-kafka-go is the only Go client that fully supports Kafka transactions:
+
+```go
+producer, _ := kafka.NewProducer(&kafka.ConfigMap{
+    "bootstrap.servers": "localhost:9092",
+    "transactional.id":  "my-transactional-id",
+    "acks":              "all",
+})
+producer.InitTransactions(nil)
+
+// Transaction lifecycle
+producer.BeginTransaction()
+producer.Produce(&kafka.Message{...}, nil)
+producer.SendOffsetsToTransaction(nil, offsets, consumerMetadata)
+producer.CommitTransaction(nil)
+// Or: producer.AbortTransaction(nil) on failure
+```
+
+### 3.6 At-Least-Once with Idempotent Consumers (Alternative to EOS)
+
+When full EOS is not available (e.g., using kafka-go or sarama), implement at-least-once delivery with idempotent consumers:
+- Disable auto-commit; commit offsets only after successful processing.
+- Make consumer processing idempotent using deduplication keys (e.g., message ID stored in a database or Redis).
+- Use database transactions: write the business result and the offset together atomically.
+- Pattern: consume -> check if already processed -> process -> store result + offset -> commit.
+
+## 4. Schema Registry Integration in Go
+
+### 4.1 Confluent Schema Registry
+
+- Standalone service using a Kafka topic (_schemas) as durable backend.
+- Supports Avro, Protobuf, and JSON Schema.
+- Provides compatibility checking: BACKWARD, FORWARD, FULL, NONE, and transitive variants.
+- REST API for schema management (register, retrieve, check compatibility).
+- Go clients: confluent-kafka-go/schemaregistry (official), riferrei/srclient (community).
+
+### 4.2 Apicurio Registry
+
+- Open-source alternative with pluggable storage (PostgreSQL, Kafka topic, in-memory).
+- Supports Avro, JSON Schema, Protobuf, AsyncAPI, OpenAPI, GraphQL, and more.
+- Compatible with the Confluent Schema Registry API (can be used as a drop-in replacement).
+- Useful when you need broader schema format support or want to avoid Confluent licensing.
+
+### 4.3 Schema Evolution Best Practices
+
+- Use BACKWARD compatibility (default) for consumer-first evolution: new schemas can read old data.
+- Use FORWARD compatibility for producer-first evolution: old schemas can read new data.
+- Use FULL compatibility for the safest evolution: both directions supported.
+- In Avro: always provide default values for new fields, never remove required fields.
+- In Protobuf: never reuse field numbers, use reserved keyword for removed fields.
+
+### 4.4 Go Schema Registry Usage
+
+Using confluent-kafka-go:
+```go
+client, _ := schemaregistry.NewClient(schemaregistry.NewConfig("http://schema-registry:8081"))
+ser, _ := avro.NewSpecificSerializer(client, serde.ValueSerde, avro.NewSerializerConfig())
+// Serialize: bytes, _ := ser.Serialize("topic", &myStruct)
+// Deserialize: deser.Deserialize("topic", bytes)
+```
+
+Using srclient (works with any Kafka client):
+```go
+client := srclient.CreateSchemaRegistryClient("http://schema-registry:8081")
+schema, _ := client.GetLatestSchema("my-topic-value")
+// Use schema.Codec() to encode/decode Avro
+```
+
+## 5. Dead Letter Queues (DLQ) in Kafka
+
+### 5.1 Concept
+
+Kafka does not provide native DLQ support. DLQs are implemented at the application layer by creating a dedicated Kafka topic where messages that fail processing are redirected.
+
+### 5.2 Implementation Pattern in Go
+
+```
+1. Consumer reads message from main topic
+2. Attempt processing with retry logic (exponential backoff)
+3. After N retries (e.g., 3-5), produce failed message to DLQ topic
+4. Include original topic, partition, offset, error details, and timestamp in DLQ message headers
+5. Commit offset of the failed message in the main topic
+6. Separate DLQ consumer handles analysis, alerting, or manual reprocessing
+```
+
+### 5.3 Best Practices
+
+- Define a maximum retry count before sending to DLQ (typically 3-5 attempts).
+- Use exponential backoff between retries (e.g., 1s, 2s, 4s, 8s).
+- Preserve original message metadata in DLQ headers: source topic, partition, offset, error message, failure timestamp, retry count.
+- Monitor DLQ volume and age; spikes indicate systemic upstream issues.
+- Consider a tiered retry approach: retry topic (with delay) -> DLQ (permanent failures only).
+- DLQ topic partitioning: use single partition if ordering matters for reprocessing, or random distribution for parallel analysis.
+- Implement DLQ alerting when message count exceeds a threshold.
+
+## 6. Kafka Partition Strategies
+
+### 6.1 Default Partitioning
+
+- If a key is provided: Kafka hashes the key (murmur2 by default) to determine the partition. Messages with the same key always go to the same partition, preserving per-key ordering.
+- If no key (null): Messages are distributed using a sticky partitioner (batches to one partition, then switches), or round-robin in older clients.
+
+### 6.2 Custom Partitioning in Go
+
+confluent-kafka-go: Set the Partition field on the Message struct, or implement a custom partitioner.
+segmentio/kafka-go: The Writer accepts a Balancer interface for custom partitioning (e.g., kafka.Hash{}, kafka.RoundRobin{}, kafka.LeastBytes{}, or custom).
+
+### 6.3 Partition Strategy Best Practices
+
+- Choose partition count based on target throughput: each partition can handle ~10 MB/s write, ~30 MB/s read.
+- Use key-based partitioning for ordering guarantees (e.g., all events for a user go to the same partition).
+- Avoid hot partitions: ensure keys have good distribution. Avoid low-cardinality keys.
+- More partitions = more parallelism but also more overhead (file handles, memory, rebalance time).
+- Production recommendation: start with 2x the number of expected consumers, plan for growth.
+
+## 7. Kafka Production Configuration Best Practices
+
+### 7.1 Producer Configuration
+
+```
+acks=all                          # Strongest durability guarantee
+enable.idempotence=true           # Prevent duplicates on retry
+max.in.flight.requests.per.connection=5  # Max with idempotent producer
+retries=2147483647                # Let client handle retries (with idempotence)
+compression.type=lz4              # Best throughput/CPU ratio (snappy also good)
+batch.size=65536                  # 64KB batches (increase for high throughput)
+linger.ms=5-20                    # Wait for batches to fill (trade latency for throughput)
+buffer.memory=67108864            # 64MB producer buffer
+```
+
+### 7.2 Consumer Configuration
+
+```
+enable.auto.commit=false          # Manual commit for at-least-once
+auto.offset.reset=earliest        # Or "latest" depending on use case
+max.poll.records=500              # Batch size per poll
+fetch.min.bytes=1024              # Minimum fetch size
+fetch.max.wait.ms=500             # Max wait for fetch.min.bytes
+session.timeout.ms=30000          # 30s session timeout
+heartbeat.interval.ms=10000      # 10s heartbeat
+isolation.level=read_committed    # If using transactions
+```
+
+### 7.3 Broker-Side (Topic-Level) Recommendations
+
+- replication.factor=3: Standard for production.
+- min.insync.replicas=2: Combined with acks=all ensures no data loss if one broker fails.
+- retention.ms: Set based on use case (7 days default, adjust per topic).
+- cleanup.policy=delete or compact depending on the use case (event log vs. state).
+
+## 8. NATS Core
+
+### 8.1 Overview
+
+NATS is a high-performance messaging system written in Go. NATS Core provides:
+- Publish/Subscribe: One-to-many message distribution.
+- Request/Reply: Synchronous RPC-style communication (built-in, unlike Kafka).
+- Queue Groups: Load-balanced message distribution among subscribers.
+- At-most-once delivery guarantee (fire-and-forget).
+
+### 8.2 Key Characteristics
+
+- Ultra-low latency: Typically sub-millisecond for pub/sub.
+- Lightweight: Single binary, no JVM, minimal resource requirements. Runs on resource-constrained devices.
+- Subject-based addressing: Hierarchical subjects with wildcards (e.g., "orders.>", "orders.*.created").
+- No persistence in core NATS; messages are ephemeral.
+
+### 8.3 Queue Groups in Go
+
+Queue groups provide load balancing without any server-side configuration:
+
+```go
+nc, _ := nats.Connect("nats://localhost:4222")
+// All subscribers with the same queue name share messages
+nc.QueueSubscribe("orders.created", "order-workers", func(msg *nats.Msg) {
+    // Only one subscriber in the group receives each message
+    processOrder(msg.Data)
+})
+```
+
+## 9. NATS JetStream
+
+### 9.1 Overview
+
+JetStream is NATS's built-in persistence engine, providing:
+- Message storage and replay (memory or file-based).
+- At-least-once and exactly-once delivery guarantees.
+- Configurable replication (1-5 replicas) using a NATS-optimized RAFT consensus algorithm.
+- Stream-based processing with multiple consumer patterns.
+
+### 9.2 Streams
+
+Streams capture and store messages published to matching subjects.
+
+Retention Policies:
+- LimitsPolicy (default): Retains messages up to configured limits (count, size, age). Good for replay.
+- WorkQueuePolicy: Messages removed after acknowledgment. Functions as a distributed work queue.
+- InterestPolicy: Messages retained only while active consumers exist for the subjects.
+
+Discard Policies:
+- DiscardOld: Automatically remove oldest messages when limits are hit.
+- DiscardNew: Reject new messages when limits are hit.
+
+Storage:
+- FileStorage: Persistent to disk (default for production).
+- MemoryStorage: In-memory only (faster, non-durable).
+
+### 9.3 Consumers
+
+Two consumer types:
+
+Pull Consumers (recommended for production):
+- Client explicitly requests messages in batches.
+- Natural backpressure mechanism.
+- Supports horizontal scaling with queue groups.
+- Best for distributed processing workloads.
+
+Push Consumers:
+- Server pushes messages to the client.
+- Good for replay at maximum speed.
+- Less control over flow.
+
+### 9.4 Acknowledgment Modes
+
+- AckExplicit: Each message must be individually acknowledged (default, recommended).
+- AckAll: Acknowledging a message implicitly acknowledges all prior messages.
+- AckNone: No acknowledgment required (at-most-once).
+- NakDelay: Negative acknowledgment with redelivery delay.
+- InProgress: Signal that processing is ongoing (prevents redelivery timeout).
+
+### 9.5 Exactly-Once Semantics in JetStream
+
+Publisher Side (Message Deduplication):
+- Attach a unique Nats-Msg-Id header to each message.
+- Server tracks message IDs within a configurable deduplication window.
+- Duplicate messages with the same ID are silently discarded.
+
+```go
+js, _ := nc.JetStream()
+msg := &nats.Msg{
+    Subject: "orders.created",
+    Data:    orderBytes,
+    Header:  nats.Header{},
+}
+msg.Header.Set("Nats-Msg-Id", orderID) // Deterministic dedup key
+js.PublishMsg(msg)
+```
+
+Consumer Side (Double Acknowledgment):
+- JetStream uses a double-ack protocol for exactly-once consumption.
+- First ack: consumer acknowledges processing.
+- Second ack: server confirms the acknowledgment was received.
+- Prevents redelivery of already-processed messages even in failure scenarios.
+
+### 9.6 Consumer Groups in JetStream
+
+JetStream uses "durable consumers" with queue groups for load-balanced consumption:
+
+```go
+js, _ := nc.JetStream()
+// Pull-based consumer group
+sub, _ := js.PullSubscribe("orders.>", "order-processor",
+    nats.Durable("order-processor"),
+    nats.ManualAck(),
+    nats.AckWait(30*time.Second),
+)
+msgs, _ := sub.Fetch(10) // Fetch batch of 10
+for _, msg := range msgs {
+    process(msg)
+    msg.Ack()
+}
+```
+
+Queue Subscribe (push-based):
+```go
+js.QueueSubscribe("orders.>", "order-workers", handler,
+    nats.Durable("order-workers"),
+    nats.ManualAck(),
+    nats.AckWait(30*time.Second),
+)
+```
+
+## 10. NATS Production Configuration Best Practices
+
+### 10.1 Server Configuration
+
+- Deploy at least 3 nodes for high availability (RAFT consensus requires odd numbers).
+- Enable JetStream with file storage for persistence.
+- Separate cluster traffic from client traffic (different ports/interfaces).
+- Set appropriate storage limits (max_mem, max_file) per JetStream account.
+
+### 10.2 TLS and Authentication
+
+- Enable TLS everywhere: client connections, cluster routes, and leaf nodes.
+- Use mutual TLS (mTLS) for cluster route authentication (the only way to secure routes).
+- Use separate certificates for client-facing and cluster-facing connections.
+- Authentication options: token-based, NKeys (Ed25519 key pairs), or JWT-based with the NATS resolver.
+- For production: prefer NKeys or JWT for decentralized authentication.
+
+### 10.3 Client Configuration (nats.go)
+
+```go
+nc, _ := nats.Connect("nats://server1:4222,nats://server2:4222,nats://server3:4222",
+    nats.MaxReconnects(-1),           // Infinite reconnect attempts
+    nats.ReconnectWait(2*time.Second), // Wait between reconnect attempts
+    nats.ReconnectBufSize(5*1024*1024), // 5MB buffer during reconnect
+    nats.DisconnectErrHandler(func(nc *nats.Conn, err error) {
+        log.Printf("Disconnected: %v", err)
+    }),
+    nats.ReconnectHandler(func(nc *nats.Conn) {
+        log.Printf("Reconnected to %s", nc.ConnectedUrl())
+    }),
+    nats.ErrorHandler(func(nc *nats.Conn, sub *nats.Subscription, err error) {
+        log.Printf("Error: %v", err)
+    }),
+    nats.UserCredentials("user.creds"), // Or nats.RootCAs("ca.pem")
+)
+```
+
+### 10.4 JetStream Stream Configuration
+
+```go
+js, _ := nc.JetStream()
+js.AddStream(&nats.StreamConfig{
+    Name:       "ORDERS",
+    Subjects:   []string{"orders.>"},
+    Storage:    nats.FileStorage,
+    Replicas:   3,                    // Replicate across 3 nodes
+    Retention:  nats.LimitsPolicy,
+    MaxAge:     7 * 24 * time.Hour,   // 7 day retention
+    MaxBytes:   10 * 1024 * 1024 * 1024, // 10GB max
+    Discard:    nats.DiscardOld,
+    Duplicates: 2 * time.Minute,      // Deduplication window
+})
+```
+
+## 11. NATS vs Kafka: Comparative Summary
+
+| Aspect | Kafka | NATS / JetStream |
+|--------|-------|-----------------|
+| Latency | Higher (batching, compression) | Sub-millisecond (core), low (JetStream) |
+| Throughput | Very high (optimized for volume) | High (but lower than Kafka at extreme scale) |
+| Persistence | Always (append-only log) | Optional (JetStream), none in core |
+| Consumer Groups | Native, well-designed | Queue groups (core), durable consumers (JS) |
+| Exactly-Once | Full transaction support | Deduplication + double-ack in JetStream |
+| Request-Reply | Requires custom implementation | Native support |
+| Resource Needs | JVM, 8+ cores, 64-128GB RAM | Single binary, minimal resources |
+| Schema Registry | Confluent, Apicurio | None (application-level) |
+| Log Compaction | Supported | Not supported (use KV store instead) |
+| Multi-tenancy | Topic-level ACLs | Account-based isolation |
+| Go Ecosystem | 3 major clients | Official nats.go client |
+| Operational Complexity | High (ZooKeeper/KRaft, topic management) | Low (single binary, simple config) |
+
+## 12. When to Choose Kafka vs NATS
+
+Choose Kafka when:
+- You need strong ordering guarantees with partition-level ordering.
+- You require exactly-once transactional processing across topics.
+- You need log compaction for maintaining latest-state views.
+- You have high-volume event streaming (100K+ msg/s per topic).
+- You need a mature schema registry ecosystem.
+- You have dedicated infrastructure teams to manage the complexity.
+
+Choose NATS/JetStream when:
+- You need low-latency messaging with simple operations.
+- You want request-reply patterns alongside pub/sub.
+- You need lightweight deployment (edge, IoT, resource-constrained).
+- You prefer operational simplicity (single binary, no JVM).
+- You need multi-tenancy with account-based isolation.
+- You want the most idiomatic Go messaging experience.
+- You need both ephemeral (core) and persistent (JetStream) messaging in one system.
+
+## References
+
+- Confluent Kafka Go documentation: docs.confluent.io/platform/current/clients/confluent-kafka-go
+- segmentio/kafka-go: github.com/segmentio/kafka-go
+- IBM/sarama: github.com/IBM/sarama
+- srclient (Go Schema Registry): github.com/riferrei/srclient
+- NATS official documentation: docs.nats.io
+- NATS JetStream documentation: docs.nats.io/nats-concepts/jetstream
+- NATS comparison page: docs.nats.io/nats-concepts/overview/compare-nats
+- NATS by Example: natsbyexample.com
+- Kafka exactly-once semantics: confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it
+- Kafka transactions (Strimzi): strimzi.io/blog/2023/05/03/kafka-transactions
+- Kafka producer configuration: kafka.apache.org/41/configuration/producer-configs
+- Schema evolution (Confluent): docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html
+- Kafka DLQ best practices: superstream.ai/blog/kafka-dead-letter-queue
+- Kafka partition strategies: redpanda.com/guides/kafka-tutorial-kafka-partition-strategy
+- Go Kafka client comparison: sobyte.net/post/2022-03/the-comparison-of-the-go-community-leading-kakfa-clients
+- Kafka Go client benchmarks: github.com/gguridi/benchmark-kafka-go-clients
+- NATS JetStream deduplication: nats.io/blog/new-per-subject-discard-policy
+- NATS and Kafka compared: synadia.com/blog/nats-and-kafka-compared
+- NATS vs Kafka benchmarks with Go: medium.com/@nathanbcrocker/benchmarking-nats-nats-jetstream-and-kafka-performance-with-golang

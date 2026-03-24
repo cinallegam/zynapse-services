@@ -1,0 +1,123 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Security Engineering
+SUB-QUESTION: What are the current state-of-the-art tools, frameworks, and standards?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## SECURITY FRAMEWORKS AND STANDARDS
+
+### NIST Cybersecurity Framework (CSF) 2.0
+Released February 2024, NIST CSF 2.0 is a flexible, risk-based approach with 6 core functions:
+1. **Govern** (NEW in 2.0) — organizational context, risk management strategy, roles
+2. **Identify** — asset management, risk assessment, supply chain risk
+3. **Protect** — access control, data security, training, platform security
+4. **Detect** — continuous monitoring, anomaly detection, adverse event analysis
+5. **Respond** — incident management, analysis, mitigation, reporting
+6. **Recover** — recovery planning, improvements, communications
+
+Key change: CSF 2.0 expanded scope to ALL organizations (not just critical infrastructure) and added Govern function for leadership accountability.
+
+### ISO/IEC 27001:2022
+International standard for Information Security Management Systems (ISMS):
+- Risk-based approach to managing information security
+- 93 controls organized into 4 themes: Organizational, People, Physical, Technological
+- Certification through third-party audits
+- Updated in 2022 with new controls for cloud security, threat intelligence, data masking
+
+### MITRE ATT&CK Framework
+Globally-accessible knowledge base of adversary tactics and techniques:
+- 14 Tactics (reconnaissance through impact)
+- 200+ Techniques with sub-techniques
+- Matrices for Enterprise, Mobile, ICS
+- Used for threat detection, red teaming, gap analysis
+- Integration with SIEM, SOAR, XDR platforms for automated detection
+
+### CIS Controls v8
+18 prioritized security controls organized in Implementation Groups (IG1, IG2, IG3):
+- IG1: Essential cyber hygiene (basic safeguards for all organizations)
+- IG2: Additional controls for organizations with IT staff
+- IG3: Advanced controls for organizations handling sensitive data
+- Maps to other frameworks (NIST, ISO 27001, PCI DSS)
+
+### SOC 2 (Service Organization Control 2)
+Trust Service Criteria for service providers:
+- Security, Availability, Processing Integrity, Confidentiality, Privacy
+- Type I (point-in-time) and Type II (over a period) reports
+- Critical for SaaS and cloud service providers
+
+### PCI DSS 4.0
+Payment Card Industry Data Security Standard v4.0 (effective March 2024):
+- 12 principal requirements, 64 base requirements
+- Customized approach allowed for mature organizations
+- Enhanced authentication requirements (MFA)
+- Broader encryption requirements
+
+## SECURITY OPERATIONS TOOLS
+
+### SIEM (Security Information and Event Management)
+Centralized log collection, correlation, and alerting:
+- **Splunk** — market leader, powerful search (SPL), expensive at scale
+- **Microsoft Sentinel** — cloud-native SIEM on Azure, KQL queries
+- **Elastic Security** — open-source core, ELK stack based
+- **Google Chronicle** — cloud SIEM with petabyte-scale retention
+- **IBM QRadar** — strong compliance and reporting
+- **Sumo Logic** — cloud-native, good for DevOps teams
+
+### SOAR (Security Orchestration, Automation and Response)
+Automates incident response playbooks:
+- **Palo Alto XSOAR** (formerly Demisto)
+- **Splunk SOAR** (formerly Phantom)
+- **Tines** — no-code automation
+- **Shuffle** — open-source SOAR
+
+### XDR (Extended Detection and Response)
+Unified detection across endpoints, network, cloud:
+- **CrowdStrike Falcon** — leading XDR/EDR platform
+- **Microsoft Defender XDR** — integrated Microsoft ecosystem
+- **Palo Alto Cortex XDR** — multi-source telemetry
+- **SentinelOne Singularity** — autonomous response
+
+### Vulnerability Management:
+- **Tenable Nessus / Tenable.io** — vulnerability scanning
+- **Qualys** — cloud-based vulnerability management
+- **Rapid7 InsightVM** — risk-based vulnerability prioritization
+- **Snyk** — developer-first security (code, open source, container, IaC)
+
+### Penetration Testing:
+- **Metasploit** — open-source exploit framework
+- **Burp Suite** — web application security testing
+- **Nmap** — network discovery and security auditing
+- **Cobalt Strike** — adversary simulation (commercial)
+- **Kali Linux** — security testing distribution
+
+### Secrets Management:
+- **HashiCorp Vault** — dynamic secrets, encryption as service
+- **AWS Secrets Manager / Parameter Store**
+- **Azure Key Vault**
+- **Doppler** — universal secrets manager
+- **CyberArk Conjur** — DevOps secrets management
+
+### Infrastructure as Code Security:
+- **Checkov** — IaC scanning (Terraform, CloudFormation, Kubernetes)
+- **tfsec** — Terraform security scanner
+- **KICS** — Keeping Infrastructure as Code Secure
+- **Terrascan** — IaC compliance and security
+
+## FRAMEWORK INTEGRATION
+
+Organizations typically combine multiple frameworks:
+- NIST CSF for strategic governance and risk management
+- ISO 27001 for ISMS certification
+- MITRE ATT&CK for technical threat detection and red teaming
+- CIS Controls for prioritized implementation guidance
+- SIEM/SOAR/XDR for operational security
+
+Many SIEM, SOAR, and XDR platforms integrate ATT&CK mappings to automate detection, enrichment, and response workflows.
+
+## REFERENCES
+- MITRE ATT&CK — https://attack.mitre.org/
+- Orca Security: NIST CSF and MITRE ATT&CK — https://orca.security/resources/blog/understanding-nist-csf-and-mitre-attck-frameworks/
+- CMU SEI: Aligning Security Requirements — https://www.sei.cmu.edu/blog/how-to-align-security-requirements-and-controls-to-express-system-threats/
+- Blinkops: Choosing a SOC Framework — https://www.blinkops.com/blog/security-operations-center-framework
+- SearchInform: SIEM and Frameworks — https://searchinform.com/articles/cybersecurity/measures/siem/management/siem-and-cybersecurity-frameworks/

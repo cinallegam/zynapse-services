@@ -1,0 +1,497 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Production-Grade Go Backend Architecture
+SUB-QUESTION: Dependency Injection approaches in Go
+PROCESSED: 2026-03-05
+============================================================
+
+DEPENDENCY INJECTION IN GO: APPROACHES, FRAMEWORKS, AND BEST PRACTICES
+
+## 1. OVERVIEW AND PHILOSOPHY
+
+Go's approach to dependency injection differs significantly from languages like Java or C#. The Go community generally favors explicit, simple code over framework-driven "magic." The Dependency Inversion Principle (DIP) states that high-level modules should not depend on low-level modules -- both should depend on abstractions (interfaces). Dependency injection is the implementation technique that makes DIP possible in Go.
+
+Go's interface system -- implicit satisfaction without explicit "implements" declarations -- naturally supports DI patterns. Combined with Go's preference for composition over inheritance, this creates an ecosystem where manual DI is often sufficient and frameworks are adopted only when complexity demands it.
+
+## 2. MANUAL CONSTRUCTOR INJECTION (The Go-Idiomatic Way)
+
+Manual constructor injection is the most straightforward and idiomatic way to manage dependencies in Go. It involves explicitly passing dependencies as function arguments using the standard NewXxx constructor pattern.
+
+### Pattern
+
+```go
+// Define small, focused interfaces (Interface Segregation Principle)
+type UserRepository interface {
+    FindByID(id int) (*User, error)
+}
+
+// Constructor accepts dependencies as parameters
+type UserService struct {
+    repo UserRepository
+}
+
+func NewUserService(repo UserRepository) *UserService {
+    return &UserService{repo: repo}
+}
+```
+
+### The Composition Root Pattern
+
+All dependency assembly is centralized at the application entry point:
+
+```go
+func main() {
+    db := initDatabase()
+    userRepo := NewUserRepository(db)
+    userSvc := NewUserService(userRepo)
+    handler := NewUserHandler(userSvc)
+    // Wire routes...
+}
+```
+
+### Advantages
+- SIMPLICITY AND READABILITY: Easy to understand and follow the flow of dependencies. No hidden magic. The dependency graph is visible in the code.
+- NO EXTERNAL DEPENDENCIES: Keeps go.mod clean with no third-party library requirements.
+- GO IDIOMATIC: Aligns with Go's philosophy of explicit code and simplicity.
+- COMPILE-TIME SAFETY: Missing dependencies are caught immediately at compile time.
+- EASY DEBUGGING: Standard Go code with no reflection, code generation, or framework abstractions.
+
+### Disadvantages
+- BOILERPLATE GROWTH: In large applications, the main function or dedicated "wire-up" function can become a large blob of instantiation code.
+- MANUAL ORDERING: Developers must manually ensure correct initialization order.
+- REFACTORING BURDEN: Adding a new dependency requires updating all call sites.
+
+### Best Practices for Manual DI
+- Keep dependency graphs shallow with fewer direct dependencies per component.
+- Group related dependencies using structs to reduce constructor parameter counts.
+- Use functional options pattern for optional dependencies.
+- Centralize all top-level wiring in dedicated files (e.g., wire.go or app.go).
+- A useful rule of thumb: if your wiring fits comfortably on one screen, manual DI is probably the best choice.
+
+### When to Avoid DI Entirely
+- Simple value objects or data structures
+- One-off scripts and small utilities
+- When direct instantiation is clearer
+- When dependencies are truly internal implementation details
+
+## 3. GOOGLE WIRE (Compile-Time Code Generation)
+
+Google Wire is a compile-time dependency injection code generation tool for Go. Rather than building a runtime container, Wire generates ordinary Go code that explicitly initializes an application. There is no dependency on Wire at runtime.
+
+Repository: https://github.com/google/wire
+Official blog: https://go.dev/blog/wire
+
+### Core Concepts
+
+PROVIDERS: Ordinary Go functions that "provide" values. Dependencies are described as parameters to the function:
+
+```go
+func NewUserRepository(db *sql.DB) *UserRepository {
+    return &UserRepository{db: db}
+}
+
+func NewUserService(repo *UserRepository) *UserService {
+    return &UserService{repo: repo}
+}
+```
+
+PROVIDER SETS: Groups of related providers bundled together:
+
+```go
+var SuperSet = wire.NewSet(
+    NewUserRepository,
+    NewUserService,
+    NewUserHandler,
+)
+```
+
+INJECTORS: Function signatures that tell Wire what you want; Wire generates the implementation:
+
+```go
+//go:build wireinject
+
+func InitializeApp(cfg *Config) (*App, error) {
+    wire.Build(SuperSet, NewApp)
+    return nil, nil // Wire will replace this
+}
+```
+
+### How It Works
+1. Define providers (constructors) as normal Go functions.
+2. Create a wire.go file with the +build wireinject tag containing injector function stubs.
+3. Run the `wire` command to generate wire_gen.go containing full instantiation logic.
+4. The generated code is plain Go -- no reflection, no runtime container.
+
+### Advantages
+- COMPILE-TIME SAFETY: All dependency resolution happens at compile time. Missing dependencies become compile errors, not runtime panics.
+- ZERO RUNTIME OVERHEAD: Generated code is equivalent to handwritten Go. No reflection.
+- DEBUGGABLE: The generated wire_gen.go looks like handwritten Go, making it easy to inspect and debug.
+- TYPE SAFE: Leverages Go's type system to ensure correctness.
+
+### Disadvantages
+- ADDITIONAL BUILD STEP: Requires running the `wire` command as part of the build process.
+- LEARNING CURVE: Concepts like ProviderSet, Bind, Value, and InterfaceValue add complexity.
+- STATIC ONLY: Not suitable for dynamic runtime dependency changes or plugin architectures.
+- MAINTENANCE STATUS: Google Wire has seen reduced activity; a community fork (goforj/wire) exists.
+
+### Notable Fork: goforj/wire
+A community-maintained fork at https://github.com/goforj/wire that continues development with additional features and bug fixes.
+
+## 4. SAMBER/DO (Runtime DI Container with Generics)
+
+samber/do is a modern dependency injection toolkit built on Go 1.18+ generics, providing a type-safe API without code generation or reflection.
+
+Repository: https://github.com/samber/do
+Documentation: https://do.samber.dev/docs/getting-started
+Requirements: Go 1.18+ | No external dependencies (stdlib only)
+
+### Core API
+
+```go
+// Create a DI container
+injector := do.New()
+
+// Register a service (lazy by default)
+do.Provide(injector, func(i do.Injector) (*UserService, error) {
+    repo := do.MustInvoke[UserRepository](i)
+    return NewUserService(repo), nil
+})
+
+// Resolve a service
+userSvc := do.MustInvoke[*UserService](injector)
+```
+
+### Key Features
+- SERVICE REGISTRATION: By type, by name, or bulk registration from packages.
+- LOADING MODES: Eager (resolve immediately), lazy (resolve on first use), and transient (new instance each time).
+- LIFECYCLE MANAGEMENT: Health checks, graceful unload/shutdown, dependency-aware parallel shutdown, lifecycle hooks.
+- CONTAINER SCOPING: Scope tree with visibility control, dependency grouping, container cloning, service override.
+- ALIASING: Implicit aliasing (provide struct, invoke interface) and explicit aliasing via Bind.
+- CIRCULAR DEPENDENCY DETECTION: Detects and reports circular dependencies.
+- DEBUGGING: Explain APIs for scope tree and service dependency visualization, web UI and HTTP middleware support (std, Gin, Fiber, Echo, Chi).
+- TAG-BASED INVOCATION: Invoke services by tags for group operations.
+
+### Advantages
+- TYPE-SAFE API using Go generics (no reflection).
+- NO CODE GENERATION required.
+- LIGHTWEIGHT with no external dependencies.
+- MODERN API design leveraging Go 1.18+ features.
+- RICH FEATURE SET including scoping, health checks, and visualization.
+- ACTIVE DEVELOPMENT with semver compliance.
+
+### Disadvantages
+- RUNTIME RESOLUTION: Dependency errors are detected at runtime, not compile time. The Go compiler cannot catch missing service registrations.
+- REQUIRES GO 1.18+: Cannot be used with older Go versions.
+- RELATIVELY NEW: Smaller community compared to uber/fx or Wire.
+
+### Project Templates
+- do-template-api: REST API template
+- do-template-worker: Background worker template
+- do-template-cli: CLI application template
+
+## 5. UBER/FX (Runtime DI with Lifecycle Management)
+
+Uber Fx is a full application framework for Go built on top of uber/dig (reflection-based DI container), providing dependency injection with comprehensive lifecycle management.
+
+Repository: https://github.com/uber-go/fx
+Documentation: https://uber-go.github.io/fx/
+Package: go.uber.org/fx
+
+### Core Architecture
+
+Fx operates as a lifecycle-aware, opinionated application framework. It uses runtime reflection-based DI (via uber/dig) with an emphasis on modularity.
+
+```go
+func main() {
+    fx.New(
+        fx.Provide(
+            NewHTTPServer,
+            NewUserRepository,
+            NewUserService,
+            NewUserHandler,
+        ),
+        fx.Invoke(RegisterRoutes),
+    ).Run()
+}
+```
+
+### Lifecycle Hooks
+
+Fx provides built-in lifecycle management via fx.Lifecycle:
+
+```go
+func NewHTTPServer(lc fx.Lifecycle, handler *UserHandler) *http.Server {
+    srv := &http.Server{
+        Addr:    ":8080",
+        Handler: handler.Router(),
+    }
+    lc.Append(fx.Hook{
+        OnStart: func(ctx context.Context) error {
+            go srv.ListenAndServe()
+            return nil
+        },
+        OnStop: func(ctx context.Context) error {
+            return srv.Shutdown(ctx)
+        },
+    })
+    return srv
+}
+```
+
+### Key Features
+- AUTOMATIC DEPENDENCY RESOLUTION: Fx resolves the dependency graph automatically based on constructor signatures.
+- LIFECYCLE MANAGEMENT: OnStart and OnStop hooks executed in dependency order. Start hooks run in order; stop hooks run in reverse order.
+- MODULARITY: Applications are composed of independent, reusable modules via fx.Module.
+- RESULT STRUCTS AND PARAMETER STRUCTS: fx.In and fx.Out embedded structs for grouping dependencies.
+- NAMED DEPENDENCIES: fx.Annotate with name tags for disambiguating multiple implementations of the same type.
+- OPTIONAL DEPENDENCIES: Mark dependencies as optional so missing ones don't cause errors.
+- VALUE GROUPS: Collect multiple implementations into a slice automatically.
+- BUILT-IN OBSERVABILITY: Logging, dot-graph visualization of dependency trees.
+
+### Uber/Dig (Underlying Engine)
+
+Fx is built on uber/dig, which can be used standalone for simpler runtime DI without the full framework:
+
+```go
+container := dig.New()
+container.Provide(NewUserRepository)
+container.Provide(NewUserService)
+container.Invoke(func(svc *UserService) {
+    // Use service
+})
+```
+
+### Advantages
+- COMPREHENSIVE LIFECYCLE: Built-in startup/shutdown orchestration with proper ordering.
+- HIGHLY MODULAR: Excellent for large, team-based applications with many independent modules.
+- BATTLE-TESTED: Used extensively at Uber in production for large-scale services.
+- RICH ECOSYSTEM: Strong documentation, active community, integration guides.
+- RUNTIME FLEXIBILITY: Supports dynamic scenarios, plugin architectures, conditional wiring.
+
+### Disadvantages
+- REFLECTION OVERHEAD: Uses reflection, introducing small performance cost during startup (negligible for most applications).
+- IMPLICIT RESOLUTION: Dependencies resolved by type, which can be confusing; requires disambiguation for multiple implementations.
+- RUNTIME ERRORS: Dependency resolution errors surface at runtime, not compile time. These can be harder to diagnose than compile-time errors.
+- FRAMEWORK LOCK-IN: Significant framework dependency; the entire application structure follows Fx patterns.
+- LEARNING CURVE: Concepts like result structs, parameter structs, value groups, and annotations require learning.
+
+## 6. GOLOBBY/CONTAINER (Lightweight IoC Container)
+
+golobby/container is a lightweight IoC dependency injection container for Go with a focus on simplicity and performance.
+
+Repository: https://github.com/golobby/container
+Requirements: Go v1.11+
+License: MIT
+
+### Binding Types
+
+SINGLETON (one instance, shared):
+```go
+container.Singleton(func() Database {
+    return &MySQL{}
+})
+container.SingletonLazy(func() Database {
+    return &MySQL{}
+})
+```
+
+TRANSIENT (new instance per request):
+```go
+container.Transient(func() Shape {
+    return &Rectangle{}
+})
+```
+
+NAMED BINDINGS (multiple implementations of same interface):
+```go
+container.NamedSingleton("mysql", func() Database { return &MySQL{} })
+container.NamedSingleton("postgres", func() Database { return &Postgres{} })
+```
+
+### Resolution Methods
+
+BY REFERENCE:
+```go
+var db Database
+container.Resolve(&db)
+container.NamedResolve(&db, "mysql")
+```
+
+BY CLOSURE:
+```go
+container.Call(func(db Database) {
+    db.Query("SELECT ...")
+})
+```
+
+BY STRUCT TAGS:
+```go
+type App struct {
+    Mailer  Mailer   `container:"type"`
+    DB      Database `container:"name"`
+}
+container.Fill(&app)
+```
+
+### Key Features
+- Singleton and transient bindings with lazy loading options.
+- Named bindings for multiple implementations.
+- Three resolution methods: reference, closure, struct tag injection.
+- Global container and standalone container instances.
+- Must* helpers that panic instead of returning errors.
+- 100% test coverage.
+
+### Advantages
+- LIGHTWEIGHT: Minimal API surface, easy to learn.
+- FLEXIBLE RESOLUTION: Multiple ways to resolve dependencies.
+- STRUCT TAG INJECTION: Convenient for resolving many dependencies at once.
+- STABLE: Mature library with comprehensive tests.
+
+### Disadvantages
+- REFLECTION-BASED: Uses reflection for resolution.
+- RUNTIME ERRORS: Missing bindings detected at runtime only.
+- LESS FEATURE-RICH: No lifecycle management, no scope trees, no health checks compared to samber/do or uber/fx.
+- LESS ACTIVE: Lower development activity compared to newer alternatives.
+
+## 7. COMPILE-TIME VS RUNTIME DI: DETAILED COMPARISON
+
+### Compile-Time DI (Wire, manual)
+
+| Aspect | Details |
+|--------|---------|
+| Error Detection | Compile-time; missing deps = build failure |
+| Performance | Zero runtime overhead; generated code = handwritten code |
+| Debugging | Standard Go code, easy stack traces |
+| Flexibility | Static only; changes require rebuild |
+| Reflection | None |
+| Best For | Performance-critical, static dependency graphs |
+
+### Runtime DI (Fx, dig, samber/do, golobby)
+
+| Aspect | Details |
+|--------|---------|
+| Error Detection | Runtime; missing deps = startup panic/error |
+| Performance | Small startup overhead (reflection or generics-based lookup) |
+| Debugging | Framework stack frames in traces; implicit resolution |
+| Flexibility | Dynamic wiring, plugin systems, conditional deps |
+| Reflection | Yes (Fx/dig/golobby) or Generics (samber/do) |
+| Best For | Large modular apps, microservices, dynamic configs |
+
+### Performance Implications
+- Wire and manual DI have zero runtime performance cost. The dependency graph is resolved at compile time or written by hand.
+- Uber Fx/Dig introduce a small startup cost due to reflection-based resolution, but this is typically negligible (milliseconds) and does not affect request-handling performance.
+- samber/do uses generics rather than reflection, resulting in better type safety and potentially better performance than reflection-based containers.
+- golobby/container uses reflection but is lightweight enough that overhead is minimal.
+- For all runtime frameworks, the performance impact is at startup/initialization only -- not on hot paths during request processing.
+
+## 8. TESTING BENEFITS OF DI
+
+Dependency injection fundamentally improves testability by enabling mock injection:
+
+```go
+// Mock implementation for testing
+type mockUserRepository struct {
+    users map[int]*User
+}
+
+func (m *mockUserRepository) FindByID(id int) (*User, error) {
+    user, ok := m.users[id]
+    if !ok {
+        return nil, ErrNotFound
+    }
+    return user, nil
+}
+
+// Test without real database
+func TestUserService_GetUser(t *testing.T) {
+    mockRepo := &mockUserRepository{
+        users: map[int]*User{1: {ID: 1, Name: "John"}},
+    }
+    service := NewUserService(mockRepo)
+    user, err := service.GetUser(1)
+    assert.NoError(t, err)
+    assert.Equal(t, "John", user.Name)
+}
+```
+
+Key testing benefits:
+- ISOLATION: Test business logic without infrastructure (databases, APIs, file systems).
+- SPEED: Tests run in milliseconds without network calls or I/O.
+- DETERMINISM: Mock implementations return predictable results.
+- COVERAGE: Easy to test edge cases and error paths by configuring mocks.
+- PARALLEL SAFETY: Each test creates its own dependency instances, avoiding shared state.
+
+Framework-specific testing support:
+- WIRE: Generated code is standard Go; test by providing test constructors.
+- FX: fxtest package provides testing utilities; fxtest.New() creates test applications.
+- SAMBER/DO: Clone containers for test isolation; override services in test scope.
+
+## 9. DECISION FRAMEWORK: WHEN TO USE EACH APPROACH
+
+### Use Manual Constructor Injection When:
+- Project is small to medium sized (dependency graph fits on one screen).
+- Team values simplicity and Go idioms above all.
+- Compile-time safety is critical.
+- No need for lifecycle management beyond what you write yourself.
+- The number of services is manageable (fewer than ~20-30 constructors).
+
+### Use Google Wire When:
+- Project has a large, complex but STATIC dependency graph.
+- Boilerplate from manual DI becomes unmanageable.
+- Compile-time safety and zero runtime overhead are requirements.
+- Team is comfortable with code generation build steps.
+- Dynamic dependency resolution is not needed.
+
+### Use samber/do When:
+- Project uses Go 1.18+ and wants modern generics-based DI.
+- Need scoping, health checks, or container visualization.
+- Want type safety without reflection.
+- Prefer a library over a full framework.
+- Building applications with hierarchical service scopes.
+
+### Use Uber Fx When:
+- Building very large, highly modular applications (many teams, many modules).
+- Robust lifecycle management (startup/shutdown orchestration) is essential.
+- Need an opinionated application framework, not just a DI container.
+- Dynamic or conditional dependency resolution is required.
+- The application benefits from module-based composition.
+- Team is building microservices that need standardized initialization patterns.
+
+### Use golobby/container When:
+- Need a simple, lightweight IoC container without a full framework.
+- Struct tag injection is valuable for the codebase.
+- Project supports Go 1.11+ (no generics requirement).
+- Lifecycle management is handled elsewhere.
+
+## 10. BEST PRACTICES ACROSS ALL APPROACHES
+
+1. DEPEND ON INTERFACES, NOT IMPLEMENTATIONS: Always inject interfaces, never concrete types. This enables testing and future flexibility.
+
+2. KEEP INTERFACES SMALL: Follow the Interface Segregation Principle. Clients should not depend on methods they don't use.
+
+3. VALIDATE DEPENDENCIES IN CONSTRUCTORS: Return errors if required dependencies are nil or invalid.
+
+4. USE CONTEXT FOR REQUEST-SCOPED DATA: Pass request-specific items (transactions, request IDs) via context.Context, not constructor injection.
+
+5. AVOID OVER-INJECTION: Don't inject internal helper objects. Components can create their own utilities.
+
+6. DOCUMENT DEPENDENCIES: Comment why dependencies are needed and any constraints.
+
+7. START SIMPLE, EVOLVE AS NEEDED: Begin with manual DI. Adopt frameworks only when complexity justifies the overhead.
+
+## 11. REFERENCES
+
+- Go Blog - Compile-time Dependency Injection With Go Cloud's Wire: https://go.dev/blog/wire
+- Google Wire Repository: https://github.com/google/wire
+- Uber Fx Repository: https://github.com/uber-go/fx
+- Uber Fx Documentation: https://uber-go.github.io/fx/
+- samber/do Repository: https://github.com/samber/do
+- samber/do Documentation: https://do.samber.dev/docs/getting-started
+- golobby/container Repository: https://github.com/golobby/container
+- goforj/wire (Community Fork): https://github.com/goforj/wire
+- Leapcell Blog - Go DI Approaches Wire vs Fx: https://leapcell.io/blog/go-dependency-injection-approaches-wire-vs-fx-and-manual-best-practices
+- DEV Community - Dependency Injection in Go Comparing Wire Dig Fx: https://dev.to/rezende79/dependency-injection-in-go-comparing-wire-dig-fx-more-3nkj
+- Rost Glukhov - Dependency Injection in Go Patterns and Best Practices: https://www.glukhov.org/post/2025/12/dependency-injection-in-go/
+- JetBrains Guide - Implementing DI in Go: https://www.jetbrains.com/guide/go/tutorials/dependency_injection_part_one/implementing_di/
+- FreeCodeCamp - How to Implement Dependency Injection in Go: https://www.freecodecamp.org/news/how-to-use-dependency-injection-in-go/
+- Matthias Bruns - Ultimate Guide to Dependency Injection: https://blog.matthiasbruns.com/golang-the-ultimate-guide-to-dependency-injection

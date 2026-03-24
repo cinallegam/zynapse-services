@@ -1,0 +1,156 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Advanced CNI & eBPF
+PROCESSED: 2026-02-22
+============================================================
+
+## OVERVIEW
+
+eBPF (extended Berkeley Packet Filter) has become the foundational technology for advanced Kubernetes networking, transforming how CNI plugins implement data paths, enforce policies, and provide observability. By allowing sandboxed programs to run in the Linux kernel without kernel module changes, eBPF enables CNIs like Cilium to bypass traditional networking stacks (iptables, netfilter) and process packets at near-hardware speeds with programmable logic.
+
+The eBPF ecosystem spans multiple kernel hook points (XDP for driver-level processing, TC for traffic control, cgroup hooks for socket-level interception), a rich set of map types for data sharing, and a verification system that guarantees program safety. Advanced CNIs compose these primitives into sophisticated data paths: Cilium chains eBPF programs via tail calls across XDP, TC, and cgroup layers to implement service load balancing, network policy, encryption, and observability in a single integrated stack.
+
+Beyond networking, eBPF powers a new generation of security and observability tools. Hubble provides flow-level visibility directly from the eBPF data path, Tetragon enables in-kernel runtime security enforcement, and Falco uses eBPF for syscall monitoring. The ecosystem continues to evolve rapidly with new kernel features (BPF Arena, tcx, BPF Tokens, struct_ops, sched_ext) expanding what eBPF programs can do, while BTF/CO-RE frameworks address the critical challenge of portability across kernel versions.
+
+## KEY CONCEPTS
+
+- **eBPF Program Types**: Each type defines which kernel hook the program attaches to and what capabilities it has. Networking types include XDP, TC/tcx, cgroup socket, SK_MSG, SK_SKB, SK_LOOKUP, LWT, and Netfilter.
+- **eBPF Maps**: Kernel data structures shared between eBPF programs and userspace. Types include hash, array, LRU, per-CPU, LPM trie, sockmap, devmap, ringbuf, and prog_array.
+- **eBPF Verifier**: Static analyzer that proves program safety before loading. Checks memory safety, termination, stack bounds (512B), and helper permissions. 1M instruction complexity limit.
+- **JIT Compilation**: Translates eBPF bytecode to native machine code for near-zero overhead execution. Supported on x86_64, ARM64, RISC-V, and more.
+- **Tail Calls**: Transfer execution to another eBPF program without returning (like execve). Max depth 33. Used by Cilium to chain processing stages.
+- **BTF (BPF Type Format)**: Metadata describing kernel struct layouts, enabling eBPF programs to access kernel data portably.
+- **CO-RE (Compile Once, Run Everywhere)**: Framework using BTF + libbpf relocations to adapt eBPF programs to different kernel versions at load time.
+- **tcx (TC eXpress)**: Modern replacement for legacy tc classifiers. Link-based API with multi-program support and ownership semantics. Linux 6.6.
+- **BPF Arena**: Shared-memory region between eBPF programs and userspace for high-throughput data exchange. Linux 6.9.
+- **BPF Tokens**: Delegate limited eBPF privileges to unprivileged processes/containers. Linux 6.9.
+- **struct_ops**: eBPF programs implementing kernel callback structures (custom TCP CC, driver behaviors). Expanded in Linux 6.9+.
+- **Sockmap Acceleration**: Socket-to-socket redirect via BPF_MAP_TYPE_SOCKMAP, bypassing entire kernel network stack for same-node connections.
+- **AF_XDP**: Kernel bypass delivering XDP packets directly to userspace via zero-copy. Alternative to DPDK with kernel integration.
+- **Identity-Based Policy**: Cilium's approach assigning numeric identities to Pods based on labels, enabling O(1) policy lookup in eBPF maps (vs IP-based iptables rules).
+
+## KEY RELATIONSHIPS
+
+- eBPF programs attach to kernel hooks → XDP (driver), TC/tcx (traffic control), cgroup (socket), tracepoints (security)
+- Cilium uses eBPF at all layers → XDP for prefilter/acceleration, TC for policy/NAT, cgroup for socket-level LB
+- Calico optionally uses eBPF → TC hooks only, falls back to iptables for unsupported features
+- Hubble depends on Cilium's eBPF data path → collects flow events from eBPF ring buffers
+- Tetragon attaches eBPF to security hooks → kprobes, tracepoints, LSM hooks for runtime enforcement
+- CO-RE depends on BTF → reads target kernel's BTF at load time to relocate struct field accesses
+- Tail calls use BPF_MAP_TYPE_PROG_ARRAY → enables Cilium's modular program chaining
+- Sockmap uses SK_MSG programs → enables socket-to-socket redirect bypassing network stack
+- AF_XDP uses BPF_MAP_TYPE_XSKMAP → XDP programs redirect packets to userspace sockets
+
+## DETAILED FINDINGS
+
+### 1. eBPF Internals for Networking
+
+eBPF provides a register-based virtual machine (11 registers, R0-R10) with a 512-byte stack. Programs are written in C, compiled to eBPF bytecode by LLVM/Clang, verified by the kernel verifier for safety (memory bounds, termination, helper permissions), and JIT-compiled to native machine code.
+
+Networking program types: XDP (BPF_PROG_TYPE_XDP) runs at the driver level for earliest packet processing; TC/tcx (BPF_PROG_TYPE_SCHED_CLS) runs at traffic control; cgroup programs intercept socket operations (connect, bind, sendmsg); SK_MSG/SK_SKB enable socket-level message steering; SK_LOOKUP intercepts socket selection for incoming connections.
+
+Maps provide persistent data storage: hash maps for service→backend lookups, LRU maps for connection tracking, per-CPU maps for lock-free counters, sockmap for socket redirect, devmap for interface redirect, ringbuf for event streaming to userspace.
+
+The verifier enforces: 1M instruction complexity limit, 512B stack, 33 tail call depth, 8 subprogram nesting levels. Bounded loops allowed since v5.3; bpf_loop() helper since v5.17 supports 8M iterations.
+
+### 2. CNI eBPF Data Paths
+
+**Cilium** is eBPF-native with every feature in eBPF: prefilter (XDP CIDR map), endpoint policy (TC identity-based), service LB (cgroup socket-level), NAT, encryption (IPsec/WireGuard), sockmap acceleration. Uses tail calls to chain 5-10 eBPF programs per packet path. Virtual interfaces: cilium_host/net, cilium_vxlan, lxc* per-container.
+
+**Calico** supports eBPF as an optional data plane: TC hooks for routing, NAT, policy, conntrack. No XDP acceleration, no cgroup socket-level LB, no integrated L7 proxy or observability. Falls back to iptables for unsupported features. Felix agent programs eBPF maps from userspace.
+
+**Antrea** uses Open vSwitch (OVS) as primary data plane with selective eBPF for NodePort optimization. Less eBPF coverage than Cilium/Calico.
+
+Performance (2025): Cilium achieves 39 Gbps pod-to-pod (40G network), 0.35ms P95 latency, 0.2 cores CPU. Calico iptables: 35 Gbps, 0.45ms, 0.3 cores. Policy application: Cilium 87ms vs Calico 245ms (64% faster).
+
+### 3. Latest eBPF Capabilities (2024-2025)
+
+BPF Arena (6.9): shared-memory for high-throughput kernel-userspace exchange. BPF Tokens (6.9): delegated eBPF permissions for containers. tcx (6.6): modern TC with ownership and multi-attach. BPF_PROG_TYPE_NETFILTER (6.4): eBPF at netfilter hooks. XDP multi-buffer: jumbo frame support. struct_ops expansion: custom TCP CC and driver behaviors. sched_ext (6.12): eBPF CPU scheduling. BPF Exceptions (6.7): cleaner error handling. Verifier improvements: better scalar tracking, fewer false rejections.
+
+### 4. eBPF Observability and Security
+
+**Hubble**: Cilium's observability platform. Collects flow data from eBPF ring buffers. Provides service maps, flow visibility, L7 protocol visibility (HTTP, gRPC, Kafka, DNS), and Prometheus metrics. Zero instrumentation overhead.
+
+**Tetragon**: eBPF runtime security with in-kernel enforcement. Monitors process, file, network, syscall events. Can kill processes, override syscalls, or notify in real-time. <1% overhead. TracingPolicy CRD for custom rules.
+
+**Falco**: CNCF graduated, detection-only (no enforcement). eBPF or kernel module driver. 500+ built-in rules. 5-10% overhead due to userspace rule processing. Mature ecosystem with Falcosidekick integration.
+
+### 5. Limitations and Future
+
+**Portability**: Kernel struct layouts change; CO-RE + BTF solves this but requires BTF-enabled kernels. BTFhub provides fallback. **Verifier**: 512B stack, 1M complexity limit, cryptic errors. **Debugging**: No traditional debugger; bpf_printk() is rate-limited. **Windows**: Not production-ready (requires kernel debugger or test-signing). **Security**: Verifier has had CVEs; unprivileged eBPF disabled by default. **Future**: BPF Arena, signed programs, SmartNIC offloading, cross-platform eBPF, hardware acceleration.
+
+## TOOLS & TECHNOLOGIES
+
+- **Cilium**: eBPF-native CNI, kube-proxy replacement, service mesh (CNCF graduated, Isovalent)
+- **Calico**: Multi-dataplane CNI with optional eBPF mode (Tigera)
+- **Antrea**: OVS-based CNI with selective eBPF (VMware/Broadcom)
+- **Hubble**: eBPF-powered network observability (part of Cilium)
+- **Tetragon**: eBPF runtime security enforcement (CNCF sandbox, Isovalent)
+- **Falco**: Syscall-based runtime security (CNCF graduated, Sysdig)
+- **KubeArmor**: eBPF runtime security with enforcement (CNCF sandbox)
+- **Tracee**: eBPF runtime security and forensics (Aqua Security)
+- **libbpf**: Canonical eBPF loading library with CO-RE support
+- **bpftool**: CLI for inspecting eBPF programs, maps, and links
+- **BTFhub**: BTF archive for kernels lacking native BTF (Aqua Security)
+- **AF_XDP**: Kernel bypass for userspace packet processing via XDP
+- **Cloudflare Tubular**: sk_lookup-based connection steering
+
+## TRADE-OFFS & COMPARISONS
+
+### CNI eBPF Coverage
+| Feature | Cilium | Calico eBPF | Antrea |
+|---------|--------|-------------|--------|
+| XDP acceleration | Native + offloaded | Limited | No |
+| Socket-level LB | cgroup hooks | No | No |
+| TC datapath | tcx (modern) | tc (legacy) | OVS |
+| L7 policy | Integrated Envoy | External proxy | External proxy |
+| Observability | Hubble (eBPF-native) | External tools | External tools |
+| Multi-dataplane | No (eBPF only) | Yes (iptables/nft/eBPF) | OVS primary |
+| BGP | Yes | Yes (more mature) | No |
+
+### Security Tools
+| Tool | Detection | Enforcement | Overhead | CNCF |
+|------|-----------|-------------|----------|------|
+| Tetragon | Yes | Yes (Sigkill/Override) | <1% | Sandbox |
+| Falco | Yes | No (alert only) | 5-10% | Graduated |
+| KubeArmor | Yes | Yes | Low | Sandbox |
+| Tracee | Yes | Limited | 2-4% | Sandbox |
+
+### eBPF vs iptables for Policy
+| Aspect | eBPF (Cilium) | iptables (Calico default) |
+|--------|---------------|--------------------------|
+| Lookup | O(1) map-based | O(n) sequential rules |
+| Identity | Label-based numeric ID | IP-address based |
+| Update | Map entry update | Full rule regeneration |
+| L7 | Integrated Envoy | Separate proxy |
+| Scale | Linear performance | Degrades with rule count |
+
+## BEST PRACTICES
+
+1. **Use Cilium** for new Kubernetes clusters requiring advanced networking, observability, and security
+2. **Enable BTF** on all cluster kernels (CONFIG_DEBUG_INFO_BTF=y) for CO-RE portability
+3. **Use kernel 5.10+** (recommended by Cilium) for full eBPF feature support
+4. **Deploy Tetragon** alongside Cilium for runtime security with in-kernel enforcement
+5. **Use sockmap acceleration** for latency-sensitive same-node communications
+6. **Monitor eBPF program health** via bpftool and Cilium metrics
+7. **Use tcx** instead of legacy tc classifiers for modern eBPF program management
+8. **Consider AF_XDP** for specialized high-performance packet processing (trading, packet capture)
+9. **Test eBPF programs across target kernel versions** before production deployment
+10. **Use BPF Tokens** (kernel 6.9+) for safer multi-tenant eBPF in containers
+
+## REFERENCES
+- [eBPF.io — What is eBPF?](https://ebpf.io/what-is-ebpf/) — Canonical introduction
+- [eBPF Docs — Program Types](https://docs.ebpf.io/linux/program-type/) — Complete program type reference
+- [eBPF Docs — Map Types](https://docs.ebpf.io/linux/map-type/) — Complete map type reference
+- [Cilium eBPF Datapath](https://docs.cilium.io/en/stable/network/ebpf/intro/) — Cilium's eBPF architecture
+- [Cilium BPF Reference](https://docs.cilium.io/en/stable/bpf/) — BPF and XDP deep dive
+- [eBPF Ecosystem 2024-2025](https://eunomia.dev/blog/2025/02/12/ebpf-ecosystem-progress-in-20242025-a-technical-deep-dive/) — Latest feature overview
+- [Cilium vs Calico 2025](https://sanj.dev/post/cilium-vs-calico-kubernetes-cni-comparison-2025) — CNI comparison
+- [Tigera: Cilium vs Calico](https://www.tigera.io/learn/guides/cilium-vs-calico/) — Calico perspective
+- [Hubble GitHub](https://github.com/cilium/hubble) — Observability platform
+- [Tetragon Overview](https://tetragon.io/docs/overview/) — Runtime security
+- [Falco Project](https://falco.org/docs/) — Syscall-based security
+- [eBPF Portability](https://labs.iximiuz.com/tutorials/portable-ebpf-programs-46216e54) — CO-RE and BTF guide
+- [eBPF for Windows](https://github.com/microsoft/ebpf-for-windows) — Windows implementation
+- [BTFhub](https://github.com/aquasecurity/btfhub) — BTF archive for older kernels
+- [Linux Kernel BPF Docs](https://docs.kernel.org/bpf/verifier.html) — Verifier documentation

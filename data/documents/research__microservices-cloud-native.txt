@@ -1,0 +1,309 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Microservices & Cloud Native
+PROCESSED: 2026-03-03T17:00:00Z
+============================================================
+
+## OVERVIEW
+
+Microservices architecture decomposes applications into small, independently deployable services organized around business capabilities. Each service owns its data, communicates via well-defined APIs or events, and can be developed, deployed, and scaled independently. Domain-Driven Design (DDD) provides the theoretical foundation through bounded contexts, while patterns like Saga, Event Sourcing, and CQRS address the distributed data challenges inherent in the architecture.
+
+Cloud Native is a set of practices and technologies for building and running scalable applications in modern, dynamic environments (public, private, and hybrid clouds). The Cloud Native Computing Foundation (CNCF) stewards the ecosystem with over 150 projects. Kubernetes is the dominant orchestration platform (93% adoption), while the ecosystem extends through container runtimes, service meshes, observability tools, and GitOps workflows. Key trends in 2025 include eBPF for kernel-level networking/observability, platform engineering for developer experience, and progressive delivery combining GitOps with canary/blue-green deployments.
+
+The convergence of microservices and cloud-native technologies represents a shift from monolithic, manually-managed infrastructure to distributed, automated, declaratively-managed systems. Success requires addressing distributed systems challenges: data consistency, observability across services, resilience to partial failures, and efficient deployment at scale.
+
+## KEY CONCEPTS
+
+### Architecture Foundations
+
+- Name: Bounded Context
+  Description: DDD concept defining the boundary within which a particular domain model applies. Each context has its own ubiquitous language and rules.
+  Why it matters: Primary mechanism for identifying microservice boundaries and preventing model conflicts.
+
+- Name: Decompose by Business Capability
+  Description: Define services corresponding to business capabilities — things a business does to generate value. Capabilities identified through organizational structure.
+  Why it matters: Produces stable service boundaries that align with organizational structure and resist change.
+
+- Name: Strangler Fig Pattern
+  Description: Incrementally migrate from monolith to microservices by routing traffic through a facade and gradually replacing functionality.
+  Why it matters: Enables safe, incremental migration without big-bang rewrites.
+
+- Name: API Gateway
+  Description: Single entry point for all clients. Handles routing, auth, rate limiting, aggregation. Backend for Frontend (BFF) variant for per-client gateways.
+  Why it matters: Decouples client interface from internal service topology.
+
+- Name: Sidecar Pattern
+  Description: Attach auxiliary containers alongside the primary service container for cross-cutting concerns (logging, config, proxy).
+  Why it matters: Foundation of service mesh architecture; separates infrastructure from business logic.
+
+### Data Patterns
+
+- Name: Saga Pattern
+  Description: Sequence of local transactions with compensating actions for rollback. Two types: choreography (event-driven) and orchestration (central coordinator).
+  Why it matters: Enables distributed transactions without 2PC, which is essential for data consistency across services.
+
+- Name: Event Sourcing
+  Description: Persist entities as a sequence of immutable state-changing events. Reconstruct state by replaying events.
+  Why it matters: Provides audit trail, temporal queries, and reliable event publication for event-driven architectures.
+
+- Name: CQRS
+  Description: Command Query Responsibility Segregation — separate read and write models. Write side optimized for consistency, read side for query performance.
+  Why it matters: Enables independent scaling of reads/writes and efficient querying alongside event sourcing.
+
+- Name: Eventual Consistency
+  Description: Data changes propagate asynchronously; all replicas converge to the same state over time. Trades consistency for availability.
+  Why it matters: Fundamental to microservices where cross-service strong consistency is impractical.
+
+- Name: Transactional Outbox
+  Description: Write events to an outbox table within the same database transaction as data changes. Separate process publishes to message broker.
+  Why it matters: Ensures atomicity of data change + event publication without distributed transactions.
+
+- Name: Change Data Capture (CDC)
+  Description: Capture database changes from transaction log and publish as events. Debezium is the leading platform.
+  Why it matters: Reliable alternative to dual-write for propagating state changes between services.
+
+### Cloud Native Core
+
+- Name: Kubernetes
+  Description: Container orchestration platform. Manages deployment, scaling, networking. 93% adoption, 80% in production.
+  Why it matters: De facto standard for running containerized microservices at scale.
+
+- Name: CNCF Landscape
+  Description: Over 150 projects across provisioning, runtime, orchestration, app definition, observability, serverless.
+  Why it matters: Defines the cloud-native ecosystem and maturity path for projects (sandbox → incubating → graduated).
+
+- Name: Service Mesh
+  Description: Infrastructure layer handling service-to-service communication: mTLS, retries, circuit breaking, load balancing, observability. Istio and Linkerd.
+  Why it matters: Moves networking concerns from application code to infrastructure.
+
+- Name: eBPF
+  Description: Programmable kernel-level technology for networking, security, and observability without kernel modifications or sidecars.
+  Why it matters: Enables high-performance, zero-instrumentation observability and networking in Kubernetes.
+
+### Observability & Reliability
+
+- Name: Three Pillars of Observability
+  Description: Logs (events), Metrics (aggregations over time), Traces (request paths across services).
+  Why it matters: Together provide complete visibility into distributed system behavior.
+
+- Name: OpenTelemetry
+  Description: Vendor-neutral observability framework. APIs, SDKs, OTLP protocol, Collector. De facto standard for instrumentation.
+  Why it matters: Unifies metrics, logs, and traces with a single framework across all languages.
+
+- Name: SLI/SLO/SLA
+  Description: SLI = metric from user perspective. SLO = target for SLI. SLA = contractual commitment. Error budget = 1 - SLO.
+  Why it matters: Provides objective framework for balancing reliability with development velocity.
+
+- Name: Circuit Breaker
+  Description: Monitor remote calls; open circuit on failure threshold to prevent cascading failures. States: Closed → Open → Half-Open.
+  Why it matters: Critical resilience pattern preventing one service failure from taking down the entire system.
+
+- Name: Chaos Engineering
+  Description: Deliberately inject failures to build confidence in system resilience. Principles: hypothesis, real-world events, production, automation.
+  Why it matters: Proactively discovers weaknesses before they cause outages.
+
+### Deployment & Operations
+
+- Name: GitOps
+  Description: Git as single source of truth. Changes via PRs. Automated reconciliation. Drift detection and correction.
+  Why it matters: Provides auditable, reproducible, automated deployment workflows.
+
+- Name: Canary Deployment
+  Description: Release incrementally (2% → 25% → 75% → 100%) monitoring metrics at each stage. Lowest risk deployment strategy.
+  Why it matters: Validates changes with real traffic while minimizing user impact.
+
+- Name: Blue-Green Deployment
+  Description: Two identical environments. Deploy to inactive, verify, switch traffic. Instant rollback.
+  Why it matters: Zero-downtime deployment with fast rollback for mission-critical services.
+
+- Name: Platform Engineering
+  Description: Build Internal Developer Platforms (IDPs) providing self-service tools for developers. Service catalogs, golden paths.
+  Why it matters: Reduces cognitive load on developers and standardizes best practices across the organization.
+
+## KEY RELATIONSHIPS
+- Bounded Context uses DDD to define service boundaries for microservice decomposition
+- Saga Pattern replaces 2PC for distributed transaction management across services
+- Event Sourcing enables Saga via reliable event publication
+- CQRS extends Event Sourcing by providing efficient read models alongside append-only event logs
+- Eventual Consistency is the default consistency model in microservices using Saga/Event Sourcing
+- Transactional Outbox enables atomicity for event publication in Saga implementations
+- CDC is an alternative to Transactional Outbox for reliable event propagation
+- Kubernetes orchestrates containerized microservices and is the foundation of cloud-native
+- Service Mesh extends Kubernetes with mTLS, traffic management, and observability
+- eBPF provides an alternative to Service Mesh sidecars for networking and observability
+- Istio Ambient Mesh uses eBPF concepts to eliminate sidecar overhead
+- OpenTelemetry provides the instrumentation framework for all three observability pillars
+- Prometheus collects metrics, Jaeger handles traces, Fluentd/Loki handles logs
+- SLOs are built on SLIs and define error budgets that balance reliability with velocity
+- Circuit Breaker uses timeout and retry patterns to prevent cascading failures
+- Chaos Engineering validates circuit breaker and resilience patterns in production
+- GitOps uses Argo CD or Flux for declarative, Git-based deployment to Kubernetes
+- Canary Deployment extends GitOps via Argo Rollouts or Flagger for progressive delivery
+- Platform Engineering uses Backstage for service catalogs and developer self-service
+- API Gateway routes external traffic to internal microservices with cross-cutting concerns
+
+## DETAILED FINDINGS
+
+### Architecture & Decomposition (Q1)
+Microservices architecture is fundamentally rooted in Domain-Driven Design (DDD), with bounded contexts providing the primary mechanism for service decomposition. The "Decompose by Business Capability" pattern produces the most stable service boundaries because business capabilities rarely change even as implementation evolves. Alternative decomposition via subdomains distinguishes core (competitive differentiator), supporting, and generic domains. Communication patterns span synchronous (REST, gRPC, GraphQL) and asynchronous (message queues, event streaming), with the API Gateway pattern providing a unified entry point and the Backend for Frontend (BFF) variant optimizing per-client type. Context relationships (Shared Kernel, Anti-Corruption Layer, Customer-Supplier) from DDD govern how bounded contexts interact.
+
+### CNCF & Cloud Native Technologies (Q2)
+The CNCF landscape with 150+ projects defines the cloud-native ecosystem. Kubernetes dominates at 93% adoption. Service mesh adoption is declining (50% → 42%) due to complexity, with Istio's Ambient Mesh (sidecarless) representing the future. eBPF technologies (Cilium, Pixie, Tetragon) provide kernel-level alternatives for networking, security, and observability without sidecar overhead. Key graduated projects include Kubernetes, Prometheus, Envoy, Istio, Cilium, containerd, etcd, Argo, Helm, Jaeger, OPA, and Flux. Emerging areas include edge computing (K3s), ML/MLOps (Kubeflow), and security (Falco, Kyverno, Sigstore).
+
+### Data Management (Q3)
+Database per Service is the foundational data pattern — each service owns its store. The Saga pattern handles distributed transactions through choreography (event-driven, simple workflows) or orchestration (central coordinator, complex workflows). Event Sourcing stores all state changes as immutable events, providing audit trails and temporal queries but requiring CQRS for efficient reads. The Transactional Outbox pattern ensures atomic data+event writes, while CDC (Debezium) provides an alternative via database log tailing. Eventual consistency is the default model; 2PC is avoided due to blocking, availability reduction, and coordinator SPOF.
+
+### Observability & Resilience (Q4)
+Observability rests on three pillars: structured logs, metrics (RED/USE methods), and distributed traces. OpenTelemetry has become the de facto standard for instrumentation across all languages with its OTLP protocol and Collector architecture. SLI/SLO/SLA with error budgets (from Google SRE) provide the framework for balancing reliability with development velocity. Resilience patterns include circuit breaker (closed → open → half-open), retry with exponential backoff and jitter, bulkhead isolation, and timeouts. Chaos engineering (Netflix Chaos Monkey, Litmus, Chaos Mesh) proactively validates resilience through controlled failure injection. Health checks (liveness, readiness, startup) are essential for Kubernetes orchestration.
+
+### Deployment & Platform Engineering (Q5)
+Deployment strategies range from rolling (Kubernetes default), blue-green (fast rollback, double cost), canary (lowest risk, progressive), to A/B testing (experimentation). GitOps (Argo CD, Flux) uses Git as source of truth with automated reconciliation and drift detection. Progressive delivery combines GitOps with canary via Argo Rollouts or Flagger. Infrastructure as Code spans Terraform (multi-cloud), Pulumi (programming languages), and Crossplane (Kubernetes CRDs). Platform engineering builds Internal Developer Platforms using Backstage for service catalogs, golden paths for standardization, and self-service infrastructure. The "Platform as a Product" mindset treats developers as customers.
+
+## TOOLS & TECHNOLOGIES
+
+### Container Orchestration
+- Kubernetes: Container orchestration platform (CNCF graduated)
+- K3s: Lightweight Kubernetes for edge computing
+- containerd: Container runtime (CNCF graduated)
+- CRI-O: Lightweight container runtime for Kubernetes
+- Podman: Daemonless, rootless container engine
+
+### Service Mesh & Networking
+- Istio: Service mesh with Envoy proxy. Ambient Mesh (sidecarless). CNCF graduated.
+- Linkerd: Lightweight service mesh with Rust-based micro-proxy.
+- Cilium: eBPF-based networking, security, observability. CNCF graduated.
+- Envoy: L4/L7 proxy. Data plane for service meshes. CNCF graduated.
+- CoreDNS: DNS for Kubernetes service discovery. CNCF graduated.
+- NATS: Lightweight messaging (pub/sub, request/reply, JetStream streaming).
+
+### Observability
+- OpenTelemetry: Vendor-neutral observability (metrics, logs, traces). CNCF incubating.
+- Prometheus: Metrics collection and alerting. PromQL. CNCF graduated.
+- Grafana: Visualization and dashboarding.
+- Jaeger: Distributed tracing backend. CNCF graduated.
+- Grafana Loki: Log aggregation (labels, not full-text indexing).
+- Grafana Tempo: Distributed tracing backend.
+- Fluentd: Unified logging layer. CNCF graduated.
+- Fluent Bit: Lightweight log forwarder.
+- Pixie: eBPF-based zero-instrumentation observability.
+
+### GitOps & Deployment
+- Argo CD: Declarative GitOps continuous delivery. CNCF graduated.
+- Flux: GitOps toolkit. CNCF graduated.
+- Argo Rollouts: Progressive delivery (canary, blue-green) for Kubernetes.
+- Flagger: Progressive delivery operator (works with Istio, Linkerd, App Mesh).
+- Helm: Kubernetes package manager. CNCF graduated.
+- Kustomize: Kubernetes-native configuration management.
+
+### Infrastructure as Code
+- Terraform: Multi-cloud IaC. HCL language.
+- Pulumi: IaC using real programming languages.
+- Crossplane: Kubernetes-native IaC via CRDs. CNCF incubating.
+
+### Security
+- OPA (Open Policy Agent): Policy-as-code. Rego language. CNCF graduated.
+- Kyverno: Kubernetes-native policy management. YAML-based.
+- Falco: Runtime security monitoring. CNCF incubating.
+- Sigstore/cosign: Container image signing and verification.
+- Trivy: Vulnerability scanning for containers.
+- Harbor: Container registry with vulnerability scanning. CNCF graduated.
+
+### Resilience & Testing
+- resilience4j: Circuit breaker, retry, bulkhead library (Java).
+- Chaos Monkey (Netflix): Random instance termination.
+- Litmus: Kubernetes-native chaos engineering. CNCF incubating.
+- Chaos Mesh: Kubernetes chaos engineering with dashboard. CNCF incubating.
+- Gremlin: Commercial chaos engineering platform.
+
+### Platform Engineering
+- Backstage: Internal developer portal. Service catalog. CNCF incubating.
+- Dapr: Distributed application runtime. Sidecar with building blocks.
+- Knative: Kubernetes serverless (serving + eventing).
+- KEDA: Kubernetes event-driven autoscaler.
+
+### Event Streaming & Messaging
+- Apache Kafka: Distributed event streaming platform. High throughput. Event log.
+- RabbitMQ: Message broker. AMQP. Point-to-point and pub/sub.
+- NATS: Lightweight messaging. JetStream for persistence.
+- Debezium: Change Data Capture platform. Database log tailing.
+
+## TRADE-OFFS & COMPARISONS
+
+### Monolith vs Microservices
+| Aspect | Monolith | Microservices |
+|--------|----------|---------------|
+| Complexity | Simpler ops, complex codebase | Complex ops, simpler codebases |
+| Data consistency | ACID transactions | Eventual consistency (Saga) |
+| Deployment | All-or-nothing | Independent per service |
+| Scaling | Scale entire app | Scale individual services |
+| Team structure | Feature teams | Service-owning teams |
+| When to choose | Small teams, early stage | Large teams, complex domains |
+
+### Choreography vs Orchestration (Saga)
+| Aspect | Choreography | Orchestration |
+|--------|-------------|---------------|
+| Coupling | Loose | Tighter (to orchestrator) |
+| Complexity | Grows with steps | Centralized, easier to follow |
+| Failure handling | Distributed | Centralized |
+| Best for | Simple workflows (2-4 steps) | Complex workflows (5+ steps) |
+
+### Istio vs Linkerd vs Cilium
+| Aspect | Istio | Linkerd | Cilium |
+|--------|-------|---------|--------|
+| Proxy | Envoy | linkerd2-proxy (Rust) | eBPF (kernel) |
+| Complexity | High | Low | Medium |
+| Features | Full-featured | Core mesh | Networking + security + observability |
+| Overhead | Higher (sidecar) | Lower (lighter proxy) | Lowest (kernel-level) |
+| Best for | Enterprise, full mesh needs | Simplicity, developer teams | Performance, eBPF-native |
+
+### Event Sourcing vs State-Based
+| Aspect | Event Sourcing | State-Based (CRUD) |
+|--------|---------------|-------------------|
+| Storage | Append-only events | Current state |
+| Audit trail | Built-in (100%) | Requires separate audit log |
+| Querying | Complex (needs CQRS) | Simple (direct queries) |
+| Learning curve | Steep | Familiar |
+| Best for | Complex domains, audit needs | Simple CRUD applications |
+
+### Terraform vs Pulumi vs Crossplane
+| Aspect | Terraform | Pulumi | Crossplane |
+|--------|-----------|--------|------------|
+| Language | HCL | Go/Python/TypeScript | Kubernetes YAML/CRDs |
+| Paradigm | Declarative | Imperative+Declarative | Kubernetes-native |
+| State | Remote state file | Remote state | Kubernetes etcd |
+| Best for | Multi-cloud, mature teams | Dev-friendly IaC | Kubernetes-centric orgs |
+
+## BEST PRACTICES
+
+1. **Start with a modular monolith** — decompose to microservices only when complexity and team size justify it
+2. **Use bounded contexts** from DDD to identify service boundaries — avoid CRUD-based decomposition
+3. **One database per service** — no shared databases; use events/APIs for cross-service data access
+4. **Prefer asynchronous communication** — reduces coupling, improves resilience; use sync only when response is needed immediately
+5. **Implement idempotent operations** — essential for retry safety in distributed systems
+6. **Use the Transactional Outbox pattern** for reliable event publication alongside data changes
+7. **Instrument with OpenTelemetry** from day one — retrofitting observability is costly
+8. **Define SLOs and error budgets** — balance reliability investment with feature development
+9. **Implement circuit breakers** on all inter-service calls — prevent cascading failures
+10. **Practice chaos engineering** — validate resilience before production incidents force you to
+11. **Use GitOps** for deployment — Git as source of truth with automated reconciliation
+12. **Deploy with canary or blue-green** strategies — avoid big-bang deployments
+13. **Build a platform** — don't make every team solve infrastructure problems independently
+14. **Sign container images** with Sigstore — supply chain security is critical
+15. **Keep services small enough** that a team of 5-8 can own and operate them (two-pizza rule)
+16. **Design for failure** — assume any service call can fail; have fallbacks
+17. **Use structured logging** with correlation IDs propagated across service boundaries
+18. **Automate everything** — manual processes don't scale with microservices
+19. **Version APIs** explicitly — breaking changes require versioned endpoints
+20. **Monitor the four golden signals** — latency, traffic, errors, saturation (Google SRE)
+
+## REFERENCES
+- microservices.io/patterns — Chris Richardson's comprehensive pattern catalog
+- landscape.cncf.io — CNCF Interactive Landscape
+- opentelemetry.io/docs — OpenTelemetry documentation
+- sre.google/sre-book — Google SRE book (free online)
+- principlesofchaos.org — Chaos Engineering principles
+- www.techedubyte.com — CNCF Project Trends 2025
+- cloudnativenow.com — Service Mesh at a Crossroads
+- www.harness.io/blog — Blue-Green and Canary Deployment Strategies
+- www.cncf.io/announcements/2025/04/01 — CNCF adoption research
+- martinfowler.com — Microservices, DDD, bounded contexts

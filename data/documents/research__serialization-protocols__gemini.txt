@@ -1,0 +1,44 @@
+SOURCE: gemini deep research
+TYPE: research complementary
+TOPIC: Serialization & Protocols
+PROCESSED: 2026-03-04
+============================================================
+
+## Gemini Deep Research Summary
+
+In 2026, the serialization and protocols landscape is defined by a clear hierarchy: Protocol Buffers dominates microservices via gRPC, Avro dominates Big Data/Kafka, and JSON remains the universal baseline for web APIs. Zero-copy formats like FlatBuffers are preferred for sub-millisecond latency requirements.
+
+The shift from TCP-based HTTP/2 to UDP-based HTTP/3 (QUIC) is significantly reducing head-of-line blocking and connection latency. gRPC remains the dominant RPC framework, but Connect is gaining traction due to better browser support and simpler HTTP/1.1 integration.
+
+### Key Concepts
+- Protocol Buffers: Google's binary serialization using TLV encoding and .proto schemas
+- JSON: Universal text-based data interchange, human-readable but larger
+- Apache Avro: Binary serialization with writer/reader schema resolution for Big Data
+- FlatBuffers: Zero-copy serialization for real-time systems and gaming
+- Cap'n Proto: Zero-serialization format where in-memory representation matches wire format
+- CBOR: IETF standard binary format for constrained IoT environments
+- HTTP/2: Binary transport with multiplexing and header compression
+- HTTP/3: QUIC-based transport eliminating TCP head-of-line blocking
+- QUIC: UDP-based transport for faster connections and stream independence
+- MQTT: Lightweight pub/sub protocol standard for IoT
+- gRPC: High-performance RPC using HTTP/2 + Protocol Buffers
+- Connect: Modern gRPC alternative with browser and HTTP/1.1 support
+- tRPC: TypeScript-first RPC with end-to-end type inference
+- Schema Evolution: Modifying schemas while maintaining backward/forward compatibility
+- Confluent Schema Registry: Centralized schema management enforcing compatibility rules
+
+### Key Relationships
+- gRPC depends on Protocol Buffers for serialization and HTTP/2 for transport
+- HTTP/3 implements QUIC as its transport layer
+- Connect extends gRPC with multi-protocol and browser support
+- Schema Registry enforces Schema Evolution rules in production
+- Avro provides robust schema evolution via writer/reader schema model
+- FlatBuffers provides zero-copy alternative to Protocol Buffers
+- MQTT and CBOR are both optimized for IoT constrained environments
+
+### Best Practices
+1. Always use Schema Registry with backward/forward compatibility enforcement in CI
+2. Default to Protobuf for microservices, Avro for Big Data pipelines
+3. Use zero-copy formats (FlatBuffers/Cap'n Proto) only when sub-millisecond latency is required
+4. Plan for HTTP/3/QUIC adoption for mobile and high-latency network scenarios
+5. Use Connect for new gRPC projects needing browser compatibility

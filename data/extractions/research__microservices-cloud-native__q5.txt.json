@@ -1,0 +1,158 @@
+{
+  "source": "research__microservices-cloud-native__q5.txt",
+  "extracted_at": "2026-03-03T17:00:00Z",
+  "entities": [
+    {
+      "name": "GitOps",
+      "type": "Concept",
+      "description": "Git as single source of truth. Changes via PRs. Automated reconciliation. Drift detection. Primary delivery model 2025."
+    },
+    {
+      "name": "Argo CD",
+      "type": "Technology",
+      "description": "Declarative GitOps CD for Kubernetes. Application CRD, sync policies, multi-cluster. CNCF graduated."
+    },
+    {
+      "name": "Flux",
+      "type": "Technology",
+      "description": "GitOps toolkit. Source controllers, Kustomize/Helm reconciliation. CNCF graduated."
+    },
+    {
+      "name": "Argo Rollouts",
+      "type": "Technology",
+      "description": "Progressive delivery for Kubernetes. Canary, blue-green, analysis-driven promotion."
+    },
+    {
+      "name": "Flagger",
+      "type": "Technology",
+      "description": "Progressive delivery operator. Works with Istio, Linkerd, App Mesh. Automated canary."
+    },
+    {
+      "name": "Canary Deployment",
+      "type": "Pattern",
+      "description": "Incremental release (2% → 25% → 75% → 100%). Lowest risk. Monitor metrics at each stage."
+    },
+    {
+      "name": "Blue-Green Deployment",
+      "type": "Pattern",
+      "description": "Two identical environments. Deploy to inactive, verify, switch. Instant rollback. Double cost."
+    },
+    {
+      "name": "Rolling Deployment",
+      "type": "Pattern",
+      "description": "Update in batches (e.g., 25%). Kubernetes default. Requires backward compatibility."
+    },
+    {
+      "name": "Terraform",
+      "type": "Technology",
+      "description": "Multi-cloud IaC. HCL language. State management. Provider ecosystem. HashiCorp."
+    },
+    {
+      "name": "Pulumi",
+      "type": "Technology",
+      "description": "IaC using real programming languages (Go, Python, TypeScript). State management."
+    },
+    {
+      "name": "Crossplane",
+      "type": "Technology",
+      "description": "Kubernetes-native IaC via CRDs. Control plane for cloud resources. CNCF incubating."
+    },
+    {
+      "name": "Helm",
+      "type": "Technology",
+      "description": "Kubernetes package manager. Charts with templates/values. v3 (no Tiller). CNCF graduated."
+    },
+    {
+      "name": "Kustomize",
+      "type": "Technology",
+      "description": "Kubernetes-native config management. Overlays for environment variations. Built into kubectl."
+    },
+    {
+      "name": "Platform Engineering",
+      "type": "Concept",
+      "description": "Build IDPs with self-service tools. Service catalogs, golden paths. Platform as Product. Reduces cognitive load."
+    },
+    {
+      "name": "Backstage",
+      "type": "Technology",
+      "description": "Internal developer portal. Service catalog, templates, plugins. Born at Spotify. CNCF incubating."
+    },
+    {
+      "name": "Tekton",
+      "type": "Technology",
+      "description": "Kubernetes-native CI/CD pipeline framework. Cloud-native building blocks for CI/CD."
+    },
+    {
+      "name": "Spinnaker",
+      "type": "Technology",
+      "description": "Multi-cloud continuous delivery platform. Originally from Netflix."
+    },
+    {
+      "name": "Trunk-Based Development",
+      "type": "Concept",
+      "description": "Short-lived branches, frequent merges to main. Enables continuous delivery for microservices."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "GitOps",
+      "target": "Argo CD",
+      "relation": "uses",
+      "description": "Argo CD implements GitOps for Kubernetes deployment."
+    },
+    {
+      "source": "GitOps",
+      "target": "Flux",
+      "relation": "uses",
+      "description": "Flux implements GitOps with reconciliation controllers."
+    },
+    {
+      "source": "Progressive Delivery",
+      "target": "Argo Rollouts",
+      "relation": "uses",
+      "description": "Argo Rollouts provides canary/blue-green progressive delivery."
+    },
+    {
+      "source": "Progressive Delivery",
+      "target": "Flagger",
+      "relation": "uses",
+      "description": "Flagger automates canary analysis with service meshes."
+    },
+    {
+      "source": "Terraform",
+      "target": "Pulumi",
+      "relation": "extends",
+      "description": "Pulumi provides programming language alternative to Terraform's HCL."
+    },
+    {
+      "source": "Crossplane",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "Crossplane adds IaC via Kubernetes CRDs."
+    },
+    {
+      "source": "Platform Engineering",
+      "target": "Backstage",
+      "relation": "uses",
+      "description": "Backstage provides service catalog for platform engineering."
+    },
+    {
+      "source": "Tekton",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "Tekton provides Kubernetes-native CI/CD pipelines."
+    },
+    {
+      "source": "Kustomize",
+      "target": "Helm",
+      "relation": "extends",
+      "description": "Kustomize is overlay-based alternative to Helm's templating approach."
+    },
+    {
+      "source": "Trunk-Based Development",
+      "target": "GitOps",
+      "relation": "enables",
+      "description": "Trunk-based dev enables continuous delivery via GitOps workflows."
+    }
+  ]
+}

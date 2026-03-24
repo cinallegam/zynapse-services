@@ -1,0 +1,263 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Go with WASM
+PROCESSED: 2026-03-03T22:30:00Z
+============================================================
+
+## OVERVIEW
+
+Go has comprehensive WebAssembly support through two primary compilation paths: the standard Go compiler (GOOS=js for browsers, GOOS=wasip1 for WASI) and TinyGo (LLVM-based alternative producing 10-100x smaller binaries). Go 1.24 introduced the go:wasmexport directive and reactor mode, enabling Go WASM modules to export functions callable by host applications — a critical feature for plugin systems. The ecosystem centers on wazero (pure Go, zero-dependency WASM runtime) as the recommended default for embedding WASM in Go applications, while TinyGo is the primary compiler for producing Go WASM modules targeting platforms like Fermyon Spin, Envoy (proxy-wasm), and edge computing.
+
+The WASI standard is evolving rapidly: Preview 1 (stable, supported by Go 1.21+) provides basic filesystem/stdio; Preview 2 (released 2024) adds Component Model and networking; Preview 3 (expected 2025-2026) will introduce async I/O critical for Go's goroutine model. The current ecosystem is production-ready for specific use cases (Envoy filters, serverless edge functions, plugin systems) but faces limitations around single-threaded execution, binary size, and incomplete WASI networking support.
+
+## KEY CONCEPTS
+
+- **Go WASM Compilation**: Two targets — GOOS=js GOARCH=wasm (browser, requires wasm_exec.js) and GOOS=wasip1 GOARCH=wasm (WASI, standalone binary). Go 1.24 adds go:wasmexport for reactor mode.
+- **TinyGo**: LLVM-based alternative Go compiler producing 50-500KB WASM binaries vs 2-10MB+ from standard Go. Essential for browser and edge deployment.
+- **wazero**: Pure Go, zero-dependency WASM runtime. No CGO. Cross-compilation friendly. 1.2-3x overhead vs native. Recommended default for Go applications.
+- **WASI (WebAssembly System Interface)**: Standardized syscall API for WASM. P1 (stable), P2 (Component Model), P3 (async I/O for goroutines).
+- **Reactor Mode**: Go 1.24 WASM modules that stay alive after initialization, exporting functions callable multiple times. Key for plugin systems.
+- **proxy-wasm**: ABI specification for writing proxy extensions (Envoy, Istio, Kong) in WASM. Go SDK via TinyGo.
+- **Component Model**: Emerging W3C standard for composable WASM modules with typed interfaces (WIT language).
+
+## KEY RELATIONSHIPS
+
+- "Standard Go compiles to WASM via GOOS=js (browser) and GOOS=wasip1 (WASI), but produces large 2-10MB+ binaries"
+- "TinyGo is an alternative to standard Go for WASM, producing 10-100x smaller binaries via LLVM"
+- "wazero embeds WASM execution in Go applications without CGO, unlike wasmtime-go and wasmer-go which require CGO"
+- "proxy-wasm uses TinyGo to compile Go code into Envoy-compatible WASM filters"
+- "Fermyon Spin uses TinyGo to compile Go serverless functions running at the edge with ~0.5ms cold starts"
+- "WASI P3 enables Go goroutines to work properly in WASM by adding async I/O support"
+- "Go 1.24 reactor mode (-buildmode=c-shared) enables go:wasmexport for plugin architectures"
+- "SpinKube extends Kubernetes to run WASM workloads alongside containers via containerd shims"
+- "wazero provides host functions that bridge WASM sandbox to controlled system access"
+
+## DETAILED FINDINGS
+
+### Go WebAssembly Compilation (Q1)
+
+#### Browser Target (GOOS=js GOARCH=wasm)
+- Available since Go 1.11 (2018)
+- Requires wasm_exec.js glue code from Go installation
+- syscall/js package: js.Value, js.Global(), js.FuncOf() for JavaScript interop
+- Binary size: 2-10MB+ (includes full Go runtime and GC)
+
+#### WASI Target (GOOS=wasip1 GOARCH=wasm)
+- Added in Go 1.21 (2023)
+- Standalone WASM binary — no JavaScript glue needed
+- Runs on any WASI-compatible runtime: wasmtime, wazero, wasmer, WasmEdge
+- GOWASIRUNTIME env var selects test runtime
+
+#### Go 1.24: wasmexport and Reactor Mode
+- `//go:wasmexport functionName` exports Go functions to WASM host
+- Reactor mode: `go build -buildmode=c-shared -o reactor.wasm`
+- Reactor modules use _initialize instead of _start, remain live for repeated calls
+- Enhanced type support: bool, string, pointers, struct pointers
+- `//go:wasmimport` wraps host functions for Go use
+
+#### Key Limitations
+- Single-threaded: goroutines cooperative, no parallelism
+- No network sockets in wasip1
+- Large binaries (2MB+ minimum)
+- 32-bit address space (max ~4GB)
+
+### TinyGo for WebAssembly (Q2)
+
+#### Binary Size Advantage
+| Compiler | Typical Size |
+|----------|-------------|
+| Standard Go | 2-10MB+ |
+| TinyGo | 50-500KB |
+| TinyGo + wasm-opt | 30-400KB |
+
+#### Optimization Flags
+- `-no-debug`: Strip debug symbols (largest impact, ~64% reduction)
+- `-opt=z`: Default size optimization
+- `-gc=leaking`: Minimal GC for short-lived modules
+- `-panic=trap`: Smaller panic handler
+- `wasm-opt -Oz`: Post-compilation Binaryen optimizer (5-20% more)
+
+#### Supported Targets
+- `-target=wasm` (browser)
+- `-target=wasi` (WASI Preview 1)
+- `-target=wasip2` (WASI Preview 2)
+
+#### Limitations vs Standard Go
+- No full reflect package
+- No CGO support
+- Partial standard library (no plugin, limited crypto, limited net)
+- LLVM compilation slower than standard Go
+- Goroutines work but single-threaded (same as std Go in WASM)
+
+### Go WASM Runtimes (Q3)
+
+#### wazero (Recommended Default)
+- Pure Go, zero dependencies, no CGO
+- ~5.5MB footprint, ~15MB Docker images (scratch base)
+- Two modes: Compiler (JIT/AOT, production) and Interpreter (any platform)
+- WASI Preview 1 support, partial P2
+- 10+ platforms, full cross-compilation
+- 1.2-3x CPU overhead vs native
+- Security: deny-by-default sandbox, isolated per-module
+
+#### wasmtime-go
+- Rust-based (Bytecode Alliance), requires CGO
+- Highest raw performance (Cranelift JIT)
+- WASI P1 + P2 + Component Model support
+- Limited platforms: Linux/macOS/Windows x86_64 only
+- Breaks cross-compilation due to CGO
+
+#### wasmer-go
+- Rust-based, requires CGO
+- Multiple compiler backends: Cranelift, LLVM, Singlepass
+- Less actively maintained
+- Not recommended for new projects
+
+#### Host Functions Pattern (wazero)
+```go
+_, err := r.NewHostModuleBuilder("env").
+    NewFunctionBuilder().
+    WithFunc(func(ctx context.Context, m api.Module, offset, byteCount uint32) {
+        buf, _ := m.Memory().Read(offset, byteCount)
+        fmt.Print(string(buf))
+    }).
+    Export("log").
+    Instantiate(ctx)
+```
+
+### Practical Use Cases (Q4)
+
+#### Envoy Proxy Filters (proxy-wasm)
+- Go SDK (TinyGo) for writing Envoy extensions without C++
+- Dynamic loading at runtime — no custom Envoy builds
+- 10-20% overhead vs native C++ extensions
+- Use cases: auth, header manipulation, rate limiting, observability
+- SDK: tetratelabs/proxy-wasm-go-sdk
+
+#### Serverless Edge Computing
+- Fermyon Spin: Open-source WASM serverless framework (CNCF)
+- ~0.5ms cold starts (vs 100-500ms Lambda)
+- TinyGo + Spin SDK for Go development
+- Fastly Compute, Akamai Functions also support Go/TinyGo
+- Use cases: edge routing, A/B testing, AI inference, security enforcement
+
+#### Plugin Systems
+- wazero-based plugins in Go applications
+- Sandboxed execution with controlled host function APIs
+- Multi-language plugins (Go, Rust, C, AssemblyScript)
+- Use cases: extensible gateways, UDFs, CI/CD, CMS, ETL
+
+#### Kubernetes (SpinKube)
+- Run WASM workloads natively on K8s
+- CNCF project (accepted January 2025)
+- containerd shims for WASM containers
+- Edge K8s with k3s + SpinKube
+
+### Limitations and Future Direction (Q5)
+
+#### Performance Benchmarks
+| Workload | WASM Overhead |
+|----------|--------------|
+| Simple compute | 1.2x native |
+| Bulk data | 1.5x native |
+| CPU-intensive | 2-3x native |
+| I/O-bound | Negligible |
+| File writing (Wasmtime) | ~10x (syscall overhead) |
+| Envoy filters | 10-20% vs C++ |
+
+#### WASI Roadmap
+- P1 (Stable): filesystem, clock, random, env, stdio. No networking.
+- P2 (Released 2024): Component Model, wasi-http, wasi-sockets, wasi-cli, WIT interfaces
+- P3 (Expected 2025-2026): Async I/O — goroutine-compatible blocking. Go proposal: golang/go#77141
+- 1.0 (Expected late 2026 / early 2027): Full stabilization, threading, performance parity
+
+#### Component Model
+- W3C draft/proposal (Phase 2/3)
+- Composable WASM modules with typed WIT interfaces
+- Async function calls, typed streams, composable futures
+- Go support: Limited (no official wit-bindgen for Go yet)
+
+#### Ecosystem Challenges
+- WASI version incompatibility (P1 ↔ P2 migration not seamless)
+- WASIX fragmentation (Wasmer's non-standard fork)
+- Go-specific: slow standard compiler WASI adoption, TinyGo subset limitations
+- No official Go Component Model tooling
+
+## TOOLS & TECHNOLOGIES
+
+- **Standard Go (go build)**: GOOS=js GOARCH=wasm (browser), GOOS=wasip1 GOARCH=wasm (WASI)
+- **TinyGo**: LLVM-based Go compiler for small WASM binaries (tinygo.org)
+- **wazero**: Pure Go WASM runtime, no CGO (github.com/tetratelabs/wazero)
+- **wasmtime-go**: Go bindings for Wasmtime, CGO required (github.com/bytecodealliance/wasmtime-go)
+- **wasmer-go**: Go bindings for Wasmer, CGO required (github.com/wasmerio/wasmer-go)
+- **WasmEdge-Go**: Go SDK for WasmEdge with AI/ML optimizations
+- **wasm-opt (Binaryen)**: Post-compilation WASM optimizer (5-20% size reduction)
+- **proxy-wasm Go SDK**: Envoy/proxy WASM extensions in Go (tetratelabs/proxy-wasm-go-sdk)
+- **Fermyon Spin**: Serverless WASM framework with Go/TinyGo support (CNCF)
+- **SpinKube**: Run Spin WASM workloads on Kubernetes (CNCF)
+- **Fastly Compute**: Edge computing platform with WASM support
+- **WIT (WebAssembly Interface Types)**: Interface definition language for Component Model
+
+## TRADE-OFFS & COMPARISONS
+
+### Standard Go vs TinyGo for WASM
+| Aspect | Standard Go | TinyGo |
+|--------|-----------|--------|
+| Binary size | 2-10MB+ | 50-500KB |
+| Language coverage | Full Go | ~90% (limited reflect) |
+| Compilation speed | Fast | Slower (LLVM) |
+| WASI support | wasip1 (Go 1.21+) | wasi, wasip2 |
+| Reactor mode | Go 1.24+ | Supported |
+| Edge/browser | Too large | Recommended |
+| Server-side | Acceptable | Preferred for plugins |
+
+### wazero vs wasmtime-go vs wasmer-go
+| Aspect | wazero | wasmtime-go | wasmer-go |
+|--------|--------|-------------|-----------|
+| CGO | No | Yes | Yes |
+| Performance | Good (1.2-3x) | Best | Good |
+| Cross-compile | Full | Limited (x86_64) | Limited |
+| WASI P2 | Partial | Full | Partial |
+| Component Model | No | Yes | No |
+| Docker size | ~15MB | ~150MB | ~150MB |
+| Maintenance | Active | Active | Less active |
+| Recommendation | Default | Max perf needed | Not recommended |
+
+### WASM vs Containers
+| Aspect | WASM (Spin) | Container (Docker) |
+|--------|------------|-------------------|
+| Cold start | ~0.5ms | 50-500ms |
+| Image size | 300KB-5MB | 50MB-500MB |
+| Isolation | WASM sandbox | OS-level |
+| Multi-threading | No (single-threaded) | Yes |
+| Networking | Limited (WASI P1) | Full |
+| Language support | Any → WASM | Any |
+| Ecosystem maturity | Growing | Mature |
+
+## BEST PRACTICES
+
+1. **Use TinyGo for WASM output**: Standard Go produces oversized binaries for most WASM use cases
+2. **Use wazero for Go-hosted WASM**: Zero CGO dependency preserves Go's cross-compilation and simplicity
+3. **Choose wasmtime-go only when**: Maximum performance needed AND CGO acceptable AND x86_64 only
+4. **Optimize binary size**: `-no-debug -gc=leaking -panic=trap` + `wasm-opt -Oz`
+5. **Use reactor mode for plugins**: `-buildmode=c-shared` with go:wasmexport keeps modules alive
+6. **Target WASI P1 for maximum compatibility**: Most runtimes fully support P1
+7. **Test with multiple runtimes**: GOWASIRUNTIME=wazero|wasmtime to catch runtime-specific issues
+8. **Design host functions carefully**: WASM sandbox is deny-by-default; expose minimum necessary APIs
+9. **Consider Spin for serverless**: CNCF-backed, sub-millisecond cold starts, TinyGo SDK
+10. **Watch WASI P3 for Go**: First WASI version supporting idiomatic goroutine concurrency
+
+## REFERENCES
+- go.dev/blog/wasmexport — Go 1.24 wasmexport and reactor mode
+- go.dev/blog/wasi — Go 1.21 WASI support
+- tinygo.org — Official TinyGo documentation
+- wazero.io — Official wazero documentation
+- fermyon.com/spin — Fermyon Spin framework
+- developer.fermyon.com/wasm-languages/go-lang — Go in Fermyon Spin
+- eli.thegreenplace.net — Plugins case study: Envoy WASM extensions
+- eunomia.dev — WASI and WebAssembly Component Model status (2025)
+- platform.uno — State of WebAssembly 2025-2026
+- wasmruntime.com — wazero vs CGO comparison (2026)
+- github.com/golang/go/issues/77141 — Go wasip3 proposal
+- component-model.bytecodealliance.org — Component Model introduction
+- konghq.com — What is Proxy-Wasm

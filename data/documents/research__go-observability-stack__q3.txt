@@ -1,0 +1,747 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Design an observability stack for Golang backend services
+SUB-QUESTION: OpenTelemetry distributed tracing implementation in Go
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. OpenTelemetry Go SDK Architecture Overview
+
+The OpenTelemetry Go SDK (go.opentelemetry.io/otel) provides the official implementation of the OpenTelemetry specification for Go. The SDK follows a layered architecture separating the API (interfaces) from the SDK (implementation), allowing library authors to instrument code against the API while application owners configure the SDK.
+
+### Core Module Structure
+- `go.opentelemetry.io/otel` -- top-level API package
+- `go.opentelemetry.io/otel/trace` -- Tracing API interfaces
+- `go.opentelemetry.io/otel/sdk/trace` -- Tracing SDK implementation
+- `go.opentelemetry.io/otel/propagation` -- Context propagation
+- `go.opentelemetry.io/otel/baggage` -- Baggage API
+- `go.opentelemetry.io/otel/semconv/v1.37.0` -- Semantic conventions (latest as of early 2026)
+- `go.opentelemetry.io/contrib/` -- Contrib instrumentation libraries
+
+### Stability Status (2025-2026)
+- Traces API and SDK: **Stable** (v1.x)
+- Metrics API and SDK: **Stable** (v1.x)
+- Logs API: Stabilization in progress (non-stable beta)
+- Go 1.23 support dropped; Go 1.24+ required in latest releases
+- Semantic conventions at v1.37.0-v1.38.0
+
+---
+
+## 2. TracerProvider
+
+TracerProvider is the entry point for the tracing API. It owns all configuration including SpanProcessors, IdGenerator, SpanLimits, Sampler, and TracerConfigurator. A TracerProvider creates Tracers, which in turn create Spans.
+
+### Configuration Pattern
+
+```go
+import (
+    "go.opentelemetry.io/otel"
+    "go.opentelemetry.io/otel/sdk/trace"
+    "go.opentelemetry.io/otel/sdk/resource"
+    semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+)
+
+res, err := resource.Merge(
+    resource.Default(),
+    resource.NewWithAttributes(
+        semconv.SchemaURL,
+        semconv.ServiceName("my-service"),
+        semconv.ServiceVersion("1.0.0"),
+    ),
+)
+
+tp := trace.NewTracerProvider(
+    trace.WithResource(res),
+    trace.WithBatcher(exporter),
+    trace.WithSampler(trace.ParentBased(trace.TraceIDRatioBased(0.1))),
+)
+defer tp.Shutdown(context.Background())
+
+otel.SetTracerProvider(tp)
+```
+
+### Key Configuration Options
+- `WithResource(r)` -- sets the Resource describing the service
+- `WithSampler(s)` -- sets the sampling strategy
+- `WithBatcher(e, opts...)` -- registers exporter with BatchSpanProcessor
+- `WithSyncer(e)` -- registers exporter with SimpleSpanProcessor
+- `WithSpanLimits(sl)` -- configures attribute/event/link limits
+- `WithIDGenerator(g)` -- sets custom ID generator
+
+### Creating a Tracer
+
+```go
+tracer := otel.Tracer("my-package/module-name")
+```
+
+Each Tracer is unique to the instrumentation library and is used to create Spans. The name should identify the instrumentation library (e.g., package name).
+
+---
+
+## 3. SpanProcessor: Batch vs Simple
+
+SpanProcessors form the pipeline between span creation and export. They process spans when they start and when they end.
+
+### SimpleSpanProcessor
+- Synchronously sends completed spans to the exporter immediately
+- **Not recommended for production** -- causes high latency and resource usage
+- Suitable for testing, debugging, and examples
+- Created via `trace.WithSyncer(exporter)`
+
+### BatchSpanProcessor (Recommended for Production)
+- Batches finished spans and passes export-friendly representations to the exporter
+- Reduces network overhead by aggregating spans before sending
+- Configurable batch size, export timeout, and queue size
+- Created via `trace.WithBatcher(exporter, opts...)`
+
+### BatchSpanProcessor Configuration Options
+- `WithMaxQueueSize(size)` -- maximum queue size (default: 2048)
+- `WithBatchTimeout(d)` -- maximum delay before sending a batch (default: 5s)
+- `WithExportTimeout(d)` -- maximum time for an export to complete (default: 30s)
+- `WithMaxExportBatchSize(size)` -- maximum batch size (default: 512)
+
+---
+
+## 4. SpanExporter Options
+
+### OTLP gRPC Exporter
+```go
+import "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+
+exporter, err := otlptracegrpc.New(ctx,
+    otlptracegrpc.WithEndpoint("localhost:4317"),
+    otlptracegrpc.WithInsecure(),
+)
+```
+- Package: `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc`
+- Default endpoint: `https://localhost:4317`
+- Most efficient for high-volume applications (binary protobuf over HTTP/2)
+
+### OTLP HTTP Exporter
+```go
+import "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+
+exporter, err := otlptracehttp.New(ctx,
+    otlptracehttp.WithEndpoint("localhost:4318"),
+    otlptracehttp.WithInsecure(),
+)
+```
+- Package: `go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp`
+- Protocol: binary protobuf payloads over HTTP
+- Default endpoint: `https://localhost:4318`
+
+### Jaeger Integration
+- Since Jaeger v1.35.0, Jaeger natively supports OTLP ingestion
+- No dedicated Jaeger exporter package needed -- use OTLP gRPC/HTTP exporters pointing to Jaeger's OTLP endpoint
+- The legacy `go.opentelemetry.io/otel/exporters/jaeger` package is deprecated
+
+### Zipkin
+- Zipkin export is possible via the OpenTelemetry Collector with a Zipkin exporter configured
+- B3 propagation format can be used for Zipkin compatibility
+
+### Console/Stdout Exporter
+```go
+import "go.opentelemetry.io/otel/exporters/stdout/stdouttrace"
+
+exporter, err := stdouttrace.New(stdouttrace.WithPrettyPrint())
+```
+- Package: `go.opentelemetry.io/otel/exporters/stdout/stdouttrace`
+- Useful for development and debugging
+
+### Auto-Configuration
+- Package: `go.opentelemetry.io/contrib/exporters/autoexport`
+- Selects exporter via environment variables: `OTEL_TRACES_EXPORTER` (values: `otlp`, `none`, `console`)
+
+### Environment Variable Configuration
+- `OTEL_EXPORTER_OTLP_ENDPOINT` -- base endpoint (default: `https://localhost:4317`)
+- `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` -- trace-specific endpoint (takes precedence)
+- `OTEL_EXPORTER_OTLP_HEADERS` -- key-value pairs for gRPC metadata (W3C Baggage format)
+- `OTEL_EXPORTER_OTLP_TIMEOUT` -- max time per batch export in ms (default: 10000)
+- `OTEL_EXPORTER_OTLP_PROTOCOL` -- `grpc` or `http/protobuf`
+
+---
+
+## 5. Sampling Strategies
+
+### AlwaysSample
+- Samples every span -- suitable for development and low-traffic services
+- `trace.AlwaysSample()`
+
+### NeverSample
+- Discards all spans -- useful for disabling tracing entirely
+- `trace.NeverSample()`
+
+### TraceIDRatioBased
+- Probabilistic sampling based on trace ID
+- Fraction 0.0-1.0 (e.g., 0.1 = 10% of traces)
+- Fractions >= 1.0 always sample; < 0 treated as zero
+- `trace.TraceIDRatioBased(0.1)`
+
+### ParentBased (Recommended for Production)
+- Decorator that respects the parent span's sampling decision
+- If no parent exists, delegates to the wrapped sampler
+- Configurable with sub-strategies for different scenarios:
+  - `WithLocalParentSampled(s)` -- sampler when local parent is sampled
+  - `WithLocalParentNotSampled(s)` -- sampler when local parent is not sampled
+  - `WithRemoteParentSampled(s)` -- sampler when remote parent is sampled
+  - `WithRemoteParentNotSampled(s)` -- sampler when remote parent is not sampled
+
+```go
+sampler := trace.ParentBased(
+    trace.TraceIDRatioBased(0.1),
+    trace.WithRemoteParentNotSampled(trace.NeverSample()),
+)
+```
+
+### Custom Samplers
+Implement the `Sampler` interface:
+
+```go
+type Sampler interface {
+    ShouldSample(parameters SamplingParameters) SamplingResult
+    Description() string
+}
+```
+
+Example attribute-based custom sampler:
+```go
+type AttributeBasedSampler struct {
+    fallback sdktrace.Sampler
+}
+
+func (s *AttributeBasedSampler) ShouldSample(p sdktrace.SamplingParameters) sdktrace.SamplingResult {
+    psc := trace.SpanContextFromContext(p.ParentContext)
+    for _, attr := range p.Attributes {
+        if attr.Key == "high.priority" && attr.Value.AsBool() {
+            return sdktrace.SamplingResult{
+                Decision:   sdktrace.RecordAndSample,
+                Attributes: p.Attributes,
+                Tracestate: psc.TraceState(),
+            }
+        }
+    }
+    result := s.fallback.ShouldSample(p)
+    return sdktrace.SamplingResult{
+        Decision:   result.Decision,
+        Attributes: result.Attributes,
+        Tracestate: psc.TraceState(),
+    }
+}
+
+func (s *AttributeBasedSampler) Description() string {
+    return "AttributeBasedSampler"
+}
+```
+
+Critical rules for custom samplers:
+- Always preserve the parent's tracestate in the SamplingResult
+- Avoid expensive operations in ShouldSample (it runs synchronously per span)
+- Wrap custom samplers with ParentBased to respect parent decisions
+- Compose with ParentBased: `trace.ParentBased(NewCustomSampler())`
+
+### Tail Sampling (Collector-Side)
+Tail sampling is NOT done in the SDK -- it is performed in the OpenTelemetry Collector using the `tailsamplingprocessor`. Unlike head-based sampling, tail sampling waits until a trace is complete before deciding whether to keep or drop it.
+
+Configuration example:
+```yaml
+processors:
+  tail_sampling:
+    decision_wait: 30s
+    num_traces: 50000
+    policies:
+      - name: errors
+        type: status_code
+        status_code: {status_codes: [ERROR]}
+      - name: slow-traces
+        type: latency
+        latency: {threshold_ms: 1000}
+      - name: probabilistic
+        type: probabilistic
+        probabilistic: {sampling_percentage: 10}
+```
+
+Key operational considerations:
+- All spans for a given trace MUST reach the same collector instance
+- Use load balancer routing by trace ID (e.g., `groupbytrace` processor)
+- `decision_wait` should be generous (30s recommended) to avoid dropping incomplete traces
+- `num_traces` = expected_new_traces_per_sec x decision_wait x safety_factor
+
+---
+
+## 6. Span Attributes and Events
+
+### Span Attributes
+Attributes are key-value metadata for aggregating, filtering, and grouping traces.
+
+```go
+// At creation time
+ctx, span := tracer.Start(ctx, "operation",
+    trace.WithAttributes(
+        attribute.String("http.method", "GET"),
+        attribute.Int("http.status_code", 200),
+    ),
+)
+
+// After creation
+span.SetAttributes(attribute.Bool("cache.hit", true))
+```
+
+Best practice: Check `span.IsRecording()` before setting expensive attributes to avoid unnecessary computation for unsampled spans.
+
+### Span Events
+Events are time-stamped entries representing something happening during a span's lifetime.
+
+```go
+span.AddEvent("Acquiring lock")
+span.AddEvent("Cache miss", trace.WithAttributes(
+    attribute.String("cache.key", "user:123"),
+    attribute.Int("retry.count", 2),
+))
+```
+
+Each event includes a name, automatic timestamp, and optional attributes.
+
+---
+
+## 7. Span Status and Error Recording
+
+### Span Status Codes
+- `codes.Unset` -- default, means span completed without error
+- `codes.Ok` -- explicitly mark a span as successful (use sparingly)
+- `codes.Error` -- operation failed
+
+### Error Recording Pattern
+
+```go
+result, err := operationThatCouldFail()
+if err != nil {
+    span.RecordError(err)  // records error as exception event
+    span.SetStatus(codes.Error, err.Error())  // marks span as failed
+}
+```
+
+`RecordError()` creates an exception event on the span with attributes:
+- `exception.type` -- the Go error type
+- `exception.message` -- the error message
+- `exception.stacktrace` -- (if available)
+
+Always pair `RecordError()` with `SetStatus(codes.Error, ...)` for proper error visibility in backends.
+
+---
+
+## 8. Context Propagation
+
+### TextMapPropagator Interface
+Propagators serialize/deserialize trace context across process boundaries via text key-value pairs.
+
+Methods:
+- `Inject(ctx, carrier)` -- writes context into carrier (e.g., HTTP headers)
+- `Extract(ctx, carrier)` -- reads context from carrier into a new context
+- `Fields()` -- returns keys set by Inject
+
+### W3C TraceContext (Default)
+```go
+import "go.opentelemetry.io/otel/propagation"
+
+otel.SetTextMapPropagator(propagation.TraceContext{})
+```
+Propagates `traceparent` and `tracestate` headers per the W3C Trace Context specification.
+
+### W3C Baggage
+```go
+otel.SetTextMapPropagator(propagation.Baggage{})
+```
+Propagates user-defined key-value pairs across service boundaries via the `baggage` header.
+
+### B3 Propagation (Zipkin Compatibility)
+```go
+import "go.opentelemetry.io/contrib/propagators/b3"
+
+otel.SetTextMapPropagator(b3.New())
+```
+Supports legacy Zipkin B3 format for backward compatibility.
+
+### Composite Propagators
+Combine multiple propagation formats:
+```go
+otel.SetTextMapPropagator(
+    propagation.NewCompositeTextMapPropagator(
+        propagation.TraceContext{},
+        propagation.Baggage{},
+        b3.New(),
+    ),
+)
+```
+Inject and extract operations run in the order propagators are provided.
+
+---
+
+## 9. Baggage API
+
+Baggage provides a mechanism to propagate user-defined key-value pairs across service boundaries without being part of the trace itself.
+
+```go
+import "go.opentelemetry.io/otel/baggage"
+
+member, _ := baggage.NewMember("user.id", "12345")
+bag, _ := baggage.New(member)
+ctx = baggage.ContextWithBaggage(ctx, bag)
+
+// Later, in another service
+bag := baggage.FromContext(ctx)
+userId := bag.Member("user.id").Value()
+```
+
+Baggage is propagated via the W3C Baggage header when the Baggage propagator is registered.
+
+---
+
+## 10. Auto-Instrumentation Libraries
+
+### otelhttp (net/http)
+```go
+import "go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+
+// Server-side
+handler := otelhttp.NewHandler(mux, "server")
+
+// Client-side
+client := &http.Client{Transport: otelhttp.NewTransport(http.DefaultTransport)}
+```
+Automatically creates spans and metrics for each HTTP request. Sets semantic convention attributes (method, status code, URL, etc.).
+
+### otelgrpc (gRPC)
+```go
+import "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+
+// Server interceptors
+server := grpc.NewServer(
+    grpc.StatsHandler(otelgrpc.NewServerHandler()),
+)
+
+// Client interceptors
+conn, err := grpc.DialContext(ctx, addr,
+    grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+)
+```
+Provides interceptors for both unary and streaming RPCs on client and server sides.
+
+### otelsql (database/sql)
+```go
+import "github.com/XSAM/otelsql"
+
+db, err := otelsql.Open("postgres", dsn,
+    otelsql.WithAttributes(
+        semconv.DBSystemPostgreSQL,
+    ),
+)
+```
+Wraps `database/sql` to automatically trace all database queries with span attributes for query type, database system, etc.
+
+### otelgorm (GORM)
+```go
+import "github.com/uptrace/opentelemetry-go-extra/otelgorm"
+
+db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
+db.Use(otelgorm.NewPlugin())
+```
+Integrates with GORM hooks to create spans for each database operation. Preferred over using otelsql directly with GORM.
+
+---
+
+## 11. Resource Detection
+
+Resources identify the entity producing telemetry. The only required attribute is `service.name`.
+
+```go
+import (
+    "go.opentelemetry.io/otel/sdk/resource"
+    semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+)
+
+res, err := resource.Merge(
+    resource.Default(),
+    resource.NewWithAttributes(
+        semconv.SchemaURL,
+        semconv.ServiceName("my-service"),
+        semconv.ServiceVersion("1.2.3"),
+        semconv.ServiceNamespace("production"),
+        semconv.DeploymentEnvironmentName("staging"),
+    ),
+)
+```
+
+`resource.Default()` auto-detects:
+- Host information (hostname, OS)
+- Process information (PID, executable)
+- SDK information (language, version)
+- Environment-provided resource attributes via `OTEL_RESOURCE_ATTRIBUTES`
+
+Additional resource detectors are available in `go.opentelemetry.io/contrib/detectors/` for cloud providers (AWS, GCP, Azure).
+
+---
+
+## 12. Semantic Conventions (v1.24+)
+
+Semantic conventions define standardized attribute names across all OpenTelemetry languages. The Go SDK provides type-safe attribute constructors.
+
+### Package Versioning
+- `go.opentelemetry.io/otel/semconv/v1.37.0` -- latest as of early 2026
+- Versions v1.24, v1.25, v1.26... through v1.38.0 available
+- Each version maps to the OpenTelemetry Semantic Conventions specification version
+
+### Common Semantic Attributes
+```go
+import semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+
+// HTTP
+semconv.HTTPRequestMethodGet
+semconv.HTTPResponseStatusCode(200)
+semconv.URLFull("https://example.com/api")
+
+// Database
+semconv.DBSystemPostgreSQL
+semconv.DBOperationName("SELECT")
+
+// Service
+semconv.ServiceName("my-service")
+semconv.ServiceVersion("1.0.0")
+
+// Network
+semconv.NetworkProtocolName("http")
+semconv.NetworkTransportTCP
+```
+
+### Key Convention Areas
+- HTTP: method, status code, URL, user agent, request/response size
+- Database: system, operation, statement, table
+- RPC/gRPC: system, service, method, status code
+- Messaging: system, destination, operation
+- Network: transport, protocol, peer address/port
+
+---
+
+## 13. OpenTelemetry Collector
+
+The Collector is a vendor-agnostic proxy that receives, processes, and exports telemetry data.
+
+### Architecture Components
+
+**Receivers** -- how data gets into the Collector:
+- `otlp` -- receives OTLP over gRPC (4317) and HTTP (4318)
+- `zipkin` -- receives Zipkin format
+- `jaeger` -- receives Jaeger format
+- `prometheus` -- scrapes Prometheus endpoints
+- Push-based (listen on endpoint) or pull-based (scrape targets)
+
+**Processors** -- transform data in the pipeline:
+- `batch` -- batches telemetry for efficient export
+- `memory_limiter` -- prevents OOM by limiting memory usage
+- `attributes` -- add/remove/modify attributes
+- `filter` -- drop spans/metrics matching criteria
+- `tail_sampling` -- tail-based sampling (contrib)
+- `groupbytrace` -- groups spans by trace ID (required before tail sampling)
+- `transform` -- OTTL-based transformations
+
+**Exporters** -- send data to backends:
+- `otlp` -- OTLP gRPC
+- `otlphttp` -- OTLP HTTP
+- `jaeger` -- Jaeger
+- `zipkin` -- Zipkin
+- `prometheus` -- Prometheus remote write
+- `debug` -- console output (formerly logging)
+
+**Connectors** -- join two pipelines (acts as both exporter and receiver):
+- Consume data at the end of one pipeline, emit at the beginning of another
+- Enable cross-signal processing (e.g., generate metrics from traces)
+
+**Extensions** -- additional capabilities:
+- `health_check` -- health check endpoint
+- `pprof` -- Go profiling endpoint
+- `zpages` -- internal debugging pages
+
+### Pipeline Configuration Example
+
+```yaml
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 5s
+    send_batch_size: 1024
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+  tail_sampling:
+    decision_wait: 30s
+    num_traces: 50000
+    policies:
+      - name: errors
+        type: status_code
+        status_code: {status_codes: [ERROR]}
+      - name: slow
+        type: latency
+        latency: {threshold_ms: 500}
+      - name: default
+        type: probabilistic
+        probabilistic: {sampling_percentage: 10}
+
+exporters:
+  otlp:
+    endpoint: tempo:4317
+    tls:
+      insecure: true
+  debug:
+    verbosity: detailed
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp, debug]
+    traces/sampling:
+      receivers: [otlp]
+      processors: [memory_limiter, tail_sampling, batch]
+      exporters: [otlp]
+```
+
+### Deployment Patterns
+- **Agent mode**: Runs as daemon/sidecar on each host, collects from local SDK, forwards to gateway
+- **Gateway mode**: Central service receiving from multiple agents, performs aggregation and tail sampling
+- Processors cannot be repeated within a single pipeline
+- Synchronous propagation: blocked processors block the entire receiver chain
+
+---
+
+## 14. Complete Production Setup Example
+
+```go
+package main
+
+import (
+    "context"
+    "log"
+
+    "go.opentelemetry.io/otel"
+    "go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+    "go.opentelemetry.io/otel/propagation"
+    "go.opentelemetry.io/otel/sdk/resource"
+    sdktrace "go.opentelemetry.io/otel/sdk/trace"
+    semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+)
+
+func initTracer(ctx context.Context) (*sdktrace.TracerProvider, error) {
+    // 1. Create OTLP gRPC exporter
+    exporter, err := otlptracegrpc.New(ctx,
+        otlptracegrpc.WithEndpoint("otel-collector:4317"),
+        otlptracegrpc.WithInsecure(),
+    )
+    if err != nil {
+        return nil, err
+    }
+
+    // 2. Define resource
+    res, err := resource.Merge(
+        resource.Default(),
+        resource.NewWithAttributes(
+            semconv.SchemaURL,
+            semconv.ServiceName("my-go-service"),
+            semconv.ServiceVersion("1.0.0"),
+            semconv.DeploymentEnvironmentName("production"),
+        ),
+    )
+    if err != nil {
+        return nil, err
+    }
+
+    // 3. Create TracerProvider with BatchSpanProcessor
+    tp := sdktrace.NewTracerProvider(
+        sdktrace.WithResource(res),
+        sdktrace.WithBatcher(exporter,
+            sdktrace.WithMaxQueueSize(4096),
+            sdktrace.WithBatchTimeout(5*time.Second),
+        ),
+        sdktrace.WithSampler(
+            sdktrace.ParentBased(sdktrace.TraceIDRatioBased(0.1)),
+        ),
+    )
+
+    // 4. Register global TracerProvider and Propagator
+    otel.SetTracerProvider(tp)
+    otel.SetTextMapPropagator(
+        propagation.NewCompositeTextMapPropagator(
+            propagation.TraceContext{},
+            propagation.Baggage{},
+        ),
+    )
+
+    return tp, nil
+}
+
+func main() {
+    ctx := context.Background()
+    tp, err := initTracer(ctx)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer tp.Shutdown(ctx)
+
+    // Application code...
+}
+```
+
+---
+
+## 15. Key Relationships
+
+- TracerProvider CREATES Tracer instances
+- Tracer CREATES Span instances
+- SpanProcessor SITS BETWEEN Span creation and SpanExporter
+- BatchSpanProcessor BATCHES spans before sending to SpanExporter
+- SpanExporter SENDS spans out-of-process (OTLP, Jaeger, Zipkin, stdout)
+- Sampler DECIDES whether to record and sample each span
+- ParentBased sampler DELEGATES to child sampler when no parent exists
+- ParentBased sampler INHERITS parent sampling decision when parent exists
+- TextMapPropagator SERIALIZES/DESERIALIZES context across process boundaries
+- W3C TraceContext PROPAGATES traceparent and tracestate headers
+- Baggage PROPAGATES user-defined key-value pairs across services
+- Resource IDENTIFIES the entity producing telemetry
+- Semantic conventions STANDARDIZE attribute names across languages
+- OTel Collector RECEIVES telemetry from SDKs via receivers
+- OTel Collector PROCESSES telemetry through processors (batch, filter, sample)
+- OTel Collector EXPORTS telemetry to backends via exporters
+- Tail sampling REQUIRES all spans of a trace at the same collector instance
+- otelhttp INSTRUMENTS net/http automatically
+- otelgrpc INSTRUMENTS gRPC automatically
+- otelsql INSTRUMENTS database/sql automatically
+- otelgorm INSTRUMENTS GORM ORM automatically
+
+---
+
+## References
+
+- OpenTelemetry Go SDK: https://pkg.go.dev/go.opentelemetry.io/otel/sdk/trace
+- OpenTelemetry Go Instrumentation Guide: https://opentelemetry.io/docs/languages/go/instrumentation/
+- OpenTelemetry Go Getting Started: https://opentelemetry.io/docs/languages/go/getting-started/
+- OpenTelemetry Go Sampling: https://opentelemetry.io/docs/languages/go/sampling/
+- OpenTelemetry Go Exporters: https://opentelemetry.io/docs/languages/go/exporters/
+- OpenTelemetry Propagation Package: https://pkg.go.dev/go.opentelemetry.io/otel/propagation
+- OpenTelemetry Context Propagation: https://opentelemetry.io/docs/concepts/context-propagation/
+- OpenTelemetry Collector Architecture: https://opentelemetry.io/docs/collector/architecture/
+- OpenTelemetry Collector Configuration: https://opentelemetry.io/docs/collector/configuration/
+- Tail Sampling Processor: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md
+- OpenTelemetry Semantic Conventions: https://opentelemetry.io/docs/specs/semconv/
+- OpenTelemetry Go 2025 Goals: https://opentelemetry.io/blog/2025/go-goals/
+- OpenTelemetry Go Releases: https://github.com/open-telemetry/opentelemetry-go/releases
+- OTel Error Recording: https://opentelemetry.io/blog/2024/otel-errors/
+- Sampling Concepts: https://opentelemetry.io/docs/concepts/sampling/
+- SigNoz OpenTelemetry Go Guide: https://signoz.io/opentelemetry/go/
+- Uptrace OpenTelemetry Go Tracing: https://uptrace.dev/opentelemetry/go-tracing.html
+- Better Stack OpenTelemetry Go Guide: https://betterstack.com/community/guides/observability/opentelemetry-go/

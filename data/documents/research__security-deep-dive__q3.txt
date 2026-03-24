@@ -1,0 +1,102 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Security Deep Dive
+SUB-QUESTION: What are the key application security practices (input validation, XSS/CSRF/SSRF prevention, SQL injection, secure headers, CSP, dependency scanning, SAST/DAST)?
+PROCESSED: 2026-03-03T18:00:00Z
+============================================================
+
+## Application Security Vulnerabilities & Prevention
+
+### Cross-Site Scripting (XSS)
+**Three Types:**
+- **Reflected XSS**: Malicious script in HTTP request reflected in immediate response. Non-persistent.
+- **Stored XSS**: Script stored in database (comments, messages), executes when retrieved. Persistent. Most dangerous.
+- **DOM-based XSS**: Client-side JS processes untrusted source (URL params) unsafely, writes to DOM. No server involvement.
+
+**Prevention:**
+- Output encoding: HTML-encode, URL-encode, JS-encode based on context
+- Input validation: whitelist allowed characters at entry points
+- Content Security Policy (CSP): restrict script sources, last line of defense
+- HttpOnly cookies: prevent JS access to session cookies
+- Template engines with auto-escaping (React, Angular, Go html/template)
+- Sanitize HTML when rich text is needed (DOMPurify, Bleach)
+
+### Cross-Site Request Forgery (CSRF)
+- Attacker tricks user's browser into making unintended requests to a site where they're authenticated
+- Modern mitigation: SameSite cookie attribute (Lax is browser default since 2020)
+- CSRF tokens: random token in form, validated server-side
+- Double-submit cookie pattern: cookie + form field comparison
+- Custom request headers: APIs can require custom header (X-Requested-With) that browsers won't send cross-origin
+- SameSite=Strict: blocks all cross-origin cookie sending
+- SameSite=Lax: allows top-level navigation GET only
+- Exploitation now requires SameSite=None or same-site gadget chains
+
+### Server-Side Request Forgery (SSRF)
+- Server makes requests to attacker-controlled or internal URLs
+- Can access internal services, cloud metadata (169.254.169.254), read files
+- #7 in OWASP API Top 10 2023; absorbed into A01 Broken Access Control in OWASP 2025
+- Prevention: URL validation with allowlists (not denylists), disable redirects, don't return raw responses, segment network access
+
+### SQL Injection
+- Attacker inserts SQL code through user input
+- Can read/modify/delete data, bypass authentication, execute OS commands
+- Still prevalent: part of A05:2025 Injection
+- Prevention: parameterized queries / prepared statements (ALWAYS), ORM safe queries, least privilege DB users, input validation as defense-in-depth
+
+### Other Injection Types
+- **NoSQL Injection**: Similar to SQL injection but targeting NoSQL databases (MongoDB operator injection)
+- **OS Command Injection**: Execute shell commands through user input. Prevention: avoid shell calls, use safe APIs, parameterize commands.
+- **LDAP Injection**: Manipulate LDAP queries. Prevention: escape special LDAP characters.
+- **Template Injection (SSTI)**: Server-side template engines execute attacker-controlled expressions. Prevention: sandboxed templates, don't concatenate user input.
+
+### Security Headers
+- **Content-Security-Policy (CSP)**: Controls allowed script/style/media sources. Prevents XSS. Start with report-only mode.
+  - Directives: default-src, script-src, style-src, img-src, connect-src, frame-src
+  - Nonce-based: script-src 'nonce-{random}' for inline scripts
+  - Hash-based: script-src 'sha256-{hash}' for known scripts
+- **Strict-Transport-Security (HSTS)**: Force HTTPS. max-age=31536000; includeSubDomains; preload
+- **X-Content-Type-Options: nosniff**: Prevent MIME type sniffing
+- **X-Frame-Options: DENY**: Prevent clickjacking (being superseded by CSP frame-ancestors)
+- **Referrer-Policy**: Control referrer header. strict-origin-when-cross-origin recommended.
+- **Permissions-Policy**: Control browser features (camera, microphone, geolocation)
+- **Cross-Origin-Opener-Policy (COOP)**: Isolate browsing context
+- **Cross-Origin-Embedder-Policy (COEP)**: Control cross-origin resource loading
+- **Cross-Origin-Resource-Policy (CORP)**: Prevent cross-origin reads
+
+### SAST (Static Application Security Testing)
+- Analyzes source code without executing it
+- Finds vulnerabilities early in development (shift-left)
+- Good for: injection, hardcoded secrets, insecure patterns
+- Tools: Semgrep (open-source, custom rules), SonarQube, Snyk Code, Checkmarx, CodeQL (GitHub)
+- Limitations: high false positives, can't detect runtime issues, language-specific
+
+### DAST (Dynamic Application Security Testing)
+- Tests running application by simulating attacks
+- Finds runtime vulnerabilities: XSS, SSRF, auth issues, misconfigurations
+- Tools: OWASP ZAP (free), Burp Suite (commercial), Nuclei, HCL AppScan
+- Limitations: can't see source code, requires running app, slower than SAST
+
+### SCA (Software Composition Analysis)
+- Scans dependencies for known vulnerabilities (CVEs)
+- Tools: Snyk, Dependabot (GitHub), Renovate, OWASP Dependency-Check, Trivy
+- License compliance: detect GPL, AGPL, proprietary licenses
+- SBOM generation: CycloneDX or SPDX format
+
+### IAST (Interactive Application Security Testing)
+- Instruments application during runtime testing
+- Combines SAST + DAST: sees both code and runtime behavior
+- Lower false positives than SAST
+- Tools: Contrast Security, Hdiv Security
+
+### Security in CI/CD Pipeline
+1. Pre-commit: secret scanning (detect-secrets, GitLeaks, TruffleHog)
+2. Build: SAST + SCA scanning
+3. Test: DAST scanning against staging
+4. Deploy: Image scanning + signing
+5. Runtime: WAF, RASP, monitoring
+
+### References
+- portswigger.net/web-security/cross-site-scripting — XSS reference
+- owasp.org/www-community/attacks — OWASP attack reference
+- developer.mozilla.org/en-US/docs/Web/HTTP/CSP — CSP documentation
+- semgrep.dev — Semgrep SAST tool

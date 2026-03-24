@@ -1,0 +1,159 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: API Design & Best Practices (Framework Agnostic)
+SUB-QUESTION: Q5 - API documentation, testing, performance: OpenAPI/Swagger, API-first design, contract testing, caching (ETags, Cache-Control), compression, monitoring
+PROCESSED: 2026-03-03
+============================================================
+
+## OPENAPI SPECIFICATION (OAS)
+
+### Overview
+- Standard interface description for RESTful APIs (formerly Swagger Specification)
+- Current version: OpenAPI 3.1.0 (aligned with JSON Schema 2020-12)
+- Machine-readable format (YAML or JSON)
+- Describes endpoints, parameters, request/response schemas, authentication, examples
+
+### Components
+- paths: API endpoints and operations
+- components/schemas: Reusable data models
+- components/securitySchemes: Auth mechanisms
+- servers: API server URLs
+- info: API metadata (title, version, description)
+
+### Tools
+- Swagger UI: Interactive API documentation
+- Swagger Editor: Write/edit OpenAPI specs
+- Swagger Codegen / OpenAPI Generator: Generate client SDKs and server stubs
+- Redoc: Beautiful API docs from OpenAPI
+- Stoplight: API design platform with OpenAPI
+
+## API-FIRST DESIGN
+
+### Principles
+1. Design the API contract before writing implementation code
+2. OpenAPI spec is the single source of truth
+3. All stakeholders review and agree on the contract
+4. Generate server stubs and client SDKs from the spec
+5. Contract tests verify implementation matches spec
+
+### Benefits
+- Parallel frontend/backend development
+- Clear communication between teams
+- Consistency across services
+- Better API design (not driven by implementation details)
+- Documentation is always up-to-date
+
+### Workflow
+1. Write OpenAPI spec
+2. Review with stakeholders
+3. Generate server stubs
+4. Implement business logic
+5. Run contract tests
+6. Generate client SDKs
+7. Deploy with auto-generated docs
+
+## CONTRACT TESTING
+
+### What It Is
+Verifies API implementation matches its OpenAPI specification. Catches regressions before production.
+
+### Pipeline Order
+1. Lint spec (validate OpenAPI correctness)
+2. Spin up test environment
+3. Run contract tests (spec vs implementation)
+4. Run functional test suites
+5. (Optional) Performance testing
+
+### Tools
+- Dredd: Tests API implementation against OpenAPI spec
+- Schemathesis: Property-based testing from OpenAPI
+- Prism: Mock server from OpenAPI spec
+- Pact: Consumer-driven contract testing
+- Spectral: OpenAPI linting tool
+
+## HTTP CACHING
+
+### Cache-Control Header (RFC 9111)
+Directives controlling caching behavior:
+- **max-age=N**: Cache valid for N seconds without revalidation
+- **no-cache**: Must revalidate with server before using cached copy
+- **no-store**: Never cache (sensitive data)
+- **public**: Any cache (CDN, proxy) can store
+- **private**: Only client/browser can cache
+- **must-revalidate**: Must check server when stale
+- **s-maxage=N**: Override max-age for shared caches (CDNs)
+- **immutable**: Resource will never change (versioned assets)
+
+### ETags (Entity Tags)
+Unique identifier for specific resource version:
+- **Strong ETag**: "abc123" — byte-for-byte identical
+- **Weak ETag**: W/"abc123" — semantically equivalent
+
+### Conditional Requests
+- If-None-Match: <etag> → Server returns 304 Not Modified if unchanged
+- If-Modified-Since: <date> → Server returns 304 if not modified since date
+- If-Match: <etag> → Used with PUT/PATCH for optimistic concurrency
+
+### Combined Strategy
+max-age for short-term caching + ETag for revalidation after expiry:
+1. First request: Server returns response with Cache-Control: max-age=300 and ETag: "v1"
+2. Within 5 min: Client uses cached response (no request)
+3. After 5 min: Client sends If-None-Match: "v1"
+4. Unchanged: Server returns 304 (no body, saves bandwidth)
+5. Changed: Server returns 200 with new body and ETag
+
+### Caching Best Practices
+- Cache GET responses (never cache POST/PUT/PATCH/DELETE)
+- Use ETags for resources that change unpredictably
+- Use max-age for relatively static resources
+- Set Cache-Control: no-store for sensitive data
+- Include Vary header when response depends on headers (e.g., Vary: Accept)
+- Use s-maxage for CDN caching different from browser caching
+
+## COMPRESSION
+
+### Response Compression
+- gzip: Most widely supported, good compression ratio
+- br (Brotli): Better compression than gzip, slower compression
+- zstd: Fast compression/decompression, good ratios
+
+### Headers
+- Accept-Encoding: gzip, br (client declares support)
+- Content-Encoding: gzip (server's chosen encoding)
+
+### Best Practices
+- Enable compression for text responses (JSON, XML, HTML)
+- Don't compress already-compressed formats (images, video)
+- Set minimum size threshold (don't compress tiny responses)
+
+## MONITORING & OBSERVABILITY
+
+### The Three Pillars
+1. **Metrics**: Request rate, error rate, latency (p50, p95, p99), throughput
+2. **Logs**: Structured logging with request ID, correlation ID, timestamps
+3. **Traces**: Distributed tracing across services (OpenTelemetry)
+
+### Key API Metrics (RED Method)
+- **R**ate: Requests per second
+- **E**rrors: Error rate (4xx + 5xx / total)
+- **D**uration: Latency percentiles
+
+### Tools
+- Prometheus + Grafana: Metrics collection and dashboards
+- Jaeger / Zipkin: Distributed tracing
+- ELK Stack (Elasticsearch, Logstash, Kibana): Log aggregation
+- OpenTelemetry: Vendor-neutral observability framework
+- Datadog / New Relic: Commercial APM platforms
+
+### Best Practices
+- Include Request-ID in all responses for correlation
+- Log all requests with duration, status code, user
+- Set alerts on error rate spikes and latency degradation
+- Track API usage patterns for capacity planning
+- Monitor API contract compliance
+
+## REFERENCES
+- OpenAPI Specification — https://swagger.io/specification/
+- Swagger Documentation — https://swagger.io/docs/
+- API Caching Best Practices — https://www.speakeasy.com/api-design/caching
+- HTTP Caching — https://www.jonoalderson.com/performance/http-caching/

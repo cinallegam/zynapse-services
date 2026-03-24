@@ -1,0 +1,310 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Background Processing & Async Jobs
+SUB-QUESTION: What are the language-specific patterns and libraries for background processing in Go and Node.js/TypeScript?
+PROCESSED: 2026-03-04
+============================================================
+
+## GO BACKGROUND PROCESSING PATTERNS AND LIBRARIES
+
+### 1. Native Concurrency Primitives
+
+Go has first-class concurrency support built into the language, making it uniquely suited for background processing without external dependencies.
+
+#### Goroutines
+- Lightweight green threads managed by the Go runtime, costing approximately 2-8 KB of stack space each
+- Multiplexed onto OS threads by the Go scheduler (M:N scheduling)
+- Spawned with the `go` keyword; millions can run concurrently in a single process
+- Unlike OS threads, goroutines are cheap to create and destroy
+
+#### Channels
+- Typed conduits for communication between goroutines (CSP model - Communicating Sequential Processes)
+- Can be buffered (async) or unbuffered (sync rendezvous)
+- Closing a channel broadcasts completion to all receivers
+- Select statement enables multiplexing across multiple channels
+
+#### Key Concurrency Patterns
+
+**Pipeline Pattern**: A series of stages connected by channels, where each stage is a group of goroutines running the same function. Each stage receives values from upstream, performs a function, and sends values downstream. Structure: Source (outbound only) -> Middle stages (inbound + outbound) -> Sink (inbound only).
+
+**Fan-Out Pattern**: Multiple goroutines read from the same channel until it is closed, distributing work among a group of workers to parallelize CPU use and I/O. This is the practice of splitting work across multiple goroutines to process data in parallel.
+
+**Fan-In Pattern**: A function reads from multiple input channels and multiplexes them onto a single output channel that is closed when all inputs are closed. Uses sync.WaitGroup to coordinate completion. Combines results from multiple workers into a final aggregated result.
+
+**Worker Pool Pattern**: A bounded number of goroutines process an arbitrary number of tasks through channels. Core components: jobs channel (task input), results channel (output collection), workers (fixed goroutines running for-range loops), and a dispatcher (spins up workers, fills jobs channel, collects results). Sizing: match CPU cores for compute-bound tasks; use dozens to hundreds of workers for I/O-bound tasks depending on downstream system capacity.
+
+**Cancellation via Context**: Use context.Context for cancellation and timeouts throughout pipeline stages. In real systems, most concurrency failures come from lack of lifecycle control, not syntax mistakes. Always propagate done/context parameters through all pipeline stages. Use select with done channels to allow early exit without blocking.
+
+#### Best Practices for Go Concurrency
+- Use context.Context aggressively for cancellation and timeouts
+- Handle panics in workers by wrapping job execution in recover blocks
+- Stages should close outbound channels when all sends are complete
+- Stages should keep receiving from inbound channels until closed or done
+- Use defer close() to ensure cleanup on all return paths
+- Prefer explicit cancellation over buffered channels for resource management
+
+### 2. Asynq (Redis-backed Task Queue)
+
+**Repository**: github.com/hibiken/asynq
+**License**: MIT
+**Backend**: Redis
+
+Asynq is a Go library for queueing tasks and processing them asynchronously with workers. Designed to be scalable yet easy to get started with.
+
+**Key Features**:
+- Priority queues (weighted and strict modes)
+- Delayed tasks and scheduled tasks
+- Task deduplication
+- Cancellation support
+- MaxRetry with configurable backoff strategies, timeouts, and skip-retry semantics
+- Horizontal scaling with multiple worker servers and brokers
+
+**Tooling**:
+- Command-line tool (asynq CLI) for inspecting queue and task states
+- Web UI called AsynqMon for monitoring and managing tasks
+
+**Use Cases**: Email sending, notification dispatch, image resizing, payment processing, and any async background work.
+
+**Architecture**: Multiple worker servers can connect to the same Redis broker, enabling high availability and horizontal scaling. Tasks are encoded as JSON payloads.
+
+### 3. River (PostgreSQL-backed Job Queue)
+
+**Repository**: github.com/riverqueue/river
+**Website**: riverqueue.com
+**License**: Open source
+**Backend**: PostgreSQL
+
+River provides fast, reliable background job processing backed by PostgreSQL instead of Redis.
+
+**Key Features**:
+- Transactional safety: Jobs enqueued within the same database transaction as application data, avoiding distributed systems consistency problems
+- No external dependencies beyond your existing PostgreSQL database
+- Strong typing via Go generics for structured job arguments
+- Batch job insertion using PostgreSQL COPY FROM for high throughput
+- Multiple queues for throughput guarantees, worker availability, and component isolation
+- Periodic and cron jobs
+- Web interface (River UI) for monitoring, diagnostics, and job inspection
+- Cross-language job insertion (insert from non-Go languages, work in Go)
+
+**When to Choose River**: When you want to avoid introducing Redis as a dependency, when transactional guarantees with your application database matter, when you need strong typing for job arguments, or when you prefer a simpler operational footprint.
+
+### 4. Machinery (Celery-like Distributed Task Queue)
+
+**Repository**: github.com/RichardKnop/machinery
+**License**: Open source
+**Version**: v2 recommended
+
+Machinery is an asynchronous task queue inspired by Python's Celery, based on distributed message passing.
+
+**Key Features**:
+- Broker-agnostic: supports RabbitMQ, SQS, and Redis as message brokers
+- DynamoDB support for task state storage
+- Workflow primitives: chains (sequential execution) and chords (parallel execution with callback)
+- JSON encoding for tasks and results
+- OnSuccess/OnError callbacks for task lifecycle management
+- RetryTimeout with fibonacci-based backoff by default
+- V2 uses dependency injection for broker and backend objects (cleaner architecture than v1 factory pattern)
+
+**When to Choose Machinery**: When you need multi-broker support, when migrating from Celery-based Python systems, or when you need workflow orchestration (chains, chords).
+
+### 5. gocraft/work (Redis-backed, Sidekiq-like)
+
+**Repository**: github.com/gocraft/work
+**Backend**: Redis
+
+A classic Redis-backed queue inspired by Ruby's Sidekiq. Long history in the Go ecosystem. Simpler API than Machinery but fewer workflow features.
+
+### 6. gocelery (Celery Protocol Interop)
+
+**Repository**: github.com/gocelery/gocelery
+
+Implements the Celery protocol in Go, enabling Go workers to process tasks submitted by Python Celery clients and vice versa. Useful in polyglot environments.
+
+### Comparison: Asynq vs Machinery vs gocraft/work
+
+| Aspect | Asynq | Machinery | gocraft/work |
+|--------|-------|-----------|-------------|
+| Backend | Redis only | Redis, RabbitMQ, SQS | Redis only |
+| Priority Queues | Weighted + Strict | Basic | Basic |
+| Workflows | No | Chains, Chords | No |
+| Monitoring | CLI + Web UI | Limited | Web UI |
+| Complexity | Low | Medium-High | Low |
+| Active Development | Yes | Moderate | Low |
+
+---
+
+## NODE.JS / TYPESCRIPT BACKGROUND PROCESSING PATTERNS AND LIBRARIES
+
+### 1. Native Concurrency Mechanisms
+
+#### Event Loop and Async I/O
+- Node.js is single-threaded with an event-driven, non-blocking I/O model
+- The event loop handles I/O-bound concurrency natively via callbacks, Promises, and async/await
+- CPU-bound work blocks the event loop and must be offloaded
+
+#### Worker Threads (node:worker_threads)
+- Native Node.js module enabling true parallelism within a single process
+- Unlike child_process (which spawns full Node.js instances), worker threads share memory and resources while running independently
+- Use cases: CPU-intensive operations, parallel computation, background processing
+- Communication via postMessage/onMessage and SharedArrayBuffer for zero-copy data sharing
+- Best practice: use a worker pool (fixed number of reusable workers) rather than spawning new threads per task
+- Libraries abstracting worker pool management: Piscina and Poolifier
+
+**Worker Thread Best Practices**:
+- Do not use for I/O-bound work (the event loop handles that efficiently)
+- Use for CPU-bound tasks: image processing, cryptographic operations, data parsing, compression
+- Reuse workers via pools to avoid thread creation overhead
+- Transfer large data via SharedArrayBuffer or transferable objects
+
+#### AsyncLocalStorage (node:async_hooks)
+- Creates stores that stay coherent through asynchronous operations
+- Equivalent to thread-local storage in other languages
+- Allows associating state (request context, tracing IDs, user sessions) throughout the lifetime of an async operation
+- Propagates through callbacks, promise chains, and async/await
+- Performant and memory-safe implementation with significant optimizations
+- Use cases: request-scoped logging, distributed tracing context propagation, transaction management
+
+### 2. BullMQ (Redis-backed Job Queue)
+
+**Repository**: github.com/taskforcesh/bullmq
+**Website**: bullmq.io
+**License**: MIT
+**Backend**: Redis 5.0+
+**Languages**: Node.js, Bun, Python, Elixir, PHP
+
+BullMQ is the successor to Bull and the most popular Node.js job queue library. Powers video transcoding, AI pipelines, payment processing at companies including Microsoft, Vendure, and Datawrapper.
+
+**Key Features**:
+- Job persistence in Redis
+- Automatic retries with configurable backoff strategies
+- Priority queues for processing urgent jobs first
+- Delayed/scheduled jobs (process at specific time or after delay)
+- Concurrent processing with configurable worker concurrency
+- Stalled job detection and recovery
+- Rate limiting
+- Job progress tracking
+- Flows (parent-child job dependencies)
+- Horizontal scaling across multiple workers/servers
+- Monitoring via Bull Board web interface
+
+**Performance**: Significantly better latency and throughput compared to Bull, Bee-Queue, and Agenda. No artificial limitations on workers or concurrency.
+
+**When to Choose BullMQ**: Default choice for most Node.js applications. Best when you already use Redis or need high throughput, advanced features, and active maintenance.
+
+### 3. Bee-Queue (Redis-backed, Lightweight)
+
+**Repository**: github.com/bee-queue/bee-queue
+**Backend**: Redis
+
+Lightweight Redis-based alternative emphasizing simplicity and speed.
+
+**Key Features**:
+- Job persistence and timeouts
+- Retry logic
+- Rate limiting
+- Stalled job detection
+- Simple, focused API
+
+**Limitations**:
+- No priority queue support
+- No scheduled/delayed jobs (immediate processing only)
+- No recent releases (2+ years without updates as of 2026)
+- Smaller feature set by design
+
+**When to Choose Bee-Queue**: When simplicity is paramount and you do not need scheduling or priority features. Best for real-time applications where jobs execute immediately.
+
+### 4. Agenda (MongoDB-backed Scheduler)
+
+**Repository**: github.com/agenda/agenda
+**Backend**: MongoDB
+
+Lightweight job scheduling library built on MongoDB, focused on cron-like scheduling.
+
+**Key Features**:
+- Recurring jobs using cron syntax
+- Human-readable scheduling intervals
+- Immediate job queuing with concurrency control
+- MongoDB locking for horizontal scaling
+- Plugin system for custom job types
+- Extensible architecture
+
+**Performance**: Typically 100-1,000 jobs per second, significantly slower than Redis-based alternatives.
+
+**When to Choose Agenda**: When your application already uses MongoDB, when you need cron-like scheduling without introducing Redis, or when you need MongoDB-native job persistence alongside your application data.
+
+### 5. Additional Node.js Options
+
+**pg-boss**: PostgreSQL-backed job queue for Node.js. Similar philosophy to River in Go -- uses your existing database without requiring Redis. Supports scheduling, retry, priority, and dead-letter queues.
+
+**node-resque**: Node.js implementation of Resque (Ruby job queue). Redis-backed with plugin support.
+
+**Temporal (Node.js SDK)**: Workflow orchestration platform with durable execution. Handles complex, long-running workflows with automatic retries, timeouts, and state management. Heavier than simple job queues but provides stronger guarantees.
+
+### Node.js Library Comparison
+
+| Aspect | BullMQ | Bee-Queue | Agenda | pg-boss |
+|--------|--------|-----------|--------|---------|
+| Backend | Redis | Redis | MongoDB | PostgreSQL |
+| Priority Queues | Yes | No | Limited | Yes |
+| Scheduled Jobs | Yes | No | Yes (cron) | Yes |
+| Throughput | High | High | Low-Medium | Medium |
+| Active Development | Yes | No (stale) | Moderate | Yes |
+| Complexity | Medium | Low | Low | Medium |
+| Best For | General purpose | Simple real-time | MongoDB shops | Postgres shops |
+
+---
+
+## CROSS-CUTTING PATTERNS AND RELATIONSHIPS
+
+### Go vs Node.js Architectural Differences
+
+**Go**: Native concurrency via goroutines and channels means simple background processing can be built with the standard library alone. External libraries (Asynq, River, Machinery) add persistence, retries, monitoring, and distributed capabilities. Go's runtime scheduler efficiently multiplexes goroutines onto OS threads.
+
+**Node.js**: Single-threaded event loop handles I/O concurrency natively but requires worker threads or external processes for CPU-bound work. Job queue libraries (BullMQ, Agenda) are more fundamental to the Node.js ecosystem because the language itself lacks built-in primitives for distributed job processing.
+
+### Common Patterns Across Both Ecosystems
+
+1. **Worker Pool**: Fixed set of workers consuming from a shared queue. Go implements natively with goroutines + channels; Node.js uses worker thread pools (Piscina) or external queue workers.
+
+2. **Retry with Backoff**: All major libraries support configurable retry strategies (exponential, fibonacci, linear backoff). Critical for resilience in distributed systems.
+
+3. **Priority Queues**: Asynq, BullMQ, and River support job prioritization. Bee-Queue and gocraft/work do not.
+
+4. **Dead Letter Queues**: Failed jobs that exhaust retries are moved to a dead letter queue for manual inspection. Supported by BullMQ, Asynq, and Machinery.
+
+5. **Graceful Shutdown**: All production-ready libraries support graceful shutdown -- completing in-flight jobs before terminating workers. In Go, this typically uses context cancellation and sync.WaitGroup.
+
+6. **Monitoring/Observability**: Most mature libraries provide web UIs (Asynq -> AsynqMon, River -> River UI, BullMQ -> Bull Board) for inspecting queue state, job status, and error diagnostics.
+
+### Backend Choice: Redis vs PostgreSQL vs MongoDB
+
+- **Redis**: Highest throughput, lowest latency. Used by Asynq, BullMQ, Bee-Queue, gocraft/work. Requires separate infrastructure.
+- **PostgreSQL**: Transactional safety with application data. Used by River, pg-boss. Eliminates need for separate message broker. Slightly lower throughput than Redis.
+- **MongoDB**: Scheduling-focused. Used by Agenda. Lower throughput than Redis but integrates with MongoDB-native applications.
+- **Multi-broker**: Machinery supports Redis, RabbitMQ, and SQS, providing flexibility in broker choice.
+
+---
+
+## REFERENCES
+
+- Go Concurrency Patterns: Pipelines and Cancellation (Official Go Blog): https://go.dev/blog/pipelines
+- Go by Example: Worker Pools: https://gobyexample.com/worker-pools
+- Mastering the Worker Pool Pattern in Go: https://corentings.dev/blog/go-pattern-worker/
+- Asynq GitHub Repository: https://github.com/hibiken/asynq
+- River Job Queue: https://riverqueue.com/
+- River GitHub Repository: https://github.com/riverqueue/river
+- Machinery GitHub Repository: https://github.com/RichardKnop/machinery
+- gocraft/work GitHub Repository: https://github.com/gocraft/work
+- BullMQ Official Site: https://bullmq.io/
+- BullMQ Documentation: https://docs.bullmq.io
+- BullMQ GitHub Repository: https://github.com/taskforcesh/bullmq
+- Agenda GitHub Repository: https://github.com/agenda/agenda
+- Bee-Queue Comparison: https://npm-compare.com/agenda,bee-queue,bull,bullmq,kue
+- Node.js Worker Threads Documentation: https://nodejs.org/api/worker_threads.html
+- Node.js Async Context Tracking: https://nodejs.org/api/async_context.html
+- Choosing the Right Node.js Job Queue (Judoscale): https://judoscale.com/blog/node-task-queues
+- Task Queues in Go Comparison (Asynq vs Machinery vs Work): https://medium.com/@geisonfgfg/task-queues-in-go-asynq-vs-machinery-vs-work-powering-background-jobs-in-high-throughput-systems-45066a207aa7
+- Concurrency Patterns in Go (DEV Community): https://dev.to/envitab/concurrency-patterns-in-go-worker-pools-and-fan-outfan-in-6ka
+- Thread or Queue Guide to Background Processing in Node.js: https://dev-aditya.medium.com/thread-or-queue-the-ultimate-guide-to-background-processing-in-node-js-78bfed476912
+- Building Scalable Background Jobs with BullMQ: https://dev.to/asad_ahmed_5592ac0a7d0258/building-scalable-background-jobs-in-nodejs-with-bullmq-a-complete-guide-509p
+- How to Build a Job Queue in Go with Asynq and Redis: https://oneuptime.com/blog/post/2026-01-07-go-asynq-job-queue-redis/view

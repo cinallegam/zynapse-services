@@ -1,0 +1,235 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Background Processing & Async Jobs
+PROCESSED: 2026-03-05
+============================================================
+
+## OVERVIEW
+
+Background Processing & Async Jobs encompasses the patterns, tools, and infrastructure for executing work outside the synchronous request-response cycle. This is fundamental to building scalable, resilient distributed systems — from simple email sending to complex multi-service transactions spanning months.
+
+The landscape in 2025-2026 is shaped by three major forces: the maturation of durable execution engines (Temporal at $5B valuation, Restate, Inngest) that eliminate manual state management; the dominance of language-specific job queues (BullMQ for Node.js, Asynq for Go, Celery for Python, Sidekiq for Ruby); and the convergence of AI agent orchestration with workflow engines. The global message broker market reached $747M in 2024, projected to $1.4B by 2032.
+
+Apache Kafka leads message brokers at 38.7% market share with 500K-1M+ msgs/sec throughput, followed by RabbitMQ at 29.58% (now modernized with Quorum Queues in 4.0). NATS JetStream is the rising cloud-native contender. The industry consensus has shifted toward "exactly-once processing" (at-least-once delivery + idempotent consumers) as the practical reliability model, with the transactional outbox pattern solving the dual-write problem across microservices.
+
+## KEY CONCEPTS
+
+- **Task Queue**: Background job execution system — producers enqueue tasks, workers dequeue and process. Each task processed by one worker (point-to-point). Implementations: Celery, Sidekiq, BullMQ, Asynq.
+
+- **Pub/Sub Messaging**: One-to-many event broadcasting where publishers send to topics and all subscribers receive. Fully decoupled. Implementations: Kafka, NATS, Redis Pub/Sub, Google Cloud Pub/Sub.
+
+- **Event-Driven Architecture (EDA)**: System design where flow is determined by events. Two topologies: broker (decoupled, harder transactions) and mediator (centralized control, potential bottleneck). 72%+ organizations adopt EDA.
+
+- **CQRS (Command Query Responsibility Segregation)**: Separates read/write operations into distinct models with potentially different data stores. Best for asymmetric read/write loads. Martin Fowler caution: "adds risky complexity" for most systems.
+
+- **Saga Pattern**: Distributed transaction management via a sequence of local transactions with compensating actions for rollback. Two approaches: choreography (event-driven, decoupled) and orchestration (centralized coordinator).
+
+- **Transactional Outbox Pattern**: Solves dual-write problem by writing business data + event to same DB transaction, then relaying events to broker. Relay strategies: polling publisher or CDC (Debezium).
+
+- **Durable Execution**: Persist intermediate workflow state so processes resume from last checkpoint after failure. Two approaches: replay-based (Temporal) and journal-based (Restate).
+
+- **Exactly-Once Processing**: Theoretically impossible for delivery (Two Generals Problem), but achievable for processing via at-least-once delivery + idempotent consumers. Foundation of reliable async systems.
+
+- **Dead Letter Queue (DLQ)**: Dedicated queue for messages that fail after exhausting retries. Prevents poison messages from blocking pipelines. Operations: list, purge, redrive.
+
+- **Fan-Out/Fan-In**: Decompose large task into parallel sub-tasks (fan-out), then aggregate results (fan-in). Used in batch processing, Map-Reduce, parallel API calls.
+
+- **Competing Consumers**: Multiple consumer instances on the same queue, each message delivered to one consumer. Enables horizontal scaling of processing throughput.
+
+- **Exponential Backoff with Jitter**: Retry strategy with increasing delays + randomization to prevent thundering herd. Three jitter strategies: Full, Equal, Decorrelated (recommended by AWS/Netflix).
+
+## KEY RELATIONSHIPS
+
+- Task Queue USES Competing Consumers pattern for horizontal scaling
+- Saga Pattern REQUIRES Transactional Outbox for atomic DB update + event publishing
+- CQRS COMPLEMENTS Event Sourcing — event store as write side, projections as read models
+- Exactly-Once Processing ACHIEVED_BY at-least-once delivery + idempotent consumers
+- Outbox Pattern SOLVED_BY CDC tools like Debezium for low-latency relay
+- Durable Execution REPLACES manual retry/DLQ/compensation logic in many cases
+- Temporal EVOLVED_FROM Uber Cadence project for workflow orchestration
+- BullMQ REPLACED Bull as the standard Node.js job queue
+- Asynq REPLACED Machinery as the leading Go job queue (actively maintained)
+- River ALTERNATIVE_TO Asynq — PostgreSQL-backed vs Redis-backed for Go
+- Kafka DOMINATES event streaming at 38.7% market share
+- RabbitMQ 4.0 REPLACED classic mirrored queues with Quorum Queues
+- NATS JetStream ADDS persistence to NATS core's fire-and-forget pub/sub
+- Inngest COMPETES_WITH Temporal for serverless/TypeScript workflows
+- Trigger.dev FOCUSED_ON AI workflow orchestration and long-running jobs
+- Airflow 3.0 LEADS data pipeline orchestration (320M downloads in 2024)
+- Dagster DIFFERENTIATES with asset-centric design vs task-centric (Airflow/Prefect)
+- AWS Lambda Durable Functions VALIDATES durable execution paradigm (Dec 2025)
+- Circuit Breaker PREVENTS cascading failures between services
+- Bulkhead Pattern ISOLATES resources so one failing component doesn't sink the system
+
+## DETAILED FINDINGS
+
+### 1. Core Patterns & Architectures
+
+**13 Recognized Patterns**: Task Queues, Message Queues, Pub/Sub, Event-Driven Architecture, CQRS, Saga Pattern, Transactional Outbox, Fan-Out/Fan-In, Competing Consumers, Dead Letter Queues, Event Streaming, Delayed/Scheduled Jobs, Priority Queues.
+
+**Common Pattern Combinations**:
+1. Task Queue + Competing Consumers + DLQ: Most common background job architecture
+2. Event-Driven + Pub/Sub + CQRS: Events flow through pub/sub, write via command model, read updated async
+3. Saga + Outbox: Outbox solves atomicity problem inherent in sagas
+4. CQRS + Event Sourcing + Event Streaming: Write side appends to event store, read side consumes stream
+5. Fan-Out/Fan-In + Task Queues: Large batch jobs decomposed into sub-tasks on queue
+
+**Event Payload Strategies**: Fat events (all data in payload, simpler but risks inconsistency) vs thin events (only IDs, consumer fetches data, better consistency but higher latency).
+
+**EDA Topologies**: Broker topology (highly decoupled, no central coordinator, harder to manage distributed transactions) vs Mediator topology (central event mediator controls flow, maintains state, manages errors).
+
+### 2. Message Brokers & Job Queues
+
+**Apache Kafka**: 38.7% market share, 500K-1M+ msgs/sec, 10-50ms latency. Distributed commit log with exactly-once semantics (EOS). Ecosystem: Connect, Streams, ksqlDB, Schema Registry. Best for event streaming at massive scale.
+
+**RabbitMQ**: 29.58% market share, 50K-100K msgs/sec, 5-20ms latency. RabbitMQ 4.0/4.1: Quorum Queues replace mirrored queues, native AMQP 1.0, message priorities for quorum queues. 4.2: SQL filter expressions for streams at 4M+ msgs/sec.
+
+**NATS JetStream**: 200K-400K msgs/sec with persistence, sub-ms to 5ms latency. Single binary, zero external dependencies. Key-value store + object store built-in. Jepsen tested (2025). Rising in cloud-native/K8s environments.
+
+**AWS SQS**: Fully managed, serverless. Standard: near-unlimited throughput, at-least-once. FIFO: 3K msgs/sec, exactly-once. SNS for fan-out to multiple SQS queues.
+
+**BullMQ (Node.js)**: 27.2K jobs/sec peak, Redis-backed. TypeScript-first, successor to Bull. Features: priorities, rate limiting, delayed jobs, flows (parent-child), repeatable jobs. De facto standard for Node.js.
+
+**Sidekiq (Ruby)**: 10K+ jobs/sec, Redis-backed. Sidekiq 7.x with metrics subsystem. Pro ($99/yr) + Enterprise tiers. Still beats Rails 8's Solid Queue for high-concurrency.
+
+**Celery (Python)**: 1.2K tasks/sec with RabbitMQ. Most widely used Python task queue. Canvas workflows (chains, chords, groups). Beat for scheduling. Maintenance concerns growing — alternatives: Dramatiq, Huey, ARQ.
+
+**Asynq (Go)**: Redis-backed, actively maintained. Priority queues (weighted/strict), task deduplication, scheduling, Prometheus metrics, AsynqMon web UI. Leading Go job queue.
+
+**River (Go)**: PostgreSQL-backed, transactional safety with app data. Go generics for typed jobs. No Redis dependency needed. Growing alternative to Asynq.
+
+### 3. Reliability & Exactly-Once Processing
+
+**Delivery Semantics**: At-most-once (may lose, never duplicate), At-least-once (never lose, may duplicate — most common), Exactly-once (theoretically impossible for delivery, achievable for processing).
+
+**Idempotency Approaches**: Database-backed deduplication, UUID-based keys, Idempotent Consumer pattern, checkpointing, atomic operations combining ack + state mutation.
+
+**Retry Strategies**: Exponential backoff with jitter (Full, Equal, Decorrelated). Uber's approach: multi-level retry topics in Kafka (retry-1m, retry-5m, retry-30m → DLQ). AWS guidance: only retry when dependency observed healthy; classify errors before retrying.
+
+**DLQ Best Practices**: maxReceiveCount 3-5 typical. Separate DLQs per message type/tenant. Monitor depth + oldest message age. Build redrive tooling with rate limiting (replay 10% first).
+
+**Poison Pill Handling**: Validate inputs before enqueuing. Distinguish transient vs non-transient errors early. Track per-message failure counts. Route non-transient failures to DLQ immediately.
+
+**Outbox + Inbox = Exactly-Once**: Outbox ensures reliable publishing (at-least-once delivery). Inbox deduplicates on consumer side (exactly-once processing). Combined provides practical exactly-once.
+
+**Six Layers for Exactly-Once**: Local transactions → Distributed transactions (2PC) → Broker protocols → Application frameworks (Outbox) → Application code → Message broker support. Each requires endpoint participation.
+
+### 4. Workflow Orchestration & Durable Execution
+
+**Temporal**: Market leader. $5B valuation, 183K+ weekly active OSS developers, 7M+ clusters deployed. SDKs: .NET, Go, Java, PHP, Python, Ruby, TypeScript. Replay-based recovery with deterministic workflow code. Used by OpenAI, Stripe, Netflix.
+
+**Restate**: Lightweight durable execution in Rust. Journal-based (no determinism constraints). Single binary deployment. Functions-calling-functions model. Low-latency path (can sit in request path). $7M raised.
+
+**Inngest**: Event-driven durable workflow. Zero infrastructure. First-class serverless/edge support. 450K+ actions/sec. Built-in flow control (rate limiting, debouncing, idempotency). Excellent for TypeScript.
+
+**Trigger.dev**: Open-source, TypeScript-native. Purpose-built for AI workflows. Checkpoint-Resume system. No timeout limitations. v4: K8s self-hosting, GitHub/Vercel integration.
+
+**AWS Lambda Durable Functions** (Dec 2025): AWS validates durable execution paradigm. Code-first, no Step Functions needed. 3x faster to develop than Step Functions, 20-30% lower costs.
+
+**Data Pipeline Orchestrators**: Airflow 3.0 (320M downloads, DAG versioning, multi-language SDKs). Prefect (dynamic flows, event-driven). Dagster (asset-centric, data lineage).
+
+**AI Driving Adoption**: Gartner: 40% enterprise apps will have task-specific AI agents by end 2026 (up from <5% in 2025). AI workflows need long-running processes, reliable retry, state persistence — perfect fit for durable execution.
+
+### 5. Go & Node.js Specific Patterns
+
+**Go Native Concurrency**: Goroutines (2-8KB stack, millions concurrent), channels (CSP model), context for cancellation. Patterns: Pipeline, Fan-Out/Fan-In, Worker Pool. Worker pool sizing: CPU cores for compute-bound, dozens-hundreds for I/O-bound.
+
+**Go Libraries**: Asynq (Redis, leading, active), River (PostgreSQL, transactional safety), Machinery (multi-broker but unmaintained since 2021), gocraft/work (Redis, Sidekiq-like), gocelery (Celery protocol interop).
+
+**Node.js Mechanisms**: Event loop for I/O concurrency, Worker Threads for CPU-bound work (Piscina, Poolifier for pools), AsyncLocalStorage for request-scoped context propagation.
+
+**Node.js Libraries**: BullMQ (Redis, dominant, TypeScript-first), Bee-Queue (Redis, lightweight but stale), Agenda (MongoDB, cron-like scheduling), pg-boss (PostgreSQL-backed).
+
+**Backend Choice**: Redis = highest throughput/lowest latency. PostgreSQL = transactional safety with app data. MongoDB = scheduling-focused integration.
+
+## TOOLS & TECHNOLOGIES
+
+**Message Brokers**: Apache Kafka, RabbitMQ, NATS/JetStream, AWS SQS/SNS, Google Cloud Pub/Sub, Redis Streams, Apache Pulsar, Redpanda
+**Go Job Queues**: Asynq, River, Machinery, gocraft/work, gocelery
+**Node.js Job Queues**: BullMQ, Bee-Queue, Agenda, pg-boss, node-resque
+**Python Job Queues**: Celery, Dramatiq, Huey, ARQ, RQ
+**Ruby Job Queues**: Sidekiq, Solid Queue (Rails 8)
+**Durable Execution**: Temporal, Restate, Inngest, Trigger.dev, Hatchet
+**Cloud Workflow Services**: AWS Step Functions, AWS Lambda Durable Functions, Azure Durable Functions
+**Data Orchestrators**: Apache Airflow, Prefect, Dagster
+**CDC/Outbox**: Debezium, Maxwell
+**Monitoring**: Flower (Celery), AsynqMon, River UI, Bull Board, Kafka UI
+**Resilience**: Circuit Breaker, Bulkhead, Retry with Backoff, Dead Letter Queues
+
+## TRADE-OFFS & COMPARISONS
+
+| Decision | Option A | Option B | Key Trade-off |
+|----------|----------|----------|---------------|
+| Broker | Kafka (event streaming) | RabbitMQ (message queue) | Throughput/replay vs routing flexibility |
+| Broker | Self-hosted (Kafka/RabbitMQ) | Managed (SQS/Pub/Sub) | Control/cost vs ops simplicity |
+| Cloud-native broker | NATS JetStream | Kafka | Simplicity/single binary vs ecosystem maturity |
+| Go job queue | Asynq (Redis) | River (PostgreSQL) | Throughput vs transactional safety with app DB |
+| Node.js job queue | BullMQ (Redis) | pg-boss (PostgreSQL) | Performance vs no Redis dependency |
+| Python task queue | Celery (full-featured) | Dramatiq (simple) | Ecosystem/workflows vs simplicity |
+| Workflow engine | Temporal (replay-based) | Restate (journal-based) | Maturity/enterprise vs simplicity/latency |
+| Workflow approach | Durable execution (Temporal) | Task queue + DLQ (BullMQ) | Guarantees vs simplicity |
+| Serverless workflows | Inngest | Trigger.dev | Event-driven/flow control vs AI-focused |
+| Data orchestration | Airflow (task-centric) | Dagster (asset-centric) | Battle-tested vs data lineage |
+| Delivery guarantee | At-least-once + idempotency | Exactly-once (Kafka EOS) | Simplicity vs throughput overhead |
+| Outbox relay | Polling publisher | CDC (Debezium) | Simplicity vs lower latency |
+| Saga coordination | Choreography | Orchestration | Decoupling vs visibility/control |
+| Event payload | Fat events | Thin events | Simplicity vs consistency |
+
+## BEST PRACTICES
+
+1. **Design for idempotency from day one**: Every consumer should safely handle duplicate messages. Use idempotency keys and the inbox pattern.
+2. **Use at-least-once delivery + idempotent consumers**: This is the practical path to exactly-once processing. True exactly-once delivery is impossible in distributed systems.
+3. **Implement exponential backoff with decorrelated jitter**: Prevents thundering herd on retries. Only retry transient errors; route non-transient failures to DLQ immediately.
+4. **Use the transactional outbox pattern for event publishing**: Never dual-write to DB and message broker separately. Write both in one transaction, relay async.
+5. **Choose your job queue by backend**: Redis for max throughput (Asynq, BullMQ), PostgreSQL for transactional safety (River, pg-boss), multi-broker for flexibility (Machinery, Celery).
+6. **Consider durable execution for complex workflows**: Temporal/Restate/Inngest eliminate manual retry, DLQ, and compensation logic. Worth the learning curve for multi-step processes.
+7. **Monitor DLQ depth as a critical alert**: A growing DLQ indicates deployment bugs or systematic input failures. Build redrive tooling with rate limiting.
+8. **Use worker pools with bounded concurrency**: In Go, match CPU cores for compute-bound work. In Node.js, offload CPU work to worker threads via Piscina.
+9. **Implement graceful shutdown**: Complete in-flight jobs before terminating workers. Use context cancellation (Go) or signal handlers (Node.js).
+10. **Separate durable execution from data orchestration**: Use Temporal/Inngest for application workflows, Airflow/Dagster for data pipelines. Don't conflate the two.
+11. **Start with the simplest pattern that works**: Task queue + competing consumers + DLQ covers 80% of use cases. Add saga/CQRS/event sourcing only when needed.
+12. **Classify errors early**: Distinguish transient (retry) from non-transient (DLQ) errors as early as possible in the consumer pipeline.
+
+## REFERENCES
+
+### Patterns & Architecture
+- Microsoft Azure Architecture Center: Event-Driven Architecture Style: https://learn.microsoft.com/en-us/azure/architecture/guide/architecture-styles/event-driven
+- Microsoft Azure Architecture Center: CQRS Pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/cqrs
+- Microsoft Azure Architecture Center: Saga Design Pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/saga
+- Microservices.io: Transactional Outbox Pattern: https://microservices.io/patterns/data/transactional-outbox.html
+- Microservices.io: Saga Pattern: https://microservices.io/patterns/data/saga.html
+- Martin Fowler: CQRS: https://www.martinfowler.com/bliki/CQRS.html
+- Uber Engineering: Reliable Reprocessing and Dead Letter Queues: https://www.uber.com/blog/reliable-reprocessing/
+
+### Message Brokers
+- NATS JetStream vs RabbitMQ vs Kafka 2025 Benchmarks: https://onidel.com/blog/nats-jetstream-rabbitmq-kafka-2025-benchmarks
+- RabbitMQ 4.0 Quorum Queues: https://www.rabbitmq.com/blog/2024/08/28/quorum-queues-in-4.0
+- Confluent Kafka Benchmarks: https://www.confluent.io/blog/kafka-fastest-messaging-system/
+- NATS Jepsen Analysis 2025: https://jepsen.io/analyses/nats-2.12.1.pdf
+
+### Job Queues
+- BullMQ Official: https://bullmq.io/
+- Asynq GitHub: https://github.com/hibiken/asynq
+- River Job Queue: https://riverqueue.com/
+- Celery 2026 Status: https://www.programming-helper.com/tech/celery-2026-python-distributed-task-queue-redis-rabbitmq
+
+### Reliability
+- AWS Builders' Library: Timeouts, Retries, and Backoff with Jitter: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+- Exactly-Once Message Delivery: https://exactly-once.github.io/posts/exactly-once-delivery/
+- Confluent: Exactly-Once Semantics in Kafka: https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/
+- Debezium: Outbox Pattern: https://debezium.io/blog/2019/02/19/reliable-microservices-data-exchange-with-the-outbox-pattern/
+
+### Workflow Orchestration
+- Temporal Official: https://temporal.io/
+- Temporal $300M Series D: https://temporal.io/blog/temporal-raises-usd300m-series-d-at-a-usd5b-valuation
+- Restate Official: https://www.restate.dev/
+- Inngest Official: https://www.inngest.com/
+- Trigger.dev Official: https://trigger.dev/
+- AWS Lambda Durable Functions: https://aws.amazon.com/blogs/aws/build-multi-step-applications-and-ai-workflows-with-aws-lambda-durable-functions/
+- Rise of Durable Execution Engines: https://www.kai-waehner.de/blog/2025/06/05/the-rise-of-the-durable-execution-engine-temporal-restate-in-an-event-driven-architecture-apache-kafka/
+
+### Language-Specific
+- Go Concurrency Patterns: Pipelines and Cancellation: https://go.dev/blog/pipelines
+- River GitHub: https://github.com/riverqueue/river
+- Node.js Worker Threads: https://nodejs.org/api/worker_threads.html
+- Choosing the Right Node.js Job Queue: https://judoscale.com/blog/node-task-queues

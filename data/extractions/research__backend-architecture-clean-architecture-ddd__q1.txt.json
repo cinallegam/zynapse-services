@@ -1,0 +1,268 @@
+{
+  "source": "research__backend-architecture-clean-architecture-ddd__q1.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern created by Robert C. Martin in 2012 that enforces separation of concerns through concentric layers with dependencies pointing inward, achieving framework, UI, and database independence"
+    },
+    {
+      "name": "Robert C. Martin",
+      "type": "Person",
+      "description": "Software engineer known as Uncle Bob, creator of Clean Architecture (2012) and author of 'Clean Architecture: A Craftsman's Guide to Software Structure and Design' (2017)"
+    },
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern created by Alistair Cockburn in 2005 (also known as Ports and Adapters) that preceded and influenced Clean Architecture, sharing the goal of separation of concerns through layered design"
+    },
+    {
+      "name": "Alistair Cockburn",
+      "type": "Person",
+      "description": "Software engineer who created Hexagonal Architecture (Ports and Adapters) in 2005"
+    },
+    {
+      "name": "Onion Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern created by Jeffrey Palermo in 2008 that influenced Clean Architecture, emphasizing layered design with dependencies pointing inward"
+    },
+    {
+      "name": "Jeffrey Palermo",
+      "type": "Person",
+      "description": "Software engineer who created the Onion Architecture pattern in 2008"
+    },
+    {
+      "name": "Screaming Architecture",
+      "type": "Pattern",
+      "description": "Architecture concept where the project structure screams the intent and domain of the application rather than its technical framework, influenced Clean Architecture"
+    },
+    {
+      "name": "Dependency Rule",
+      "type": "Concept",
+      "description": "The foundational rule of Clean Architecture: source code dependencies can only point inwards; nothing in an inner circle can reference anything declared in an outer circle (no functions, classes, variables, or data formats)"
+    },
+    {
+      "name": "Entities Layer",
+      "type": "Concept",
+      "description": "Innermost circle of Clean Architecture containing enterprise-wide business rules; encapsulates the most general, high-level policies; least likely to change due to external factors; can be objects with methods or data structures with functions"
+    },
+    {
+      "name": "Use Cases Layer",
+      "type": "Concept",
+      "description": "Second layer of Clean Architecture containing application-specific business rules; orchestrates data flow to and from entities; should not be affected by external changes like DB, UI, or frameworks"
+    },
+    {
+      "name": "Interface Adapters Layer",
+      "type": "Concept",
+      "description": "Third layer of Clean Architecture that converts data between formats convenient for use cases/entities and formats needed by external systems; contains Controllers, Presenters, Views, and Gateways"
+    },
+    {
+      "name": "Frameworks and Drivers Layer",
+      "type": "Concept",
+      "description": "Outermost circle of Clean Architecture composed of frameworks and tools (databases, web frameworks, UI); contains minimal custom code, primarily glue code connecting external tools to the system"
+    },
+    {
+      "name": "Dependency Inversion Principle",
+      "type": "Concept",
+      "description": "SOLID principle (DIP) that resolves the apparent contradiction between outward control flow and inward dependency direction; inner layers define interfaces and outer layers implement them; the entire Clean Architecture dependency rule is DIP at scale"
+    },
+    {
+      "name": "SOLID Principles",
+      "type": "Concept",
+      "description": "Five object-oriented design principles (SRP, OCP, LSP, ISP, DIP) that Clean Architecture applies at the architectural level to achieve separation of concerns and maintainability"
+    },
+    {
+      "name": "Single Responsibility Principle",
+      "type": "Concept",
+      "description": "SOLID principle (SRP) stating that each module should have a single reason to change; in Clean Architecture, each layer has a single reason to change"
+    },
+    {
+      "name": "Open-Closed Principle",
+      "type": "Concept",
+      "description": "SOLID principle (OCP) stating that systems should be open for extension but closed for modification; Clean Architecture enables extending the system without modifying existing code"
+    },
+    {
+      "name": "Liskov Substitution Principle",
+      "type": "Concept",
+      "description": "SOLID principle (LSP) enabling substitutable implementations via interfaces in Clean Architecture"
+    },
+    {
+      "name": "Interface Segregation Principle",
+      "type": "Concept",
+      "description": "SOLID principle (ISP) ensuring clients depend only on interfaces they use, applied in Clean Architecture boundary definitions"
+    },
+    {
+      "name": "Framework Independence",
+      "type": "Concept",
+      "description": "Key property of Clean Architecture: the architecture does not depend on any library or framework; frameworks are treated as tools in the outermost layer"
+    },
+    {
+      "name": "Testability",
+      "type": "Concept",
+      "description": "Key property of Clean Architecture: business rules can be tested without UI, database, web server, or any external element due to inward-pointing dependencies"
+    },
+    {
+      "name": "Data Transfer Object",
+      "type": "Pattern",
+      "description": "Simple data structure (DTO) used to carry data across architectural boundaries in Clean Architecture; prevents inner layer entities or database rows from leaking across layers"
+    },
+    {
+      "name": "Repository Interface",
+      "type": "Pattern",
+      "description": "Interface defined in inner layers (Use Cases) and implemented in outer layers (Infrastructure) to abstract data access; key example of Dependency Inversion in Clean Architecture"
+    },
+    {
+      "name": "MVC",
+      "type": "Pattern",
+      "description": "Model-View-Controller architecture pattern that lives within the Interface Adapters layer in Clean Architecture"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Robert C. Martin",
+      "relation": "creates",
+      "target": "Clean Architecture"
+    },
+    {
+      "source": "Alistair Cockburn",
+      "relation": "creates",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Jeffrey Palermo",
+      "relation": "creates",
+      "target": "Onion Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "extends",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "extends",
+      "target": "Onion Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "extends",
+      "target": "Screaming Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "defines",
+      "target": "Dependency Rule"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Entities Layer"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Use Cases Layer"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Interface Adapters Layer"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "contains",
+      "target": "Frameworks and Drivers Layer"
+    },
+    {
+      "source": "Use Cases Layer",
+      "relation": "depends_on",
+      "target": "Entities Layer"
+    },
+    {
+      "source": "Interface Adapters Layer",
+      "relation": "depends_on",
+      "target": "Use Cases Layer"
+    },
+    {
+      "source": "Frameworks and Drivers Layer",
+      "relation": "depends_on",
+      "target": "Interface Adapters Layer"
+    },
+    {
+      "source": "Dependency Rule",
+      "relation": "implements",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "implements",
+      "target": "SOLID Principles"
+    },
+    {
+      "source": "SOLID Principles",
+      "relation": "contains",
+      "target": "Single Responsibility Principle"
+    },
+    {
+      "source": "SOLID Principles",
+      "relation": "contains",
+      "target": "Open-Closed Principle"
+    },
+    {
+      "source": "SOLID Principles",
+      "relation": "contains",
+      "target": "Liskov Substitution Principle"
+    },
+    {
+      "source": "SOLID Principles",
+      "relation": "contains",
+      "target": "Interface Segregation Principle"
+    },
+    {
+      "source": "SOLID Principles",
+      "relation": "contains",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "enables",
+      "target": "Framework Independence"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "enables",
+      "target": "Testability"
+    },
+    {
+      "source": "Data Transfer Object",
+      "relation": "enables",
+      "target": "Dependency Rule"
+    },
+    {
+      "source": "Use Cases Layer",
+      "relation": "defines",
+      "target": "Repository Interface"
+    },
+    {
+      "source": "Frameworks and Drivers Layer",
+      "relation": "implements",
+      "target": "Repository Interface"
+    },
+    {
+      "source": "Interface Adapters Layer",
+      "relation": "contains",
+      "target": "MVC"
+    },
+    {
+      "source": "Use Cases Layer",
+      "relation": "uses",
+      "target": "Entities Layer"
+    },
+    {
+      "source": "Interface Adapters Layer",
+      "relation": "uses",
+      "target": "Data Transfer Object"
+    }
+  ]
+}

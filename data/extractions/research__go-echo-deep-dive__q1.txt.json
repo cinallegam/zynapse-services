@@ -1,0 +1,57 @@
+{
+  "source": "research__go-echo-deep-dive__q1.txt",
+  "extracted_at": "2026-03-03T15:00:00Z",
+  "entities": [
+    {
+      "name": "Go Echo",
+      "type": "Technology",
+      "description": "High-performance, extensible, minimalist Go web framework by LabStack. 30K+ stars. Built on net/http with radix tree routing."
+    },
+    {
+      "name": "Radix Tree Router",
+      "type": "Concept",
+      "description": "Echo's router based on radix tree (compressed trie) per HTTP method. Zero dynamic allocation via sync.Pool. Priority: static > param > match-any."
+    },
+    {
+      "name": "Echo Context",
+      "type": "Concept",
+      "description": "v4: Interface wrapping http.Request/ResponseWriter. v5: Concrete *echo.Context struct. Safe per request. Provides convenience methods."
+    },
+    {
+      "name": "net/http",
+      "type": "Technology",
+      "description": "Go's standard HTTP package. Echo's foundation for HTTP/2, standard middleware compat, goroutine-per-request, context.Context."
+    },
+    {
+      "name": "Echo Request Lifecycle",
+      "type": "Concept",
+      "description": "Pre-middleware → routing via radix tree → route middleware → handler → error propagation to HTTPErrorHandler → response."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Echo",
+      "target": "net/http",
+      "relation": "depends_on",
+      "description": "Echo is built on standard net/http for full HTTP/2 and ecosystem compatibility."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Radix Tree Router",
+      "relation": "uses",
+      "description": "Echo uses radix tree per HTTP method for fast route matching."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Context",
+      "relation": "contains",
+      "description": "Context provides request/response access and convenience methods."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Request Lifecycle",
+      "relation": "implements",
+      "description": "Echo follows a defined request lifecycle from pre-middleware through response."
+    }
+  ]
+}

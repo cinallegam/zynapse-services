@@ -1,0 +1,120 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: API Design & Best Practices (Framework Agnostic)
+SUB-QUESTION: Q1 - RESTful API design principles: resource naming, HTTP methods, status codes, URI design, HATEOAS, Richardson Maturity Model
+PROCESSED: 2026-03-03
+============================================================
+
+## RICHARDSON MATURITY MODEL
+
+Conceived by Leonard Richardson, the RMM measures REST maturity in four levels:
+
+### Level 0 — The Swamp of POX
+- Single URI endpoint, all operations via POST
+- Uses HTTP as transport only (XML-RPC, SOAP)
+- No concept of resources or HTTP verbs
+
+### Level 1 — Resources
+- Individual URIs for each resource (/users, /orders/123)
+- Still uses single HTTP method (usually POST)
+- Introduces resource identification
+
+### Level 2 — HTTP Verbs & Status Codes
+- Uses proper HTTP methods: GET, POST, PUT, PATCH, DELETE
+- Returns appropriate HTTP status codes (200, 201, 404, 409, etc.)
+- Most popular REST maturity level in practice
+- Clear separation: GET is safe/idempotent, POST creates, PUT replaces, PATCH partial updates, DELETE removes
+
+### Level 3 — Hypermedia Controls (HATEOAS)
+- Responses include hypermedia links for navigation
+- Clients discover available actions from response links
+- Self-describing API — no out-of-band documentation needed
+- Full RESTful maturity (rarely implemented in practice)
+
+## RESOURCE NAMING CONVENTIONS (Microsoft Azure Guide)
+
+1. USE NOUNS, NOT VERBS: /orders (not /create-order). HTTP methods define the action
+2. USE PLURAL NOUNS: /customers, /orders — consistent collection naming
+3. COLLECTION/ITEM PATTERN: /customers (collection) → /customers/5 (item)
+4. RELATIONSHIP NESTING: /customers/5/orders — but avoid more than collection/item/collection depth
+5. NO DATABASE MIRRORING: API = business abstraction, not database tables
+6. AVOID CHATTY APIs: Denormalize where needed — fewer larger responses beat many small ones
+
+## HTTP METHODS
+
+| Method | Semantics | Idempotent | Safe |
+|--------|-----------|------------|------|
+| GET | Retrieve resource/collection | Yes | Yes |
+| POST | Create resource / trigger action | No | No |
+| PUT | Replace entire resource | Yes | No |
+| PATCH | Partial update | No* | No |
+| DELETE | Remove resource | Yes | No |
+| HEAD | GET without body | Yes | Yes |
+| OPTIONS | Get supported methods | Yes | Yes |
+
+*PATCH is not guaranteed idempotent (depends on patch format)
+
+### PATCH Formats
+- JSON Merge Patch (RFC 7396): Same structure as resource, only changed fields. null = delete field
+- JSON Patch (RFC 6902): Array of operations [{op: "replace", path: "/price", value: 12}]
+
+## HTTP STATUS CODES
+
+### Success (2xx)
+- 200 OK — Successful retrieval or update
+- 201 Created — Resource created (include Location header)
+- 202 Accepted — Async operation accepted for processing
+- 204 No Content — Success with no body (DELETE, PUT)
+
+### Client Errors (4xx)
+- 400 Bad Request — Invalid input/validation failure
+- 401 Unauthorized — Missing or invalid authentication
+- 403 Forbidden — Authenticated but not authorized
+- 404 Not Found — Resource doesn't exist
+- 405 Method Not Allowed — HTTP method not supported
+- 409 Conflict — Conflict with current resource state
+- 410 Gone — Resource permanently removed
+- 415 Unsupported Media Type — Content-Type not supported
+- 422 Unprocessable Entity — Valid syntax but semantic errors
+- 429 Too Many Requests — Rate limit exceeded
+
+### Server Errors (5xx)
+- 500 Internal Server Error — Unexpected server failure
+- 502 Bad Gateway — Invalid upstream response
+- 503 Service Unavailable — Server temporarily unavailable
+- 504 Gateway Timeout — Upstream timeout
+
+## HATEOAS (Hypermedia as the Engine of Application State)
+
+Links in responses enable navigation:
+```json
+{
+  "orderId": 3,
+  "links": [
+    {"rel": "self", "href": "/orders/3", "action": "GET"},
+    {"rel": "customer", "href": "/customers/5", "action": "GET"},
+    {"rel": "cancel", "href": "/orders/3/cancel", "action": "POST"}
+  ]
+}
+```
+
+Benefits: Discoverable API, decoupled clients, evolvable without breaking changes
+Reality: Most APIs implement Level 2 (HTTP verbs + status codes) — Level 3 is rare
+
+## ASYNC OPERATIONS
+
+For long-running operations:
+1. POST returns 202 Accepted with Location header pointing to status endpoint
+2. Client polls GET /operations/{id} for status
+3. Status endpoint returns 200 with progress, or 303 See Other redirecting to completed resource
+
+## CONTENT NEGOTIATION
+
+- Accept header: Client specifies desired format (application/json, application/xml)
+- Content-Type header: Client specifies request body format
+- Default to JSON if no Accept header specified
+
+## REFERENCES
+- Microsoft Azure API Design — https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design
+- Richardson Maturity Model — https://martinfowler.com/articles/richardsonMaturityModel.html
+- REST API Tutorial — https://restfulapi.net/richardson-maturity-model/

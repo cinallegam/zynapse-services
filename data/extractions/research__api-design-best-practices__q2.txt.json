@@ -1,0 +1,61 @@
+{
+  "source": "research__api-design-best-practices__q2.txt",
+  "extracted_at": "2026-03-03T16:00:00Z",
+  "entities": [
+    {
+      "name": "Offset-Based Pagination",
+      "type": "Pattern",
+      "description": "GET /items?limit=20&offset=100. Simple with SQL. Performance degrades at high offsets, inconsistent with data changes."
+    },
+    {
+      "name": "Cursor-Based Pagination",
+      "type": "Pattern",
+      "description": "GET /items?limit=20&after=cursor. Consistent, performant (uses index). Cannot jump to arbitrary page."
+    },
+    {
+      "name": "API Versioning",
+      "type": "Concept",
+      "description": "URL path (/v1/), header, media type, query param strategies. URL path most common and simplest."
+    },
+    {
+      "name": "API Filtering",
+      "type": "Concept",
+      "description": "Query params: simple (state=active), range (price_min=10), LHS brackets (price[gte]=10)."
+    },
+    {
+      "name": "API Sorting",
+      "type": "Concept",
+      "description": "sort=field,-field (- for descending). Must be stable/deterministic with tiebreaker."
+    },
+    {
+      "name": "Partial Responses",
+      "type": "Concept",
+      "description": "Field selection: GET /users/123?fields=id,name,email. Reduces payload size."
+    },
+    {
+      "name": "Bulk Operations",
+      "type": "Pattern",
+      "description": "Batch create/update/delete. Return individual results. 207 Multi-Status for partial success."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Cursor-Based Pagination",
+      "target": "Offset-Based Pagination",
+      "relation": "extends",
+      "description": "Cursor-based provides better consistency and performance than offset-based."
+    },
+    {
+      "source": "API Filtering",
+      "target": "Offset-Based Pagination",
+      "relation": "enables",
+      "description": "Filtering reduces result sets before pagination is applied."
+    },
+    {
+      "source": "API Sorting",
+      "target": "Offset-Based Pagination",
+      "relation": "enables",
+      "description": "Stable sorting is required for consistent pagination."
+    }
+  ]
+}

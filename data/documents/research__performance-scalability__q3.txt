@@ -1,0 +1,172 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Performance & Scalability
+SUB-QUESTION: What are caching, CDN, and data acceleration technologies?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## CACHING PATTERNS
+
+### Cache-Aside (Lazy Loading)
+Most common pattern. Application checks cache first; on miss, fetches from DB and stores in cache.
+- Cache starts empty, populated on demand
+- Trade-off: First request penalty; potential thundering herd on misses
+- Best for: Read-heavy workloads where initial latency is acceptable
+
+### Read-Through
+Cache sits between application and database. Cache fetches from DB transparently on miss.
+- Application only talks to cache layer
+- Simpler application code, cache manages DB interaction
+
+### Write-Through
+Application writes to both cache AND database simultaneously.
+- Strong consistency between cache and database
+- Trade-off: Higher write latency (dual writes)
+- Best for: Financial data, inventory where stale data is unacceptable
+
+### Write-Behind (Write-Back)
+Application writes only to cache; cache asynchronously propagates to database.
+- Low write latency, potential batching efficiency
+- Risk: Data loss if cache crashes; consistency gaps
+- Best for: Non-critical data, eventual consistency acceptable
+
+### Write-Around
+Writes go directly to database, bypassing cache. Cache populated only on reads.
+- Avoids polluting cache with data that may not be read
+- Best for: Write-heavy workloads with infrequent reads
+
+### Refresh-Ahead
+Background process refreshes cache entries before TTL expires.
+- Avoids cold hits and cache misses
+- Best for: Predictable access patterns, popular items
+
+## CACHE INVALIDATION
+
+The two hardest problems in CS: cache invalidation and naming things.
+
+### Strategies:
+1. **TTL-based** — automatic expiration after fixed duration
+2. **Event-driven** — invalidate on database changes (CDC/Change Data Capture)
+3. **Manual invalidation** — delete specific keys on data updates
+4. **Proactive refresh** — update cache before expiry via background jobs
+5. **Version-based** — append version to cache keys, increment on changes
+
+### Redis Data Integration (RDI):
+Subscribes to database change events and automatically synchronizes data into Redis in near real-time. Strong consistency without TTL dependency.
+
+## CACHE EVICTION POLICIES
+
+- **LRU** (Least Recently Used) — evict oldest accessed item
+- **LFU** (Least Frequently Used) — evict least accessed item
+- **FIFO** (First In, First Out) — evict oldest inserted item
+- **Random** — evict random item
+- **TTL-based** — evict items nearest to expiry
+
+### Redis Eviction Policies:
+- allkeys-lru — LRU across all keys
+- allkeys-lfu — LFU across all keys
+- volatile-lru — LRU only on keys with TTL
+- volatile-ttl — evict keys nearest to TTL expiry
+- noeviction — refuse writes when full
+
+## REDIS
+
+In-memory data structure store, cache, and message broker.
+
+### Key Features:
+- Data structures: strings, hashes, lists, sets, sorted sets, streams, JSON, vectors
+- Persistence: RDB snapshots + AOF (append-only file)
+- Replication: master-replica for read scaling
+- Cluster mode: automatic sharding across nodes by hash slot
+- Pub/Sub and Streams for messaging
+- Lua scripting for atomic operations
+- Active-Active geo-distribution using CRDTs
+
+### Performance:
+- Sub-millisecond latency for most operations
+- Vector search: 21x faster than competitors (Relevance AI benchmark)
+- Real-world: 2 seconds → 10ms after migration (99% reduction)
+
+### Semantic Caching (AI/ML):
+Detect similar queries via embeddings, reuse cached answers.
+Example: "reset password" ≈ "change login credentials" → same cached answer.
+Result: Up to 15x faster responses, 90% lower LLM costs.
+
+## MEMCACHED
+
+Distributed memory caching system. Simpler than Redis.
+- Key-value only (no data structures)
+- Multi-threaded (better per-node throughput for simple operations)
+- No persistence, no replication built-in
+- Best for: Simple caching where Redis features aren't needed
+
+## CDN (Content Delivery Network)
+
+Geographically distributed network of servers caching content close to users.
+
+### CDN Providers:
+- **Cloudflare** — largest network (310+ cities), edge computing (Workers)
+- **AWS CloudFront** — integrated with AWS ecosystem
+- **Akamai** — enterprise CDN, largest legacy network
+- **Fastly** — edge computing (Compute@Edge), real-time purging
+- **Google Cloud CDN** — integrated with GCP
+
+### CDN Caching Layers:
+- Static assets (images, CSS, JS)
+- API responses (with appropriate cache headers)
+- Dynamic content at edge (edge computing)
+- Video streaming (HLS/DASH segments)
+
+### Cache Headers:
+- Cache-Control: max-age, s-maxage, no-cache, no-store, public, private
+- ETag: content-based validation
+- Last-Modified: time-based validation
+- Vary: cache variants by header (Accept-Encoding, Accept-Language)
+
+## EDGE COMPUTING
+
+Processing data closer to the source/user rather than in centralized data centers.
+
+### Edge Platforms:
+- Cloudflare Workers — V8 isolates, global deployment
+- AWS Lambda@Edge — run Lambda at CloudFront edge
+- Deno Deploy — distributed JavaScript runtime
+- Vercel Edge Functions — framework-integrated edge compute
+- Fastly Compute@Edge — Wasm-based edge computing
+
+### Use Cases:
+- Authentication at edge
+- A/B testing without origin roundtrip
+- Personalization and geo-targeting
+- API response transformation
+- Rate limiting and bot protection
+
+## READ REPLICAS
+
+Database replicas dedicated to serving read queries.
+- Reduce load on primary database
+- Improve read latency (can place replicas closer to users)
+- Eventual consistency trade-off (replication lag)
+
+### Services:
+- Amazon RDS Read Replicas
+- Cloud SQL Read Replicas (GCP)
+- Azure SQL Database geo-replication
+- PostgreSQL streaming replication
+- MySQL async/semi-sync replication
+
+## MULTI-LEVEL CACHING
+
+### Cache Hierarchy:
+1. Browser cache (HTTP cache headers)
+2. CDN/Edge cache (geographically distributed)
+3. API gateway cache (reverse proxy)
+4. Application-level cache (in-process, e.g., Caffeine, Guava)
+5. Distributed cache (Redis, Memcached)
+6. Database cache (query cache, buffer pool)
+
+Strategic caching at each layer compounds benefits: faster UX, lower DB load, reduced cloud costs.
+
+## REFERENCES
+- Redis: Cache Optimization Guide — https://redis.io/blog/guide-to-cache-optimization-strategies/
+- Hello Interview: Caching for System Design — https://www.hellointerview.com/learn/system-design/core-concepts/caching

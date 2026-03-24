@@ -1,0 +1,266 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Design an observability stack for Golang backend services
+PROCESSED: 2026-03-05
+============================================================
+
+## OVERVIEW
+
+Designing an observability stack for Go backend services requires integrating three pillars — logging, metrics, and tracing — into a unified system that enables rapid debugging and root cause analysis. The modern Go observability ecosystem centers on OpenTelemetry as the vendor-neutral instrumentation standard, Prometheus for metrics, structured logging via slog/zerolog/zap, and the Grafana LGTM stack (Loki, Grafana, Tempo, Mimir) as the dominant open-source backend.
+
+The key architectural principle is signal correlation: connecting logs, metrics, and traces through shared identifiers (trace IDs, span IDs) and exemplars. This enables workflows where an alert on a metric anomaly leads directly to a specific trace, which links to the exact log entries showing the root cause. OpenTelemetry provides the unified SDK and protocol (OTLP) that makes this correlation possible without vendor lock-in.
+
+Go's ecosystem is particularly well-suited for observability: the language's context.Context mechanism naturally propagates trace context through request lifecycles, the standard library's slog package (Go 1.21+) provides a common structured logging interface, and the prometheus/client_golang library offers idiomatic metric instrumentation. Combined with the OpenTelemetry Go SDK and the OTel Collector pipeline, Go services can achieve comprehensive observability with minimal boilerplate.
+
+## KEY CONCEPTS
+
+- Name: Structured Logging
+  Description: Producing log entries as machine-parseable key-value pairs (JSON) rather than free-form text, enabling search, filtering, and aggregation across distributed systems.
+  Why it matters: Foundation for log correlation with traces and metrics; enables automated analysis at scale.
+
+- Name: Three Pillars of Observability
+  Description: Logs (discrete events), Metrics (aggregated numerical measurements), and Traces (distributed request flows) as complementary observability signals.
+  Why it matters: Each signal type has strengths — metrics for alerting, traces for latency analysis, logs for detail — and combining them provides complete visibility.
+
+- Name: OpenTelemetry (OTel)
+  Description: Vendor-neutral observability framework providing APIs, SDKs, and the Collector for instrumenting, generating, collecting, and exporting telemetry data.
+  Why it matters: Prevents vendor lock-in, provides unified instrumentation across all three signals, and is the industry standard (CNCF graduated project).
+
+- Name: OTLP (OpenTelemetry Protocol)
+  Description: The standard wire protocol for transmitting traces, metrics, and logs between applications, collectors, and backends via gRPC or HTTP/protobuf.
+  Why it matters: Enables backend portability — switch observability vendors without changing application code.
+
+- Name: Exemplars
+  Description: Sample trace references (trace_id, span_id) attached to metric data points, linking metrics directly to specific traces for root cause analysis.
+  Why it matters: Bridges the gap between metrics (what's wrong) and traces (why it's wrong), enabling the metric-to-trace investigation workflow.
+
+- Name: W3C Trace Context
+  Description: Standard defining traceparent and tracestate HTTP headers for propagating distributed trace identity across service boundaries.
+  Why it matters: Ensures trace continuity across heterogeneous service ecosystems; the universal propagation format.
+
+- Name: RED Method
+  Description: Rate, Errors, Duration — three key metrics for monitoring request-driven services, developed by Tom Wilkie.
+  Why it matters: Proxy for customer experience; the essential metrics every service should expose.
+
+- Name: USE Method
+  Description: Utilization, Saturation, Errors — metrics methodology for infrastructure resources, developed by Brendan Gregg.
+  Why it matters: Complements RED by covering infrastructure health (CPU, memory, disk, network).
+
+- Name: LGTM Stack
+  Description: Loki (logs), Grafana (dashboards), Tempo (traces), Mimir (metrics) — the dominant open-source observability backend stack.
+  Why it matters: Unified architecture using object storage, consistent query languages (PromQL/LogQL/TraceQL), and built-in signal correlation.
+
+- Name: Tail Sampling
+  Description: Sampling strategy that waits until a trace is complete before deciding whether to keep or drop it, performed in the OTel Collector.
+  Why it matters: Ensures all error traces and slow traces are captured regardless of head sampling ratio, critical for debugging production issues.
+
+## KEY RELATIONSHIPS
+
+- slog uses the Handler interface to decouple logging API from output backends, enabling zerolog/zap as slog backends via adapters
+- OpenTelemetry SDK depends on context.Context for propagating trace context within Go processes
+- Prometheus client_golang exposes metrics via /metrics endpoint that Prometheus server scrapes (pull model)
+- Exemplars link Prometheus metrics to OpenTelemetry traces via trace_id/span_id labels
+- OTel Collector receives telemetry from SDKs via OTLP and exports to backends (Tempo, Loki, Mimir, Jaeger)
+- Grafana Loki is an alternative to Elasticsearch for log storage, differing in indexing strategy (metadata-only vs full-text)
+- Grafana Tempo depends on object storage (S3/GCS) for trace storage, using Parquet columnar format
+- Grafana Mimir extends Prometheus with multi-tenant, horizontally scalable long-term storage
+- Grafana Alloy replaces Promtail and Grafana Agent as the unified collection agent
+- W3C Trace Context enables correlation ID propagation across HTTP, gRPC, and message queues
+- otelslog bridge connects slog structured logging to OpenTelemetry trace context automatically
+- ParentBased sampler uses TraceIDRatioBased for root spans while inheriting parent sampling decisions
+- OTel Collector tail_sampling processor requires groupbytrace to route all spans of a trace to the same instance
+
+## DETAILED FINDINGS
+
+### Structured Logging in Go
+
+Go's logging ecosystem centers on three libraries: slog (standard library since Go 1.21), zerolog (zero-allocation, ~30 ns/op), and zap (Uber, ~71 ns/op). slog's Handler interface has become the interoperability layer — adapters exist for zerolog (zeroslog) and zap (zapslog), allowing standard API with high-performance backends.
+
+Key slog features: LogValuer interface for sensitive data redaction, Groups for namespaced attributes, LevelVar for dynamic runtime log level changes, and HandlerOptions.ReplaceAttr for field transformation. Context integration via slog.InfoContext(ctx, ...) enables automatic trace ID injection when combined with OpenTelemetry bridges.
+
+Performance hierarchy: zerolog (~30 ns/op, 0 allocs) > zap (~71 ns/op, 0 allocs) > slog (~174 ns/op). All are orders of magnitude faster than logrus (~2,231 ns/op). The slog-multi package enables fanout, routing, and pipeline composition of handlers.
+
+Best practices: JSON output in production, trace_id/span_id in every log entry, child loggers with With() for request-scoped context, sloglint for enforcement, and never logging sensitive data.
+
+### Prometheus Metrics Instrumentation
+
+The prometheus/client_golang library provides four metric types: Counter (monotonically increasing), Gauge (up/down), Histogram (distribution in configurable buckets), and Summary (client-side quantiles). Vector variants partition metrics by label dimensions.
+
+Histogram bucket strategies: DefBuckets for HTTP latency starting point, ExponentialBuckets for data spanning multiple orders of magnitude, custom buckets aligned with SLO boundaries (10-15 buckets recommended). Native histograms (experimental) auto-determine boundaries.
+
+RED metrics for services: rate(http_requests_total[5m]) for Rate, rate with {code=~"5.."} filter for Errors, histogram_quantile(0.99, rate(..._bucket[5m])) for Duration. USE metrics for infrastructure: CPU utilization, goroutine count (saturation), error counts.
+
+Exemplars enable metrics-to-traces linking: ObserveWithExemplar() attaches trace_id/span_id, exposed via OpenMetrics format. Requires EnableOpenMetrics: true in promhttp handler.
+
+Critical concern: cardinality management. Never use unbounded values as labels (user IDs, request IDs). Target <10 label values per dimension. Monitor with prometheus_tsdb_head_series.
+
+Long-term storage: VictoriaMetrics (efficient, single binary, MetricsQL) vs Grafana Mimir (multi-tenant, horizontally scalable, microservices) vs Thanos (sidecar pattern).
+
+### OpenTelemetry Tracing in Go
+
+The OTel Go SDK architecture: TracerProvider → Tracer → Span, with SpanProcessors bridging to SpanExporters. BatchSpanProcessor (production, configurable queue/batch/timeout) vs SimpleSpanProcessor (testing only).
+
+Exporters: OTLP gRPC (most efficient, port 4317), OTLP HTTP (port 4318), stdout (debugging). Jaeger now accepts OTLP natively (since v1.35) — legacy Jaeger exporter deprecated.
+
+Sampling strategies: AlwaysSample (dev), TraceIDRatioBased (probabilistic), ParentBased (recommended — respects parent decisions, delegates to wrapped sampler for roots). Custom samplers implement the Sampler interface. Tail sampling in OTel Collector using tailsamplingprocessor with policies for errors, latency, and probabilistic.
+
+Auto-instrumentation libraries: otelhttp (net/http), otelgrpc (gRPC via StatsHandler), otelsql (database/sql), otelgorm (GORM ORM). Each creates spans with semantic convention attributes automatically.
+
+OTel Collector architecture: Receivers → Processors → Exporters in configurable pipelines. Deployment: agent mode (sidecar/DaemonSet) + gateway mode (central aggregation/sampling). Connectors join pipelines for cross-signal processing.
+
+Semantic conventions at v1.37.0 provide type-safe attribute constructors for HTTP, database, RPC, messaging, and network attributes.
+
+### Correlation ID Propagation
+
+W3C Trace Context defines traceparent (version-traceID-parentID-flags) and tracestate headers. The trace-id (128-bit, 32 hex chars) identifies the entire distributed trace; span-id (64-bit, 16 hex chars) identifies individual operations.
+
+In Go, context.Context carries trace context within processes. OpenTelemetry propagators (TextMapPropagator interface) serialize/deserialize across process boundaries: Inject() for outgoing, Extract() for incoming.
+
+HTTP framework middleware: otelgin (Gin), otelecho (Echo), otelhttp wrapper (Chi), otelfiber (Fiber). Client-side: otelhttp.NewTransport wraps http.DefaultTransport to inject traceparent automatically.
+
+gRPC propagation: otelgrpc.NewServerHandler/NewClientHandler via StatsHandler (preferred over deprecated interceptors).
+
+Message queue propagation requires TextMapCarrier adapters: NATS headers work directly with propagation.HeaderCarrier; Kafka needs custom KafkaHeaderCarrier mapping kafka.Header to Get/Set/Keys; RabbitMQ maps amqp.Table.
+
+Logging integration: extract trace_id/span_id from trace.SpanFromContext(ctx) and add to structured log fields. OpenTelemetry bridges (otelslog, otelzap, otelzerolog) automate this. The slog-context library with slogotel extractor provides automatic extraction.
+
+Connecting all three signals: logs↔traces via shared trace_id, metrics↔traces via exemplars, logs↔metrics via shared resource attributes (service.name, service.version).
+
+### Log Aggregation and Observability Backend Architecture
+
+The LGTM stack (Loki, Grafana, Tempo, Mimir) is the dominant open-source observability backend:
+
+Grafana Loki: indexes only metadata (labels), not full log content. Chunks store compressed log data in object storage. LogQL query language inspired by PromQL. 10x+ cost reduction vs Elasticsearch at scale. Bloom filters optimize query performance.
+
+Grafana Tempo: no-index distributed tracing backend using Apache Parquet on object storage. TraceQL enables attribute-based span queries. Tempo 2.8 added metrics-from-traces functions.
+
+Grafana Mimir: horizontally scalable Prometheus long-term storage. Scales to 1B+ active series. Microservices architecture with independent read/write path scaling. Object storage backend.
+
+ELK/EFK: Elasticsearch provides full-text indexing for deep ad-hoc queries but at higher cost. EFK replaces Logstash with Fluentd (40MB vs 120MB memory). Best for security forensics and business analytics.
+
+Reference architectures: Small (<50 services) — single-binary Loki/Tempo/Prometheus + Grafana. Medium (50-500) — simple scalable deployment with OTel Collector gateway and tail sampling. Large (500+) — microservices mode with tiered agent-gateway pattern and aggressive sampling.
+
+Grafana Alloy (successor to Grafana Agent, 525K+ active instances) unifies all collection into one agent. OpenTelemetry Collector serves as universal pipeline in agent+gateway pattern.
+
+Cloud alternatives: Grafana Cloud (cheapest), Datadog (most features, highest cost), New Relic (per-user pricing), Honeycomb (trace-first). SigNoz and Uptrace are Go+ClickHouse open-source alternatives.
+
+## TOOLS & TECHNOLOGIES
+
+- **slog**: Go standard library structured logging (Go 1.21+), Handler interface for backend flexibility
+- **zerolog**: Zero-allocation JSON logger for Go (~30 ns/op), fluent chaining API
+- **zap**: Uber's high-performance logger (~71 ns/op), Zapcore customization layer
+- **slog-multi**: Fanout, routing, failover handler composition for slog
+- **otelslog**: OpenTelemetry bridge for slog, automatic trace context injection
+- **prometheus/client_golang**: Official Prometheus Go client library for metrics instrumentation
+- **promhttp**: HTTP middleware for Prometheus metrics endpoint and handler instrumentation
+- **promauto**: Automatic metric registration helper for Prometheus
+- **OpenTelemetry Go SDK**: go.opentelemetry.io/otel — traces, metrics, logs instrumentation
+- **otelhttp**: Auto-instrumentation for net/http (client and server)
+- **otelgrpc**: Auto-instrumentation for gRPC via StatsHandler
+- **otelsql**: Auto-instrumentation for database/sql
+- **otelgorm**: Auto-instrumentation for GORM ORM
+- **otelfiber**: Auto-instrumentation for Fiber framework
+- **OpenTelemetry Collector**: Vendor-agnostic telemetry pipeline (receivers/processors/exporters)
+- **Grafana Loki**: Label-indexed log aggregation system with LogQL
+- **Grafana Tempo**: No-index distributed tracing backend with TraceQL and Parquet storage
+- **Grafana Mimir**: Horizontally scalable Prometheus long-term storage (1B+ series)
+- **Grafana Alloy**: Unified collection agent (successor to Grafana Agent and Promtail)
+- **Grafana**: Unified observability dashboard for metrics, logs, traces
+- **VictoriaMetrics**: High-performance Prometheus-compatible TSDB with MetricsQL
+- **Thanos**: Prometheus long-term storage via sidecar pattern
+- **Jaeger**: CNCF graduated distributed tracing platform
+- **Elasticsearch**: Full-text search and analytics engine for log storage (ELK/EFK)
+- **Fluentd**: Lightweight log collector/forwarder (40MB memory, Kubernetes-native)
+- **SigNoz**: Open-source OTel-native observability platform (Go + ClickHouse)
+- **Uptrace**: Open-source APM platform (Go + ClickHouse, trace-first)
+
+## TRADE-OFFS & COMPARISONS
+
+### Logging Library Comparison
+| Aspect | slog | zerolog | zap |
+|--------|------|---------|-----|
+| Performance | ~174 ns/op | ~30 ns/op | ~71 ns/op |
+| Allocations | Some | 0 | 0 |
+| Dependencies | None (stdlib) | External | External |
+| API Style | Key-value pairs | Fluent chaining | Typed fields |
+| Ecosystem Role | Interoperability standard | Maximum performance | Customizable performance |
+| Best For | Libraries, new projects | Hot paths, zero-alloc | Complex routing/sampling |
+
+### Tracing Backend Comparison
+| Aspect | Jaeger | Grafana Tempo |
+|--------|--------|---------------|
+| Storage | Cassandra/Elasticsearch | Object storage (S3/GCS) |
+| Indexing | Full index | No index (Parquet) |
+| UI | Built-in rich UI | Grafana integration |
+| Cost | Higher (database infra) | Lower (object storage) |
+| Best For | Standalone tracing | Grafana ecosystem |
+
+### Log Storage Comparison
+| Aspect | Elasticsearch | Grafana Loki |
+|--------|--------------|--------------|
+| Indexing | Full-text | Metadata only |
+| Query Speed | Fast ad-hoc search | Slower unstructured search |
+| Cost at Scale | High | 10x+ cheaper |
+| Best For | Security forensics | Cloud-native high-volume |
+
+### Long-term Metrics Storage
+| Aspect | VictoriaMetrics | Grafana Mimir | Thanos |
+|--------|----------------|---------------|--------|
+| Architecture | Single binary/cluster | Microservices | Sidecar |
+| Complexity | Low | Higher | Moderate |
+| Multi-tenancy | Enterprise | Built-in | Limited |
+| Storage | Local disk | Object storage | Object storage |
+
+### Sampling Strategies
+| Strategy | When to Use | Trade-off |
+|----------|-------------|-----------|
+| AlwaysSample | Development, low traffic | Full data but high cost |
+| TraceIDRatioBased | Moderate traffic | Simple but misses important traces |
+| ParentBased | Production (recommended) | Respects parent decisions |
+| Tail Sampling | Production gateway | Captures errors/slow but requires collector infra |
+
+## BEST PRACTICES
+
+1. **Use OpenTelemetry as the instrumentation standard** — instrument once, export anywhere. Use OTLP protocol for all telemetry signals.
+
+2. **Structured logging with trace context** — Use slog (or zerolog/zap via slog adapters) with JSON output. Include trace_id and span_id in every log entry via OpenTelemetry bridges.
+
+3. **RED metrics for every service** — Instrument Rate (requests/sec), Errors (error rate), Duration (latency histogram) for all request-handling endpoints.
+
+4. **Manage metric cardinality** — Never use unbounded label values. Keep <10 values per label dimension. Monitor total time series count.
+
+5. **ParentBased sampling with tail sampling** — Use ParentBased(TraceIDRatioBased(0.1)) in SDK for 10% head sampling; add tail sampling in OTel Collector gateway to capture all errors and slow traces.
+
+6. **OTel Collector in agent+gateway pattern** — Agents as sidecars/DaemonSets for local collection; gateways for aggregation, tail sampling, and routing.
+
+7. **Exemplars for metrics-to-traces correlation** — Attach trace context to histogram observations; enable OpenMetrics format for exemplar exposure.
+
+8. **W3C Trace Context for propagation** — Use composite propagator (TraceContext + Baggage) as default. Add B3 for Zipkin interop during migration.
+
+9. **LGTM stack for open-source backend** — Loki (logs) + Tempo (traces) + Mimir (metrics) + Grafana (dashboards) with object storage. Scale from single-binary to microservices mode as needed.
+
+10. **Tiered retention strategy** — Hot (1-7 days, SSD), warm (7-30 days, standard), cold (30-365 days, object storage). Separate retention policies per signal type and compliance requirements.
+
+## REFERENCES
+
+- Go Official Blog: Structured Logging with slog — https://go.dev/blog/slog
+- slog package documentation — https://pkg.go.dev/log/slog
+- BetterStack Go Logging Benchmarks — https://github.com/betterstack-community/go-logging-benchmarks
+- Prometheus Go Client Library — https://pkg.go.dev/github.com/prometheus/client_golang/prometheus
+- Prometheus Instrumentation Guide — https://prometheus.io/docs/guides/go-application/
+- Prometheus Metric Naming Conventions — https://prometheus.io/docs/practices/naming/
+- RED Method (Grafana) — https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/
+- OpenTelemetry Go SDK — https://pkg.go.dev/go.opentelemetry.io/otel/sdk/trace
+- OpenTelemetry Go Instrumentation Guide — https://opentelemetry.io/docs/languages/go/instrumentation/
+- OpenTelemetry Collector Architecture — https://opentelemetry.io/docs/collector/architecture/
+- OpenTelemetry Sampling — https://opentelemetry.io/docs/concepts/sampling/
+- W3C Trace Context Specification — https://www.w3.org/TR/trace-context/
+- W3C Baggage Specification — https://www.w3.org/TR/baggage/
+- Grafana Loki Documentation — https://grafana.com/docs/loki/latest/
+- Grafana Tempo Documentation — https://grafana.com/docs/tempo/latest/
+- Grafana Mimir Documentation — https://grafana.com/docs/mimir/latest/
+- Grafana Alloy — https://grafana.com/oss/alloy-opentelemetry-collector/
+- SigNoz — https://signoz.io
+- Uptrace — https://uptrace.dev
+- VictoriaMetrics — https://docs.victoriametrics.com
+- Jaeger to Tempo Migration — https://developers.redhat.com/articles/2025/04/09/best-practices-migration-jaeger-tempo

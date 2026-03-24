@@ -1,0 +1,72 @@
+{
+  "source": "research__api-design-best-practices__q3.txt",
+  "extracted_at": "2026-03-03T16:00:00Z",
+  "entities": [
+    {
+      "name": "RFC 9457 Problem Details",
+      "type": "Standard",
+      "description": "Standard error format: type, title, status, detail, instance + extensions. application/problem+json. Obsoletes RFC 7807."
+    },
+    {
+      "name": "Idempotency",
+      "type": "Concept",
+      "description": "Same request = same result. GET/PUT/DELETE natural. POST needs Idempotency-Key."
+    },
+    {
+      "name": "Idempotency Key",
+      "type": "Pattern",
+      "description": "UUID in Idempotency-Key header. Server caches result. Retry returns cached. Stripe/PayPal pattern."
+    },
+    {
+      "name": "Rate Limiting",
+      "type": "Concept",
+      "description": "X-RateLimit-Limit/Remaining/Reset headers. 429 with Retry-After. Token bucket, sliding window algorithms."
+    },
+    {
+      "name": "Token Bucket Algorithm",
+      "type": "Concept",
+      "description": "Tokens refill at fixed rate, requests consume tokens. Allows controlled bursts."
+    },
+    {
+      "name": "Exponential Backoff",
+      "type": "Pattern",
+      "description": "Wait 1s, 2s, 4s, 8s with jitter. Prevents thundering herd. For 429, 503, 500."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Track failures → open circuit → half-open test → close. Prevents cascading failures."
+    },
+    {
+      "name": "Input Validation",
+      "type": "Concept",
+      "description": "Validate at boundary, return ALL errors at once, whitelist over blacklist, sanitize for injection."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Idempotency",
+      "target": "Idempotency Key",
+      "relation": "uses",
+      "description": "POST uses Idempotency-Key header for safe retries."
+    },
+    {
+      "source": "Rate Limiting",
+      "target": "Token Bucket Algorithm",
+      "relation": "uses",
+      "description": "Token bucket is a common rate limiting implementation."
+    },
+    {
+      "source": "Exponential Backoff",
+      "target": "Rate Limiting",
+      "relation": "enables",
+      "description": "Exponential backoff is the recommended retry strategy after 429."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "Exponential Backoff",
+      "relation": "extends",
+      "description": "Circuit breaker adds failure tracking on top of retry logic."
+    }
+  ]
+}

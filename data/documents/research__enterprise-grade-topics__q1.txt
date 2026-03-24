@@ -1,0 +1,154 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Enterprise-Grade Topics
+SUB-QUESTION: What are enterprise architecture patterns and scalability strategies (distributed systems, high availability, horizontal/vertical scaling, load balancing, caching strategies, database sharding)?
+PROCESSED: 2026-03-03T20:00:00Z
+============================================================
+
+## Enterprise Architecture Patterns
+
+### Layered Architecture (N-Tier)
+- Components in horizontal layers: presentation, business logic, data access
+- Components communicate only with adjacent layers
+- Easy to understand, low complexity
+- Limited scalability (vertical scaling typical)
+- Best for: traditional enterprise apps with complex business rules but simple scalability (banking systems)
+
+### Microservices Architecture
+- Small independent services with specific business capabilities
+- Loosely coupled, independently deployable, own data storage
+- Communicate via REST, gRPC, messaging
+- High scalability: targeted scaling of individual services
+- High operational complexity, requires mature DevOps
+- Network latency, distributed transactions challenging
+- Best for: large apps with diverse functionalities (e-commerce)
+
+### Event-Driven Architecture
+- Components communicate via events, not direct calls
+- Asynchronous, loose coupling, publish-subscribe
+- Excels at high-throughput real-time processing
+- Eventual consistency challenges, complex event infrastructure
+- Best for: real-time data processing, reactive systems (trading platforms)
+
+### Service-Oriented Architecture (SOA)
+- Business-aligned services with well-defined interfaces
+- Enterprise Service Bus (ESB) for mediation
+- More coarse-grained than microservices
+- ESB can become bottleneck; declining in favor of microservices
+- Best for: enterprises sharing services across applications
+
+### Domain-Driven Design (DDD)
+- Bounded contexts with clear boundaries
+- Ubiquitous language shared by developers and domain experts
+- Guides architectural decisions, not an architecture itself
+- Best for: complex business domains (healthcare, finance)
+
+### Hexagonal Architecture (Ports & Adapters)
+- Core logic isolated from external concerns via ports/adapters
+- High testability through dependency mocking
+- Supports technology evolution independently
+- Best for: systems with many external integrations
+
+### CQRS (Command Query Responsibility Segregation)
+- Separate read and write models for independent optimization
+- Often paired with Event Sourcing for audit trails
+- Dramatic read performance for high read-to-write ratios
+- High complexity in synchronization, eventual consistency
+- Best for: analytics, reporting, complex domain models
+
+### Comparative Summary
+| Pattern | Scalability | Flexibility | Complexity |
+|---------|------------|-------------|-----------|
+| Layered | Moderate | Low | Low |
+| Microservices | High | High | High |
+| Event-Driven | High | High | High |
+| SOA | Moderate | Moderate | Moderate |
+| DDD | Moderate | High | Moderate |
+| Hexagonal | Moderate | High | Moderate |
+| CQRS | High | Moderate | High |
+
+## Scalability Strategies
+
+### Vertical Scaling (Scale Up)
+- Upgrade hardware: more CPU, RAM, faster SSDs
+- Simple but hits hardware limits
+- Creates single point of failure
+- Good for quick capacity bumps
+
+### Horizontal Scaling (Scale Out)
+- Distribute load across multiple commodity servers
+- No hard limit on capacity
+- Provides fault tolerance, geographic distribution
+- Cost efficient but more complex architecture
+
+### Real-World Scaling Progression
+- 0-10K users: single server
+- 10K-100K: separate database server
+- 100K-500K: add caching layer
+- 500K-2M: multiple stateless app servers + load balancer
+- 2M-10M: read replicas
+- 10M+: database sharding
+
+## Caching Strategies
+
+### Cache-Aside (Lazy Loading)
+- App checks cache first, falls back to DB on miss
+- Most common pattern. Redis single instance: 100K+ ops/sec
+- Best for read-heavy apps where misses are acceptable
+
+### Write-Through
+- Writes go to cache and database simultaneously
+- Consistent but slower writes (double write)
+
+### Write-Behind (Write-Back)
+- Writes go to cache first, async to database
+- Fast writes but risk of data loss on cache failure
+
+### Read-Through
+- Cache automatically loads from database on miss
+- Simpler app code, cache manages loading
+
+### Cache Prefetching
+- Proactively load cache based on predicted access patterns
+- Reduces cold-start misses
+
+## Database Sharding
+
+### Strategies
+- **Hash-based**: Hash function distributes keys across shards. Balanced distribution. Redis uses 16,384 hash slots.
+- **Range-based**: Partition by value ranges (e.g., A-M, N-Z). Simple but can cause hot spots.
+- **Directory-based**: Lookup table maps keys to shards. Flexible but lookup adds latency.
+
+### Trade-offs
+- Distributes both reads AND writes (unlike read replicas)
+- Complicates cross-shard queries and transactions
+- Resharding when adding nodes is complex
+- Use when read replicas aren't sufficient (>10M users or write-heavy)
+
+### Read Replicas
+- Suitable when read-to-write ratio >10:1
+- Primary handles writes; replicas serve reads
+- Replication lag causes stale reads (eventual consistency)
+
+## High Availability Patterns
+- Redundancy at hardware, software, and network levels
+- Load balancing distributes traffic (round-robin, least connections, weighted)
+- Circuit breakers prevent cascading failures
+- Health checks and auto-recovery
+- Multi-AZ and multi-region deployment
+- Containers + Kubernetes for self-healing
+- Locality-aware data placement
+
+## Load Balancing
+- **Round-Robin**: Simple rotation. Equal distribution.
+- **Least Connections**: Route to server with fewest active connections.
+- **Weighted**: Assign weights based on server capacity.
+- **IP Hash**: Same client always routes to same server (session affinity).
+- **Layer 4 (TCP)**: Fast, transport-level routing.
+- **Layer 7 (HTTP)**: Content-based routing, more flexible.
+
+## References
+- vfunction.com — Enterprise software architecture patterns
+- algomaster.io — Scalability system design guide
+- redis.io — Redis cluster architecture and sharding
+- geeksforgeeks.org — High availability design patterns

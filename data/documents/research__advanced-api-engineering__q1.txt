@@ -1,0 +1,96 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced API Engineering
+SUB-QUESTION: Q1 - What are the major API paradigms (REST, GraphQL, gRPC, tRPC, AsyncAPI, Webhooks) and how do they compare?
+PROCESSED: 2026-03-03
+============================================================
+
+## API Paradigms Comparison
+
+### REST (Representational State Transfer)
+- **Type**: Synchronous, resource-oriented
+- **Protocol**: HTTP/1.1 or HTTP/2
+- **Data Format**: JSON (primarily), XML
+- **Strengths**: Universal adoption, simple mental model, excellent caching (HTTP-native), mature tooling, stateless, great for public APIs
+- **Weaknesses**: Over-fetching/under-fetching data, no built-in real-time support, multiple round trips for complex data needs, versioning challenges
+- **Best For**: Public APIs, CRUD-heavy applications, web services, mobile backends, microservices communication
+- **Adoption**: Most widely used API paradigm; virtually every programming language has HTTP client support
+
+### GraphQL
+- **Type**: Synchronous, query-based
+- **Protocol**: HTTP (typically POST)
+- **Data Format**: JSON (response), GraphQL SDL (schema/queries)
+- **Strengths**: Client-specified data shapes eliminate over/under-fetching, single endpoint, strong type system via SDL, introspection, great developer experience
+- **Weaknesses**: Complex caching (no HTTP-native caching), N+1 query problems, security complexity (query depth/cost limits needed), steeper learning curve, server-side complexity
+- **Best For**: Complex data relationships, mobile apps needing bandwidth efficiency, BFF (Backend for Frontend) patterns, data aggregation layers
+- **Key Tools**: Apollo, Relay, Hasura, graphql-yoga, Pothos
+- **Federation**: Apollo Federation and similar tools enable composing multiple GraphQL services into a unified graph — critical for large organizations
+
+### gRPC (Google Remote Procedure Call)
+- **Type**: Synchronous and streaming
+- **Protocol**: HTTP/2 (mandatory)
+- **Data Format**: Protocol Buffers (binary, schema-first)
+- **Strengths**: Extremely fast (binary serialization, HTTP/2 multiplexing), bi-directional streaming, strong contracts via .proto files, code generation for 11+ languages, deadline propagation, built-in load balancing
+- **Weaknesses**: Not browser-native (requires gRPC-Web proxy or Connect protocol), binary format not human-readable, less tooling than REST, requires HTTP/2
+- **Best For**: Internal microservice communication, high-performance systems, real-time streaming, polyglot environments
+- **Key Tools**: protoc, buf, gRPC-Gateway (REST transcoding), Connect (browser-compatible gRPC)
+- **Performance**: Up to 10x faster than REST for serialization/deserialization in benchmarks
+
+### tRPC
+- **Type**: Synchronous, end-to-end type-safe RPC
+- **Protocol**: HTTP
+- **Data Format**: JSON
+- **Strengths**: Full-stack TypeScript type safety without code generation, zero-config API contracts, automatic type inference from server to client, minimal boilerplate
+- **Weaknesses**: TypeScript-only ecosystem, tightly couples frontend and backend, not suitable for public APIs, limited to monorepo or shared-type setups
+- **Best For**: Full-stack TypeScript applications, Next.js/Nuxt apps, internal tools, rapid prototyping
+- **Key Tools**: @trpc/server, @trpc/client, @trpc/react-query, SuperJSON
+- **Note**: "tRPC achieves what GraphQL promised—type-safe data fetching—but only within the TypeScript ecosystem"
+
+### AsyncAPI / Event-Driven APIs
+- **Type**: Asynchronous, event-driven
+- **Protocol**: AMQP, MQTT, Kafka, WebSocket, NATS, Redis Streams
+- **Data Format**: JSON, Avro, Protobuf (schema-first recommended)
+- **Strengths**: Decoupled producers/consumers, natural fit for event sourcing and CQRS, high throughput, resilience through message queues, temporal decoupling
+- **Weaknesses**: Complex debugging, eventual consistency challenges, message ordering issues, harder to test, requires message broker infrastructure
+- **Best For**: Event-driven architectures, IoT, real-time notifications, data pipelines, saga patterns, inter-service events
+- **AsyncAPI Spec**: Standardizes documentation of event-driven APIs (analogous to OpenAPI for REST)
+
+### Webhooks
+- **Type**: Asynchronous, push-based callbacks
+- **Protocol**: HTTP (POST callbacks)
+- **Data Format**: JSON (typically)
+- **Strengths**: Simple push model, reduces polling, real-time notifications, easy to implement on sender side
+- **Weaknesses**: No delivery guarantee without retry logic, receiver must be publicly reachable, security challenges (signature verification needed), no standardized spec (though Standard Webhooks initiative exists)
+- **Best For**: Third-party integrations, payment notifications (Stripe, PayPal), CI/CD triggers, CMS updates, SaaS event notifications
+- **Security**: HMAC signature verification is essential; use shared secrets and timestamp validation
+
+## Decision Framework by Use Case
+
+| Use Case | Recommended Paradigm |
+|----------|---------------------|
+| Public API for third parties | REST |
+| Complex data fetching (mobile) | GraphQL |
+| Internal microservice calls | gRPC |
+| Full-stack TypeScript app | tRPC |
+| Event-driven system | AsyncAPI / Message Queues |
+| Third-party notifications | Webhooks |
+| Real-time bidirectional | gRPC Streaming or WebSocket |
+| IoT device communication | MQTT (via AsyncAPI) |
+| Data aggregation layer | GraphQL Federation |
+| High-throughput data pipeline | Kafka (via AsyncAPI) |
+
+## Hybrid Approaches (2025-2026 Trend)
+
+Modern architectures increasingly combine paradigms:
+- **REST + WebSocket**: REST for CRUD, WebSocket for real-time updates
+- **GraphQL + gRPC**: GraphQL as BFF aggregating gRPC microservices
+- **REST + AsyncAPI**: REST for commands, events for notifications
+- **gRPC-Gateway**: Expose gRPC services as REST APIs for external consumers
+- **Connect Protocol**: Browser-compatible gRPC that degrades to HTTP/1.1
+
+REFERENCES:
+- WunderGraph API paradigm comparison: https://wundergraph.com/blog/comparing_api_architectural_styles_graphql_vs_rest_vs_grpc_vs_rpc
+- tRPC documentation: https://trpc.io
+- AsyncAPI specification: https://www.asyncapi.com
+- gRPC official: https://grpc.io
+- Connect protocol: https://connectrpc.com

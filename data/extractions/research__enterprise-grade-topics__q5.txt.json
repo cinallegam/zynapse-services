@@ -1,0 +1,100 @@
+{
+  "source": "research__enterprise-grade-topics__q5.txt",
+  "extracted_at": "2026-03-03T20:00:00Z",
+  "entities": [
+    {
+      "name": "Immutable Audit Trail",
+      "type": "Pattern",
+      "description": "WORM storage, append-only, cryptographic chaining. Log who/what/when/where/outcome. Cannot be altered."
+    },
+    {
+      "name": "Data Classification",
+      "type": "Concept",
+      "description": "Public, Internal, Confidential, Restricted. Each level: encryption, access, logging, retention requirements."
+    },
+    {
+      "name": "GDPR",
+      "type": "Standard",
+      "description": "EU data protection. 4% fines. Right to erasure. 72hr breach notice. Privacy by Design."
+    },
+    {
+      "name": "SOC 2",
+      "type": "Standard",
+      "description": "Trust Service Criteria. Type I/II. 1-year log retention. RBAC, MFA, encryption required."
+    },
+    {
+      "name": "HIPAA",
+      "type": "Standard",
+      "description": "PHI protection. 6-year retention. Security/Privacy/Breach rules. BAA required."
+    },
+    {
+      "name": "ISO 27001",
+      "type": "Standard",
+      "description": "ISMS. 93 Annex A controls. Risk assessment. 3-year recertification."
+    },
+    {
+      "name": "Change Management",
+      "type": "Concept",
+      "description": "ITIL: standard/normal/emergency changes. CAB approval. PR reviews. CI/CD gates. Rollback plans."
+    },
+    {
+      "name": "Data Lifecycle Management",
+      "type": "Concept",
+      "description": "Create → Store → Use → Share → Archive → Destroy. Crypto-shredding. Legal hold."
+    },
+    {
+      "name": "OPA",
+      "type": "Technology",
+      "description": "Open Policy Agent. CNCF graduated. Policy as code (Rego). K8s admission, API authz."
+    },
+    {
+      "name": "Vanta",
+      "type": "Technology",
+      "description": "Automated compliance: SOC 2, HIPAA, ISO 27001, GDPR. Continuous monitoring."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Immutable Audit Trail",
+      "target": "SOC 2",
+      "relation": "implements",
+      "description": "Audit trails satisfy SOC 2 logging requirements."
+    },
+    {
+      "source": "Immutable Audit Trail",
+      "target": "HIPAA",
+      "relation": "implements",
+      "description": "Audit trails satisfy HIPAA PHI access logging."
+    },
+    {
+      "source": "Data Classification",
+      "target": "Immutable Audit Trail",
+      "relation": "uses",
+      "description": "Confidential/Restricted data requires full audit trail."
+    },
+    {
+      "source": "Data Lifecycle Management",
+      "target": "Data Classification",
+      "relation": "uses",
+      "description": "Classification determines lifecycle policies."
+    },
+    {
+      "source": "Compliance Automation",
+      "target": "OPA",
+      "relation": "uses",
+      "description": "OPA enforces policy-as-code in CI/CD and K8s."
+    },
+    {
+      "source": "Compliance Automation",
+      "target": "Vanta",
+      "relation": "uses",
+      "description": "Vanta automates compliance monitoring."
+    },
+    {
+      "source": "Change Management",
+      "target": "Compliance Automation",
+      "relation": "uses",
+      "description": "Change management integrates with CI/CD compliance gates."
+    }
+  ]
+}

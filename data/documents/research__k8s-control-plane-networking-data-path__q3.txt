@@ -1,0 +1,160 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes Control Plane Networking & Data Path Internals
+SUB-QUESTION: How does the Pod data path work end-to-end? (CNI chain, veth pairs, bridge/routing, cross-node packet flow)
+PROCESSED: 2026-02-22
+============================================================
+
+## POD DATA PATH END-TO-END
+
+### Kubernetes Networking Model (Three Fundamental Rules)
+1. Every Pod gets a unique IP address
+2. Pod-to-Pod communication without NAT (flat network)
+3. The IP a Pod sees for itself is the same IP others see
+
+### Network Namespaces
+- Each Pod runs in its own Linux network namespace
+- The host (node) has a root network namespace
+- Network namespaces provide isolation: each Pod has its own interfaces, routing table, iptables rules
+
+---
+
+### CNI (Container Network Interface) Plugin Chain
+
+**CNI Specification Operations:**
+- `ADD`: Called when a Pod is created — sets up networking
+- `DEL`: Called when a Pod is deleted — tears down networking
+- `CHECK`: Validates that networking is still correctly configured
+- `VERSION`: Reports supported CNI spec versions
+
+**Plugin Chain Execution (on Pod creation):**
+1. kubelet detects new Pod scheduled to this node
+2. kubelet calls CRI (Container Runtime Interface) to create containers
+3. CRI creates the Pod's network namespace
+4. CRI invokes the CNI plugin chain defined in `/etc/cni/net.d/`
+5. CNI plugin performs:
+   a. Creates a veth pair (virtual ethernet cable)
+   b. Places one end (`eth0`) in Pod's namespace
+   c. Attaches other end to host network (bridge or direct routing)
+   d. Calls IPAM plugin to allocate an IP address
+   e. Configures IP address on Pod's eth0
+   f. Sets up routing rules in Pod namespace and on host
+6. Pod is now connected to the cluster network
+
+**IPAM (IP Address Management):**
+- Each node gets a Pod CIDR (e.g., 10.244.1.0/24)
+- IPAM plugin allocates IPs from the node's CIDR range
+- Common IPAM plugins: host-local (file-based), calico-ipam (etcd/API-backed)
+- Supports IPv4, IPv6, and dual-stack
+
+---
+
+### Veth Pairs (Virtual Ethernet)
+
+**What they are:**
+- A pair of virtual network interfaces connected like a cable
+- Packets sent to one end appear at the other end
+- One end in the Pod namespace (typically `eth0`), other end on the host
+
+**Creation process:**
+1. `ip link add veth-pod type veth peer name eth0` — create the pair
+2. Move `eth0` into the Pod's network namespace
+3. Assign IP address to `eth0` inside Pod
+4. Attach host-side `veth-pod` to a bridge (bridge mode) or configure routing (routed mode)
+5. Bring up both interfaces
+
+---
+
+### Same-Node Pod-to-Pod Communication
+
+**Bridge Mode (Flannel, kindnet):**
+```
+Pod A (eth0) → veth-A → cni0 bridge → veth-B → Pod B (eth0)
+```
+- The cni0 bridge acts as a virtual L2 switch
+- ARP resolution happens on the bridge
+- No encapsulation, no routing — pure L2 switching
+- Extremely fast (microseconds)
+
+**Routed Mode (Calico):**
+```
+Pod A (eth0) → veth-A → host routing table → veth-B → Pod B (eth0)
+```
+- No bridge involved — uses L3 routing
+- Host has routes like: `10.244.1.5 dev cali-veth-B scope link`
+- Proxy ARP on veth interfaces makes this work
+- Slightly more efficient than bridge mode
+
+---
+
+### Cross-Node Pod-to-Pod Communication
+
+Three main approaches based on CNI plugin:
+
+#### 1. Overlay: VXLAN Encapsulation
+```
+Pod A (Node 1) → veth-A → cni0 bridge → VTEP (VXLAN Tunnel Endpoint)
+  → Encapsulate: [Outer IP: Node1→Node2 | UDP:4789 | VXLAN Header | Inner: PodA→PodB]
+  → Physical network (routed by Node IPs)
+  → Node 2 VTEP → Decapsulate → cni0 bridge → veth-B → Pod B
+```
+- Overhead: ~50 bytes per packet (outer Ethernet + IP + UDP + VXLAN headers)
+- Works across any L3 network (including cloud)
+- CPU cost for encapsulation/decapsulation
+- Used by: Flannel (default), Calico (optional), Weave Net
+
+#### 2. Overlay: IP-in-IP Encapsulation
+```
+Pod A (Node 1) → veth-A → host routing
+  → Encapsulate: [Outer IP: Node1→Node2 | Protocol 4 | Inner IP: PodA→PodB]
+  → Physical network
+  → Node 2 → Decapsulate → routing → veth-B → Pod B
+```
+- Overhead: ~20 bytes per packet (outer IP header only)
+- Simpler than VXLAN, lower overhead
+- Used by: Calico (default for cross-subnet)
+
+#### 3. Native Routing: BGP
+```
+Pod A (Node 1) → veth-A → host routing table
+  → [IP: PodA→PodB] (no encapsulation)
+  → Node routing → ToR switch (knows Pod CIDRs via BGP)
+  → Network fabric routes to Node 2
+  → Node 2 routing → veth-B → Pod B
+```
+- Zero overhead — native IP routing
+- Requires network infrastructure support (BGP peering with ToR switches)
+- Best performance and full packet visibility
+- Used by: Calico (with BGP peering), Cilium (with BGP)
+
+---
+
+### Performance Comparison of Cross-Node Approaches
+
+| Aspect | BGP (Native) | IP-in-IP | VXLAN |
+|--------|-------------|----------|-------|
+| Per-packet overhead | 0 bytes | ~20 bytes | ~50 bytes |
+| CPU cost | Minimal | Moderate | Significant |
+| Latency | Lowest | Moderate | Higher |
+| Network visibility | Full Pod IPs visible | Obscured (tunnel) | Obscured (tunnel) |
+| Network requirements | BGP-capable fabric | L3 connectivity | L3 connectivity |
+| MTU impact | None | -20 bytes | -50 bytes |
+| Best for | On-prem, perf-critical | Hybrid/mixed | Cloud, universal |
+
+---
+
+### Conntrack and Netfilter in the Data Path
+
+When kube-proxy is in use (iptables/nftables mode), packets also traverse:
+1. **PREROUTING chain** (netfilter): DNAT for Service IP → Pod IP translation
+2. **conntrack**: Connection tracking table records the NAT translation
+3. **FORWARD chain**: Packet forwarded to destination
+4. **POSTROUTING chain**: SNAT if needed (e.g., for NodePort traffic)
+
+Return packets use conntrack entries to reverse the NAT transparently.
+
+### References
+- https://www.tigera.io/learn/guides/kubernetes-networking/kubernetes-cni/
+- https://www.tigera.io/blog/when-to-use-bgp-vxlan-or-ip-in-ip-a-practical-guide-for-kubernetes-networking/
+- https://medium.com/@rifewang/overview-of-kubernetes-cni-network-models-veth-bridge-overlay-bgp-ea9bfa621d32
+- https://www.tkng.io/cni/

@@ -1,0 +1,103 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: DevOps & CI/CD
+SUB-QUESTION: What are the CI/CD pipeline architectures and best practices (continuous integration, continuous delivery vs deployment, pipeline stages, trunk-based development, feature flags, artifact management)?
+PROCESSED: 2026-03-03T19:00:00Z
+============================================================
+
+## CI/CD Pipeline Architecture
+
+### Continuous Integration (CI)
+- Developers merge code to shared branch frequently (daily or more)
+- Each merge triggers automated build and test suite
+- Immediate feedback on integration issues
+- Prevents "integration hell" from long-lived branches
+- Requires: version control, automated build, automated tests, fast feedback
+
+### Continuous Delivery vs Continuous Deployment
+
+**Continuous Delivery**
+- Every change is potentially releasable to production
+- Deployment to production requires manual approval
+- Release is a business decision, not a technical one
+- Build → Test → Stage → Manual Gate → Production
+
+**Continuous Deployment**
+- Every change that passes automated tests goes to production automatically
+- No manual gates — fully automated pipeline
+- Requires high test coverage and confidence
+- Build → Test → Stage → Auto-deploy to Production
+
+### Pipeline Stages (Typical)
+
+1. **Source**: Code commit triggers pipeline (webhook, polling)
+2. **Build**: Compile code, generate artifacts, container image build
+3. **Unit Test**: Fast tests (seconds-minutes). Run on every commit.
+4. **Integration Test**: Test service interactions. Slower. May use test doubles.
+5. **Security Scan**: SAST, SCA, secret detection, container scan
+6. **Quality Gate**: Code coverage thresholds, linting, static analysis
+7. **Artifact Publish**: Push to registry (container, npm, Maven, PyPI)
+8. **Deploy to Staging**: Deploy to staging/QA environment
+9. **E2E / Smoke Test**: Full stack tests against staging
+10. **Deploy to Production**: Canary, blue-green, or rolling deployment
+11. **Post-deploy Verification**: Health checks, smoke tests, metric monitoring
+12. **Rollback**: Automated or manual rollback on failure
+
+### Trunk-Based Development (TBD)
+- All developers merge small, frequent changes to a single main branch (trunk)
+- Short-lived feature branches (hours to 1-2 days max), not long-lived
+- Codebase always in a releasable state
+- Eliminates "merge hell" from divergent branches
+- Requires: strong CI, feature flags, comprehensive automated tests
+- Contrast: Gitflow (long-lived develop/release/feature branches) — being abandoned in favor of TBD
+
+### Feature Flags (Feature Toggles)
+- Deploy code with features hidden behind flags
+- Enable/disable features without deployment
+- Progressive rollout: 1% → 10% → 50% → 100%
+- Types: release toggles, experiment toggles, ops toggles, permission toggles
+- Enable trunk-based development by decoupling deployment from release
+- Tools: LaunchDarkly, Unleash (open-source), Split, Flagsmith, Flipt
+
+**Feature Flag Lifecycle:**
+1. Create flag (default: off)
+2. Develop behind flag
+3. Merge to trunk (flag still off in production)
+4. Enable for internal users / QA
+5. Progressive rollout to users
+6. Clean up: remove flag and dead code path
+
+### Artifact Management
+- Store build outputs (container images, JARs, npm packages, binaries)
+- Immutable artifacts: same artifact promoted through environments
+- Never rebuild for different environments — configure, don't rebuild
+- Version with semantic versioning or commit SHA
+- Sign artifacts (Sigstore/Cosign) for supply chain security
+- Registries: Harbor, JFrog Artifactory, Nexus, GitHub Packages, AWS ECR, GCP AR
+
+### Pipeline Patterns
+
+**Fan-out/Fan-in**: Parallel stages then merge results
+**Diamond**: Test in parallel on multiple OS/architectures, then merge
+**Monorepo Pipeline**: Detect changed paths, run only affected service pipelines
+**Multi-repo Pipeline**: Separate pipeline per service, coordinate deployments
+**Promotion Pipeline**: Same artifact promoted: dev → staging → production
+
+### Pipeline as Code
+- Define pipelines in version-controlled YAML/code
+- Jenkinsfile, .github/workflows, .gitlab-ci.yml, Tekton pipelines
+- Review pipeline changes like code (PRs)
+- Reusable templates and shared libraries
+
+### Environment Management
+- Ephemeral environments: spin up per PR, tear down on merge
+- Preview environments: full stack per PR for review
+- Staging: production-like for final validation
+- Production: multiple deployment strategies (canary, blue-green, rolling)
+- Environment parity: dev/staging/prod should be as similar as possible
+
+### References
+- atlassian.com/continuous-delivery — CD guide
+- featbit.co — Feature flags with trunk-based development
+- jetbrains.com/teamcity/ci-cd-guide — CI/CD concepts
+- atmosly.com — CI/CD explained

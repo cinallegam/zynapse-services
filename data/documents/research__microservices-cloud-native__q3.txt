@@ -1,0 +1,120 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Microservices & Cloud Native
+SUB-QUESTION: How do you handle data management in microservices (database per service, saga pattern, event sourcing, CQRS, eventual consistency)?
+PROCESSED: 2026-03-03T17:00:00Z
+============================================================
+
+## Data Management in Microservices
+
+### Database per Service Pattern
+- Each microservice owns its data store — no shared databases
+- Enables independent technology choices (polyglot persistence): SQL, NoSQL, graph, time-series
+- Ensures loose coupling — services can't directly access each other's data
+- Drawback: querying across services is complex, requires API Composition or CQRS
+- Drawback: maintaining data consistency across services requires Saga or event-driven patterns
+
+### Saga Pattern
+- Implements distributed transactions as a sequence of local transactions
+- Each step updates its own database and publishes a message/event triggering the next step
+- If a step fails, compensating transactions undo previous changes (manual rollback design)
+- Addresses the problem of maintaining data consistency without distributed transactions (no 2PC)
+
+**Choreography-based Saga**
+- Services publish domain events that trigger subsequent local transactions in other services
+- Decentralized — no single coordinator
+- Pros: simple for few steps, loose coupling
+- Cons: hard to understand flow, risk of circular dependencies, difficult to add steps
+- Works well for: simple workflows with 2-4 services
+
+**Orchestration-based Saga**
+- Central orchestrator instructs participants which local transactions to execute
+- Orchestrator manages the workflow state machine
+- Pros: easier to understand, no circular dependencies, separation of concerns
+- Cons: centralized logic, orchestrator can become a bottleneck/single point of failure
+- Works well for: complex workflows with many services
+
+**Implementation Considerations**
+- Services must atomically update databases AND publish events — use Transactional Outbox pattern
+- Compensating transactions must be idempotent (may execute multiple times)
+- Saga execution lacks ACID isolation — must handle anomalies (dirty reads, lost updates)
+- Countermeasures: semantic locks, commutative updates, pessimistic/optimistic locking, re-reading values
+
+### Event Sourcing Pattern
+- Persists business entities as a sequence of state-changing events (append-only event log)
+- Instead of storing current state, stores every change as an immutable event
+- Current state reconstructed by replaying events from the beginning (or from a snapshot)
+- Event store serves as both database and message broker
+
+**Benefits**
+- 100% reliable audit log of all changes
+- Temporal queries: reconstruct entity state at any past point in time
+- Events are naturally published when state changes — enables reliable event-driven communication
+- Avoids object-relational impedance mismatch
+- Facilitates monolith-to-microservices migration
+
+**Drawbacks**
+- Steep learning curve — unfamiliar programming paradigm
+- Event store querying is complex — need CQRS for efficient reads
+- Must handle eventually consistent data
+- Event schema evolution is challenging (versioning events)
+- Snapshots needed for entities with many events (performance)
+
+**Related Technologies**
+- Event stores: EventStoreDB, Apache Kafka (as event log), AWS DynamoDB Streams
+- Frameworks: Axon Framework (Java), EventFlow (.NET), Commanded (Elixir)
+
+### CQRS (Command Query Responsibility Segregation)
+- Separates read and write models into distinct pathways
+- Command side: handles writes (creates, updates, deletes) — optimized for consistency
+- Query side: handles reads — optimized for query performance with denormalized views
+- Read models can be in different databases/formats (SQL, Elasticsearch, Redis, graph DB)
+
+**Why CQRS + Event Sourcing**
+- Event sourcing makes writes efficient (append-only) but reads inefficient (replay)
+- CQRS provides efficient read models by projecting events into optimized query views
+- Together: events are the single source of truth, projections create materialized views
+- Projection rebuilding: replay all events to rebuild any read model from scratch
+
+**When to Use CQRS**
+- Read/write workloads have different scaling needs
+- Complex domain with event sourcing
+- Need multiple read model representations
+- High-performance read requirements
+
+**When NOT to Use CQRS**
+- Simple CRUD applications
+- Small teams — adds significant complexity
+- Strong consistency requirements without tolerance for eventual consistency
+
+### Eventual Consistency
+- Data changes propagate asynchronously — all replicas converge to the same state over time
+- Trades strong consistency for availability and partition tolerance (CAP theorem)
+- Essential in microservices: services own their data, cross-service consistency is eventual
+- Techniques: event-driven updates, change data capture (CDC), materialized views
+
+### Change Data Capture (CDC)
+- Captures database changes (inserts, updates, deletes) and publishes them as events
+- **Debezium**: Leading CDC platform. Connectors for MySQL, PostgreSQL, MongoDB, SQL Server
+- Log-based CDC: reads database transaction log (WAL in PostgreSQL, binlog in MySQL)
+- Alternative to dual-write (updating DB and publishing event separately)
+- Solves the problem of reliably propagating state changes between services
+
+### Transactional Outbox Pattern
+- Write domain event to an outbox table within the same database transaction as the data change
+- A separate process (message relay) reads the outbox and publishes events to message broker
+- Ensures atomicity: data change and event publication happen together
+- Implementation: polling publisher or transaction log tailing (CDC)
+
+### Two-Phase Commit (2PC) — Generally Avoided
+- Distributed transaction protocol: prepare phase → commit/abort phase
+- Problems: blocking, coordinator single point of failure, reduced availability
+- Not recommended for microservices — use Saga pattern instead
+- Still used within a single service for database + cache consistency
+
+### References
+- microservices.io/patterns/data/saga.html
+- microservices.io/patterns/data/event-sourcing.html
+- debezium.io — Event Sourcing vs CDC comparison
+- docs.aws.amazon.com/prescriptive-guidance — Event sourcing pattern
+- Chris Richardson — Microservices Patterns (book)

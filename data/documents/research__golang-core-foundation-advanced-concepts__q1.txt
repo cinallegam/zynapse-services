@@ -1,0 +1,214 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Golang – Core Foundation & Advanced Concepts
+SUB-QUESTION: Q1 - Go core language fundamentals: type system, structs, interfaces, slices, maps, error handling, module system
+PROCESSED: 2026-03-03
+============================================================
+
+## GO TYPE SYSTEM
+
+Go is a statically typed, compiled language with a type system designed to prevent unchecked runtime type errors. Types fall into several categories:
+
+### Basic Types
+- Boolean: bool
+- Numeric: int, int8, int16, int32, int64, uint, uint8-64, float32, float64, complex64, complex128
+- String: string (immutable UTF-8 byte sequences)
+- Byte: byte (alias for uint8)
+- Rune: rune (alias for int32, represents a Unicode code point)
+
+### Composite Types
+- Arrays: Fixed-length, value types; size is part of the type ([10]int ≠ [20]int)
+- Slices: Dynamic-length reference to underlying array; most common sequence type
+- Maps: Hash table; reference type; key must be comparable
+- Structs: Named collection of typed fields; value types
+- Channels: Typed conduit for goroutine communication
+
+### Reference Types
+- Pointers: *T holds address of T value
+- Slices: Header (pointer, length, capacity) referencing backing array
+- Maps: Reference to hash table
+- Channels: Reference to channel structure
+- Functions: First-class values
+- Interfaces: Two-word value (type pointer + data pointer)
+
+### Type System Rules
+- No implicit type conversion — must be explicit
+- Named types create distinct types even with same underlying type
+- Type assertion: value.(Type) extracts concrete type from interface
+- Type switch: switch v := value.(type) for multi-type dispatch
+- Zero values: every type has a zero value (0, "", nil, false, etc.)
+
+## STRUCTS
+
+Structs are the primary mechanism for creating custom data types in Go:
+
+```go
+type Person struct {
+    Name    string
+    Age     int
+    Address *Address  // Pointer to another struct
+}
+```
+
+KEY PROPERTIES:
+- Value types (copied on assignment)
+- Fields accessed with dot notation
+- Can have methods with receiver (value or pointer receiver)
+- Support embedding (composition over inheritance)
+- Exported fields start with uppercase; unexported with lowercase
+- Struct tags provide metadata: `json:"name"` `db:"user_name"`
+- Composite literals for initialization: Person{Name: "Alice", Age: 30}
+
+### Embedding (Composition)
+```go
+type ReadWriter struct {
+    *bufio.Reader  // Embedded — methods promoted
+    *bufio.Writer
+}
+```
+- Methods of embedded types are promoted to the outer type
+- Provides "is-a" behavior without inheritance
+- Multiple embedding supported
+- Shadowing: outer method overrides embedded method with same name
+
+## INTERFACES
+
+Go interfaces define behavior through method sets — structural (implicit) typing:
+
+```go
+type Reader interface {
+    Read(p []byte) (n int, err error)
+}
+```
+
+KEY PROPERTIES:
+- Implicit implementation — no "implements" keyword
+- A type satisfies an interface by implementing all its methods
+- Small interfaces preferred: Reader, Writer, Closer, Stringer
+- One-method interfaces named with -er suffix
+- Interface composition: ReadWriter = Reader + Writer
+- Empty interface (any/interface{}) accepts all types
+- Interface values are two-word: (type, value) — nil interface vs interface holding nil
+- Interfaces enable polymorphism and dependency injection
+
+### Key Standard Library Interfaces
+- io.Reader, io.Writer, io.Closer, io.ReadWriter
+- fmt.Stringer (String() string)
+- error (Error() string)
+- sort.Interface (Len, Less, Swap)
+- encoding.BinaryMarshaler, json.Marshaler
+- http.Handler (ServeHTTP)
+- context.Context
+
+## SLICES
+
+Slices are the workhorse collection type in Go:
+
+```go
+s := make([]int, 0, 10)   // length 0, capacity 10
+s = append(s, 1, 2, 3)     // append grows as needed
+s2 := s[1:3]               // slice of slice (shares backing array)
+```
+
+KEY PROPERTIES:
+- Three-component header: pointer to backing array, length, capacity
+- Passed by value (header copied) but shares underlying array
+- append() may allocate new backing array if capacity exceeded (growth factor ~2x)
+- copy() for independent copy
+- nil slice vs empty slice: both have length 0, but nil is the zero value
+- Slice tricks: delete, insert, filter, reverse — well-known patterns
+- Go 1.21+ added slices package: slices.Sort, slices.Contains, slices.Index, etc.
+
+## MAPS
+
+Maps are hash tables with O(1) average lookup:
+
+```go
+m := make(map[string]int)
+m["key"] = 42
+value, ok := m["key"]  // Comma-ok idiom
+delete(m, "key")
+```
+
+KEY PROPERTIES:
+- Reference type (nil map panics on write, zero-value on read)
+- Keys must be comparable (==, !=)
+- Not safe for concurrent access — use sync.Map or mutex
+- Iteration order is randomized by design
+- Go 1.21+ added maps package: maps.Keys, maps.Values, maps.Clone, etc.
+
+## ERROR HANDLING
+
+Go uses explicit error returns instead of exceptions:
+
+```go
+func Open(name string) (*File, error) {
+    // ...
+    if err != nil {
+        return nil, &PathError{Op: "open", Path: name, Err: err}
+    }
+    return f, nil
+}
+```
+
+### Error Interface
+```go
+type error interface {
+    Error() string
+}
+```
+
+### Error Patterns
+- ALWAYS check errors: if err != nil { return err }
+- Wrap errors with context: fmt.Errorf("opening config: %w", err)
+- errors.Is(err, target): checks if err (or wrapped errs) matches target
+- errors.As(err, &target): finds first error in chain matching target type
+- Custom error types for rich error information (PathError, etc.)
+- Sentinel errors: var ErrNotFound = errors.New("not found")
+- panic/recover for truly unrecoverable situations (not for control flow)
+
+### Defer Statement
+```go
+f, err := os.Open(name)
+if err != nil {
+    return err
+}
+defer f.Close()  // Guaranteed cleanup on function return
+```
+- Deferred calls execute in LIFO order
+- Arguments evaluated at defer time (not execution time)
+- defer + recover = exception handling equivalent
+
+## MODULE SYSTEM
+
+Go modules (since Go 1.11, default since 1.16) manage dependencies:
+
+### go.mod
+```
+module github.com/user/project
+go 1.22
+require (
+    github.com/gin-gonic/gin v1.9.1
+    golang.org/x/sync v0.7.0
+)
+```
+
+### Key Commands
+- go mod init: Initialize new module
+- go mod tidy: Add missing/remove unused dependencies
+- go get: Add/update dependencies
+- go mod vendor: Create vendor directory
+- go mod graph: Print dependency graph
+
+### Key Concepts
+- Semantic Import Versioning: v2+ requires /v2 in import path
+- Minimum Version Selection (MVS): deterministic, reproducible builds
+- go.sum: Cryptographic checksums for integrity
+- GOPROXY: Module proxy for faster, reliable downloads (default: proxy.golang.org)
+- Workspaces (go.work): Multi-module development since Go 1.18
+
+## REFERENCES
+- Go Specification — https://go.dev/ref/spec
+- Effective Go — https://go.dev/doc/effective_go
+- Go Documentation — https://go.dev/doc/
+- Go Blog — https://go.dev/blog/

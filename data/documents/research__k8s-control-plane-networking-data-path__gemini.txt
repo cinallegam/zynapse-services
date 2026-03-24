@@ -1,0 +1,45 @@
+SOURCE: gemini deep research
+TYPE: research complementary perspective
+TOPIC: Kubernetes Control Plane Networking & Data Path Internals
+PROCESSED: 2026-02-22
+============================================================
+
+## GEMINI RESEARCH FINDINGS
+
+### 1. API Server Pipeline
+- Handler Chain: TLS termination → Authentication (X.509, Tokens, OIDC) → Authorization (RBAC, Webhook, ABAC) → Admission Control (Mutating/Validating)
+- Watch Cache: Reduces etcd load by serving watches from an in-memory event history, avoiding direct etcd queries for every watch
+- etcd: Only direct persistent store; uses Protobuf for internal serialization to optimize storage and transmission
+- API server is stateless — all state in etcd, multiple API servers can run for HA
+
+### 2. kube-proxy Modes (Gemini perspective)
+- iptables: Sequential rule matching O(n), slow rule updates (rewrites entire table)
+- IPVS: Hash-table based O(1), supports advanced LB algorithms (Weighted Round Robin, Least Connections, Source Hashing)
+- nftables (Beta in 1.31): Uses verdict maps for O(1) performance, supports incremental updates significantly reducing control plane latency
+- Key insight: nftables treats Services and policies as DATA (sets/maps) not as imperative rule lists
+
+### 3. CNI & Data Path
+- Internal (same-node): veth pairs connect Pod network namespaces to host bridges (cni0)
+- Cross-Node: VXLAN/UDP encapsulation (Overlay) or BGP direct routing (Calico)
+- eBPF (Cilium): Uses tc (traffic control) hooks for ingress/egress
+- Socket-level load balancing via bpf_sk_assign to bypass parts of TCP/IP stack
+- Cilium's socket-level LB intercepts at connect() syscall, rewriting destination before packet construction
+
+### 4. Service Mesh Data Planes
+- Istio Ambient Mode (sidecar-less):
+  - Moves mTLS and L4 to node-level ztunnel (Rust-based DaemonSet)
+  - Optional per-namespace Envoy waypoint proxies for L7 features
+  - Performance: ~4x memory reduction, ~25% CPU overhead reduction vs sidecar model
+- Cilium Service Mesh: Per-node Envoy (not per-pod), eBPF handles L3/L4, Envoy only for L7
+
+### 5. Network Policy Implementation
+- iptables-based: Rule explosion issues at scale (linear with number of policies × endpoints)
+- eBPF-based (Cilium): Linear performance relative to traffic volume, independent of rule count
+- OVS-based: Flow-based but prone to "flow rule explosion" in complex selectors
+- AdminNetworkPolicy and BaselineAdminNetworkPolicy: Cluster-scoped policies (newer API, alpha/beta)
+
+### 6. Key Architectural Insights
+- Watch mechanism is the backbone of Kubernetes reactivity — all components (kubelet, scheduler, controllers, kube-proxy) use watches
+- etcd watch provides the foundation, API server watch cache amplifies it to many clients
+- The shift from iptables → nftables → eBPF represents a progression from imperative rules to data-driven maps to programmable kernel
+- Service mesh evolution: per-pod sidecars → per-node proxies → kernel-level (eBPF) processing

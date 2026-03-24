@@ -1,0 +1,28 @@
+{
+  "source": "research__serialization-protocols__gemini.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {"name": "Protocol Buffers", "type": "Technology", "description": "Google's binary serialization format using TLV encoding and .proto schemas. Dominates microservices via gRPC."},
+    {"name": "Apache Avro", "type": "Technology", "description": "Binary serialization with writer/reader schema resolution. Dominates Big Data and Kafka ecosystems."},
+    {"name": "FlatBuffers", "type": "Technology", "description": "Zero-copy serialization for real-time systems and gaming. Sub-millisecond latency requirements."},
+    {"name": "Cap'n Proto", "type": "Technology", "description": "Zero-serialization format where in-memory representation matches wire format."},
+    {"name": "CBOR", "type": "Standard", "description": "IETF standard binary format optimized for constrained IoT environments."},
+    {"name": "HTTP/3", "type": "Protocol", "description": "QUIC-based transport eliminating TCP head-of-line blocking."},
+    {"name": "QUIC", "type": "Protocol", "description": "UDP-based transport for faster connections and stream independence."},
+    {"name": "MQTT", "type": "Protocol", "description": "Lightweight pub/sub protocol standard for IoT communication."},
+    {"name": "gRPC", "type": "Technology", "description": "High-performance RPC using HTTP/2 + Protocol Buffers. Dominant for microservices."},
+    {"name": "Connect", "type": "Technology", "description": "Modern gRPC alternative with browser and HTTP/1.1 support."},
+    {"name": "tRPC", "type": "Technology", "description": "TypeScript-first RPC with end-to-end type inference, no code generation."},
+    {"name": "Schema Evolution", "type": "Concept", "description": "Practice of modifying schemas while maintaining backward/forward compatibility."},
+    {"name": "Confluent Schema Registry", "type": "Technology", "description": "Centralized schema management enforcing compatibility rules for Avro, Protobuf, JSON Schema."}
+  ],
+  "relationships": [
+    {"source": "gRPC", "target": "Protocol Buffers", "relation": "uses", "description": "gRPC uses Protocol Buffers as its serialization and IDL format."},
+    {"source": "HTTP/3", "target": "QUIC", "relation": "depends_on", "description": "HTTP/3 uses QUIC as its transport layer."},
+    {"source": "Connect", "target": "gRPC", "relation": "extends", "description": "Connect extends gRPC with multi-protocol and browser support."},
+    {"source": "Confluent Schema Registry", "target": "Schema Evolution", "relation": "enables", "description": "Schema Registry enforces compatibility rules governing schema evolution."},
+    {"source": "Apache Avro", "target": "Schema Evolution", "relation": "enables", "description": "Avro's writer/reader schema model provides robust schema evolution."},
+    {"source": "FlatBuffers", "target": "Protocol Buffers", "relation": "competes_with", "description": "FlatBuffers provides zero-copy alternative to Protocol Buffers for latency-critical systems."},
+    {"source": "MQTT", "target": "CBOR", "relation": "uses", "description": "MQTT commonly uses CBOR for IoT payload encoding in constrained environments."}
+  ]
+}

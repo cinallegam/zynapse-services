@@ -1,0 +1,150 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Gateway API & Edge Architecture
+SUB-QUESTION: What is the Gateway API resource model and how does it differ from Ingress?
+PROCESSED: 2026-02-22
+============================================================
+
+## GATEWAY API RESOURCE MODEL
+
+### Core Philosophy
+Gateway API is the next-generation Kubernetes networking API designed to replace the frozen Ingress resource. It provides a role-oriented, expressive, extensible, and portable approach to service networking.
+
+### Three Personas (Role-Oriented Design)
+1. **Infrastructure Provider (Ian)**: Manages GatewayClass implementations and the underlying infrastructure
+2. **Cluster Operator (Chihiro)**: Deploys Gateway instances, defines attachment policies, manages network infrastructure
+3. **Application Developer (Ana)**: Creates Routes (HTTPRoute, GRPCRoute) to expose and control application traffic
+
+This separation ensures clear responsibility boundaries — application developers control how their apps are exposed without needing cluster-level permissions.
+
+---
+
+### Core Resources
+
+**GatewayClass (cluster-scoped):**
+- Defines a set of Gateways with common configuration and behavior
+- Handled by a single controller (similar to IngressClass/StorageClass)
+- At least one GatewayClass must exist for Gateways to function
+- Status: GA (Standard Channel since v0.5.0)
+- v1.4: `supportedFeatures` in status for declaring capabilities
+
+**Gateway (namespace-scoped):**
+- Represents a traffic translation point (load balancer, proxy)
+- Binds Addresses (IPs or domain names) to Listeners
+- Each Listener has: port, protocol, hostname (optional), TLS config (optional)
+- Listeners must be distinct (protocol + port + hostname)
+- Traffic must match exactly one Listener
+- Status: GA (Standard Channel since v0.5.0)
+
+**Listener Distinctiveness Rules:**
+- TCP/UDP: Distinct by protocol + port
+- TLS: Distinct by protocol + port + hostname (SNI-based)
+- HTTP: Distinct by protocol + port + hostname
+- HTTPS: Distinct by protocol + port + hostname + TLS Secret
+
+---
+
+### Route Types
+
+| Route Type | Protocol | OSI Layer | Routing Discriminators | Status |
+|-----------|----------|-----------|----------------------|--------|
+| HTTPRoute | HTTP/HTTPS | Layer 7 | Headers, paths, methods, query params | GA (v0.5.0) |
+| GRPCRoute | gRPC | Layer 7 | gRPC service/method, headers | GA (v1.1.0) |
+| TLSRoute | TLS | Layer 4-7 | SNI hostname | Experimental (v0.3.0) |
+| TCPRoute | TCP | Layer 4 | None (single route per listener) | Experimental (v0.3.0) |
+| UDPRoute | UDP | Layer 4 | None (single route per listener) | Experimental (v0.3.0) |
+
+---
+
+### Route Attachment Model
+
+**parentRefs:** Routes reference Gateways via `parentRefs` stanza:
+```yaml
+parentRefs:
+- name: my-gateway
+  sectionName: https-listener  # Optional: target specific Listener
+  port: 443                    # Optional: select by port
+```
+
+**Listener Acceptance Criteria:**
+1. Hostname matching: Route hostnames must overlap with Listener hostname
+2. Namespace restrictions:
+   - `Same` (default): Routes from same namespace only
+   - `All`: Routes from any namespace
+   - `Selector`: Label-based namespace selection
+3. Kind restrictions: Which Route types a Listener accepts
+
+**Cross-Namespace References:**
+- Routes can reference Gateways in different namespaces
+- `ReferenceGrant` resource provides explicit cross-namespace permission
+- Enables multi-team, shared-Gateway architectures
+
+---
+
+### Request Flow (North-South)
+1. Client sends request to `http://foo.example.com`
+2. DNS resolves to Gateway's external address
+3. Reverse proxy receives request on matching Listener
+4. Host header matches an HTTPRoute
+5. Path/header/method matching selects a rule
+6. Optional: request modification (filters)
+7. Forward to backend Services via `backendRefs`
+
+---
+
+### Conformance System
+
+**Channels:**
+- Standard Channel: Stable, GA resources (Gateway, GatewayClass, HTTPRoute, GRPCRoute)
+- Experimental Channel: Alpha resources (TLSRoute, TCPRoute, UDPRoute, mesh features)
+
+**Conformance Levels:**
+- Core: Must be supported by all conformant implementations
+- Extended: Optional but standardized (e.g., HTTPRouteParentRefPort)
+- Implementation-specific: Vendor extensions
+
+**Conformance Testing:**
+Implementations run the official conformance test suite to prove compliance. Results published on gateway-api.sigs.k8s.io.
+
+---
+
+### Policy Resources
+
+- **BackendTLSPolicy** (GA v1.4): TLS configuration from Gateway to backend pods
+- **BackendLBPolicy**: Load balancing configuration for backends
+- **ReferenceGrant**: Cross-namespace reference authorization
+
+---
+
+### Extension Points
+- **BackendRefs**: Forward to non-Service backends (S3, Lambda, external services)
+- **HTTPRouteFilter**: Modify request/response lifecycle (redirect, rewrite, mirror)
+- **extensionRef**: Reference implementation-specific custom filters
+- **Custom Route types**: Protocol-specific routes beyond the standard set
+
+---
+
+### Gateway API vs Ingress Comparison
+
+| Aspect | Ingress | Gateway API |
+|--------|---------|-------------|
+| Resource model | Single resource | Hierarchical (GatewayClass → Gateway → Route) |
+| Role separation | None (single resource) | Three personas (infra, operator, developer) |
+| Protocol support | HTTP/HTTPS only (L7) | HTTP, gRPC, TCP, UDP, TLS (L4-L7) |
+| Advanced features | Via vendor annotations | Native in spec (splitting, mirroring, rewrite) |
+| Multi-tenancy | Manual/custom | Built-in via namespace restrictions |
+| Extensibility | Annotations (non-portable) | Policy attachment, extensionRef (portable) |
+| Traffic splitting | Not native | Native weighted backendRefs |
+| Header matching | Not native | Native header, path, method, query param matching |
+| Cross-namespace | Limited | ReferenceGrant with explicit permission |
+| Status | Frozen (no new features) | Active development (v1.4 GA, October 2025) |
+| Mesh support | No | Yes (GAMMA initiative) |
+
+**Key fact:** All work on Kubernetes Ingress has been frozen. All new features go to Gateway API.
+
+### References
+- https://gateway-api.sigs.k8s.io/concepts/api-overview/
+- https://gateway-api.sigs.k8s.io/
+- https://konghq.com/blog/engineering/gateway-api-vs-ingress
+- https://www.cncf.io/blog/2025/05/02/understanding-kubernetes-gateway-api-a-modern-approach-to-traffic-management/
+- https://kubernetes.io/docs/concepts/services-networking/gateway/

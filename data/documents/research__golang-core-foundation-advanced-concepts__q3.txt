@@ -1,0 +1,195 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Golang – Core Foundation & Advanced Concepts
+SUB-QUESTION: Q3 - Generics, type constraints, reflection, code generation, and unsafe package
+PROCESSED: 2026-03-03
+============================================================
+
+## GENERICS (Go 1.18+)
+
+Go introduced type parameters in Go 1.18 (March 2022), the biggest language change since Go 1.0:
+
+### Syntax
+```go
+func Map[T any, U any](s []T, f func(T) U) []U {
+    result := make([]U, len(s))
+    for i, v := range s {
+        result[i] = f(v)
+    }
+    return result
+}
+
+type Stack[T any] struct {
+    items []T
+}
+```
+
+### Type Constraints
+- `any`: No restriction (alias for interface{})
+- `comparable`: Types supporting == and != (required for map keys)
+- `~int`: Underlying type constraint — accepts any type whose underlying type is int
+- Custom constraints via interfaces:
+```go
+type Number interface {
+    ~int | ~int32 | ~int64 | ~float32 | ~float64
+}
+```
+
+### Built-in Constraint Packages
+- constraints.Ordered: types supporting <, <=, >=, >
+- constraints.Integer, constraints.Float, constraints.Complex
+- constraints.Signed, constraints.Unsigned
+- cmp.Ordered (Go 1.21): preferred replacement for constraints.Ordered
+
+### When to Use Generics (Official Go Guidance)
+USE GENERICS FOR:
+1. Functions operating on slices, maps, channels regardless of element type
+2. General-purpose data structures (trees, linked lists, queues)
+3. When you write the exact same code multiple times differing only in types
+4. Implementing common method sets (sort.Interface-like patterns)
+
+DO NOT USE GENERICS FOR:
+1. When calling methods on a value — use interface types instead
+2. When method implementations differ by type — use interfaces
+3. When you need type-specific behavior — use reflection
+4. When a simple interface type works fine
+
+### Type Inference
+- Go compiler can infer type parameters from arguments
+- Reduces verbosity: Map(ints, double) instead of Map[int, int](ints, double)
+
+### Limitations (as of Go 1.24)
+- No generic methods on types (only generic functions and generic types)
+- No type parameter on methods (proposal: github.com/golang/go/issues/75526)
+- No specialization (cannot provide type-specific implementations)
+- No variadic type parameters
+- No covariance/contravariance
+
+## REFLECTION (reflect package)
+
+Reflection allows inspecting and manipulating types and values at runtime:
+
+### Core Types
+- reflect.Type: Describes a Go type (obtained via reflect.TypeOf(v))
+- reflect.Value: Holds a Go value (obtained via reflect.ValueOf(v))
+
+### Common Operations
+```go
+t := reflect.TypeOf(v)    // Get type
+v := reflect.ValueOf(x)   // Get value
+v.Kind()                  // Underlying kind (struct, slice, etc.)
+v.Field(i)                // Access struct field
+v.Method(i)               // Access method
+v.Interface()             // Convert back to interface{}
+v.Set(newValue)           // Set value (must be addressable)
+```
+
+### Struct Tags
+```go
+type User struct {
+    Name  string `json:"name" db:"user_name" validate:"required"`
+    Email string `json:"email" validate:"email"`
+}
+```
+- Accessed via reflect.StructField.Tag.Get("json")
+- Used by encoding/json, database/sql, validators, ORMs
+- Convention: `key:"value"` pairs separated by spaces
+
+### Laws of Reflection (Rob Pike)
+1. Reflection goes from interface value to reflection object
+2. Reflection goes from reflection object to interface value
+3. To modify a reflection object, the value must be settable (addressable)
+
+### Performance Cost
+- Reflection is 10-100x slower than direct code
+- Causes heap allocations (interface boxing)
+- No compile-time type safety
+- Use sparingly — prefer generics or code generation when possible
+
+### Generics + Reflection Interaction
+- Full compile-time type information preserved (no type erasure)
+- reflect.TypeOf on generic instantiation returns concrete type
+- Reflection works normally with generic types
+
+## CODE GENERATION
+
+### go generate
+```go
+//go:generate stringer -type=Pill
+```
+- Not part of go build — run manually: `go generate ./...`
+- Executes arbitrary commands found in //go:generate comments
+- Output typically committed to version control
+
+### Common Code Generation Tools
+- stringer: Generate String() methods for enum types
+- mockgen (gomock): Generate mock implementations for interfaces
+- sqlc: Generate type-safe Go from SQL queries
+- protoc-gen-go: Generate Go code from Protocol Buffer definitions
+- ent: Generate ORM code from schema definitions
+- wire: Compile-time dependency injection
+
+### go:embed (Go 1.16+)
+```go
+//go:embed static/*
+var staticFiles embed.FS
+```
+- Embed files/directories into Go binary at compile time
+- Read-only access via embed.FS, string, or []byte
+
+### Build Tags
+```go
+//go:build linux && amd64
+```
+- Conditional compilation
+- Control which files are included in build
+- Platform-specific code, debug/release builds
+
+## UNSAFE PACKAGE
+
+Package unsafe provides operations that step around the type safety of Go programs:
+
+### Core Types
+- unsafe.Pointer: Can be converted to/from any pointer type
+- uintptr: Integer type large enough to hold any pointer value
+
+### unsafe Functions
+- unsafe.Sizeof(v): Size of variable in bytes
+- unsafe.Alignof(v): Alignment requirement
+- unsafe.Offsetof(s.f): Byte offset of struct field
+
+### Valid Pointer Conversion Patterns (6 Rules)
+1. Conversion of *T to unsafe.Pointer (and back)
+2. Conversion of unsafe.Pointer to uintptr (for arithmetic, NOT for storage)
+3. Conversion of unsafe.Pointer to uintptr and back with arithmetic
+4. Conversion when calling syscall.Syscall
+5. Conversion of reflect.Value.Pointer() or .UnsafeAddr() to unsafe.Pointer
+6. Conversion of reflect.SliceHeader/StringHeader Data field
+
+### Critical Safety Rules
+- uintptr is NOT a pointer — GC will not track it
+- Never store uintptr in a variable (GC may move the object)
+- Conversions must happen in a SINGLE expression (no temporary variables)
+- unsafe operations can break with any Go version update
+
+### Go 1.17+ Additions
+- unsafe.Slice(ptr, len): Create slice from pointer + length
+- unsafe.String(ptr, len): Create string from pointer + length
+- unsafe.SliceData(s): Get pointer to slice backing array
+- unsafe.StringData(s): Get pointer to string data
+
+### When to Use unsafe
+- Interfacing with C code (cgo)
+- Performance-critical memory operations
+- Implementing low-level data structures
+- Working with memory-mapped I/O
+- NEVER in normal application code
+
+## REFERENCES
+- Go Generics Tutorial — https://go.dev/doc/tutorial/generics
+- When to Use Generics — https://go.dev/blog/when-generics
+- Go Specification — https://go.dev/ref/spec
+- unsafe package docs — https://pkg.go.dev/unsafe
+- reflect package docs — https://pkg.go.dev/reflect
+- Go 101: Type-Unsafe Pointers — https://go101.org/article/unsafe.html
+- Generic Methods Proposal — https://github.com/golang/go/issues/75526

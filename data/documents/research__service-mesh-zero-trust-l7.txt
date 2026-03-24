@@ -1,0 +1,233 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Service Mesh & Zero Trust (Layer 7)
+PROCESSED: 2026-02-22
+============================================================
+
+## OVERVIEW
+
+Service meshes provide a dedicated infrastructure layer for managing service-to-service communication in microservice architectures, primarily operating at Layer 7 (application layer). They abstract complex networking concerns — mutual TLS, traffic management, observability, and access control — away from application code into the data plane proxies. The zero trust security model, which assumes no implicit trust based on network location, is implemented through SPIFFE-based workload identity, automatic mTLS encryption, and fine-grained authorization policies.
+
+The service mesh landscape is converging around three major approaches: traditional sidecar proxies (Istio sidecar mode, Linkerd), sidecar-less architectures (Istio ambient mode with ztunnel/waypoint), and kernel-level eBPF (Cilium). The Kubernetes Gateway API and its GAMMA initiative are emerging as the unified configuration standard across all approaches, replacing vendor-specific CRDs and reducing lock-in.
+
+As of 2025-2026, the industry trend is moving away from per-pod sidecars toward more efficient architectures. Istio ambient mode reached stable status in v1.24 with >90% memory reduction over sidecars, while Cilium unifies CNI and service mesh in a single eBPF-powered platform. Gateway API v1.4 (GA, October 2025) standardizes both north-south and east-west traffic configuration.
+
+## KEY CONCEPTS
+
+### Envoy Proxy
+- **Description**: CNCF graduated high-performance C++ L7 proxy used by Istio, Cilium, Consul, Kuma
+- **Why it matters**: Dominant data plane proxy providing the filter chain architecture, xDS dynamic configuration, and extensibility (Wasm/Lua) that powers most service mesh features
+
+### xDS API
+- **Description**: Protocol family (LDS, RDS, CDS, EDS, SDS, ECDS) for dynamic Envoy configuration from control planes
+- **Why it matters**: Enables zero-downtime configuration updates without proxy restarts; ADS provides consistent ordering
+
+### SPIFFE/SPIRE
+- **Description**: CNCF graduated identity framework (SPIFFE) and runtime implementation (SPIRE) for workload identity
+- **Why it matters**: Foundation of zero trust — provides cryptographic workload identity via X.509 SVIDs and JWT SVIDs without relying on network location
+
+### Mutual TLS (mTLS)
+- **Description**: Both client and server present certificates, authenticating both sides and encrypting all traffic
+- **Why it matters**: Core zero trust mechanism — prevents eavesdropping, MITM, and impersonation within the cluster
+
+### AuthorizationPolicy
+- **Description**: Istio's L7 access control matching on SPIFFE principals, HTTP methods/paths, headers, JWT claims
+- **Why it matters**: Implements least-privilege access at application layer; default-deny pattern enables true zero trust
+
+### Gateway API / GAMMA
+- **Description**: Next-generation Kubernetes API for service networking; GAMMA extends it for mesh (east-west) traffic
+- **Why it matters**: Unified, portable configuration replacing vendor-specific CRDs; reduces lock-in across mesh implementations
+
+### Istio Ambient Mode
+- **Description**: Sidecar-less architecture with ztunnel (L4) DaemonSet and optional waypoint (L7) proxies
+- **Why it matters**: >90% memory reduction over sidecars; separates L4 identity from L7 features; pay-for-what-you-use
+
+### OpenTelemetry
+- **Description**: Vendor-neutral observability framework for metrics, traces, and logs with OTLP protocol
+- **Why it matters**: Industry standard replacing fragmented backends; enables end-to-end tracing across mesh proxies and applications
+
+## KEY RELATIONSHIPS
+
+- "Envoy is the data plane proxy used by Istio, Cilium mesh, Consul Connect, and Kuma"
+- "xDS API connects control planes (Istiod, Cilium agent) to Envoy for dynamic configuration"
+- "SPIFFE provides the identity framework that mTLS uses for workload authentication"
+- "SPIRE implements SPIFFE, handling workload attestation and SVID issuance"
+- "AuthorizationPolicy uses SPIFFE principals to enforce L7 access control"
+- "Istio ambient mode replaces sidecars with ztunnel (L4) and waypoint (L7) proxies"
+- "Gateway API GAMMA allows mesh routing by attaching HTTPRoute directly to Service resources"
+- "OpenTelemetry Collector aggregates traces from both Envoy proxies and application SDKs"
+- "Cilium unifies CNI and service mesh using eBPF for L3/L4 and per-node Envoy for L7"
+- "Linkerd uses linkerd2-proxy (Rust) instead of Envoy, achieving ~5% latency overhead vs ~25-35% for Envoy-based meshes"
+- "Hubble provides eBPF-powered observability for Cilium including L7 flow visibility and service maps"
+- "HBONE protocol enables Istio ambient mode's secure inter-node tunneling via HTTP/2 + mTLS"
+
+## DETAILED FINDINGS
+
+### L7 Data Plane Architecture (Q1)
+
+**Envoy Filter Chain Processing:**
+Connection → Network Filters → HTTP Connection Manager → HTTP Filters → Router → Upstream
+
+Key HTTP filters: Access Log, Rate Limit, RBAC/AuthZ, CORS, Fault Injection, Header Manipulation, Wasm/Lua extensions.
+
+**xDS Discovery Services:**
+- LDS: Listeners (ports, filter chains)
+- RDS: Routes (URL → cluster mappings)
+- CDS: Clusters (load balancing, health checks, circuit breakers)
+- EDS: Endpoints (IP:port of service instances)
+- SDS: Secrets (mTLS certificates)
+- ECDS: Extensions (Wasm/Lua filters)
+- ADS: Aggregated single gRPC stream for ordering guarantees
+
+**L7 Traffic Management:**
+- Routing: Path, header, method, query param, regex matching
+- Traffic splitting: Weighted clusters for canary (90/10)
+- Retries: Configurable count, timeout, retry budgets, hedging
+- Circuit breaking: Max connections, pending requests, concurrent requests
+- Outlier detection: Error-rate tracking, endpoint ejection, auto-recovery
+- Fault injection: Delay and abort injection for chaos testing
+- Rate limiting: Local (per-Envoy token bucket) and global (centralized gRPC service)
+- Load balancing: Round robin, least request, random, ring hash, Maglev, zone-aware
+
+**Protocol Support:** HTTP/1.1, HTTP/2, HTTP/3 (QUIC), gRPC, WebSocket, TCP, UDP, MongoDB, Redis, MySQL, Kafka, Thrift, Dubbo
+
+**Extensibility:**
+- Wasm: Dynamic filters in Rust/C++/Go/AssemblyScript via Proxy-Wasm ABI
+- Lua: Inline scripts for lightweight transformations
+
+### Zero Trust Networking (Q2)
+
+**Zero Trust Principles:**
+1. Never trust, always verify
+2. Least privilege access
+3. Assume breach (encrypt everything)
+4. Continuous verification (short-lived certs)
+5. Identity-based access (not network location)
+
+**SPIFFE Identity:**
+Format: `spiffe://trust-domain/path` (e.g., `spiffe://cluster.local/ns/default/sa/my-service`)
+Two SVID types: X.509 (for mTLS) and JWT (for L7 API auth)
+
+**SPIRE Attestation Flow:**
+Agent starts → node attestation → workload requests SVID → agent verifies via attestors (K8s, AWS, Docker, Unix) → server signs SVID → workload uses for mTLS → auto-rotation
+
+**Istio mTLS Modes (PeerAuthentication):**
+- STRICT: Only mTLS (reject plaintext)
+- PERMISSIVE: Both mTLS and plaintext (migration)
+- DISABLE: No enforcement
+Scoping: mesh-wide → namespace → workload (most specific wins)
+
+**Authorization Policy:**
+Actions: ALLOW, DENY (precedence), CUSTOM (OPA), AUDIT
+Matching: Source (SPIFFE principals, namespaces) + Destination (methods, paths, ports) + Conditions (headers, JWT claims)
+Default-deny: Empty spec `{}` denies all; then add explicit ALLOW policies
+
+**RequestAuthentication:**
+JWT validation at mesh edge with JWKS endpoint verification, multi-issuer support (Google, Auth0, Keycloak), claim forwarding to backends
+
+### Service Mesh Implementations (Q3)
+
+**Istio** (CNCF Graduated): Most feature-rich, two modes (sidecar + ambient), Envoy/ztunnel data plane, ~25-35% latency overhead in sidecar mode
+
+**Linkerd** (CNCF Graduated): Simplest, fastest (~5% latency), Rust linkerd2-proxy (~10MB vs 50MB Envoy), fewer L7 features (no fault injection, rate limiting, Wasm)
+
+**Cilium Service Mesh** (CNCF Graduated): eBPF L3/L4 in kernel + per-node Envoy for L7, best raw performance, requires Cilium as CNI
+
+**Consul Connect** (HashiCorp, BSL): Multi-platform (K8s + VM + bare metal), Vault integration, Envoy sidecars, intentions-based access control
+
+**Kuma** (CNCF Sandbox, Kong): Multi-zone/multi-cloud, Envoy-based, simpler than Istio, smaller community
+
+### L7 Observability (Q4)
+
+**Istio:** Four golden signals via `istio_requests_total` and related metrics, rich label dimensions (source/dest workload, response code, protocol), configurable access logs, Envoy telemetry API (1.18+), native OTLP tracing (1.20+)
+
+**Linkerd:** Three golden metrics (success rate, traffic, latency), automatic protocol detection, per-route metrics via Service Profiles, live traffic tap, built-in Prometheus + Grafana dashboards, 6-hour metric retention
+
+**Hubble/Cilium:** eBPF-powered flow visibility (L3/L4/L7), service dependency maps, DNS/HTTP/Kafka/gRPC protocol visibility, Prometheus metrics, Hubble UI (beta), `hubble observe` CLI
+
+**OpenTelemetry Integration:**
+- OTLP as standard transport (gRPC 4317, HTTP 4318)
+- Collector receives from both proxies and apps
+- W3C Trace Context (`traceparent`, `tracestate`) for propagation
+- Span stitching: proxy spans + application spans via shared trace ID
+- Multi-pipeline: traces → Jaeger/Tempo, metrics → Prometheus/Mimir
+- Production: 1% sampling for high-traffic, 10% for critical services
+
+### Gateway API and Future (Q5)
+
+**Gateway API v1.4 (GA):** BackendTLSPolicy, supportedFeatures, named rules for routes; experimental Mesh resource, default gateways, externalAuth filter
+
+**GAMMA:** Routes attach to Service (not Gateway) via parentRef; producer vs consumer routes; minimal API changes for mesh support
+
+**Istio Ambient:** ztunnel (Rust DaemonSet, L4) + waypoint (Envoy, optional L7), HBONE tunneling (HTTP/2 + mTLS), stable since Istio 1.24 (2025)
+
+**Convergence Trends:**
+- Sidecars declining (50-100GB RAM for 1000 pods)
+- Gateway API replacing vendor CRDs
+- CNI + mesh unification (Cilium model)
+- Staged adoption: Gateway API → L4 mTLS → selective L7
+
+## TOOLS & TECHNOLOGIES
+
+- **Envoy Proxy**: C++ L7 proxy, CNCF graduated, dominant service mesh data plane
+- **Istio**: Most popular service mesh, sidecar + ambient modes, CNCF graduated
+- **Linkerd**: Lightweight Rust-based service mesh, fastest performance, CNCF graduated
+- **Cilium**: eBPF-based CNI + service mesh, kernel-level networking, CNCF graduated
+- **Consul Connect**: HashiCorp multi-platform service mesh with Vault integration
+- **Kuma**: Kong's multi-zone Envoy-based service mesh, CNCF sandbox
+- **SPIFFE/SPIRE**: Workload identity standard and runtime, CNCF graduated
+- **OpenTelemetry**: Observability framework (metrics, traces, logs), CNCF graduated
+- **Hubble**: Cilium's eBPF-based observability platform for flows and service maps
+- **Kiali**: Istio observability dashboard and service graph
+- **cert-manager**: Kubernetes certificate lifecycle management, Istio CA integration
+- **ztunnel**: Rust-based L4 proxy for Istio ambient mode
+- **Gateway API**: Next-gen Kubernetes API for service networking (v1.4 GA)
+- **Proxy-Wasm**: WebAssembly extension ABI for Envoy filters
+
+## TRADE-OFFS & COMPARISONS
+
+| Aspect | Sidecar (Istio/Linkerd) | Ambient (Istio) | eBPF (Cilium) |
+|--------|------------------------|------------------|----------------|
+| Memory | ~50MB/pod (Envoy), ~10MB/pod (Linkerd) | ~2-5MB/pod (ztunnel shared) | Kernel (minimal) |
+| Latency | ~25-35% (Envoy), ~5% (Linkerd) | Similar to sidecar for L7 | ~20-30% for L7 |
+| L7 Features | Full | Full (with waypoint) | Via per-node Envoy |
+| Deployment | Per-pod injection | DaemonSet + optional Deployment | DaemonSet (CNI) |
+| Lifecycle | Coupled to application pod | Independent of application | Independent |
+| Complexity | High (injection, restarts) | Medium | Low (integrated CNI) |
+| Maturity | Very mature | Stable (2025) | GA for mesh features |
+
+**When to choose:**
+- **Istio sidecar**: Maximum L7 features, per-pod isolation, existing Istio investment
+- **Istio ambient**: New deployments, memory-constrained, gradual L7 adoption
+- **Linkerd**: Simplicity, performance, minimal resource footprint
+- **Cilium**: Already using Cilium CNI, want unified platform, performance-critical
+- **Consul**: Multi-platform (K8s + VM), HashiCorp ecosystem integration
+
+## BEST PRACTICES
+
+1. **Start with Gateway API** for traffic configuration — portable across mesh implementations
+2. **Enable mTLS in PERMISSIVE mode first**, then migrate to STRICT after verification
+3. **Default-deny authorization** — empty AuthorizationPolicy, then add explicit ALLOW rules
+4. **Short-lived certificates** (24h default in Istio) with automatic rotation
+5. **Adopt OpenTelemetry** as the unified observability framework (OTLP for all signals)
+6. **Sample traces judiciously** — 1% for high-traffic production, higher for critical paths
+7. **Use ambient mode for new Istio deployments** — add waypoint proxies only where L7 needed
+8. **Export Linkerd metrics** to external store (only 6-hour retention by default)
+9. **Progressive rollout** — L4 mTLS first, then selective L7 features
+10. **Monitor the mesh itself** — control plane metrics, proxy resource usage, xDS push latency
+
+## REFERENCES
+
+- [Istio Observability](https://istio.io/latest/docs/concepts/observability/) — metrics, tracing, access logs
+- [Istio Security](https://istio.io/latest/docs/concepts/security/) — mTLS, authorization, authentication
+- [Istio Ambient Overview](https://istio.io/latest/docs/ambient/overview/) — ztunnel, waypoint, HBONE
+- [Linkerd Telemetry](https://linkerd.io/2-edge/features/telemetry/) — golden metrics, tap, dashboards
+- [Linkerd with OpenTelemetry](https://linkerd.io/2025/09/09/linkerd-with-opentelemetry/) — OTel export
+- [Gateway API for Mesh](https://gateway-api.sigs.k8s.io/mesh/) — GAMMA initiative
+- [Gateway API v1.4](https://kubernetes.io/blog/2025/11/06/gateway-api-v1-4/) — latest features
+- [Hubble GitHub](https://github.com/cilium/hubble) — observability platform
+- [Cilium Service Mesh](https://docs.cilium.io/en/stable/network/servicemesh/index.html) — eBPF mesh
+- [SPIFFE](https://spiffe.io/) — workload identity framework
+- [Envoy xDS Protocol](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol) — dynamic configuration
+- [OpenTelemetry + Service Mesh](https://oneuptime.com/blog/post/2026-01-07-opentelemetry-service-mesh/view) — integration guide
+- [Service Mesh Future](https://debugg.ai/resources/sidecars-dying-ambient-mesh-ebpf-gateway-api-2025) — industry trends

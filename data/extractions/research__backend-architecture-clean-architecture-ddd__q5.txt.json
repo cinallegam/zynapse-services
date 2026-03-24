@@ -1,0 +1,266 @@
+{
+  "source": "research__backend-architecture-clean-architecture-ddd__q5.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern organizing code into concentric layers with inward-pointing dependencies. Not suitable for simple CRUD apps, small teams, short-lived projects, CLI tools, or library projects where its ceremony adds overhead without proportional value."
+    },
+    {
+      "name": "Domain-Driven Design",
+      "type": "Pattern",
+      "description": "Software development approach centering design on a rich domain model. Not suitable for simple domains, when no domain experts are available, for generic/supporting subdomains, or when requirements are speculative and the domain is not yet well understood."
+    },
+    {
+      "name": "Anemic Domain Model",
+      "type": "Pattern",
+      "description": "Anti-pattern where entities are pure data holders with getters/setters only and all business logic resides in service classes. Results from procedural or transaction-script habits. Defeats the purpose of DDD by scattering logic across services instead of encapsulating it in entities and value objects."
+    },
+    {
+      "name": "Tactical DDD Without Strategic DDD",
+      "type": "Pattern",
+      "description": "Anti-pattern where teams jump directly to implementing aggregates and entities without first defining bounded contexts and context maps. Produces 'beautiful aggregates that make no business sense' because there are no clear domain boundaries established first."
+    },
+    {
+      "name": "Excessive Layering",
+      "type": "Pattern",
+      "description": "Anti-pattern of having 5+ architectural layers, each with its own DTOs and mapping code, resulting from over-interpretation of Clean Architecture diagrams. Leads to massive boilerplate where simple changes require touching 8+ files. Fix: start with 2-3 layers and add more only when complexity justifies it."
+    },
+    {
+      "name": "Interface Per Implementation",
+      "type": "Pattern",
+      "description": "Anti-pattern where every struct or class has a matching interface even when only one implementation exists. Results from 'programming to interfaces' taken too literally. Doubles the number of files without actual flexibility gains. Interfaces should be created only when multiple implementations or testing boundaries are needed."
+    },
+    {
+      "name": "Over-Mapping Between Layers",
+      "type": "Pattern",
+      "description": "Anti-pattern of creating separate models for each architectural layer (domain model, persistence model, API model, DTO) for every entity. Causes tedious conversion code where changes cascade through all models. Fix: start with shared models and separate only when models genuinely diverge."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation pattern separating read and write models. Becomes an anti-pattern when applied to simple CRUD operations where read and write patterns do not genuinely differ, resulting in 2x the code for no benefit."
+    },
+    {
+      "name": "Big Bang Architecture",
+      "type": "Pattern",
+      "description": "Anti-pattern of adopting Clean Architecture, DDD, CQRS, and Event Sourcing all at once. Results from excitement about patterns and cargo culting from conference talks. Overwhelms the team, drops productivity, and leads to misapplied patterns. Fix: adopt incrementally, starting with domain separation."
+    },
+    {
+      "name": "Framework Coupling in Domain",
+      "type": "Pattern",
+      "description": "Anti-pattern where domain entities depend on ORM annotations, web framework types, or database-specific code. Happens because ORMs encourage entity annotations for convenience. Violates the dependency rule by tying domain logic to infrastructure. Fix: keep domain pure and use mapping in the infrastructure layer."
+    },
+    {
+      "name": "CRUD Application",
+      "type": "Concept",
+      "description": "An application primarily consisting of create-read-update-delete operations with little business logic. Clean Architecture adds unnecessary ceremony to such applications, making it a case where simpler architectural approaches are more appropriate."
+    },
+    {
+      "name": "Transaction Script",
+      "type": "Pattern",
+      "description": "Procedural pattern where each business transaction is handled by a single procedure/script. A simpler alternative to DDD that often leads to the anemic domain model anti-pattern when teams transition to DDD but retain procedural habits."
+    },
+    {
+      "name": "Dependency Rule",
+      "type": "Concept",
+      "description": "The foundational rule of Clean Architecture requiring source code dependencies to point inward only. Violated by the framework coupling anti-pattern when domain entities depend on infrastructure concerns like ORM annotations."
+    },
+    {
+      "name": "Bounded Context",
+      "type": "Concept",
+      "description": "An explicit boundary within which a domain model and ubiquitous language apply. Must be defined before implementing tactical DDD patterns; skipping strategic design (bounded contexts, context mapping) leads to aggregates without clear business boundaries."
+    },
+    {
+      "name": "Strategic DDD",
+      "type": "Concept",
+      "description": "The higher-level aspect of Domain-Driven Design focusing on bounded contexts, context mapping, and ubiquitous language. Must precede tactical DDD (aggregates, entities, value objects). Skipping strategic design is likened to 'building a house without a floor plan'."
+    },
+    {
+      "name": "Tactical DDD",
+      "type": "Concept",
+      "description": "The implementation-level aspect of Domain-Driven Design comprising patterns like aggregates, entities, value objects, and domain events. More concrete and feels productive, which is why teams often jump to it prematurely without strategic design."
+    },
+    {
+      "name": "Cargo Culting",
+      "type": "Concept",
+      "description": "The practice of blindly copying architectural patterns from conference talks, blog posts, or complex systems without understanding the underlying reasons. A key driver behind anti-patterns like Big Bang Architecture and CQRS for simple CRUD."
+    },
+    {
+      "name": "Event Sourcing",
+      "type": "Pattern",
+      "description": "Pattern of storing state changes as immutable events rather than current state. Part of the Big Bang Architecture anti-pattern when adopted simultaneously with Clean Architecture, DDD, and CQRS without incremental adoption."
+    },
+    {
+      "name": "Dependency Injection",
+      "type": "Concept",
+      "description": "Technique for supplying dependencies to objects from the outside. A red flag in Clean Architecture implementations is when dependencies cannot be injected by hand, indicating an over-complex DI setup."
+    },
+    {
+      "name": "Persistence-Driven Design",
+      "type": "Concept",
+      "description": "Anti-pattern where the domain model mirrors the database schema rather than the business domain. A red flag indicated when the domain model looks like the database schema, signaling the design is driven by storage concerns rather than domain concepts."
+    },
+    {
+      "name": "Domain Expert",
+      "type": "Concept",
+      "description": "A person with deep knowledge of the business domain. DDD requires continuous collaboration with domain experts; without access to them, domain modeling becomes guesswork and DDD should not be used."
+    },
+    {
+      "name": "Three Dots Labs",
+      "type": "Organization",
+      "description": "Go software consultancy that advises starting simple and evolving architecture rather than forcing Clean Architecture from the start. Emphasizes that architecture should support velocity and recommends deploying refactored code daily rather than in massive pull requests."
+    },
+    {
+      "name": "Incremental Architecture Adoption",
+      "type": "Method",
+      "description": "The recommended approach of adopting architectural patterns gradually, starting with domain separation and adding patterns like CQRS and Event Sourcing only as complexity grows. Prevents the Big Bang Architecture anti-pattern and team overwhelm."
+    },
+    {
+      "name": "Practical Decision Framework",
+      "type": "Method",
+      "description": "A framework for deciding when to use Clean Architecture + DDD: use when projects are long-lived, teams have 3+ developers, domain logic is complex, and domain experts are available. Do not use for simple CRUD, solo developers, prototypes, or trivial domains."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Anemic Domain Model",
+      "target": "Domain-Driven Design",
+      "relation": "prevents",
+      "description": "The anemic domain model anti-pattern defeats the purpose of DDD by scattering business logic across services instead of encapsulating it in domain entities."
+    },
+    {
+      "source": "Transaction Script",
+      "target": "Anemic Domain Model",
+      "relation": "enables",
+      "description": "Habitual use of the transaction script pattern leads developers to create anemic domain models when adopting DDD, keeping logic in services rather than entities."
+    },
+    {
+      "source": "Tactical DDD Without Strategic DDD",
+      "target": "Bounded Context",
+      "relation": "prevents",
+      "description": "Jumping to tactical patterns without first establishing bounded contexts results in aggregates with no clear business boundaries."
+    },
+    {
+      "source": "Strategic DDD",
+      "target": "Tactical DDD",
+      "relation": "enables",
+      "description": "Strategic DDD (bounded contexts, context mapping, ubiquitous language) must be completed before tactical DDD patterns can be meaningfully applied."
+    },
+    {
+      "source": "Excessive Layering",
+      "target": "Clean Architecture",
+      "relation": "extends",
+      "description": "Excessive layering is an over-interpretation of Clean Architecture that adds unnecessary layers beyond the recommended 2-3, creating massive boilerplate."
+    },
+    {
+      "source": "Over-Mapping Between Layers",
+      "target": "Excessive Layering",
+      "relation": "extends",
+      "description": "Over-mapping between layers compounds the problem of excessive layering by requiring separate models and conversion code at every layer boundary."
+    },
+    {
+      "source": "Interface Per Implementation",
+      "target": "Clean Architecture",
+      "relation": "extends",
+      "description": "The interface-per-implementation anti-pattern is a misapplication of Clean Architecture's dependency inversion, doubling files without flexibility gains."
+    },
+    {
+      "source": "Framework Coupling in Domain",
+      "target": "Dependency Rule",
+      "relation": "prevents",
+      "description": "Framework coupling in the domain layer violates the dependency rule by making inner-layer domain entities depend on outer-layer infrastructure concerns."
+    },
+    {
+      "source": "Big Bang Architecture",
+      "target": "Clean Architecture",
+      "relation": "uses",
+      "description": "Big Bang Architecture involves adopting Clean Architecture simultaneously with DDD, CQRS, and Event Sourcing, overwhelming the team."
+    },
+    {
+      "source": "Big Bang Architecture",
+      "target": "Domain-Driven Design",
+      "relation": "uses",
+      "description": "Big Bang Architecture involves adopting DDD simultaneously with Clean Architecture, CQRS, and Event Sourcing, leading to misapplied patterns."
+    },
+    {
+      "source": "Big Bang Architecture",
+      "target": "CQRS",
+      "relation": "uses",
+      "description": "Big Bang Architecture involves adopting CQRS simultaneously with other patterns rather than incrementally as needed."
+    },
+    {
+      "source": "Big Bang Architecture",
+      "target": "Event Sourcing",
+      "relation": "uses",
+      "description": "Big Bang Architecture involves adopting Event Sourcing simultaneously with other patterns instead of incrementally when complexity warrants it."
+    },
+    {
+      "source": "Incremental Architecture Adoption",
+      "target": "Big Bang Architecture",
+      "relation": "prevents",
+      "description": "Adopting patterns incrementally, starting with domain separation, prevents the Big Bang Architecture anti-pattern that overwhelms teams."
+    },
+    {
+      "source": "Cargo Culting",
+      "target": "Big Bang Architecture",
+      "relation": "enables",
+      "description": "Cargo culting from conference talks and complex systems drives the Big Bang Architecture anti-pattern where all patterns are adopted at once."
+    },
+    {
+      "source": "Cargo Culting",
+      "target": "CQRS",
+      "relation": "enables",
+      "description": "Cargo culting leads teams to apply CQRS to simple CRUD applications where separate read/write models provide no benefit."
+    },
+    {
+      "source": "CRUD Application",
+      "target": "Clean Architecture",
+      "relation": "prevents",
+      "description": "Simple CRUD applications do not benefit from Clean Architecture; the pattern adds unnecessary ceremony when there is little business logic."
+    },
+    {
+      "source": "CRUD Application",
+      "target": "Domain-Driven Design",
+      "relation": "prevents",
+      "description": "Simple CRUD applications with straightforward business logic do not benefit from DDD's tactical patterns, which add complexity without value."
+    },
+    {
+      "source": "Domain Expert",
+      "target": "Domain-Driven Design",
+      "relation": "enables",
+      "description": "DDD requires continuous collaboration with domain experts; without access to them, domain modeling becomes guesswork and DDD should not be used."
+    },
+    {
+      "source": "Persistence-Driven Design",
+      "target": "Domain-Driven Design",
+      "relation": "prevents",
+      "description": "Persistence-driven design where the domain model mirrors the database schema indicates the design is storage-driven rather than domain-driven, undermining DDD."
+    },
+    {
+      "source": "Dependency Injection",
+      "target": "Clean Architecture",
+      "relation": "enables",
+      "description": "Dependency injection enables Clean Architecture by wiring dependencies at the composition root; inability to inject dependencies by hand signals over-complex DI setup."
+    },
+    {
+      "source": "Three Dots Labs",
+      "target": "Incremental Architecture Adoption",
+      "relation": "uses",
+      "description": "Three Dots Labs advocates starting simple and evolving architecture, deploying refactored code daily rather than in massive pull requests."
+    },
+    {
+      "source": "Practical Decision Framework",
+      "target": "Clean Architecture",
+      "relation": "enables",
+      "description": "The practical decision framework guides when to adopt Clean Architecture: long-lived projects, 3+ developers, complex domain logic, and need for testability."
+    },
+    {
+      "source": "Practical Decision Framework",
+      "target": "Domain-Driven Design",
+      "relation": "enables",
+      "description": "The practical decision framework guides when to adopt DDD: genuinely complex domains, access to domain experts, and multiple bounded contexts."
+    }
+  ]
+}

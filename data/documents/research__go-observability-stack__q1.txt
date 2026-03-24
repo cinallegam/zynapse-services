@@ -1,0 +1,477 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Design an observability stack for Golang backend services
+SUB-QUESTION: Structured logging in Go — slog, zerolog, zap comparison and best practices
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. Overview of Structured Logging in Go
+
+Structured logging produces log entries as machine-parseable key-value pairs (typically JSON) rather than free-form text strings. This enables searching, filtering, aggregation, and correlation across distributed systems. Go's ecosystem offers three primary structured logging libraries: slog (standard library since Go 1.21), zerolog, and zap.
+
+The Go team introduced log/slog in Go 1.21 (August 2023) after an extensive community design process that began in April 2022 and accumulated over 800 comments on the proposal. The design goal was to bring structured logging into the standard library as a common framework that third-party packages could interoperate with.
+
+## 2. slog (Go 1.21+ Standard Library)
+
+### 2.1 Architecture and Design
+
+slog uses a two-part frontend/backend design:
+- **Frontend**: The Logger type provides the user-facing API
+- **Backend**: The Handler interface processes and outputs log records
+
+This separation allows swapping output formats, destinations, and processing pipelines without changing application logging code.
+
+### 2.2 Core API
+
+Basic usage with key-value pairs (alternating syntax):
+```go
+slog.Info("hello, world", "user", os.Getenv("USER"))
+```
+
+Using typed Attr for better performance:
+```go
+slog.LogAttrs(context.Background(), slog.LevelInfo, "hello, world",
+    slog.String("user", os.Getenv("USER")))
+```
+
+Logger creation with handlers:
+```go
+// Text output (development): time=... level=INFO msg="..." key=value
+logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+
+// JSON output (production): {"time":"...","level":"INFO","msg":"...","key":"value"}
+logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+```
+
+### 2.3 Log Levels
+
+Four named levels: Debug, Info, Warn, Error. Levels are integers (Info=0, Warn=4), allowing custom intermediate levels. The Log() function accepts arbitrary integer levels.
+
+### 2.4 Handler Interface
+
+The slog.Handler interface requires four methods:
+- **Enabled(context.Context, Level) bool** -- Called at the start of every log event; allows handlers to quickly drop unwanted events before any processing
+- **Handle(context.Context, Record) error** -- Processes and outputs the log record
+- **WithAttrs([]Attr) Handler** -- Returns a new handler with pre-formatted attributes (optimization: format once, use many times)
+- **WithGroup(string) Handler** -- Returns a new handler that qualifies subsequent attributes under a named group
+
+Built-in handlers: TextHandler (key=value format) and JSONHandler (JSON objects). Custom handlers can wrap built-in ones to create middleware pipelines.
+
+### 2.5 LogValuer Interface
+
+The LogValuer interface allows custom types to control their log representation:
+
+```go
+type User struct {
+    ID           string
+    Email        string
+    PasswordHash string
+}
+
+func (u *User) LogValue() slog.Value {
+    return slog.GroupValue(
+        slog.String("id", u.ID),
+        // PasswordHash intentionally omitted for security
+    )
+}
+```
+
+Use cases:
+- Redacting sensitive data (passwords, tokens, PII)
+- Deferring expensive operations until the log is actually emitted
+- Expanding a single value into a group of structured components
+- Custom formatting for domain-specific types
+
+### 2.6 Groups
+
+Groups namespace attributes to avoid key collisions and add structure:
+
+```go
+slog.Info("request",
+    slog.Group("http",
+        slog.String("method", "GET"),
+        slog.String("path", "/api/users"),
+    ),
+)
+```
+
+With JSONHandler, groups create nested JSON objects: `{"http":{"method":"GET","path":"/api/users"}}`. With TextHandler, groups become dot-separated prefixes: `http.method=GET http.path=/api/users`.
+
+### 2.7 HandlerOptions
+
+Key configuration options:
+- **Level**: Set minimum log severity; supports slog.LevelVar for dynamic runtime changes without restart
+- **AddSource**: Includes file, function, and line number (incurs runtime.Caller() overhead)
+- **ReplaceAttr**: Function called for every attribute, enabling transformations, redaction, custom level names, and field normalization
+
+```go
+opts := &slog.HandlerOptions{
+    Level: slog.LevelInfo,
+    AddSource: true,
+    ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+        if a.Key == "password" {
+            return slog.String("password", "[REDACTED]")
+        }
+        return a
+    },
+}
+```
+
+### 2.8 Context Integration
+
+Three patterns for integrating slog with context.Context:
+
+**Pattern 1 -- Global logger with context handler**: Set a default logger via slog.SetDefault(), use slog.InfoContext(ctx, ...) to pass context. A context-aware handler extracts values (trace IDs, request IDs) automatically.
+
+**Pattern 2 -- Logger embedded in context**: Store the logger itself in context, retrieve with helper functions. Allows child handlers to create request-scoped loggers.
+
+**Pattern 3 -- Explicit dependency injection**: Pass the logger through function parameters or struct fields. Highest explicitness and testability.
+
+### 2.9 Dynamic Log Level Management
+
+```go
+var logLevel slog.LevelVar
+logLevel.Set(slog.LevelInfo) // can be changed at runtime safely
+
+logger := slog.New(slog.NewJSONHandler(os.Stdout,
+    &slog.HandlerOptions{Level: &logLevel}))
+
+// Later, change level without restart:
+logLevel.Set(slog.LevelDebug)
+```
+
+## 3. Zerolog
+
+### 3.1 Design Philosophy
+
+Zerolog was designed for maximum performance with zero heap allocations. It uses a unique API based on method chaining with an event-based fluent interface. Zerolog supports JSON and CBOR output formats, plus a human-friendly ConsoleWriter for development.
+
+### 3.2 API Style
+
+```go
+log := zerolog.New(os.Stdout).With().Timestamp().Logger()
+log.Info().
+    Str("user", "admin").
+    Int("attempt", 3).
+    Msg("login successful")
+```
+
+The chaining API enforces type safety at the call site and avoids the alternating key-value pattern that slog uses.
+
+### 3.3 Key Features
+
+- Zero-allocation JSON logging via careful memory management
+- Context integration via zerolog.Ctx(ctx) and logger.WithContext(ctx)
+- Sub-loggers with persistent fields via With()
+- Sampling support for high-throughput scenarios
+- Hook system for custom processing
+- ConsoleWriter for colorized, human-readable development output
+- CBOR binary format support for compact log storage
+
+### 3.4 Performance Characteristics
+
+Zerolog achieves approximately 30 ns/op with 0 allocs/op in standard benchmarks. It is the fastest general-purpose structured logging library for Go, edging out zap by eliminating virtually all heap allocations through careful use of sync.Pool and stack allocation.
+
+## 4. Zap
+
+### 4.1 Design Philosophy
+
+Zap was created at Uber to address slow logging times on high-performance servers. It pioneered the minimal-allocations approach in Go logging. Zap provides two logger variants: a type-safe base Logger and a more convenient SugaredLogger.
+
+### 4.2 API Style
+
+Type-safe Logger (fastest):
+```go
+logger, _ := zap.NewProduction()
+logger.Info("login successful",
+    zap.String("user", "admin"),
+    zap.Int("attempt", 3),
+)
+```
+
+SugaredLogger (more convenient, slightly slower):
+```go
+sugar := logger.Sugar()
+sugar.Infow("login successful",
+    "user", "admin",
+    "attempt", 3,
+)
+```
+
+### 4.3 Key Features
+
+- Zapcore interface for extensive customization of encoding, output, and level handling
+- Built-in sampling to reduce log volume in production
+- Multiple output (tee) support via zapcore.NewTee
+- Caller information with configurable stack traces
+- Development and production preset configurations
+- Native OpenTelemetry integration via zapslog bridge
+- Field deduplication and namespace support
+
+### 4.4 Performance Characteristics
+
+Zap benchmarks at approximately 71 ns/op with 0 allocs/op for the base Logger (1 alloc for SugaredLogger). It provides the best balance of performance and customization among the three libraries.
+
+## 5. Performance Benchmarks Comparison
+
+Based on community benchmarks (betterstack-community/go-logging-benchmarks):
+
+| Library          | ns/op  | bytes/op | allocs/op |
+|------------------|--------|----------|-----------|
+| phuslu/log       | 27     | ~0       | 0         |
+| zerolog          | 30     | ~0       | 0         |
+| zap              | 71     | ~0       | 0         |
+| zap (sugared)    | 87     | varies   | 1         |
+| slog + zap backend | 122  | varies   | varies    |
+| slog (JSONHandler) | 174  | varies   | varies    |
+| logrus           | 2,231  | varies   | 23        |
+
+Key observations:
+- Zerolog is approximately 2.3x faster than zap and 5.8x faster than slog
+- Zap is approximately 2.4x faster than slog
+- Both zerolog and zap achieve 0 heap allocations; slog has some allocations
+- slog with a zap backend (via zapslog adapter) is faster than native slog handlers
+- All three are orders of magnitude faster than older libraries like logrus
+- The Go team optimized slog for the common case of 5 or fewer attributes per log entry
+
+## 6. When to Use Each Library
+
+### Use slog when:
+- Starting a new project and want zero external dependencies
+- Building a library that others will import (standard interface reduces dependency conflicts)
+- Performance requirements are moderate (not ultra-high-throughput hot paths)
+- Interoperability across multiple logging backends is needed
+- Team familiarity with the standard library is prioritized
+- You want the simplest migration path as the Go ecosystem converges on slog
+
+### Use zerolog when:
+- Maximum throughput is the primary concern (hot paths, high-frequency logging)
+- Zero allocation is a hard requirement
+- You prefer a fluent/chaining API style
+- JSON-first output is the default use case
+- Binary CBOR output is desired for compact storage
+
+### Use zap when:
+- High performance is needed with maximum customization
+- Complex output routing, sampling, or encoding requirements exist
+- You need both a type-safe API and a convenient sugared API
+- The Zapcore abstraction layer is valuable for your architecture
+- You are in the Uber ecosystem or have existing zap infrastructure
+
+### Use slog with a third-party backend when:
+- You want the standard slog API but need zerolog/zap-level performance
+- Adapter packages (zapslog, zeroslog) bridge slog's Handler interface to high-performance backends
+- This gives standard API compatibility with best-in-class throughput
+
+## 7. JSON Output Format
+
+All three libraries produce JSON output suitable for log aggregation systems (Elasticsearch, Loki, CloudWatch, Datadog):
+
+**slog JSONHandler**:
+```json
+{"time":"2024-01-15T10:30:00.000Z","level":"INFO","msg":"request completed","method":"GET","path":"/api/users","duration_ms":42}
+```
+
+**zerolog**:
+```json
+{"level":"info","time":"2024-01-15T10:30:00Z","message":"request completed","method":"GET","path":"/api/users","duration_ms":42}
+```
+
+**zap (production)**:
+```json
+{"level":"info","ts":1705312200.000,"caller":"server/main.go:42","msg":"request completed","method":"GET","path":"/api/users","duration_ms":42}
+```
+
+Key differences: field naming conventions (msg vs message), timestamp format, and caller inclusion defaults vary. All can be customized.
+
+## 8. Log Enrichment with Trace IDs
+
+### 8.1 OpenTelemetry Integration
+
+The recommended approach for distributed tracing correlation:
+
+**slog with otelslog bridge**:
+```go
+import "go.opentelemetry.io/contrib/bridges/otelslog"
+
+slog.SetDefault(otelslog.NewLogger("service-name"))
+
+// In request handlers, use context-aware logging:
+slog.InfoContext(ctx, "processing order", "order_id", orderID)
+// Output includes trace_id and span_id from OTel context automatically
+```
+
+**slog with slog-context package** (github.com/veqryn/slog-context):
+```go
+ctx = slogctx.With(ctx, slog.String("trace_id", traceID))
+slogctx.FromCtx(ctx).Info("processing request")
+```
+
+**zap with zapslog adapter**:
+```go
+import "go.uber.org/zap/exp/zapslog"
+handler := zapslog.NewHandler(zapLogger.Core())
+slogger := slog.New(handler)
+```
+
+### 8.2 Manual Trace ID Injection
+
+For custom tracing systems, create middleware that extracts trace/request IDs from context:
+
+```go
+func TracingMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        traceID := r.Header.Get("X-Trace-ID")
+        if traceID == "" {
+            traceID = uuid.New().String()
+        }
+        logger := slog.Default().With(
+            "trace_id", traceID,
+            "request_id", uuid.New().String(),
+        )
+        ctx := context.WithValue(r.Context(), loggerKey, logger)
+        next.ServeHTTP(w, r.WithContext(ctx))
+    })
+}
+```
+
+### 8.3 Performance Impact
+
+The otelslog bridge adds minimal overhead (<1% in most applications) since it only extracts trace context from the provided context and appends it as attributes.
+
+## 9. Handler/Sink Patterns
+
+### 9.1 Handler Middleware (slog)
+
+Since handlers are interfaces, middleware patterns allow composable processing:
+
+```go
+type RedactHandler struct {
+    inner slog.Handler
+    keys  map[string]bool
+}
+
+func (h *RedactHandler) Handle(ctx context.Context, r slog.Record) error {
+    // Modify record before passing to inner handler
+    return h.inner.Handle(ctx, r)
+}
+```
+
+### 9.2 Community Handler Ecosystem
+
+Notable slog handler packages:
+- **slog-multi** (github.com/samber/slog-multi): Fanout, routing, failover, load balancing, pipeline composition
+- **slog-sampling**: Drop repetitive entries to reduce volume
+- **slog-dedup**: De-duplicate attribute keys (overwrite, ignore, append, increment strategies)
+- **slog-context**: Context-aware attribute extraction with custom extractors
+- **tint**: Colorized console output for development
+- **slog-env**: Per-package log level control via GO_LOG environment variable
+
+### 9.3 Multi-Output Patterns
+
+**Zap tee pattern**:
+```go
+core := zapcore.NewTee(
+    zapcore.NewCore(jsonEncoder, productionWriter, zap.InfoLevel),
+    zapcore.NewCore(consoleEncoder, os.Stdout, zap.DebugLevel),
+)
+```
+
+**slog-multi fanout**:
+```go
+handler := slogmulti.Fanout(
+    slog.NewJSONHandler(file, &slog.HandlerOptions{Level: slog.LevelInfo}),
+    slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}),
+)
+```
+
+## 10. Migration Strategies from Unstructured to Structured Logging
+
+### 10.1 Incremental Migration Path
+
+**Step 1 -- Replace basic log calls**: Start with the simplest substitutions. Replace `log.Printf("user %s logged in", user)` with `slog.Info("user logged in", "user", user)`.
+
+**Step 2 -- Map log levels**: Convert custom severity levels to slog equivalents. Note that slog lacks Fatal/Panic levels; use slog.Error followed by explicit os.Exit(1) or panic() when needed.
+
+**Step 3 -- Convert dynamic fields to typed attributes**: Transform variable data into slog.Attr pairs using type-specific functions: slog.String(), slog.Int(), slog.Bool(), slog.Any().
+
+**Step 4 -- Introduce contextual loggers**: Use Logger.With() to attach persistent attributes (request ID, user ID, service name) to derived loggers instead of interpolating them into message strings.
+
+**Step 5 -- Implement custom handlers**: Replicate existing hooks, custom formatters, and observability integrations through the Handler interface.
+
+**Step 6 -- Enforce consistency with linting**: Use sloglint to enforce structured attribute usage (attr-only mode) and catch alternating key-value mistakes.
+
+### 10.2 Adapter/Bridge Approach
+
+For large codebases using logrus or zap, use adapter packages to keep existing interfaces while gradually migrating:
+- **logrus to slog**: Create a logrus Hook that forwards to slog, then migrate call sites incrementally
+- **zap to slog**: Use zapslog.NewHandler to wrap existing zap cores behind slog's interface
+- **zerolog to slog**: Use zeroslog adapters
+
+### 10.3 Key Migration Considerations
+
+- Consistency is critical: using different keys for the same attribute across the codebase defeats the purpose of structured logging
+- Establish attribute naming conventions early (snake_case vs camelCase, standard key names)
+- Avoid breaking changes to existing log consumers during migration
+- Keep a single logger configuration point (typically in main() or an init package)
+- Use slog.SetDefault() to redirect standard library log package output through slog
+
+## 11. Production Best Practices
+
+### 11.1 General Guidelines
+
+1. Always use JSON output in production (TextHandler for local development only)
+2. Include trace/request IDs in every log entry for correlation
+3. Log at appropriate levels: Debug for diagnostics, Info for normal operations, Warn for recoverable issues, Error for failures requiring attention
+4. Never log sensitive data (passwords, tokens, PII); use LogValuer and ReplaceAttr for redaction
+5. Use child loggers (With()) for request-scoped context rather than repeating fields
+6. Configure log level from environment variables for runtime flexibility
+7. Log actionable information: message, error type, and high-signal attributes (IDs, sizes, counts)
+8. Avoid dumping full payloads or request/response bodies
+
+### 11.2 Performance Guidelines
+
+1. Check Enabled() before expensive log preparation
+2. Use slog.LogAttrs() with typed Attr values for hot paths (avoids interface{} boxing)
+3. Avoid AddSource in high-throughput code paths due to runtime.Caller() cost
+4. Pre-format persistent attributes with WithAttrs/With rather than repeating them per call
+5. Consider sampling for extremely high-volume log sources
+6. 95% of logging calls use 5 or fewer attributes -- slog is optimized for this case
+
+### 11.3 Operational Guidelines
+
+1. Use lumberjack or OS-level logrotate for file-based logging
+2. Implement dynamic log level changes via slog.LevelVar for production debugging
+3. Use slog-env for per-package log level control in large applications
+4. Implement structured error logging with custom error types that implement LogValuer
+5. Handle duplicate keys explicitly (slog built-in handlers do not deduplicate)
+
+## 12. Ecosystem and Interoperability
+
+The slog Handler interface has become the de facto interoperability layer for Go logging. Adapters exist for virtually every major logging framework:
+- zapslog: Use zap as slog backend
+- zeroslog: Use zerolog as slog backend
+- slog-logrus: Bridge to logrus
+- slog-context: Context-aware attribute extraction
+- otelslog: OpenTelemetry log bridge
+
+This means new code can target the slog API while using any backend for performance or feature requirements, and existing codebases can gradually migrate without forklift rewrites.
+
+## References
+
+- Go Official Blog: Structured Logging with slog -- https://go.dev/blog/slog
+- slog package documentation -- https://pkg.go.dev/log/slog
+- Go slog Handler Writing Guide -- https://github.com/golang/example/blob/master/slog-handler-guide/README.md
+- Go Wiki: Resources for slog -- https://go.dev/wiki/Resources-for-slog
+- BetterStack: Logging in Go with Slog Ultimate Guide -- https://betterstack.com/community/guides/logging/logging-in-go/
+- BetterStack: Go Logging Libraries Comparison -- https://betterstack.com/community/guides/logging/best-golang-logging-libraries/
+- BetterStack: Go Logging Benchmarks -- https://github.com/betterstack-community/go-logging-benchmarks
+- Dash0: Logging in Go with Slog Practitioner's Guide -- https://www.dash0.com/guides/logging-in-go-with-slog
+- Dash0: Best Go Logging Tools in 2025 -- https://www.dash0.com/faq/best-go-logging-tools-in-2025-a-comprehensive-guide
+- Dwarves Foundation: slog benchmarks vs zerolog and zap -- https://dwarvesf.hashnode.dev/go-1-21-release-slog-with-benchmarks-zerolog-and-zap
+- Leapcell: Migration Guide to slog -- https://leapcell.io/blog/deep-dive-and-migration-guide-to-go-1-21-s-structured-logging-with-slog
+- Uptrace: Golang Logging Libraries -- https://uptrace.dev/blog/golang-logging
+- Uptrace: OpenTelemetry Slog Guide -- https://uptrace.dev/guides/opentelemetry-slog
+- slog-context: GitHub -- https://github.com/veqryn/slog-context
+- slog-multi: GitHub -- https://github.com/samber/slog-multi
+- go-slog/otelslog: GitHub -- https://github.com/go-slog/otelslog

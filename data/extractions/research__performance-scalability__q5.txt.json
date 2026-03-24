@@ -1,0 +1,333 @@
+{
+  "source": "research__performance-scalability__q5.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Load Testing",
+      "type": "Concept",
+      "description": "Performance testing type that verifies a system performs correctly under expected load conditions"
+    },
+    {
+      "name": "Stress Testing",
+      "type": "Concept",
+      "description": "Performance testing type that finds the system breaking point by exceeding expected load"
+    },
+    {
+      "name": "Spike Testing",
+      "type": "Concept",
+      "description": "Performance testing type that evaluates system behavior under sudden dramatic load increases"
+    },
+    {
+      "name": "Soak Testing",
+      "type": "Concept",
+      "description": "Performance testing type (also called Endurance Testing) that applies sustained load over an extended period to detect memory leaks and degradation"
+    },
+    {
+      "name": "Scalability Testing",
+      "type": "Concept",
+      "description": "Performance testing type that verifies a system scales appropriately with added resources"
+    },
+    {
+      "name": "Grafana k6",
+      "type": "Technology",
+      "description": "Modern JavaScript-based load testing tool built for CI/CD integration; supports HTTP, WebSocket, gRPC, and browser testing; extensible via xk6 modules with cloud execution available via Grafana Cloud k6"
+    },
+    {
+      "name": "Gatling",
+      "type": "Technology",
+      "description": "Scala/Java-based high-performance load testing tool using async non-blocking I/O; provides a code-as-test DSL approach with detailed HTML reports and enterprise CI/CD integration"
+    },
+    {
+      "name": "Locust",
+      "type": "Technology",
+      "description": "Python-based distributed load testing tool where user behavior is defined in Python code; includes a web UI for real-time monitoring and is easily distributed across machines"
+    },
+    {
+      "name": "Apache JMeter",
+      "type": "Technology",
+      "description": "Java-based load testing tool with GUI and CLI; supports many protocols (HTTP, JDBC, JMS, LDAP) with a large plugin ecosystem; heavyweight and less suited for high throughput"
+    },
+    {
+      "name": "wrk2",
+      "type": "Technology",
+      "description": "Lightweight HTTP benchmarking tool providing constant throughput and accurate latency histograms; best suited for quick HTTP endpoint benchmarks"
+    },
+    {
+      "name": "vegeta",
+      "type": "Technology",
+      "description": "Go-based HTTP load generator CLI tool supporting constant rate attacks and combinable with Unix pipes for flexible benchmarking"
+    },
+    {
+      "name": "CPU Profiling",
+      "type": "Method",
+      "description": "Profiling technique that identifies which functions consume the most CPU time; tools include Go pprof, Java Flight Recorder, async-profiler, Python cProfile/py-spy, and Node.js V8 profiler/clinic.js"
+    },
+    {
+      "name": "Memory Profiling",
+      "type": "Method",
+      "description": "Profiling technique that identifies memory allocation patterns, leaks, and GC pressure; tools include Go pprof heap profiling, Java JFR/VisualVM/jmap, Python memory_profiler/tracemalloc, and Node.js heapdump"
+    },
+    {
+      "name": "Continuous Profiling",
+      "type": "Method",
+      "description": "Production profiling practice with low overhead that enables always-on performance insight in live systems"
+    },
+    {
+      "name": "Grafana Pyroscope",
+      "type": "Technology",
+      "description": "Open-source continuous profiling platform for production systems with low overhead"
+    },
+    {
+      "name": "Parca",
+      "type": "Technology",
+      "description": "eBPF-based continuous profiling tool for low-overhead production profiling"
+    },
+    {
+      "name": "Flame Graph",
+      "type": "Method",
+      "description": "Profiling data visualization technique created by Brendan Gregg that shows call stacks as hierarchical layers with depth on the y-axis and time spent as x-axis width"
+    },
+    {
+      "name": "Brendan Gregg",
+      "type": "Person",
+      "description": "Creator of Flame Graphs, a widely-used profiling visualization technique"
+    },
+    {
+      "name": "APM",
+      "type": "Concept",
+      "description": "Application Performance Monitoring — practice encompassing distributed tracing, error tracking, service dependency mapping, real-time dashboards, and AI-powered anomaly detection"
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Standard",
+      "description": "Open observability standard supported by all major APM tools for distributed tracing, metrics, and logs"
+    },
+    {
+      "name": "Jaeger",
+      "type": "Technology",
+      "description": "Open-source distributed tracing and APM tool"
+    },
+    {
+      "name": "SigNoz",
+      "type": "Technology",
+      "description": "Open-source APM and observability platform"
+    },
+    {
+      "name": "Worker Pool",
+      "type": "Pattern",
+      "description": "Concurrency optimization pattern using a fixed number of workers processing items from a shared queue to limit concurrent goroutines/threads and prevent resource exhaustion; implemented in Go with sync.WaitGroup + semaphore"
+    },
+    {
+      "name": "Fan-out/Fan-in",
+      "type": "Pattern",
+      "description": "Concurrency pattern that distributes work to multiple workers (fan-out) and collects results (fan-in) for parallel processing of independent tasks; bounded by slowest worker"
+    },
+    {
+      "name": "Pipeline Pattern",
+      "type": "Pattern",
+      "description": "Concurrency optimization pattern using a chain of processing stages connected by channels or queues where each stage processes and passes data forward, enabling concurrent processing of different stages"
+    },
+    {
+      "name": "Object Pooling",
+      "type": "Pattern",
+      "description": "Memory optimization pattern that reuses allocated objects instead of creating new ones; implemented in Go as sync.Pool to reduce allocation rate and GC pressure"
+    },
+    {
+      "name": "Connection Pooling",
+      "type": "Pattern",
+      "description": "Database optimization pattern for managing connections efficiently; pool size formula: pool_size = throughput * avg_response_time; implementations include pgBouncer for PostgreSQL and ProxySQL for MySQL"
+    },
+    {
+      "name": "pgBouncer",
+      "type": "Technology",
+      "description": "Connection pooling middleware for PostgreSQL databases"
+    },
+    {
+      "name": "N+1 Query Problem",
+      "type": "Concept",
+      "description": "Database anti-pattern where separate queries are issued for each related record instead of batching or joining; resolved by using batch/join strategies"
+    },
+    {
+      "name": "pprof",
+      "type": "Technology",
+      "description": "Go built-in profiling tool for CPU and heap memory profiling; accessed via go tool pprof"
+    },
+    {
+      "name": "Java Flight Recorder",
+      "type": "Technology",
+      "description": "JFR — Java profiling tool for both CPU and memory profiling with low overhead in production"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Load Testing",
+      "relation": "uses",
+      "target": "Grafana k6"
+    },
+    {
+      "source": "Load Testing",
+      "relation": "uses",
+      "target": "Gatling"
+    },
+    {
+      "source": "Load Testing",
+      "relation": "uses",
+      "target": "Locust"
+    },
+    {
+      "source": "Load Testing",
+      "relation": "uses",
+      "target": "Apache JMeter"
+    },
+    {
+      "source": "Load Testing",
+      "relation": "uses",
+      "target": "wrk2"
+    },
+    {
+      "source": "Load Testing",
+      "relation": "uses",
+      "target": "vegeta"
+    },
+    {
+      "source": "Stress Testing",
+      "relation": "extends",
+      "target": "Load Testing"
+    },
+    {
+      "source": "Spike Testing",
+      "relation": "extends",
+      "target": "Load Testing"
+    },
+    {
+      "source": "Soak Testing",
+      "relation": "extends",
+      "target": "Load Testing"
+    },
+    {
+      "source": "Scalability Testing",
+      "relation": "extends",
+      "target": "Load Testing"
+    },
+    {
+      "source": "Grafana k6",
+      "relation": "implements",
+      "target": "Load Testing"
+    },
+    {
+      "source": "Gatling",
+      "relation": "implements",
+      "target": "Load Testing"
+    },
+    {
+      "source": "Locust",
+      "relation": "implements",
+      "target": "Load Testing"
+    },
+    {
+      "source": "CPU Profiling",
+      "relation": "uses",
+      "target": "pprof"
+    },
+    {
+      "source": "CPU Profiling",
+      "relation": "uses",
+      "target": "Java Flight Recorder"
+    },
+    {
+      "source": "Memory Profiling",
+      "relation": "uses",
+      "target": "pprof"
+    },
+    {
+      "source": "Memory Profiling",
+      "relation": "uses",
+      "target": "Java Flight Recorder"
+    },
+    {
+      "source": "Continuous Profiling",
+      "relation": "uses",
+      "target": "Grafana Pyroscope"
+    },
+    {
+      "source": "Continuous Profiling",
+      "relation": "uses",
+      "target": "Parca"
+    },
+    {
+      "source": "Flame Graph",
+      "relation": "enables",
+      "target": "CPU Profiling"
+    },
+    {
+      "source": "Flame Graph",
+      "relation": "enables",
+      "target": "Memory Profiling"
+    },
+    {
+      "source": "Brendan Gregg",
+      "relation": "creates",
+      "target": "Flame Graph"
+    },
+    {
+      "source": "Parca",
+      "relation": "uses",
+      "target": "Continuous Profiling"
+    },
+    {
+      "source": "Grafana Pyroscope",
+      "relation": "implements",
+      "target": "Continuous Profiling"
+    },
+    {
+      "source": "APM",
+      "relation": "uses",
+      "target": "OpenTelemetry"
+    },
+    {
+      "source": "Jaeger",
+      "relation": "implements",
+      "target": "APM"
+    },
+    {
+      "source": "SigNoz",
+      "relation": "implements",
+      "target": "APM"
+    },
+    {
+      "source": "APM",
+      "relation": "enables",
+      "target": "Continuous Profiling"
+    },
+    {
+      "source": "Worker Pool",
+      "relation": "prevents",
+      "target": "N+1 Query Problem"
+    },
+    {
+      "source": "Connection Pooling",
+      "relation": "uses",
+      "target": "pgBouncer"
+    },
+    {
+      "source": "Object Pooling",
+      "relation": "prevents",
+      "target": "Memory Profiling"
+    },
+    {
+      "source": "Fan-out/Fan-in",
+      "relation": "extends",
+      "target": "Pipeline Pattern"
+    },
+    {
+      "source": "Worker Pool",
+      "relation": "enables",
+      "target": "Fan-out/Fan-in"
+    },
+    {
+      "source": "Pipeline Pattern",
+      "relation": "enables",
+      "target": "Scalability Testing"
+    }
+  ]
+}

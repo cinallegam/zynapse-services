@@ -1,0 +1,394 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Backend Architecture Design Clean Architecture & DDD
+PROCESSED: 2026-03-03
+============================================================
+
+## OVERVIEW
+
+Clean Architecture and Domain-Driven Design (DDD) are two complementary approaches to backend software architecture that, when combined, produce systems with clear separation of concerns, testable business logic, and long-term maintainability. Clean Architecture, introduced by Robert C. Martin in 2012, provides a layered structure where source code dependencies point inward — isolating core business rules from frameworks, databases, and external services. DDD, introduced by Eric Evans in 2003, provides strategic patterns for decomposing complex domains into bounded contexts with ubiquitous language, and tactical patterns for modeling rich domain objects (entities, value objects, aggregates).
+
+Together, they form a powerful architecture where DDD's domain layer maps to Clean Architecture's innermost entity layer, application services map to use cases, and infrastructure implements the ports/interfaces defined by the domain. Complementary patterns such as CQRS (Command Query Responsibility Segregation) and Event Sourcing further enhance this combination for complex, event-driven systems. In 2024-2025, this combination remains the gold standard for complex backend systems, with mature framework support across Go, TypeScript, Java, C#, and Python.
+
+The key insight is knowing when to apply these patterns: they shine in complex domains with multiple developers, but can be overengineering for simple CRUD applications or small teams. The modern consensus recommends starting simple and evolving toward Clean Architecture + DDD as complexity grows.
+
+## KEY CONCEPTS
+
+### Clean Architecture (Robert C. Martin)
+- Name: Clean Architecture
+- Description: A software architecture pattern that organizes code into concentric layers with the Dependency Rule — source code dependencies must point inward. Inner layers contain business rules; outer layers contain implementation details.
+- Why it matters: Produces systems that are framework-independent, testable without external dependencies, UI-independent, database-agnostic, and independent of external agencies.
+
+### Dependency Rule
+- Name: The Dependency Rule
+- Description: The foundational rule of Clean Architecture: source code dependencies can only point inward. Nothing in an inner circle can reference anything in an outer circle. Data crossing boundaries uses simple structures (DTOs), never entities or database rows.
+- Why it matters: This single rule ensures the core business logic remains isolated from volatile external concerns, enabling independent evolution of each layer.
+
+### Domain-Driven Design (DDD)
+- Name: Domain-Driven Design
+- Description: An approach to software development that centers design on a rich domain model aligned with the actual business domain. Includes strategic patterns (bounded contexts, ubiquitous language, context mapping) and tactical patterns (entities, value objects, aggregates, domain events, repositories).
+- Why it matters: Ensures software accurately models business processes, makes the domain explicit in code, and provides patterns for managing complexity in large systems.
+
+### Bounded Context
+- Name: Bounded Context
+- Description: An explicit boundary within which a particular domain model and ubiquitous language apply. The same term (e.g., "Customer") can mean different things in different bounded contexts. Each context encapsulates a subset of the domain.
+- Why it matters: Prevents model confusion, enables team autonomy, and provides natural boundaries for microservices decomposition.
+
+### Aggregate
+- Name: Aggregate
+- Description: A cluster of domain objects (entities and value objects) treated as a single unit for data changes. Has an Aggregate Root that serves as the single entry point. Defines a transactional consistency boundary.
+- Why it matters: Enforces business invariants within transactions, provides clear consistency boundaries, and maps naturally to microservice boundaries.
+
+### Entity
+- Name: Entity
+- Description: A domain object with unique identity that persists over time. Defined by its identity, not its attributes. Should encapsulate behavior (validation, state transitions, business rules), not just carry data.
+- Why it matters: Models domain concepts that need tracking over time. Rich entities prevent the anemic domain model anti-pattern.
+
+### Value Object
+- Name: Value Object
+- Description: An immutable domain object defined entirely by its attribute values. Two value objects with the same attributes are interchangeable. Should be the default modeling choice over entities.
+- Why it matters: Simplifies the domain model, enables safe sharing and caching, and encapsulates validation logic (e.g., Money, Email, Address).
+
+### Domain Event
+- Name: Domain Event
+- Description: Represents a domain-significant occurrence (e.g., "OrderPlaced", "DeliveryCanceled"). Published after aggregate state changes. Primary mechanism for cross-aggregate coordination.
+- Why it matters: Enables loose coupling between aggregates, supports eventual consistency, and provides the foundation for event-driven architectures and Event Sourcing.
+
+### CQRS (Command Query Responsibility Segregation)
+- Name: CQRS
+- Description: Separates read operations (queries) from write operations (commands) into distinct models. Can use different physical databases for reads and writes. Often combined with DDD and Event Sourcing.
+- Why it matters: Optimizes read and write sides independently, simplifies complex query requirements, and naturally fits event-driven microservices architectures.
+
+### Event Sourcing
+- Name: Event Sourcing
+- Description: Stores all state changes as a sequence of immutable events rather than current state. The current state is derived by replaying events. Provides complete audit trail and temporal reconstruction.
+- Why it matters: Enables time-travel debugging, complete audit trails, and powerful analytics. Pairs naturally with CQRS for complex domains.
+
+### Ubiquitous Language
+- Name: Ubiquitous Language
+- Description: A shared, unambiguous vocabulary developed within each bounded context, used consistently in code, conversations, and documentation. Bridges the gap between domain experts and developers.
+- Why it matters: Eliminates translation errors between business requirements and code, ensures code directly reflects business concepts.
+
+### Context Mapping
+- Name: Context Mapping
+- Description: Documents relationships between bounded contexts. Patterns include: Partnership, Shared Kernel, Customer-Supplier, Conformist, Anti-Corruption Layer (ACL), Open Host Service, Published Language, and Separate Ways.
+- Why it matters: Makes inter-context dependencies explicit, prevents model corruption, and guides integration strategy.
+
+### Hexagonal Architecture (Ports and Adapters)
+- Name: Hexagonal Architecture
+- Description: Closely related to Clean Architecture. The domain core defines "ports" (interfaces); "adapters" implement them for specific technologies. Originated by Alistair Cockburn in 2005.
+- Why it matters: Often used interchangeably with Clean Architecture in practice. Provides a clear metaphor (ports/adapters) for dependency inversion.
+
+### Anti-Corruption Layer (ACL)
+- Name: Anti-Corruption Layer
+- Description: A translation mechanism protecting a bounded context from external/legacy systems. Translates between the external model and the internal domain model at the boundary.
+- Why it matters: Prevents external model corruption from leaking into the domain, enabling clean integration with legacy systems or third-party APIs.
+
+## KEY RELATIONSHIPS
+
+- "Clean Architecture PROVIDES the layered structure WITH dependency rule that DDD fills with domain modeling patterns"
+- "DDD's Domain Layer MAPS TO Clean Architecture's Entities (innermost) layer"
+- "DDD's Application Services MAP TO Clean Architecture's Use Cases layer"
+- "Bounded Contexts DECOMPOSE the system into independently modelable parts, each potentially its own microservice"
+- "Aggregates DEFINE transactional consistency boundaries within a Bounded Context"
+- "Entities and Value Objects COMPOSE Aggregates, with one Entity serving as the Aggregate Root"
+- "Domain Events ENABLE loose coupling BETWEEN Aggregates and across Bounded Contexts"
+- "Repositories ABSTRACT data access, defined as interfaces in the domain layer, implemented in infrastructure"
+- "CQRS SEPARATES read and write concerns, COMPLEMENTING Clean Architecture's layer separation"
+- "Event Sourcing PAIRS WITH CQRS to provide complete state history through immutable event streams"
+- "The Dependency Rule IMPLEMENTS the Dependency Inversion Principle at the architectural level"
+- "Hexagonal Architecture IS EQUIVALENT TO Clean Architecture with ports-and-adapters terminology"
+- "Context Mapping DOCUMENTS how Bounded Contexts relate and integrate with each other"
+- "Ubiquitous Language DEFINES the shared vocabulary within each Bounded Context"
+- "Anti-Corruption Layer PROTECTS a Bounded Context from external model corruption"
+- "Domain Services HANDLE business logic that spans multiple Entities/Aggregates within a context"
+- "Application Services ORCHESTRATE use cases by coordinating Domain objects and Repositories"
+- "Event Storming DISCOVERS Bounded Contexts, Aggregates, and Domain Events through collaborative workshops"
+
+## DETAILED FINDINGS
+
+### Clean Architecture — The Four Layers
+
+#### Layer 1: Entities (Innermost)
+- Enterprise-wide business rules and high-level policies
+- DDD entities, value objects, aggregates, domain services, domain events
+- Zero external dependencies — pure business logic
+- Least likely to change due to external factors
+- Can be used across multiple applications
+
+#### Layer 2: Use Cases (Application Business Rules)
+- Application-specific business rules
+- DDD application services, command/query handlers
+- Orchestrate data flow to/from entities
+- Direct entities to apply enterprise rules
+- Should NOT be affected by external changes (DB, UI, frameworks)
+
+#### Layer 3: Interface Adapters
+- Convert data between internal and external formats
+- Controllers, presenters, views, gateways
+- MVC architecture lives here
+- Database query code (SQL, ORM mappings)
+- API serialization/deserialization
+
+#### Layer 4: Frameworks & Drivers (Outermost)
+- Frameworks, tools, databases, web servers
+- Minimal custom code — glue code only
+- All concrete details (specific DB, specific web framework)
+- Most volatile layer — can change without affecting inner layers
+
+### DDD Strategic Design
+
+#### Bounded Context Discovery Process
+1. Identify core domain and subdomains (core, supporting, generic)
+2. Define ubiquitous language for each context with domain experts
+3. Use Event Storming workshops to discover events, commands, and aggregates
+4. Map context relationships using context mapping patterns
+5. Validate boundaries through team structure alignment (Conway's Law)
+
+#### Context Mapping Patterns
+| Pattern | Relationship | When to Use |
+|---------|-------------|-------------|
+| Partnership | Coordinated teams, mutual dependency | Two teams with common goals |
+| Shared Kernel | Small shared model subset | Minimal overlap between contexts |
+| Customer-Supplier | Upstream serves downstream | Clear provider-consumer relationship |
+| Conformist | Downstream adapts to upstream as-is | Can't influence upstream team |
+| Anti-Corruption Layer | Translation boundary | Protecting from legacy/external systems |
+| Open Host Service | Well-defined public API | Serving multiple consumers |
+| Published Language | Shared schema (Protobuf, JSON Schema) | Cross-system integration |
+| Separate Ways | No significant relationship | Independent contexts |
+
+### DDD Tactical Design — Building Blocks
+
+#### Aggregate Design Rules
+1. Keep aggregates small — only include data that must stay consistent in one transaction
+2. Reference other aggregates by identity only (not direct object references)
+3. Use eventual consistency across aggregate boundaries (via domain events)
+4. One aggregate root per aggregate — the single external entry point
+5. All modifications go through the aggregate root
+6. Aggregates are loaded and saved as a whole
+
+#### Entity Design Principles
+- Encapsulate behavior, not just data (avoid anemic domain model)
+- Private fields with validation in constructors
+- Business methods instead of generic setters (e.g., `approve()` not `setStatus("approved")`)
+- Include state transitions and business rule enforcement
+- Identity strategy: natural keys (order number) vs. surrogate keys (UUID)
+
+#### Value Object Design Principles
+- Immutable — create new instances instead of modifying
+- Defined by attributes, not identity
+- Prefer value objects as default modeling choice
+- Include domain logic methods (returning new instances)
+- Examples: Money(amount, currency), Email(address), DateRange(start, end)
+
+### Combined Project Structure
+
+```
+project/
+├── domain/                          # CA Entities = DDD Domain
+│   ├── model/                       # Entities, Value Objects, Aggregates
+│   ├── event/                       # Domain Events
+│   ├── service/                     # Domain Services
+│   └── repository/                  # Repository Interfaces (Ports)
+├── application/                     # CA Use Cases = DDD Application
+│   ├── command/                     # Write operations (CQRS)
+│   ├── query/                       # Read operations (CQRS)
+│   └── dto/                         # Data Transfer Objects
+├── infrastructure/                  # CA Frameworks & Drivers
+│   ├── persistence/                 # Repository Implementations (Adapters)
+│   ├── messaging/                   # Event Publisher Implementations
+│   └── external/                    # External Service Adapters
+├── interfaces/                      # CA Interface Adapters
+│   ├── http/                        # REST Controllers
+│   ├── grpc/                        # gRPC Services
+│   └── cli/                         # CLI Commands
+└── main.go                          # Composition Root / DI
+```
+
+### CQRS Integration
+
+#### Command Side (Write)
+- Commands represent intent to change state
+- Command handlers orchestrate domain operations
+- Write to normalized, domain-optimized storage
+- Publish domain events after state changes
+
+#### Query Side (Read)
+- Queries request data without side effects
+- Query handlers read from denormalized, query-optimized views
+- Can use different storage than write side
+- Updated asynchronously via domain events (eventual consistency)
+
+#### When to Use CQRS
+- High read/write ratio with different optimization needs
+- Complex query requirements that don't match write model
+- Event-driven systems with eventual consistency
+- NOT for simple CRUD operations
+
+### Event Sourcing Integration
+
+#### Core Mechanics
+- State changes stored as immutable event sequence
+- Current state = replay of all events
+- Events are facts that happened — never modified or deleted
+- Projections build read-optimized views from events
+
+#### Benefits
+- Complete audit trail
+- Temporal queries (state at any point in time)
+- Debug by replaying events
+- Natural fit with CQRS
+
+#### Costs
+- Increased storage
+- Event versioning complexity
+- Eventually consistent reads
+- Steeper learning curve
+
+## TOOLS & TECHNOLOGIES
+
+### Go Ecosystem
+- **Fiber** (gofiber/fiber): High-performance web framework, Express-inspired
+- **Chi** (go-chi/chi): Lightweight, idiomatic Go router
+- **Gin** (gin-gonic/gin): Most popular Go web framework
+- **Wire** (google/wire): Compile-time dependency injection
+- **samber/do**: Runtime dependency injection framework
+- **sqlc**: Type-safe Go from SQL
+- **go-cleanarch**: Linter enforcing Clean Architecture dependency rules
+- **Wild Workouts** (Three Dots Labs): Reference DDD + CQRS + Clean Architecture implementation
+
+### TypeScript/Node.js Ecosystem
+- **NestJS**: Opinionated framework with built-in DI, modules, CQRS support
+- **Prisma/TypeORM/Drizzle**: ORM options for repository implementations
+- **@nestjs/cqrs**: CQRS module for NestJS
+- **domain-driven-hexagon**: 12k+ star reference project for DDD + Hexagonal
+
+### Java Ecosystem
+- **Spring Boot**: Enterprise standard with Spring Data, Spring Modulith
+- **Axon Framework**: Full CQRS + Event Sourcing framework with DDD integration
+- **jMolecules**: Architecture-evident coding annotations
+- **ArchUnit**: Test library enforcing architectural rules
+
+### C#/.NET Ecosystem
+- **ASP.NET Core**: Microsoft's platform with first-class DDD support
+- **MediatR**: CQRS pattern implementation
+- **Entity Framework Core**: ORM with DDD-friendly features
+- **MassTransit/NServiceBus**: Message bus for domain/integration events
+- **Ardalis.CleanArchitecture**: NuGet template
+
+### Cross-Language Tools
+- **Context Mapper**: DDD context mapping DSL
+- **Event Storming** (Miro, EventStorming.com): Strategic design workshops
+- **OpenAPI/Protobuf/AsyncAPI**: Published Language implementations
+
+## TRADE-OFFS & COMPARISONS
+
+### Clean Architecture + DDD vs. Simple Layered Architecture
+| Aspect | Clean Architecture + DDD | Simple Layers (Controller-Service-Repo) |
+|--------|--------------------------|------------------------------------------|
+| Complexity | Higher initial setup | Lower setup |
+| Testability | Excellent (isolated domain) | Good (integration-heavy) |
+| Flexibility | High (swap implementations) | Lower (coupled to frameworks) |
+| Team scaling | Excellent (parallel development) | Harder at scale |
+| Learning curve | Steep | Gentle |
+| Best for | Complex domains, large teams | Simple CRUD, small teams |
+
+### Clean Architecture vs. Vertical Slices
+| Aspect | Clean Architecture | Vertical Slices |
+|--------|-------------------|-----------------|
+| Organization | By technical layer | By feature/use case |
+| Code sharing | Easy across features | Duplicated per feature |
+| Best for | Shared domain logic | Independent CRUD features |
+| Modern trend | Hybrid: Vertical Slices within Clean Architecture layers |
+
+### When to Use Each Pattern
+| Pattern | Use When | Skip When |
+|---------|----------|-----------|
+| Clean Architecture | Complex domain, 3+ devs, long-lived project | Simple CRUD, prototype, solo dev |
+| DDD Strategic | Multiple bounded contexts, domain experts available | Single simple domain |
+| DDD Tactical | Rich business rules, complex state management | Anemic CRUD operations |
+| CQRS | Different read/write optimization needs | Simple uniform access patterns |
+| Event Sourcing | Audit trails critical, temporal queries needed | Simple state management |
+
+## BEST PRACTICES
+
+### Architecture Selection
+1. Start simple — evolve architecture as complexity grows
+2. Use 2-3 layers initially; add more only when justified
+3. Don't adopt Clean Architecture + DDD + CQRS + Event Sourcing all at once
+4. Match architecture complexity to domain complexity
+
+### Strategic DDD
+1. Always start with strategic design before tactical patterns
+2. Conduct Event Storming workshops with domain experts
+3. Define bounded contexts and ubiquitous language first
+4. Use context mapping to document inter-context relationships
+5. Align team structure with bounded contexts (Conway's Law)
+
+### Tactical DDD
+1. Prefer value objects as default modeling choice over entities
+2. Keep aggregates small — include only data needing transactional consistency
+3. Reference other aggregates by identity only
+4. Use eventual consistency across aggregate boundaries
+5. Encapsulate behavior in entities — avoid anemic domain model
+6. Domain events for cross-aggregate coordination
+
+### Clean Architecture Implementation
+1. Enforce dependency rule strictly — inner layers never reference outer layers
+2. Define interfaces (ports) in the domain; implement (adapters) in infrastructure
+3. Keep domain layer free of framework annotations and external dependencies
+4. Use composition root (main function) for dependency injection wiring
+5. Data crossing boundaries should be DTOs, not domain entities
+
+### Testing Strategy
+1. Unit tests for domain logic — no infrastructure dependencies
+2. Integration tests for application layer with in-memory implementations
+3. End-to-end tests for critical user flows only
+4. Don't mock everything — test behavior, not implementation
+
+### Team Practices
+1. Deploy refactored code daily, not in massive PRs
+2. Use pair/mob programming for complex refactoring
+3. Use linters (go-cleanarch, ArchUnit) to enforce dependency rules
+4. If architecture takes > 30 minutes to explain, it's too complex
+
+### Common Mistakes to Avoid
+1. Don't use tactical DDD patterns without strategic design
+2. Don't create interface per implementation (1:1 mapping)
+3. Don't over-map between layers (separate models only when they genuinely diverge)
+4. Don't use CQRS for simple CRUD
+5. Don't let ORM annotations leak into domain entities
+6. Don't cargo-cult patterns from conference talks without understanding the "why"
+
+## REFERENCES
+
+### Primary Sources
+- [Robert C. Martin, "The Clean Architecture" (2012)](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
+- Eric Evans, "Domain-Driven Design: Tackling Complexity in the Heart of Software" (2003, book)
+- Robert C. Martin, "Clean Architecture: A Craftsman's Guide" (2017, book)
+- Vlad Khononov, "Learning Domain-Driven Design" (2021, book)
+- [Microsoft Azure Architecture — Tactical DDD](https://learn.microsoft.com/en-us/azure/architecture/microservices/model/tactical-ddd)
+
+### Architecture Guides
+- [Three Dots Labs — Combining DDD, CQRS, and Clean Architecture](https://threedots.tech/post/ddd-cqrs-clean-architecture-combined/)
+- [Three Dots Labs — Is Clean Architecture Overengineering?](https://threedots.tech/episode/is-clean-architecture-overengineering/)
+- [Khalil Stemmler — DDD vs Clean Architecture](https://khalilstemmler.com/articles/software-design-architecture/domain-driven-design-vs-clean-architecture/)
+- [Domain-Driven Hexagon (Sairyss)](https://github.com/Sairyss/domain-driven-hexagon)
+- [Wojciechowski — Clean Architecture and DDD 2025](https://wojciechowski.app/en/articles/clean-architecture-domain-driven-design-2025)
+
+### Strategic DDD
+- [InfoQ — Context Mapping](https://www.infoq.com/articles/ddd-contextmapping/)
+- [DZone — Strategic Domain-Driven Design](https://dzone.com/articles/strategic-domain-driven-design)
+- [Open Group — DDD Strategic Patterns](https://pubs.opengroup.org/architecture/o-aa-standard/DDD-strategic-patterns.html)
+
+### Framework References
+- [NestJS Clean Architecture + DDD](https://github.com/gsaaraujo/DDD-Clean-Architecture-backend)
+- [Go Clean Template (evrone)](https://github.com/evrone/go-clean-template)
+- [Go Clean DDD (quintans)](https://github.com/quintans/go-clean-ddd)
+- [.NET Clean Architecture Template](https://github.com/jasontaylordev/CleanArchitecture)
+- [Axon Framework (Java CQRS/ES)](https://www.axoniq.io/)
+
+### Patterns & Comparisons
+- [Microsoft — Applying CQRS and DDD in Microservices](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/microservice-ddd-cqrs-patterns/apply-simplified-microservice-cqrs-ddd-patterns)
+- [Dev.to — Finding Balance Between DDD, Clean, and Hexagonal](https://dev.to/y9vad9/digging-deep-to-find-the-right-balance-between-ddd-clean-and-hexagonal-architectures-4dnn)
+- [Bitloops — Clean Architecture Reference Guide](https://bitloops.com/docs/bitloops-language/learning/software-architecture/clean-architecture)

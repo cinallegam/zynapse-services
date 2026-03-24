@@ -1,0 +1,329 @@
+{
+  "source": "research__backend-architecture-clean-architecture-ddd__q3.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern organizing code into concentric layers (Entities, Use Cases, Interface Adapters, Frameworks & Drivers) with dependencies pointing inward. Maps directly to DDD layers with different vocabulary."
+    },
+    {
+      "name": "Domain-Driven Design",
+      "type": "Pattern",
+      "description": "Software development approach centering design on a rich domain model. Describes the same fundamental architecture as Clean Architecture using different vocabulary — both place domain logic at the center."
+    },
+    {
+      "name": "Entities Layer",
+      "type": "Concept",
+      "description": "Innermost Clean Architecture layer containing core business rules and enterprise-wide policies. Maps to DDD's Domain Layer containing Entities, Value Objects, Aggregates, Domain Services, and Domain Events."
+    },
+    {
+      "name": "Use Cases Layer",
+      "type": "Concept",
+      "description": "Second Clean Architecture layer for application-specific orchestration. Maps to DDD's Application Layer containing Application Services, Commands, Queries, and DTOs."
+    },
+    {
+      "name": "Interface Adapters Layer",
+      "type": "Concept",
+      "description": "Third Clean Architecture layer handling data format conversion. Maps to DDD's infrastructure ports and adapters including Controllers, Presenters, Gateways, and Repository implementations."
+    },
+    {
+      "name": "Frameworks and Drivers Layer",
+      "type": "Concept",
+      "description": "Outermost Clean Architecture layer containing technical details and glue code. Maps to DDD's Infrastructure layer with Databases, Web Frameworks, External APIs, and Message Brokers."
+    },
+    {
+      "name": "Domain Layer",
+      "type": "Concept",
+      "description": "DDD layer containing the core domain model — entities, value objects, aggregates, domain services, domain events, and repository interfaces (ports). Has zero dependencies on any other layer."
+    },
+    {
+      "name": "Application Layer",
+      "type": "Concept",
+      "description": "DDD layer containing application services that orchestrate domain objects and manage transactions. Coordinates command handlers and query handlers in a CQRS setup."
+    },
+    {
+      "name": "Aggregate Root",
+      "type": "Concept",
+      "description": "The primary entity in an aggregate that serves as the single entry point. In the example project structure, order.go is the Aggregate Root with child entities like order_item.go beneath it."
+    },
+    {
+      "name": "Value Object",
+      "type": "Concept",
+      "description": "Immutable domain object defined by its attributes with no identity. In the example structure, Money, Address, and OrderStatus (enum) are value objects in the domain model layer."
+    },
+    {
+      "name": "Domain Event",
+      "type": "Concept",
+      "description": "Represents domain-significant occurrences such as OrderCreated or OrderCancelled. Placed in the domain/event directory and published via infrastructure adapters like RabbitMQ."
+    },
+    {
+      "name": "Domain Service",
+      "type": "Concept",
+      "description": "Stateless service implementing business logic spanning multiple entities. In the example, pricing_service.go resides in domain/service, part of the innermost layer."
+    },
+    {
+      "name": "Repository Interface",
+      "type": "Concept",
+      "description": "Abstract port defined in the domain layer (e.g., order_repository.go) specifying data access contracts. The implementation lives in infrastructure, enforcing dependency inversion."
+    },
+    {
+      "name": "Command Handler",
+      "type": "Concept",
+      "description": "Handles write operations in CQRS by orchestrating domain logic. Located in application/command directory — e.g., create_order.go and cancel_order.go delegate business rules to domain objects."
+    },
+    {
+      "name": "Query Handler",
+      "type": "Concept",
+      "description": "Handles read operations in CQRS without side effects. Located in application/query directory — e.g., get_order.go and list_orders.go return data from read models."
+    },
+    {
+      "name": "Data Transfer Object",
+      "type": "Concept",
+      "description": "Simple data structure for crossing layer boundaries without exposing domain entities. Placed in application/dto directory to decouple the application layer from external consumers."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation — separates read and write operations into distinct command handlers and query handlers. Combined with DDD and Clean Architecture in the Three Dots Labs approach."
+    },
+    {
+      "name": "Composition Root",
+      "type": "Concept",
+      "description": "Single location (main.go) where all dependencies are wired together using dependency injection. The entry point that constructs the entire object graph for all Clean Architecture layers."
+    },
+    {
+      "name": "Dependency Inversion",
+      "type": "Concept",
+      "description": "Key integration principle where infrastructure implements domain interfaces. Repository interfaces are defined in the domain; implementations (e.g., postgres_order_repo.go) live in infrastructure."
+    },
+    {
+      "name": "Wild Workouts",
+      "type": "Technology",
+      "description": "Reference application by Three Dots Labs demonstrating practical combination of DDD, CQRS, and Clean Architecture in Go. Uses private struct fields for encapsulation and validation in constructors."
+    },
+    {
+      "name": "Three Dots Labs",
+      "type": "Organization",
+      "description": "Go software consultancy that created the Wild Workouts reference application demonstrating DDD + CQRS + Clean Architecture integration in Go with practical code examples."
+    },
+    {
+      "name": "Vertical Slice Architecture",
+      "type": "Pattern",
+      "description": "Modern hybrid approach organizing code by feature within Clean Architecture layers. Each feature folder (orders/, payments/) contains domain/, application/, infrastructure/, and interfaces/ subdirectories, mapping naturally to DDD bounded contexts."
+    },
+    {
+      "name": "Bounded Context",
+      "type": "Concept",
+      "description": "DDD concept for system decomposition not explicitly present in Clean Architecture. In vertical slice hybrid, each feature folder naturally maps to a bounded context with its own domain, application, infrastructure, and interface layers."
+    },
+    {
+      "name": "Encapsulation",
+      "type": "Concept",
+      "description": "Key integration principle where domain entities use private fields and validation in constructors to ensure valid state. Demonstrated in Wild Workouts with Go's unexported struct fields and factory functions."
+    },
+    {
+      "name": "NestJS",
+      "type": "Technology",
+      "description": "TypeScript framework used with domain-driven-hexagon (Sairyss) and DDD-Clean-Architecture-backend as notable projects implementing Clean Architecture + DDD integration."
+    },
+    {
+      "name": "Axon Framework",
+      "type": "Technology",
+      "description": "Full CQRS + Event Sourcing framework for Java with deep DDD integration. Used with Spring Boot as a notable implementation of Clean Architecture + DDD in Java."
+    },
+    {
+      "name": "Domain-Driven Hexagon",
+      "type": "Technology",
+      "description": "Reference project by Sairyss implementing DDD + Clean Architecture integration in TypeScript with NestJS. Notable open-source example of the combined approach."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Entities Layer",
+      "target": "Domain Layer",
+      "relation": "implements",
+      "description": "Clean Architecture's Entities layer maps directly to DDD's Domain Layer — both represent the innermost core containing business rules."
+    },
+    {
+      "source": "Use Cases Layer",
+      "target": "Application Layer",
+      "relation": "implements",
+      "description": "Clean Architecture's Use Cases layer maps to DDD's Application Layer — both handle application-specific orchestration."
+    },
+    {
+      "source": "Interface Adapters Layer",
+      "target": "Repository Interface",
+      "relation": "implements",
+      "description": "Interface Adapters layer contains repository implementations (adapters) that fulfill the domain-defined repository interfaces (ports)."
+    },
+    {
+      "source": "Frameworks and Drivers Layer",
+      "target": "Interface Adapters Layer",
+      "relation": "extends",
+      "description": "Frameworks and Drivers layer provides databases, web frameworks, and external APIs that the Interface Adapters layer connects to domain logic."
+    },
+    {
+      "source": "Domain Layer",
+      "target": "Aggregate Root",
+      "relation": "contains",
+      "description": "Domain layer contains aggregate roots (e.g., order.go) as primary entities in the domain/model directory."
+    },
+    {
+      "source": "Domain Layer",
+      "target": "Value Object",
+      "relation": "contains",
+      "description": "Domain layer contains value objects like Money, Address, and OrderStatus in the domain/model directory."
+    },
+    {
+      "source": "Domain Layer",
+      "target": "Domain Event",
+      "relation": "contains",
+      "description": "Domain layer contains domain events (OrderCreated, OrderCancelled) in the domain/event directory."
+    },
+    {
+      "source": "Domain Layer",
+      "target": "Domain Service",
+      "relation": "contains",
+      "description": "Domain layer contains domain services (e.g., pricing_service.go) in the domain/service directory."
+    },
+    {
+      "source": "Domain Layer",
+      "target": "Repository Interface",
+      "relation": "defines",
+      "description": "Domain layer defines repository interfaces (ports) such as order_repository.go, specifying data access contracts without implementations."
+    },
+    {
+      "source": "Application Layer",
+      "target": "Command Handler",
+      "relation": "contains",
+      "description": "Application layer contains command handlers (create_order.go, cancel_order.go) in the application/command directory."
+    },
+    {
+      "source": "Application Layer",
+      "target": "Query Handler",
+      "relation": "contains",
+      "description": "Application layer contains query handlers (get_order.go, list_orders.go) in the application/query directory."
+    },
+    {
+      "source": "Application Layer",
+      "target": "Data Transfer Object",
+      "relation": "contains",
+      "description": "Application layer contains DTOs (order_dto.go) in the application/dto directory for crossing layer boundaries."
+    },
+    {
+      "source": "Command Handler",
+      "target": "Repository Interface",
+      "relation": "depends_on",
+      "description": "Command handlers depend on domain-defined repository interfaces. CancelTrainingHandler takes a training.Repository to load and persist aggregates."
+    },
+    {
+      "source": "Command Handler",
+      "target": "Aggregate Root",
+      "relation": "uses",
+      "description": "Command handlers delegate business logic to aggregate roots. CancelTrainingHandler calls t.Cancel() on the Training aggregate."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Domain-Driven Design",
+      "relation": "extends",
+      "description": "Clean Architecture and DDD describe the same fundamental architecture with different vocabulary. Both place domain logic at the center with dependencies pointing inward."
+    },
+    {
+      "source": "CQRS",
+      "target": "Command Handler",
+      "relation": "defines",
+      "description": "CQRS defines the command handler pattern for separating write operations from read operations in the application layer."
+    },
+    {
+      "source": "CQRS",
+      "target": "Query Handler",
+      "relation": "defines",
+      "description": "CQRS defines the query handler pattern for separating read operations from write operations in the application layer."
+    },
+    {
+      "source": "Dependency Inversion",
+      "target": "Repository Interface",
+      "relation": "enables",
+      "description": "Dependency inversion principle enables the pattern where interfaces are defined in the domain and infrastructure provides implementations."
+    },
+    {
+      "source": "Composition Root",
+      "target": "Dependency Inversion",
+      "relation": "implements",
+      "description": "The composition root (main.go) wires all dependencies together at startup, connecting infrastructure implementations to domain-defined interfaces."
+    },
+    {
+      "source": "Encapsulation",
+      "target": "Aggregate Root",
+      "relation": "enables",
+      "description": "Encapsulation via private fields and validation in constructors ensures aggregate roots maintain valid state, as shown in Wild Workouts Training struct."
+    },
+    {
+      "source": "Wild Workouts",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "Wild Workouts demonstrates CQRS with separate command and query handlers in the application layer coordinating domain objects."
+    },
+    {
+      "source": "Wild Workouts",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Wild Workouts implements Clean Architecture with domain, application, infrastructure, and interfaces layers in a Go project."
+    },
+    {
+      "source": "Wild Workouts",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "Wild Workouts implements DDD tactical patterns including entities with encapsulated behavior, repository interfaces, and domain-first design."
+    },
+    {
+      "source": "Three Dots Labs",
+      "target": "Wild Workouts",
+      "relation": "creates",
+      "description": "Three Dots Labs created the Wild Workouts reference application demonstrating the practical combination of DDD, CQRS, and Clean Architecture."
+    },
+    {
+      "source": "Vertical Slice Architecture",
+      "target": "Bounded Context",
+      "relation": "implements",
+      "description": "Vertical slice organization by feature naturally maps to DDD bounded contexts — each feature folder (orders/, payments/) can be its own bounded context."
+    },
+    {
+      "source": "Vertical Slice Architecture",
+      "target": "Clean Architecture",
+      "relation": "extends",
+      "description": "Modern hybrid approach organizes code by feature (vertical slice) while maintaining Clean Architecture layers within each slice."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Bounded Context",
+      "relation": "defines",
+      "description": "DDD defines bounded contexts for system decomposition — a concept not explicit in Clean Architecture but naturally supported by vertical slice hybrid."
+    },
+    {
+      "source": "Domain-Driven Design",
+      "target": "Domain Event",
+      "relation": "defines",
+      "description": "Domain events are a DDD contribution to Clean Architecture — not explicit in CA's original formulation but essential for cross-aggregate coordination."
+    },
+    {
+      "source": "NestJS",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "NestJS is used with domain-driven-hexagon and other notable projects implementing Clean Architecture + DDD in TypeScript."
+    },
+    {
+      "source": "Axon Framework",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "Axon Framework combined with Spring Boot provides CQRS + Event Sourcing with deep DDD integration for Java Clean Architecture projects."
+    },
+    {
+      "source": "Domain-Driven Hexagon",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Domain-Driven Hexagon by Sairyss is a notable TypeScript reference project implementing Clean Architecture + DDD integration with NestJS."
+    }
+  ]
+}

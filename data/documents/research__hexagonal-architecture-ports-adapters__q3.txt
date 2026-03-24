@@ -1,0 +1,135 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Hexagonal Architecture (Ports & Adapters)
+SUB-QUESTION: Q3 - How does Hexagonal Architecture compare to Clean Architecture, Onion Architecture, and Vertical Slices?
+PROCESSED: 2026-03-03
+============================================================
+
+## Architecture Family Overview
+
+All three architectures (Hexagonal, Clean, Onion) share the same DNA:
+- Business logic at the center
+- Dependencies point inward
+- External concerns pushed to the edges
+- Domain isolation from frameworks and infrastructure
+
+They represent the same fundamental idea with different vocabulary and emphasis.
+
+## Historical Timeline
+
+| Year | Architecture | Creator |
+|------|-------------|---------|
+| 2005 | Hexagonal (Ports & Adapters) | Alistair Cockburn |
+| 2008 | Onion Architecture | Jeffrey Palermo |
+| 2012 | Clean Architecture | Robert C. Martin |
+
+Each built upon the previous, refining and extending the core concepts.
+
+## Detailed Comparison
+
+### Hexagonal Architecture (Ports & Adapters)
+- **Mental Model**: Plugs into sockets — the hexagon has ports; adapters plug in
+- **Focus**: Decoupling application from external systems via ports and adapters
+- **Internal Structure**: Intentionally left OPEN — Cockburn doesn't prescribe how to organize the inside of the hexagon
+- **Key Vocabulary**: Ports, Adapters, Driving/Driven, Primary/Secondary
+- **Strengths**: Intuitive metaphor, excellent for multiple integrations, emphasizes testability and swappability
+- **Complexity**: Moderate — gentler learning curve
+- **Best For**: Applications with multiple entry points and infrastructure churn
+
+### Clean Architecture (Robert C. Martin)
+- **Mental Model**: Concentric circles with strict dependency rules
+- **Focus**: Rigorous layering with 4 explicit concentric circles (Entities, Use Cases, Interface Adapters, Frameworks)
+- **Internal Structure**: Explicitly PRESCRIBED — defines what goes in each circle
+- **Key Vocabulary**: Entities, Use Cases, Interface Adapters, Frameworks & Drivers, Dependency Rule
+- **Strengths**: Very clear, governance-friendly, well-documented testing strategy
+- **Complexity**: Higher — requires discipline and ceremony
+- **Best For**: Enterprise systems, large teams needing uniformity, compliance requirements
+
+### Onion Architecture (Jeffrey Palermo)
+- **Mental Model**: Concentric rings around a domain core
+- **Focus**: Domain model at the center, with explicit layers (Domain Model, Domain Services, Application Services, Infrastructure)
+- **Internal Structure**: Layered rings — more explicit than Hexagonal, less rigid than Clean
+- **Key Vocabulary**: Domain Model, Domain Services, Application Services, Infrastructure
+- **Strengths**: Practical balance between structure and flexibility, domain-centric
+- **Complexity**: Medium — between Hexagonal and Clean
+- **Best For**: Rich domain models (banking, insurance), pragmatic teams
+
+### Vertical Slice Architecture
+- **Mental Model**: Feature-by-feature organization cutting through all layers
+- **Focus**: Each feature/use case is a self-contained slice with its own handlers, models, and data access
+- **Internal Structure**: By feature, not by technical layer
+- **Key Vocabulary**: Slices, Features, Handlers
+- **Strengths**: Minimal cross-feature coupling, great for CRUD-heavy apps, easy to understand individually
+- **Complexity**: Low per slice, but can lead to duplication
+- **Best For**: Independent CRUD features, small teams, rapid development
+
+## Mapping Between Architectures
+
+| Hexagonal | Clean Architecture | Onion Architecture |
+|-----------|-------------------|-------------------|
+| Application Core | Entities + Use Cases | Domain Model + Domain Services |
+| Driving Ports | Use Case interfaces | Application Service interfaces |
+| Driven Ports | Gateway interfaces | Repository/Service interfaces |
+| Driving Adapters | Controllers/Presenters | Controllers |
+| Driven Adapters | Gateways/Repos (impl) | Infrastructure implementations |
+| (not prescribed) | Interface Adapters layer | Application Services layer |
+| Outside the hexagon | Frameworks & Drivers | Infrastructure layer |
+
+## Key Differences Summary
+
+| Aspect | Hexagonal | Clean | Onion | Vertical Slices |
+|--------|-----------|-------|-------|-----------------|
+| Layers defined | 2 (inside/outside) | 4 explicit circles | 4 concentric rings | Per feature |
+| Internal organization | Open/flexible | Strict rules | Moderate guidance | Feature-based |
+| Primary metaphor | Plug & socket | Concentric circles | Onion rings | Feature slices |
+| Governance level | Low-medium | High | Medium | Low |
+| Learning curve | Gentle | Steep | Moderate | Easy |
+| Integration focus | Very strong | Moderate | Moderate | Low |
+| Testability | Excellent | Excellent | Excellent | Good (per slice) |
+| When to choose | Multiple integrations | Enterprise/compliance | Rich domain | CRUD-heavy |
+
+## Modern Trend: Hybrid Approaches
+
+The 2024-2025 consensus is that these architectures aren't mutually exclusive:
+- **Hexagonal + DDD**: Ports and adapters with rich domain models inside
+- **Clean + Vertical Slices**: Layered architecture within feature-organized modules
+- **Hexagonal + Clean**: Use hexagonal's port/adapter metaphor with Clean's explicit layering
+- **All three + CQRS**: Different patterns for read and write sides
+
+## When to Choose Each (Practical Guide)
+
+**Choose Hexagonal when:**
+- Multiple integrations or entry points (REST, gRPC, CLI, message queues)
+- Infrastructure is expected to change (database swaps, API provider changes)
+- Mid-sized teams needing testability without heavy ceremony
+- Microservices with clear boundaries
+
+**Choose Clean when:**
+- Enterprise systems with strict compliance/audit requirements
+- Large multi-team codebases needing uniformity
+- Maximum governance and documentation needed
+- Teams with strong architectural discipline
+
+**Choose Onion when:**
+- Rich domain models are the core complexity
+- Want structure without academic rigidity
+- Team prefers pragmatism over strict rules
+- Domain experts are actively involved
+
+**Choose Vertical Slices when:**
+- Application is primarily CRUD
+- Features are independent with little shared domain logic
+- Small team wanting rapid development
+- Building microservices that each do one thing
+
+**Don't use any of these when:**
+- MVP with <5 endpoints
+- Simple scripts or utilities
+- Prototypes and throwaway code
+- Solo developer on a small project
+
+REFERENCES:
+- CCD Akademie comparison: https://ccd-akademie.de/en/clean-architecture-vs-onion-architecture-vs-hexagonal-architecture/
+- Dev.to 2026 comparison: https://dev.to/dev_tips/hexagonal-vs-clean-vs-onion-which-one-actually-survives-your-app-in-2026-273f
+- HappyCoders: https://www.happycoders.eu/software-craftsmanship/hexagonal-architecture/
+- Thoughtworks: https://www.thoughtworks.com/insights/blog/architecture/demystify-software-architecture-patterns

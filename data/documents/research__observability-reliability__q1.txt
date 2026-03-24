@@ -1,0 +1,102 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability & Reliability
+SUB-QUESTION: What are the core concepts and pillars of Observability and how do they relate to monitoring?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## THE THREE PILLARS OF OBSERVABILITY
+
+Observability lets you understand a system from the outside by letting you ask questions about that system without knowing its inner workings. The three pillars are logs, metrics, and traces.
+
+### Logs
+Discrete records of events that happened in a system, typically written as text lines with timestamps. They capture the sequence of events, error messages, stack traces, and contextual data. Logs explain WHY something happened.
+
+Types of logs:
+- Plaintext logs — unstructured text
+- Structured logs (JSON) — machine-parseable with key-value pairs
+- Binary logs (MySQL binlog, systemd journal)
+
+Key challenges: volume (can be massive), correlation (linking logs across services), storage cost.
+
+### Metrics
+Quantitative data points collected from systems to monitor performance, health, and behavior over time. Metrics reveal THAT something is wrong.
+
+Types:
+- Counter — monotonically increasing (total requests, errors)
+- Gauge — point-in-time value (CPU usage, memory, queue depth)
+- Histogram — distribution of values (request latency buckets)
+- Summary — similar to histogram with quantiles (p50, p95, p99)
+
+Key metrics categories:
+- RED metrics (Rate, Errors, Duration) — for request-driven services
+- USE metrics (Utilization, Saturation, Errors) — for resources
+- Four Golden Signals (Latency, Traffic, Errors, Saturation) — Google SRE
+
+### Traces (Distributed Tracing)
+Traces represent the end-to-end journey of a request through a distributed system. They combine features of metrics and logs, mapping data across network components.
+
+Components:
+- Span — a discrete unit of work with name, timing, attributes, parent-child relationships
+- Trace — a collection of spans forming a directed acyclic graph (DAG)
+- Root span — the initial request entry point
+- Context propagation — passing trace context across service boundaries (W3C Trace Context, B3)
+- Span attributes — metadata key-value pairs providing operational context
+
+Traces show WHERE a problem occurs in the request path.
+
+### The Fourth Pillar: Profiling
+By 2025, profiling is emerging as a fourth pillar. Continuous profiling captures CPU, memory, and I/O usage at the code level (function-level granularity). OpenTelemetry introduced Profiling as a standard signal in 2024.
+
+## HOW THE THREE PILLARS WORK TOGETHER
+
+Each pillar supports a different stage of investigation:
+1. **Metrics** → alert you that something is wrong (high error rate detected)
+2. **Traces** → show you where the problem is (which service, which span is slow)
+3. **Logs** → explain why it happened (error message, stack trace, context)
+
+Modern observability unifies these through a single telemetry pipeline powered by OpenTelemetry.
+
+## OBSERVABILITY vs MONITORING
+
+### Monitoring
+- Predefined questions: "Is CPU above 80%?"
+- Dashboard-based: known metrics displayed on known panels
+- Reactive: alerts when thresholds are breached
+- Works for known-unknowns
+
+### Observability
+- Open-ended questions: "Why did latency spike for users in region X?"
+- Exploration-based: query any dimension of telemetry data
+- Proactive: enables debugging novel, unforeseen issues
+- Works for unknown-unknowns
+
+Observability INCLUDES monitoring but goes beyond it. Monitoring tells you something is broken; observability helps you understand why.
+
+## TELEMETRY DATA
+
+Telemetry is the automated collection and transmission of data from remote systems. In observability:
+- Application telemetry (request traces, business metrics)
+- Infrastructure telemetry (CPU, memory, disk, network)
+- Synthetic telemetry (probes, health checks, synthetic transactions)
+- Real User Monitoring (RUM) — browser/mobile client telemetry
+
+### Instrumentation Approaches:
+- Manual instrumentation — developers add trace/metric/log calls in code
+- Automatic instrumentation — agents/libraries inject telemetry (Java agent, Python auto-instrumentation)
+- Zero-code instrumentation — eBPF-based, kernel-level collection without code changes
+
+## KEY STATISTICS (Grafana Survey 2025)
+- Metrics adoption: 95%
+- Logs adoption: 87%
+- Traces adoption: 57%
+- Profiles adoption: 16%
+- Organizations use average of 8 observability tools (down from 9 in 2024)
+- 101 different observability technologies cited across survey
+- 71% use Prometheus and OpenTelemetry in some capacity
+
+## REFERENCES
+- IBM: Three Pillars of Observability — https://www.ibm.com/think/insights/observability-pillars
+- OpenTelemetry: Observability Primer — https://opentelemetry.io/docs/concepts/observability-primer/
+- Elastic: 3 Pillars of Observability — https://www.elastic.co/blog/3-pillars-of-observability
+- Grafana Observability Survey 2025 — https://grafana.com/observability-survey/2025/

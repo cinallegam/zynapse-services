@@ -1,0 +1,150 @@
+{
+  "source": "research__frontend-feature-flag-toggle-system__q5.txt",
+  "extracted_at": "2026-03-02T12:01:00Z",
+  "entities": [
+    {
+      "name": "Feature Flag Technical Debt",
+      "type": "Concept",
+      "description": "Accumulation of stale, orphaned, or nested flags increasing codebase complexity — every flag is debt from creation."
+    },
+    {
+      "name": "Stale Flag",
+      "type": "Concept",
+      "description": "A feature flag whose rollout is complete but code references remain, the most common form of flag debt."
+    },
+    {
+      "name": "Orphaned Flag",
+      "type": "Concept",
+      "description": "A feature flag with no clear owner or purpose, making it unsafe to determine if removal is possible."
+    },
+    {
+      "name": "Nested Flag Complexity",
+      "type": "Concept",
+      "description": "Anti-pattern where flags depend on other flags, creating exponential test paths and unpredictable behavior."
+    },
+    {
+      "name": "Piranha",
+      "type": "Technology",
+      "description": "Uber's open-source AST-based tool for automated stale feature flag detection and PR generation for removal."
+    },
+    {
+      "name": "FlagShark",
+      "type": "Technology",
+      "description": "SaaS tool for zero-config automatic flag pattern detection and cleanup via GitHub App integration."
+    },
+    {
+      "name": "RBAC",
+      "type": "Concept",
+      "description": "Role-Based Access Control integrated with SSO for restricting who can toggle production feature flags."
+    },
+    {
+      "name": "Four-Eyes Principle",
+      "type": "Pattern",
+      "description": "Security practice requiring second-person approval for production flag changes."
+    },
+    {
+      "name": "Audit Logging",
+      "type": "Concept",
+      "description": "Immutable recording of every flag change (who, what, when, where) streamed to SIEM for compliance."
+    },
+    {
+      "name": "Shadow Testing",
+      "type": "Pattern",
+      "description": "Testing strategy that evaluates both flag paths simultaneously, comparing results while serving only control."
+    },
+    {
+      "name": "Flag Naming Convention",
+      "type": "Pattern",
+      "description": "Best practice of using prefixes (exp_, temp_, ops_, perm_) with clear ownership in flag names."
+    },
+    {
+      "name": "CI/CD Flag Linter",
+      "type": "Pattern",
+      "description": "Build pipeline step that checks for code referencing expired flags, failing builds on stale references."
+    },
+    {
+      "name": "Flag Expiration Date",
+      "type": "Concept",
+      "description": "Mandatory calendar date set at flag creation for when the flag should be removed, not 'someday maybe'."
+    },
+    {
+      "name": "Uber",
+      "type": "Organization",
+      "description": "Technology company that developed Piranha after removing ~2,000 stale flags from mobile apps."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Stale Flag",
+      "target": "Feature Flag Technical Debt",
+      "relation": "part_of",
+      "description": "Stale flags are the most common form of feature flag technical debt."
+    },
+    {
+      "source": "Orphaned Flag",
+      "target": "Feature Flag Technical Debt",
+      "relation": "part_of",
+      "description": "Orphaned flags with no owner contribute to feature flag technical debt."
+    },
+    {
+      "source": "Nested Flag Complexity",
+      "target": "Feature Flag Technical Debt",
+      "relation": "part_of",
+      "description": "Nested flags create exponential test complexity as a form of technical debt."
+    },
+    {
+      "source": "Piranha",
+      "target": "Stale Flag",
+      "relation": "prevents",
+      "description": "Piranha detects stale flags via AST analysis and generates PRs for automated removal."
+    },
+    {
+      "source": "FlagShark",
+      "target": "Stale Flag",
+      "relation": "prevents",
+      "description": "FlagShark automatically detects stale flag patterns across languages with zero configuration."
+    },
+    {
+      "source": "Uber",
+      "target": "Piranha",
+      "relation": "creates",
+      "description": "Uber developed and open-sourced Piranha for automated flag cleanup."
+    },
+    {
+      "source": "RBAC",
+      "target": "Feature Flag",
+      "relation": "enables",
+      "description": "RBAC restricts production flag toggle permissions by role with SSO integration."
+    },
+    {
+      "source": "Four-Eyes Principle",
+      "target": "Feature Flag",
+      "relation": "enables",
+      "description": "Four-Eyes Principle prevents unauthorized flag changes by requiring approval."
+    },
+    {
+      "source": "CI/CD Flag Linter",
+      "target": "Stale Flag",
+      "relation": "prevents",
+      "description": "CI/CD linter fails builds when code references expired flags."
+    },
+    {
+      "source": "Flag Expiration Date",
+      "target": "Feature Flag Technical Debt",
+      "relation": "prevents",
+      "description": "Setting mandatory expiration dates at creation helps prevent flag debt accumulation."
+    },
+    {
+      "source": "Flag Naming Convention",
+      "target": "Feature Flag",
+      "relation": "implements",
+      "description": "Naming conventions with type prefixes improve flag discoverability and lifecycle management."
+    },
+    {
+      "source": "Shadow Testing",
+      "target": "Feature Flag",
+      "relation": "uses",
+      "description": "Shadow testing evaluates both flag paths simultaneously for validation of high-risk features."
+    }
+  ]
+}

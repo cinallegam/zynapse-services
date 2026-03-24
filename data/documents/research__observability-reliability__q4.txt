@@ -1,0 +1,172 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability & Reliability
+SUB-QUESTION: What are modern reliability engineering practices — chaos engineering, incident management, capacity planning?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## CHAOS ENGINEERING
+
+A disciplined approach of identifying potential failures before they become outages. Originated at Netflix (Chaos Monkey, 2011).
+
+### Principles of Chaos Engineering:
+1. Build a hypothesis around steady-state behavior
+2. Vary real-world events (server failure, network partition, latency injection)
+3. Run experiments in production (or production-like environments)
+4. Automate experiments for continuous execution
+5. Minimize blast radius — start small, expand gradually
+
+### Experiment Types:
+- **Infrastructure chaos** — kill nodes, fill disks, exhaust CPU/memory
+- **Network chaos** — latency injection, packet loss, DNS failure, partition
+- **Application chaos** — exception injection, dependency failure, config corruption
+- **State chaos** — corrupt data, clock skew, certificate expiry
+
+### Key Tools:
+
+#### Gremlin (Commercial)
+- Enterprise chaos engineering platform
+- Managed experiments with granular blast radius control
+- Reliability Management Dashboards — track resilience coverage
+- SLO-based gating — auto-halts if SLIs degrade
+- Pre-built failure templates and attack scenarios
+- RBAC and audit logging
+- Expanding to continuous resilience validation (2025)
+
+#### LitmusChaos (Open Source, CNCF Incubating)
+- Kubernetes-native chaos engineering
+- ChaosHub — pre-built experiment library
+- Declarative chaos experiments (CRDs)
+- Litmus probes for steady-state hypothesis verification
+- GitOps-friendly experiment management
+- Supports pod, node, network, and DNS chaos
+
+#### Chaos Mesh (Open Source, CNCF Incubating)
+- Kubernetes-native chaos engineering
+- Web UI (Chaos Dashboard) for experiment management
+- Time chaos, I/O chaos, kernel chaos support
+- Fine-grained scheduling and workflow orchestration
+
+#### AWS Fault Injection Service (FIS)
+- Managed chaos engineering for AWS resources
+- Pre-built scenarios for EC2, ECS, EKS, RDS
+- Integration with CloudWatch for automated stop conditions
+- Safe experiment execution with rollback capabilities
+
+### Chaos Engineering Maturity:
+1. **Ad-hoc** — manual game days, occasional testing
+2. **Repeatable** — scripted experiments, regular schedule
+3. **Automated** — CI/CD integrated, continuous chaos
+4. **Advanced** — production chaos, automated rollback, SLO-gated
+
+## INCIDENT MANAGEMENT
+
+### Incident Lifecycle:
+1. **Detection** — alerting, monitoring, user reports
+2. **Triage** — severity assessment, initial response
+3. **Mobilization** — page on-call, assemble responders
+4. **Investigation** — diagnose root cause
+5. **Mitigation** — restore service (rollback, failover, hotfix)
+6. **Resolution** — permanent fix implemented
+7. **Post-mortem** — blameless review, action items
+
+### Severity Levels (Common Framework):
+- **SEV1/P1** — complete service outage, all users affected
+- **SEV2/P2** — major degradation, significant user impact
+- **SEV3/P3** — minor degradation, limited user impact
+- **SEV4/P4** — cosmetic issue, no user impact
+
+### Incident Roles:
+- **Incident Commander (IC)** — owns coordination and communication
+- **Technical Lead** — drives investigation and mitigation
+- **Communications Lead** — updates stakeholders, status page
+- **Scribe** — documents timeline and decisions
+
+### Modern Incident Management (2026):
+The defining shift is toward unified, Slack-native platforms that eliminate coordination overhead.
+
+Key capabilities:
+- Auto-created incident channels
+- Automated timeline capture
+- Slash commands for lifecycle management
+- Service catalog integration for ownership routing
+- AI-drafted post-mortems (80% complete)
+- Status page auto-updates
+
+### Impact Metrics:
+- Team assembly time reduced from 12-15 min to <3 min
+- Post-mortem time reduced from 90 min to <10 min
+- MTTR reduction up to 80% with unified tooling
+
+### Incident Management Tools:
+- **incident.io** — Slack-native, Pro plan $15-19/user/month
+- **PagerDuty** — established platform, $34K-40K/year for 50 users
+- **Opsgenie** (Atlassian) — end-of-support April 2027
+- **FireHydrant** — incident management and retrospectives
+- **Rootly** — Slack-native incident management
+
+## ON-CALL MANAGEMENT
+
+### Best Practices:
+- Rotation schedules (weekly, bi-weekly) with clear handoffs
+- Escalation policies (L1 → L2 → L3 with configurable delays)
+- Alert routing based on service ownership
+- Burnout tracking across rotation distribution
+- Shift overrides completable in <2 minutes via mobile
+- On-call compensation and off-hours policies
+
+### Alert Fatigue:
+Alert overexposure is a top burnout contributor (Atlassian). Mitigation:
+- Alert deduplication and grouping
+- Severity-based routing (only page for critical alerts)
+- Alert tuning (reduce false positives)
+- Actionable alerts only (every alert should have a runbook)
+
+## CAPACITY PLANNING
+
+### Key Activities:
+- Demand forecasting (traffic patterns, growth projections)
+- Resource modeling (CPU, memory, storage, network)
+- Load testing (Grafana k6, Locust, Gatling)
+- Autoscaling configuration (HPA, VPA, Cluster Autoscaler, Karpenter)
+- Cost optimization (right-sizing, spot instances, reserved capacity)
+
+### Capacity Planning Metrics:
+- Headroom — available capacity above current usage (target: 30-50%)
+- Saturation — how full a resource is (per USE method)
+- Elasticity — how quickly capacity scales up/down
+- Efficiency — resource utilization vs. provisioned
+
+## RELEASE ENGINEERING
+
+### Progressive Delivery:
+- **Canary deployments** — route small % of traffic to new version
+- **Blue-green deployments** — switch between two production environments
+- **Feature flags** — toggle features without deployment
+- **Rolling updates** — gradual rollout across instances
+
+### Deployment Safety:
+- Automated rollback on SLO violations
+- Pre/post deployment health checks
+- Deployment windows and freeze periods
+- GitOps for declarative deployments (ArgoCD, Flux)
+
+## GAME DAYS / DISASTER RECOVERY
+
+### Game Day Practices:
+- Scheduled chaos exercises with defined scope
+- Practice incident response procedures
+- Test backup and restore processes
+- Validate runbooks and documentation
+- Cross-team coordination exercises
+
+### DR Metrics:
+- RTO (Recovery Time Objective) — maximum acceptable downtime
+- RPO (Recovery Point Objective) — maximum acceptable data loss
+- Recovery testing frequency (quarterly recommended)
+
+## REFERENCES
+- Gremlin: Chaos Engineering — https://www.gremlin.com/chaos-engineering
+- incident.io: SRE Tools 2026 — https://incident.io/blog/sre-tools-reliability-practices-2026
+- InfraCloud: Litmus Chaos Engineering — https://www.infracloud.io/blogs/building-resilience-chaos-engineering-litmus/
+- Gremlin: Gartner Recommendations — https://www.gremlin.com/blog/4-chaos-engineering-recommendations-from-gartner

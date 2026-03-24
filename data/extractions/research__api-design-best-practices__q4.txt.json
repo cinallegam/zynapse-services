@@ -1,0 +1,93 @@
+{
+  "source": "research__api-design-best-practices__q4.txt",
+  "extracted_at": "2026-03-03T16:00:00Z",
+  "entities": [
+    {
+      "name": "OWASP API Security Top 10",
+      "type": "Standard",
+      "description": "2023: BOLA, Broken Auth, Property Auth, Resource Consumption, Function Auth, Business Flows, SSRF, Misconfiguration, Inventory, Unsafe Consumption."
+    },
+    {
+      "name": "BOLA",
+      "type": "Concept",
+      "description": "Broken Object-Level Authorization — #1 risk. APIs fail to check user access to specific objects."
+    },
+    {
+      "name": "OAuth 2.0",
+      "type": "Protocol",
+      "description": "Delegated authorization. Grant types: Authorization Code, Client Credentials, PKCE."
+    },
+    {
+      "name": "JWT",
+      "type": "Standard",
+      "description": "Self-contained tokens. Signed (JWS). Short TTL (15min). Revocation is hard."
+    },
+    {
+      "name": "API Keys",
+      "type": "Concept",
+      "description": "Simple string auth. Server-to-server only. NOT for user auth. Store hashed."
+    },
+    {
+      "name": "RBAC",
+      "type": "Concept",
+      "description": "Role-Based Access Control — users → roles → permissions. Simple but coarse-grained."
+    },
+    {
+      "name": "ABAC",
+      "type": "Concept",
+      "description": "Attribute-Based Access Control — policies on user/resource/environment attributes. Fine-grained."
+    },
+    {
+      "name": "CORS",
+      "type": "Concept",
+      "description": "Cross-Origin Resource Sharing. Never wildcard with credentials. Whitelist origins."
+    },
+    {
+      "name": "PKCE",
+      "type": "Concept",
+      "description": "Proof Key for Code Exchange — OAuth 2.0 for SPAs/mobile. Prevents code interception."
+    },
+    {
+      "name": "TLS",
+      "type": "Protocol",
+      "description": "Transport Layer Security — TLS 1.2+ minimum, prefer 1.3. Always HTTPS."
+    },
+    {
+      "name": "SSRF",
+      "type": "Concept",
+      "description": "Server Side Request Forgery — #7 OWASP API risk. APIs process attacker URLs making unintended requests."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "OWASP API Security Top 10",
+      "target": "BOLA",
+      "relation": "contains",
+      "description": "BOLA is #1 OWASP API security risk."
+    },
+    {
+      "source": "OWASP API Security Top 10",
+      "target": "SSRF",
+      "relation": "contains",
+      "description": "SSRF is #7 OWASP API security risk."
+    },
+    {
+      "source": "OAuth 2.0",
+      "target": "PKCE",
+      "relation": "uses",
+      "description": "PKCE extends OAuth 2.0 for SPA/mobile security."
+    },
+    {
+      "source": "OAuth 2.0",
+      "target": "JWT",
+      "relation": "uses",
+      "description": "OAuth 2.0 commonly uses JWT for access tokens."
+    },
+    {
+      "source": "RBAC",
+      "target": "ABAC",
+      "relation": "extends",
+      "description": "ABAC provides finer-grained control beyond RBAC's role-based model."
+    }
+  ]
+}

@@ -1,0 +1,331 @@
+{
+  "entities": [
+    {
+      "name": "Four Golden Signals",
+      "type": "Pattern",
+      "description": "Google's four critical indicators of user-facing system health: Latency, Traffic, Errors, and Saturation. Used as a holistic framework for monitoring overall service health."
+    },
+    {
+      "name": "Latency",
+      "type": "Concept",
+      "description": "Time to serve a request. A Golden Signal that distinguishes between successful and failed request latency to avoid masking issues."
+    },
+    {
+      "name": "Traffic",
+      "type": "Concept",
+      "description": "Demand on the system, measured as HTTP requests/sec, transactions/sec, or similar throughput metrics. One of the Four Golden Signals."
+    },
+    {
+      "name": "Errors",
+      "type": "Concept",
+      "description": "Rate of failed requests including explicit 5xx errors, implicit wrong content, and policy violations. Appears as a signal in Golden Signals, RED, and USE methods."
+    },
+    {
+      "name": "Saturation",
+      "type": "Concept",
+      "description": "How 'full' a resource is — CPU, memory, I/O, queue depth. One of the Four Golden Signals and a component of the USE method representing queued/waiting work."
+    },
+    {
+      "name": "RED Method",
+      "type": "Pattern",
+      "description": "Observability methodology by Tom Wilkie (Weave) for microservice and request-driven systems. Measures Rate (requests/sec), Errors (failed requests/sec), and Duration (latency distribution). Best suited for APIs, HTTP services, and microservice endpoints."
+    },
+    {
+      "name": "USE Method",
+      "type": "Pattern",
+      "description": "Observability methodology by Brendan Gregg for infrastructure and resource monitoring. Measures Utilization (% time busy), Saturation (queued work), and Errors (error event count). Best for CPUs, memory, disks, network interfaces, and containers."
+    },
+    {
+      "name": "Service Level Indicator (SLI)",
+      "type": "Concept",
+      "description": "Ratio of good events to total events that quantifies service behavior. Must be measurable, meaningful to users, and directly observable. Examples: successful HTTP requests / total requests, or requests served under 300ms / total requests."
+    },
+    {
+      "name": "Service Level Objective (SLO)",
+      "type": "Concept",
+      "description": "Target value for an SLI over a time window (e.g., 99.9% availability over rolling 30 days). Should be tighter than SLA as a warning before breach. Represents 'good enough' reliability rather than 100% perfection."
+    },
+    {
+      "name": "Service Level Agreement (SLA)",
+      "type": "Concept",
+      "description": "Contract with users specifying consequences of not meeting SLOs, typically with financial penalties, service credits, or contract terms. Usually looser than internal SLOs."
+    },
+    {
+      "name": "Error Budget",
+      "type": "Concept",
+      "description": "The allowed failure tolerance calculated as 100% minus the SLO target. For a 99.9% SLO, the error budget is 0.1% (43.2 minutes/month). When consumed, risky changes halt and focus shifts to reliability. Governed by a written Error Budget Policy."
+    },
+    {
+      "name": "Error Budget Policy",
+      "type": "Concept",
+      "description": "Written agreement on actions to take when the error budget is depleted, such as halting risky changes and prioritizing reliability work."
+    },
+    {
+      "name": "Multi-Window Multi-Burn-Rate Alerting",
+      "type": "Pattern",
+      "description": "Recommended SLO-based alerting strategy that uses multiple time windows and burn rate thresholds. Burn rate measures how fast a service consumes error budget relative to SLO (e.g., 14.4x means budget exhausted in ~2 days). Combines long and short windows to balance detection time and precision."
+    },
+    {
+      "name": "Burn Rate",
+      "type": "Concept",
+      "description": "Metric indicating how fast a service consumes its error budget relative to the SLO target. 1x = exactly at SLO rate; 14.4x = 14.4 times faster, exhausting monthly budget in ~2 days. Used in multi-window alerting to set severity thresholds."
+    },
+    {
+      "name": "Alert Quality Metrics",
+      "type": "Concept",
+      "description": "Measures of alerting effectiveness: Precision (% alerts that are real problems), Recall (% real problems that trigger alerts), Detection time (how fast alerts fire), Reset time (how fast alerts clear after fix)."
+    },
+    {
+      "name": "Symptom-Based Alerting",
+      "type": "Pattern",
+      "description": "Best practice of alerting on symptoms (SLO breach) rather than causes (CPU high). Every alert must be actionable; non-actionable alerts should be removed. Alerts should include runbook URLs and be grouped by service/SLO."
+    },
+    {
+      "name": "Dashboard Hierarchy",
+      "type": "Pattern",
+      "description": "Five-level dashboard organization: 1) Executive/Business (revenue, conversions), 2) Service Overview (golden signals, SLO compliance), 3) Service Detail (endpoint-level RED, dependency health), 4) Infrastructure (USE metrics), 5) Investigation (trace explorer, log search, profile viewer)."
+    },
+    {
+      "name": "Dashboard Design Principles",
+      "type": "Pattern",
+      "description": "Best practices for dashboards: top-down from symptoms to causes, time-aligned panels for correlation, context links (dashboard to trace to logs), deployment markers on timeline, percentiles (p50/p95/p99) over averages, and color coding based on SLO compliance."
+    },
+    {
+      "name": "Runbook",
+      "type": "Concept",
+      "description": "Operational documentation containing alert name/description, business impact, diagnostic steps, remediation steps, escalation path, and related dashboards/log queries. Best practice is to embed directly in alert notifications for one-click access."
+    },
+    {
+      "name": "Incident Response",
+      "type": "Concept",
+      "description": "Process flow from alert to resolution: Alert → PagerDuty/OpsGenie → Incident channel (Slack) → Runbook. Includes blameless postmortems, runbook updates, SLO adjustments, and tracking MTTD and MTTR."
+    },
+    {
+      "name": "MTTD",
+      "type": "Concept",
+      "description": "Mean Time To Detect — the average time from when an incident begins to when it is detected via alerting. A key incident response metric."
+    },
+    {
+      "name": "MTTR",
+      "type": "Concept",
+      "description": "Mean Time To Resolve — the average time from incident detection to resolution. Prometheus + Grafana teams spend ~30% of effort fine-tuning alerts to improve MTTR."
+    },
+    {
+      "name": "Cardinality",
+      "type": "Concept",
+      "description": "The number of unique time series created by label combinations in metrics. High-cardinality labels (user_id, request_path, pod_id) cause exponential metric growth. Example: 5 methods × 5 status codes × 1000 pods = 25,000 series; adding 1M user IDs yields 25 billion series."
+    },
+    {
+      "name": "Observability Cost Management",
+      "type": "Concept",
+      "description": "Strategies to control observability spend. Typical cost breakdown: Logs 60-70%, Metrics 20-25% (cardinality-driven), Traces 10-15% (sampling reduces this), Profiling 1-5%. Strategies include cardinality control, sampling, storage optimization, observability budgets, and pre-ingestion filtering."
+    },
+    {
+      "name": "Head-Based Sampling",
+      "type": "Pattern",
+      "description": "Trace sampling strategy where the decision to keep or drop is made at trace start. Simple to implement but random — cannot selectively retain errors or slow traces."
+    },
+    {
+      "name": "Tail-Based Sampling",
+      "type": "Pattern",
+      "description": "Trace sampling strategy where the decision is made after the trace completes. OTel Collector waits for the full trace, inspects it, then keeps errors and unusual latency while dropping 99% of successful requests. More intelligent but resource-intensive."
+    },
+    {
+      "name": "Adaptive Sampling",
+      "type": "Pattern",
+      "description": "Trace sampling strategy that adjusts the sampling rate dynamically based on traffic volume, maintaining consistent data volume regardless of load."
+    },
+    {
+      "name": "Priority Sampling",
+      "type": "Pattern",
+      "description": "Trace sampling strategy that always retains error and slow traces regardless of sampling rate, ensuring critical diagnostic data is never lost."
+    },
+    {
+      "name": "Tiered Storage",
+      "type": "Pattern",
+      "description": "Storage optimization strategy using temperature tiers: Hot (SSD, 7 days) → Warm (HDD, 30 days) → Cold (object storage, 1 year). Avoiding hot storage alone saves 30-50% of storage costs."
+    },
+    {
+      "name": "Downsampling",
+      "type": "Concept",
+      "description": "Reducing metric resolution for historical data — e.g., aggregating to 5-minute and 1-hour intervals. Tools like Thanos and Mimir support automatic downsampling for long-term metric storage."
+    },
+    {
+      "name": "Observability Budget",
+      "type": "Concept",
+      "description": "Emerging practice similar to SRE Error Budgets that defines maximum data emission per service. OTel Collector drops data automatically if a service exceeds its budget, forcing teams to be intentional about instrumentation."
+    },
+    {
+      "name": "Pre-Ingestion Filtering",
+      "type": "Pattern",
+      "description": "Filtering unnecessary data before it hits storage using OTel Collector processors (filter, drop, transform, batch). Includes memory limiter processor to prevent OOM and routing high-volume/low-value data to cheaper storage."
+    },
+    {
+      "name": "Observability Maturity Model",
+      "type": "Pattern",
+      "description": "Five-level progression: Level 1 Monitoring (health checks, static thresholds), Level 2 Foundations (three pillars, golden signals, basic SLOs), Level 3 Correlated (cross-signal correlation, exemplars), Level 4 Proactive (SLO-driven alerting, anomaly detection, continuous profiling), Level 5 Autonomous (AIOps, predictive alerting, self-tuning)."
+    },
+    {
+      "name": "Three Pillars of Observability",
+      "type": "Concept",
+      "description": "The foundational observability signals: metrics, traces, and logs. Represents Level 2 maturity and forms the basis for correlated observability at Level 3."
+    },
+    {
+      "name": "Cross-Signal Correlation",
+      "type": "Pattern",
+      "description": "The ability to navigate between metrics, traces, and logs (metric → trace → log). Enabled by exemplars that link metrics to traces. Represents Level 3 observability maturity."
+    },
+    {
+      "name": "Exemplars",
+      "type": "Concept",
+      "description": "Links between metrics and traces that enable cross-signal correlation. When a metric shows an anomaly, exemplars provide trace IDs to jump directly to specific request traces for investigation."
+    },
+    {
+      "name": "AIOps",
+      "type": "Concept",
+      "description": "Artificial Intelligence for IT Operations — Level 5 maturity capability including auto-remediation based on patterns, predictive alerting before users notice, self-tuning sampling and retention, and full observability pipeline automation."
+    },
+    {
+      "name": "Anomaly Detection",
+      "type": "Concept",
+      "description": "ML-based detection of unusual patterns in observability data, replacing static thresholds. A Level 4 maturity capability enabling proactive incident identification."
+    },
+    {
+      "name": "Continuous Profiling",
+      "type": "Concept",
+      "description": "Always-on profiling of application performance at the code level. Represents 1-5% of observability cost and is a Level 4 maturity capability."
+    },
+    {
+      "name": "OTel Collector",
+      "type": "Tool",
+      "description": "OpenTelemetry Collector — central component for processing observability data. Supports processors for filtering, dropping, transforming, batching, and memory limiting. Key for tail-based sampling, cardinality control, pre-ingestion filtering, and observability budget enforcement."
+    },
+    {
+      "name": "Thanos",
+      "type": "Tool",
+      "description": "Long-term storage solution for Prometheus metrics that supports downsampling to 5-minute and 1-hour resolutions for historical data."
+    },
+    {
+      "name": "Mimir",
+      "type": "Tool",
+      "description": "Grafana's horizontally-scalable long-term storage for Prometheus metrics with support for automatic downsampling of historical data."
+    },
+    {
+      "name": "Prometheus",
+      "type": "Tool",
+      "description": "Open-source monitoring and alerting toolkit. Teams using Prometheus + Grafana spend ~30% of effort fine-tuning alerts to improve MTTR."
+    },
+    {
+      "name": "Grafana",
+      "type": "Tool",
+      "description": "Open-source visualization and dashboarding platform commonly paired with Prometheus. Used for implementing dashboard hierarchy and SLO compliance dashboards."
+    },
+    {
+      "name": "PagerDuty",
+      "type": "Tool",
+      "description": "Incident management platform in the alerting pipeline: Alert → PagerDuty → Incident channel → Runbook. Routes alerts to on-call responders."
+    },
+    {
+      "name": "OpsGenie",
+      "type": "Tool",
+      "description": "Incident management platform (alternative to PagerDuty) in the alerting pipeline. Routes alerts to on-call responders and manages escalations."
+    },
+    {
+      "name": "Synthetic Traffic",
+      "type": "Concept",
+      "description": "Artificially generated requests used for low-traffic services to ensure adequate signal volume for SLO-based alerting and monitoring."
+    },
+    {
+      "name": "Blameless Postmortem",
+      "type": "Pattern",
+      "description": "Post-incident review practice focused on understanding what happened and preventing recurrence without assigning blame. Outputs include runbook updates and SLO adjustments."
+    },
+    {
+      "name": "Tom Wilkie",
+      "type": "Concept",
+      "description": "Creator of the RED Method for microservice observability while at Weave. The RED Method focuses on Rate, Errors, and Duration for request-driven systems."
+    },
+    {
+      "name": "Brendan Gregg",
+      "type": "Concept",
+      "description": "Creator of the USE Method for infrastructure and resource monitoring. The USE Method focuses on Utilization, Saturation, and Errors for hardware and system resources."
+    },
+    {
+      "name": "Deployment Markers",
+      "type": "Concept",
+      "description": "Visual indicators on dashboard timelines showing when deployments occurred. Essential for correlating service behavior changes with code releases."
+    }
+  ],
+  "relationships": [
+    {"source": "Four Golden Signals", "target": "Latency", "relation": "includes"},
+    {"source": "Four Golden Signals", "target": "Traffic", "relation": "includes"},
+    {"source": "Four Golden Signals", "target": "Errors", "relation": "includes"},
+    {"source": "Four Golden Signals", "target": "Saturation", "relation": "includes"},
+    {"source": "RED Method", "target": "Errors", "relation": "measures"},
+    {"source": "RED Method", "target": "Latency", "relation": "measures_as_duration"},
+    {"source": "USE Method", "target": "Saturation", "relation": "measures"},
+    {"source": "USE Method", "target": "Errors", "relation": "measures"},
+    {"source": "Tom Wilkie", "target": "RED Method", "relation": "created"},
+    {"source": "Brendan Gregg", "target": "USE Method", "relation": "created"},
+    {"source": "USE Method", "target": "RED Method", "relation": "complements"},
+    {"source": "Service Level Objective (SLO)", "target": "Service Level Indicator (SLI)", "relation": "sets_target_for"},
+    {"source": "Service Level Agreement (SLA)", "target": "Service Level Objective (SLO)", "relation": "contractually_backed_by"},
+    {"source": "Error Budget", "target": "Service Level Objective (SLO)", "relation": "derived_from"},
+    {"source": "Error Budget Policy", "target": "Error Budget", "relation": "governs"},
+    {"source": "Multi-Window Multi-Burn-Rate Alerting", "target": "Burn Rate", "relation": "uses"},
+    {"source": "Multi-Window Multi-Burn-Rate Alerting", "target": "Error Budget", "relation": "monitors_consumption_of"},
+    {"source": "Multi-Window Multi-Burn-Rate Alerting", "target": "Service Level Objective (SLO)", "relation": "alerts_on_breach_of"},
+    {"source": "Burn Rate", "target": "Error Budget", "relation": "measures_consumption_of"},
+    {"source": "Symptom-Based Alerting", "target": "Service Level Objective (SLO)", "relation": "alerts_on"},
+    {"source": "Symptom-Based Alerting", "target": "Runbook", "relation": "links_to"},
+    {"source": "Alert Quality Metrics", "target": "Multi-Window Multi-Burn-Rate Alerting", "relation": "evaluates"},
+    {"source": "Dashboard Hierarchy", "target": "Four Golden Signals", "relation": "visualizes"},
+    {"source": "Dashboard Hierarchy", "target": "RED Method", "relation": "applies_at_service_level"},
+    {"source": "Dashboard Hierarchy", "target": "USE Method", "relation": "applies_at_infrastructure_level"},
+    {"source": "Dashboard Hierarchy", "target": "Service Level Objective (SLO)", "relation": "displays_compliance_of"},
+    {"source": "Dashboard Design Principles", "target": "Dashboard Hierarchy", "relation": "guides"},
+    {"source": "Deployment Markers", "target": "Dashboard Design Principles", "relation": "component_of"},
+    {"source": "Incident Response", "target": "Runbook", "relation": "uses"},
+    {"source": "Incident Response", "target": "PagerDuty", "relation": "routes_through"},
+    {"source": "Incident Response", "target": "OpsGenie", "relation": "routes_through"},
+    {"source": "Incident Response", "target": "Blameless Postmortem", "relation": "concludes_with"},
+    {"source": "Incident Response", "target": "MTTD", "relation": "tracked_by"},
+    {"source": "Incident Response", "target": "MTTR", "relation": "tracked_by"},
+    {"source": "Blameless Postmortem", "target": "Runbook", "relation": "updates"},
+    {"source": "Blameless Postmortem", "target": "Service Level Objective (SLO)", "relation": "may_adjust"},
+    {"source": "Cardinality", "target": "Observability Cost Management", "relation": "major_driver_of"},
+    {"source": "Observability Cost Management", "target": "Pre-Ingestion Filtering", "relation": "employs"},
+    {"source": "Observability Cost Management", "target": "Tiered Storage", "relation": "employs"},
+    {"source": "Observability Cost Management", "target": "Observability Budget", "relation": "employs"},
+    {"source": "Observability Cost Management", "target": "Downsampling", "relation": "employs"},
+    {"source": "Head-Based Sampling", "target": "Observability Cost Management", "relation": "reduces_cost_via"},
+    {"source": "Tail-Based Sampling", "target": "Observability Cost Management", "relation": "reduces_cost_via"},
+    {"source": "Tail-Based Sampling", "target": "OTel Collector", "relation": "implemented_by"},
+    {"source": "Adaptive Sampling", "target": "Observability Cost Management", "relation": "reduces_cost_via"},
+    {"source": "Priority Sampling", "target": "Observability Cost Management", "relation": "reduces_cost_via"},
+    {"source": "OTel Collector", "target": "Pre-Ingestion Filtering", "relation": "implements"},
+    {"source": "OTel Collector", "target": "Cardinality", "relation": "controls_via_drop_processor"},
+    {"source": "OTel Collector", "target": "Observability Budget", "relation": "enforces"},
+    {"source": "Thanos", "target": "Downsampling", "relation": "supports"},
+    {"source": "Mimir", "target": "Downsampling", "relation": "supports"},
+    {"source": "Thanos", "target": "Prometheus", "relation": "extends"},
+    {"source": "Mimir", "target": "Prometheus", "relation": "extends"},
+    {"source": "Prometheus", "target": "Grafana", "relation": "paired_with"},
+    {"source": "Observability Maturity Model", "target": "Three Pillars of Observability", "relation": "level_2_requires"},
+    {"source": "Observability Maturity Model", "target": "Four Golden Signals", "relation": "level_2_requires"},
+    {"source": "Observability Maturity Model", "target": "Cross-Signal Correlation", "relation": "level_3_enables"},
+    {"source": "Observability Maturity Model", "target": "Exemplars", "relation": "level_3_uses"},
+    {"source": "Observability Maturity Model", "target": "Anomaly Detection", "relation": "level_4_includes"},
+    {"source": "Observability Maturity Model", "target": "Continuous Profiling", "relation": "level_4_includes"},
+    {"source": "Observability Maturity Model", "target": "AIOps", "relation": "level_5_enables"},
+    {"source": "Cross-Signal Correlation", "target": "Exemplars", "relation": "enabled_by"},
+    {"source": "Cross-Signal Correlation", "target": "Three Pillars of Observability", "relation": "correlates"},
+    {"source": "Observability Budget", "target": "Error Budget", "relation": "analogous_to"},
+    {"source": "Synthetic Traffic", "target": "Service Level Objective (SLO)", "relation": "ensures_signal_for"},
+    {"source": "Grafana", "target": "Dashboard Hierarchy", "relation": "implements"},
+    {"source": "Error Budget", "target": "Symptom-Based Alerting", "relation": "triggers"},
+    {"source": "Tail-Based Sampling", "target": "Head-Based Sampling", "relation": "more_intelligent_than"},
+    {"source": "AIOps", "target": "Anomaly Detection", "relation": "extends"},
+    {"source": "Observability Maturity Model", "target": "Service Level Objective (SLO)", "relation": "level_2_introduces"}
+  ]
+}

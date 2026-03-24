@@ -1,0 +1,122 @@
+{
+  "source": "research__security-deep-dive__q2.txt",
+  "extracted_at": "2026-03-03T18:00:00Z",
+  "entities": [
+    {
+      "name": "OAuth 2.0",
+      "type": "Protocol",
+      "description": "Authorization framework (RFC 6749). Auth Code+PKCE, Client Credentials, Device Code. RFC 9700 BCP."
+    },
+    {
+      "name": "PKCE",
+      "type": "Concept",
+      "description": "Proof Key for Code Exchange (RFC 7636). Required for public clients. Prevents code interception."
+    },
+    {
+      "name": "OpenID Connect",
+      "type": "Protocol",
+      "description": "Authentication on OAuth 2.0. ID Token (JWT). /userinfo. /.well-known/openid-configuration."
+    },
+    {
+      "name": "JWT",
+      "type": "Standard",
+      "description": "RFC 7519. Self-contained tokens. Short TTL. Verify iss/aud/exp/alg. Asymmetric signing."
+    },
+    {
+      "name": "Passkeys",
+      "type": "Technology",
+      "description": "WebAuthn/FIDO2. Public key crypto. Biometrics or security keys. Phishing-resistant."
+    },
+    {
+      "name": "DPoP",
+      "type": "Concept",
+      "description": "RFC 9449. Sender-constrained tokens at application layer. No client certs needed."
+    },
+    {
+      "name": "Zero Trust",
+      "type": "Concept",
+      "description": "Never trust, always verify. Verify explicitly, least privilege, assume breach. mTLS."
+    },
+    {
+      "name": "MFA",
+      "type": "Concept",
+      "description": "Multi-Factor Authentication. Know + have + are. TOTP, FIDO2 keys, push. SMS weakest."
+    },
+    {
+      "name": "TOTP",
+      "type": "Concept",
+      "description": "Time-based One-Time Password (RFC 6238). Google Authenticator, Authy. 6-digit codes."
+    },
+    {
+      "name": "BeyondCorp",
+      "type": "Concept",
+      "description": "Google's Zero Trust implementation. Enterprise access without VPN. Context-aware access policies."
+    },
+    {
+      "name": "ReBAC",
+      "type": "Concept",
+      "description": "Relationship-Based Access Control. Permissions via relationships. Google Zanzibar model."
+    },
+    {
+      "name": "SpiceDB",
+      "type": "Technology",
+      "description": "Open-source ReBAC. Inspired by Google Zanzibar. Fine-grained authorization."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "OpenID Connect",
+      "target": "OAuth 2.0",
+      "relation": "extends",
+      "description": "OIDC adds authentication identity layer on OAuth 2.0."
+    },
+    {
+      "source": "OAuth 2.0",
+      "target": "PKCE",
+      "relation": "uses",
+      "description": "PKCE secures Authorization Code flow for public clients."
+    },
+    {
+      "source": "OAuth 2.0",
+      "target": "JWT",
+      "relation": "uses",
+      "description": "JWT commonly used for OAuth access tokens."
+    },
+    {
+      "source": "Passkeys",
+      "target": "WebAuthn",
+      "relation": "uses",
+      "description": "Passkeys use WebAuthn browser API."
+    },
+    {
+      "source": "MFA",
+      "target": "TOTP",
+      "relation": "uses",
+      "description": "TOTP is a common MFA second factor."
+    },
+    {
+      "source": "MFA",
+      "target": "Passkeys",
+      "relation": "uses",
+      "description": "Passkeys serve as a strong MFA factor."
+    },
+    {
+      "source": "DPoP",
+      "target": "OAuth 2.0",
+      "relation": "extends",
+      "description": "DPoP adds proof-of-possession to OAuth tokens."
+    },
+    {
+      "source": "BeyondCorp",
+      "target": "Zero Trust",
+      "relation": "implements",
+      "description": "BeyondCorp is Google's Zero Trust implementation."
+    },
+    {
+      "source": "ReBAC",
+      "target": "SpiceDB",
+      "relation": "uses",
+      "description": "SpiceDB implements ReBAC based on Google Zanzibar."
+    }
+  ]
+}

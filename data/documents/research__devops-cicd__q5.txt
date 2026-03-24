@@ -1,0 +1,160 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: DevOps & CI/CD
+SUB-QUESTION: What are the monitoring, feedback loops, and DevOps metrics (DORA metrics, observability, incident management, postmortems, developer experience)?
+PROCESSED: 2026-03-03T19:00:00Z
+============================================================
+
+## DORA Metrics (2025 Update)
+
+### Five Core Metrics
+1. **Deployment Frequency**: How often code deploys to production
+   - Elite: on-demand (multiple per day)
+   - High: weekly to monthly
+   - Medium: monthly to quarterly
+   - Low: fewer than quarterly
+
+2. **Change Lead Time**: Commit to production deployment
+   - Elite: less than one hour
+   - High: 1 day to 1 week
+   - Medium: 1 week to 1 month
+   - Low: more than 6 months
+
+3. **Change Fail Rate**: Deployments requiring rollback/hotfix
+   - Elite: 0-5%
+   - High: 10-15%
+   - Medium: 16-30%
+   - Low: >30%
+
+4. **Failed Deployment Recovery Time**: Time to recover from failed deployment
+   - Elite: less than one hour
+   - High: less than 1 day
+   - Medium: less than 1 week
+   - Low: more than 6 months
+
+5. **Deployment Rework Rate** (new 2025): Ratio of unplanned deployments from incidents
+
+### 2025 AI Findings
+- DORA 2025 focused entirely on AI-assisted software development
+- AI adoption improves throughput (more commits, faster coding)
+- AI adoption increases delivery instability (more failures, quality issues)
+- Finding: AI benefits require strong testing and review practices to realize safely
+
+### Key Insight
+Top performers do well across ALL metrics. Speed and stability are NOT trade-offs — the same capabilities improve both.
+
+## Observability in DevOps
+
+### Three Pillars
+- **Logs**: Structured (JSON), centralized (ELK, Loki), correlation IDs
+- **Metrics**: Prometheus, Grafana. RED method (services), USE method (resources), Four Golden Signals (latency, traffic, errors, saturation)
+- **Traces**: Distributed tracing with OpenTelemetry, Jaeger, Tempo
+
+### Deployment Monitoring
+- Real-time dashboards during deployment
+- Automated canary analysis (compare metrics: old vs new version)
+- Anomaly detection: alert on metric deviations post-deploy
+- Deployment markers in monitoring tools (correlate changes with metrics)
+
+### SLI/SLO/Error Budgets
+- SLI: quantitative service health metric (p99 latency, error rate)
+- SLO: target for SLI (99.9% availability)
+- Error budget: 1 - SLO = allowed unreliability (0.1% = 43.8 min/month)
+- Error budget policy: exhausted → freeze features, focus reliability
+
+## Incident Management
+
+### Incident Lifecycle
+1. **Detection**: Monitoring alerts, user reports, automated anomaly detection
+2. **Triage**: Assess severity, assign incident commander
+3. **Response**: Investigate, communicate, mitigate
+4. **Resolution**: Fix root cause or apply workaround
+5. **Recovery**: Verify systems restored, clear incident
+6. **Post-incident**: Blameless postmortem, action items
+
+### Severity Levels
+- SEV1/P1: Critical — service down, major customer impact. All hands.
+- SEV2/P2: Major — degraded service, significant impact. On-call team.
+- SEV3/P3: Minor — limited impact. Normal priority.
+- SEV4/P4: Low — cosmetic or minor. Backlog.
+
+### On-Call Practices
+- Rotation schedules (weekly, bi-weekly)
+- Escalation policies (primary → secondary → manager)
+- Runbooks for common incidents
+- Page only for actionable alerts (reduce alert fatigue)
+- Compensatory time off for on-call burden
+
+### Tools
+- **PagerDuty**: Incident management, on-call scheduling, escalation
+- **Opsgenie** (Atlassian): Alert routing, on-call management
+- **incident.io**: Incident management with Slack integration
+- **Rootly**: Automated incident management
+- **Statuspage**: Public status communication
+
+## Blameless Postmortems
+
+### Purpose
+- Learn from incidents, not assign blame
+- Improve systems and processes
+- Build psychological safety for honest discussion
+- Document institutional knowledge
+
+### Template (Google SRE style)
+1. **Summary**: What happened, impact, duration
+2. **Timeline**: Chronological events with timestamps
+3. **Root cause analysis**: 5 Whys or fishbone diagram
+4. **Contributing factors**: What made it worse
+5. **What went well**: Effective responses
+6. **Action items**: Concrete, assigned, deadlined improvements
+7. **Lessons learned**: Key takeaways for the organization
+
+### Best Practices
+- Conduct within 48-72 hours of resolution
+- Include all involved parties
+- Focus on systems, not individuals
+- Publish internally for organizational learning
+- Track action items to completion
+
+## Developer Experience (DevEx)
+
+### SPACE Framework
+From Microsoft Research and GitHub. Five dimensions:
+- **S**atisfaction and well-being: Developer happiness, burnout
+- **P**erformance: Outcomes and quality of work
+- **A**ctivity: Actions and outputs (commits, PRs, builds)
+- **C**ommunication and collaboration: Team interactions
+- **E**fficiency and flow: Uninterrupted work time, flow state
+
+### Developer Productivity Metrics
+- **Cycle time**: PR open to merge (aim: hours, not days)
+- **Review time**: Time waiting for code review
+- **Build time**: CI pipeline execution time
+- **Deploy time**: Staging to production time
+- **Onboarding time**: New developer productivity ramp-up
+
+### Inner Development Loop
+- Edit → Build → Test → Debug (local development)
+- Faster inner loop = more productive developers
+- Tools: hot reload, fast compilers, local K8s (Tilt, Skaffold, Telepresence)
+- Dev containers: reproducible local development environments
+
+### Platform Engineering Impact
+- Reduce cognitive load on developers
+- Self-service infrastructure and deployment
+- Golden paths for common workflows
+- Internal developer portals (Backstage)
+
+### Core 4 Framework
+Balanced measurement combining:
+- Speed: DORA throughput metrics + perceived productivity
+- Effectiveness: Developer Experience Index
+- Quality: DORA stability metrics + code quality perceptions
+- Business Impact: ROI and value creation
+
+### References
+- dora.dev — DORA Metrics and research
+- getdx.com — Developer experience and DORA metrics
+- linearb.io — DORA metrics and engineering performance
+- swarmia.com — Practical guide to DORA metrics
+- sre.google — Incident management and postmortems

@@ -1,0 +1,371 @@
+{
+  "source": "research__security-engineering__q4.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "DevSecOps",
+      "type": "Concept",
+      "description": "Practice of integrating security testing and protection into every stage of the SDLC, making security a shared, automated, and continuous responsibility. Global market projected ~$10B in 2026."
+    },
+    {
+      "name": "Shift-Left Security",
+      "type": "Concept",
+      "description": "Core DevSecOps principle: integrate security into the earliest phases of development rather than addressing it at the end."
+    },
+    {
+      "name": "Shift-Smart Security",
+      "type": "Concept",
+      "description": "Evolution of shift-left (2026): AI-powered tools provide context-aware security feedback in developer IDEs, prioritizing actively exploitable vulnerabilities over all findings."
+    },
+    {
+      "name": "Secure SDLC",
+      "type": "Concept",
+      "description": "Software Development Lifecycle with security integrated at every phase: requirements, design, implementation, testing, deployment, operations, and maintenance."
+    },
+    {
+      "name": "Threat Modeling",
+      "type": "Method",
+      "description": "Practice of designing systems with security from inception, typically using STRIDE methodology to identify threats during the design phase."
+    },
+    {
+      "name": "STRIDE",
+      "type": "Method",
+      "description": "Threat modeling framework used during security architecture review: Spoofing, Tampering, Repudiation, Information Disclosure, Denial of Service, Elevation of Privilege."
+    },
+    {
+      "name": "Software Supply Chain Security",
+      "type": "Concept",
+      "description": "Discipline addressing risks in the software supply chain. Expected to cost industry $138B in losses by 2031. Major incidents: SolarWinds (2020), Log4Shell (2021), 3CX (2023)."
+    },
+    {
+      "name": "SBOM",
+      "type": "Standard",
+      "description": "Software Bill of Materials. Enables organizations to track all application components. Key standards: SPDX, CycloneDX, SWID Tags."
+    },
+    {
+      "name": "SPDX",
+      "type": "Standard",
+      "description": "Software Package Data Exchange. Linux Foundation SBOM standard, ISO/IEC 5962:2021."
+    },
+    {
+      "name": "CycloneDX",
+      "type": "Standard",
+      "description": "OWASP SBOM standard. Lightweight format that supports VEX (Vulnerability Exploitability eXchange)."
+    },
+    {
+      "name": "SWID Tags",
+      "type": "Standard",
+      "description": "Software Identification Tags. ISO/IEC 19770-2 standard for software identification."
+    },
+    {
+      "name": "Sigstore",
+      "type": "Technology",
+      "description": "Keyless signing and verification framework for software artifacts. Includes Cosign, Fulcio, and Rekor components."
+    },
+    {
+      "name": "Cosign",
+      "type": "Technology",
+      "description": "Container image signing tool. Part of the Sigstore project."
+    },
+    {
+      "name": "Fulcio",
+      "type": "Technology",
+      "description": "Certificate authority for keyless code signing. Part of the Sigstore project."
+    },
+    {
+      "name": "Rekor",
+      "type": "Technology",
+      "description": "Transparency log for software supply chain. Part of the Sigstore project."
+    },
+    {
+      "name": "SLSA",
+      "type": "Standard",
+      "description": "Supply-chain Levels for Software Artifacts. 4-level framework for supply chain integrity: L1 provenance, L2 hosted build, L3 hardened build, L4 two-party review + hermetic builds."
+    },
+    {
+      "name": "Syft",
+      "type": "Technology",
+      "description": "Anchore SBOM generation tool. Generates SBOMs from container images and filesystems."
+    },
+    {
+      "name": "Trivy",
+      "type": "Technology",
+      "description": "Vulnerability scanner that also generates SBOMs. Multi-purpose security scanning tool."
+    },
+    {
+      "name": "in-toto",
+      "type": "Technology",
+      "description": "Framework for securing the entire software supply chain by verifying each step of the build process."
+    },
+    {
+      "name": "Dependabot",
+      "type": "Technology",
+      "description": "GitHub tool for automated dependency updates to mitigate supply chain vulnerabilities."
+    },
+    {
+      "name": "Renovate",
+      "type": "Technology",
+      "description": "Automated dependency update tool. Alternative to Dependabot for supply chain security."
+    },
+    {
+      "name": "Socket",
+      "type": "Technology",
+      "description": "Supply chain attack detection tool for npm and PyPI package registries."
+    },
+    {
+      "name": "Open Policy Agent",
+      "type": "Technology",
+      "description": "General-purpose policy engine using Rego language. Enables policy as code for automated security enforcement."
+    },
+    {
+      "name": "Kyverno",
+      "type": "Technology",
+      "description": "Kubernetes-native policy engine for enforcing security policies as code in K8s clusters."
+    },
+    {
+      "name": "Sentinel",
+      "type": "Technology",
+      "description": "HashiCorp policy as code framework for Terraform infrastructure security enforcement."
+    },
+    {
+      "name": "Conftest",
+      "type": "Technology",
+      "description": "Testing tool for structured configuration data. Used for policy validation in CI/CD pipelines."
+    },
+    {
+      "name": "Policy as Code",
+      "type": "Concept",
+      "description": "Practice of codifying security policies for automated enforcement, consistency, version control, and audit trails."
+    },
+    {
+      "name": "SAST",
+      "type": "Method",
+      "description": "Static Application Security Testing. Analyzes source code for vulnerabilities during development. Integrated into IDEs and CI/CD pipelines."
+    },
+    {
+      "name": "DAST",
+      "type": "Method",
+      "description": "Dynamic Application Security Testing. Tests running applications for vulnerabilities during testing/staging phases."
+    },
+    {
+      "name": "SCA",
+      "type": "Method",
+      "description": "Software Composition Analysis. Scans third-party dependencies for known vulnerabilities in CI/CD pipelines."
+    },
+    {
+      "name": "Executive Order 14028",
+      "type": "Standard",
+      "description": "US Executive Order (2021) mandating SBOMs for government software procurement."
+    },
+    {
+      "name": "EU Cyber Resilience Act",
+      "type": "Standard",
+      "description": "EU regulation (2024) requiring SBOMs for all products sold in the European Union market."
+    },
+    {
+      "name": "OWASP",
+      "type": "Organization",
+      "description": "Open Web Application Security Project. Provides secure coding standards, CycloneDX SBOM standard, and security testing guidelines."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "DevSecOps",
+      "target": "Shift-Left Security",
+      "relation": "implements",
+      "description": "Shift-left security is a core principle of DevSecOps methodology."
+    },
+    {
+      "source": "Shift-Left Security",
+      "target": "Shift-Smart Security",
+      "relation": "extends",
+      "description": "Shift-smart evolves shift-left by adding AI-powered context-aware security feedback in IDEs."
+    },
+    {
+      "source": "DevSecOps",
+      "target": "Secure SDLC",
+      "relation": "implements",
+      "description": "DevSecOps embeds security at every phase of the secure SDLC."
+    },
+    {
+      "source": "Secure SDLC",
+      "target": "Threat Modeling",
+      "relation": "uses",
+      "description": "Threat modeling is applied during the design phase of secure SDLC."
+    },
+    {
+      "source": "Threat Modeling",
+      "target": "STRIDE",
+      "relation": "uses",
+      "description": "STRIDE is the standard methodology used for threat modeling in secure SDLC."
+    },
+    {
+      "source": "Secure SDLC",
+      "target": "SAST",
+      "relation": "uses",
+      "description": "SAST is used during implementation and CI/CD phases of secure SDLC."
+    },
+    {
+      "source": "Secure SDLC",
+      "target": "DAST",
+      "relation": "uses",
+      "description": "DAST is used during the testing phase of secure SDLC."
+    },
+    {
+      "source": "Secure SDLC",
+      "target": "SCA",
+      "relation": "uses",
+      "description": "SCA scans third-party dependencies during CI/CD pipeline in secure SDLC."
+    },
+    {
+      "source": "Software Supply Chain Security",
+      "target": "SBOM",
+      "relation": "uses",
+      "description": "SBOMs are a foundational element for tracking components in supply chain security."
+    },
+    {
+      "source": "SBOM",
+      "target": "SPDX",
+      "relation": "implements",
+      "description": "SPDX is a key SBOM standard from the Linux Foundation (ISO/IEC 5962:2021)."
+    },
+    {
+      "source": "SBOM",
+      "target": "CycloneDX",
+      "relation": "implements",
+      "description": "CycloneDX is the OWASP SBOM standard with VEX support."
+    },
+    {
+      "source": "SBOM",
+      "target": "SWID Tags",
+      "relation": "implements",
+      "description": "SWID Tags (ISO/IEC 19770-2) is an SBOM standard for software identification."
+    },
+    {
+      "source": "Syft",
+      "target": "SBOM",
+      "relation": "creates",
+      "description": "Syft generates SBOMs from container images and filesystems."
+    },
+    {
+      "source": "Trivy",
+      "target": "SBOM",
+      "relation": "creates",
+      "description": "Trivy can generate SBOMs in addition to vulnerability scanning."
+    },
+    {
+      "source": "Sigstore",
+      "target": "Cosign",
+      "relation": "contains",
+      "description": "Cosign is Sigstore's container image signing component."
+    },
+    {
+      "source": "Sigstore",
+      "target": "Fulcio",
+      "relation": "contains",
+      "description": "Fulcio is Sigstore's certificate authority component."
+    },
+    {
+      "source": "Sigstore",
+      "target": "Rekor",
+      "relation": "contains",
+      "description": "Rekor is Sigstore's transparency log component."
+    },
+    {
+      "source": "Software Supply Chain Security",
+      "target": "Sigstore",
+      "relation": "uses",
+      "description": "Sigstore provides keyless signing and verification for supply chain integrity."
+    },
+    {
+      "source": "Software Supply Chain Security",
+      "target": "SLSA",
+      "relation": "uses",
+      "description": "SLSA provides a 4-level maturity framework for supply chain integrity."
+    },
+    {
+      "source": "Software Supply Chain Security",
+      "target": "in-toto",
+      "relation": "uses",
+      "description": "in-toto secures the supply chain by verifying each step of the build process."
+    },
+    {
+      "source": "Dependabot",
+      "target": "Software Supply Chain Security",
+      "relation": "enables",
+      "description": "Dependabot automates dependency updates to mitigate supply chain risks."
+    },
+    {
+      "source": "Renovate",
+      "target": "Software Supply Chain Security",
+      "relation": "enables",
+      "description": "Renovate automates dependency updates as a supply chain security measure."
+    },
+    {
+      "source": "Socket",
+      "target": "Software Supply Chain Security",
+      "relation": "enables",
+      "description": "Socket detects supply chain attacks in npm and PyPI registries."
+    },
+    {
+      "source": "Policy as Code",
+      "target": "Open Policy Agent",
+      "relation": "uses",
+      "description": "OPA is a general-purpose policy engine implementing policy as code with Rego."
+    },
+    {
+      "source": "Policy as Code",
+      "target": "Kyverno",
+      "relation": "uses",
+      "description": "Kyverno implements policy as code natively in Kubernetes."
+    },
+    {
+      "source": "Policy as Code",
+      "target": "Sentinel",
+      "relation": "uses",
+      "description": "Sentinel implements policy as code for HashiCorp Terraform."
+    },
+    {
+      "source": "Policy as Code",
+      "target": "Conftest",
+      "relation": "uses",
+      "description": "Conftest tests structured configuration data against policies."
+    },
+    {
+      "source": "DevSecOps",
+      "target": "Policy as Code",
+      "relation": "uses",
+      "description": "Policy as code enables automated compliance enforcement within DevSecOps."
+    },
+    {
+      "source": "DevSecOps",
+      "target": "Software Supply Chain Security",
+      "relation": "enables",
+      "description": "DevSecOps practices enable comprehensive supply chain security through CI/CD integration."
+    },
+    {
+      "source": "Executive Order 14028",
+      "target": "SBOM",
+      "relation": "enables",
+      "description": "EO 14028 mandates SBOM for US government software procurement."
+    },
+    {
+      "source": "EU Cyber Resilience Act",
+      "target": "SBOM",
+      "relation": "enables",
+      "description": "EU CRA requires SBOMs for all products sold in the EU market."
+    },
+    {
+      "source": "OWASP",
+      "target": "CycloneDX",
+      "relation": "defines",
+      "description": "OWASP maintains the CycloneDX SBOM standard."
+    },
+    {
+      "source": "Secure SDLC",
+      "target": "OWASP",
+      "relation": "uses",
+      "description": "OWASP secure coding standards are enforced throughout development in secure SDLC."
+    }
+  ]
+}

@@ -1,0 +1,456 @@
+{
+  "source": "research__backend-architecture-clean-architecture-ddd__q4.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Fiber",
+      "type": "Technology",
+      "description": "Express-inspired, high-performance Go web framework (gofiber/fiber). Supports Clean Architecture through manual project structuring. Known as the fastest Go web framework."
+    },
+    {
+      "name": "Chi",
+      "type": "Technology",
+      "description": "Lightweight, idiomatic Go HTTP router (go-chi/chi). Composes well with Clean Architecture due to minimal opinions and composable middleware."
+    },
+    {
+      "name": "Gin",
+      "type": "Technology",
+      "description": "Most popular Go web framework (gin-gonic/gin). Clean Architecture achieved through project structure conventions."
+    },
+    {
+      "name": "Echo",
+      "type": "Technology",
+      "description": "High-performance, extensible Go web framework (labstack/echo). Takes a similar approach to Gin for Clean Architecture support."
+    },
+    {
+      "name": "go-cleanarch",
+      "type": "Technology",
+      "description": "Linter by roblaszczak that enforces Clean Architecture dependency rules in Go projects, ensuring inner layers do not import from outer layers."
+    },
+    {
+      "name": "Wire",
+      "type": "Technology",
+      "description": "Compile-time dependency injection tool for Go (google/wire). Used for wiring composition roots in Clean Architecture Go projects."
+    },
+    {
+      "name": "samber/do",
+      "type": "Technology",
+      "description": "Runtime dependency injection framework for Go, used in production Clean Architecture projects as an alternative to compile-time DI."
+    },
+    {
+      "name": "sqlc",
+      "type": "Technology",
+      "description": "Code generator that produces type-safe Go code from SQL queries. Fits well in the repository/infrastructure layer of Clean Architecture projects."
+    },
+    {
+      "name": "Wild Workouts",
+      "type": "Technology",
+      "description": "Reference implementation by Three Dots Labs combining DDD + CQRS + Clean Architecture in Go. Serves as a canonical example of these patterns in Go."
+    },
+    {
+      "name": "NestJS",
+      "type": "Technology",
+      "description": "Most popular TypeScript framework for Clean Architecture + DDD. Features built-in dependency injection, decorators, module system, and @nestjs/cqrs for CQRS. Multiple production-ready templates available."
+    },
+    {
+      "name": "Prisma",
+      "type": "Technology",
+      "description": "TypeScript ORM used for repository implementations in Clean Architecture projects. Commonly paired with NestJS for data access."
+    },
+    {
+      "name": "TypeORM",
+      "type": "Technology",
+      "description": "TypeScript/JavaScript ORM option for repository implementations in Node.js Clean Architecture projects."
+    },
+    {
+      "name": "Drizzle",
+      "type": "Technology",
+      "description": "TypeScript ORM option for repository implementations in Node.js Clean Architecture projects, offering type-safe SQL-like queries."
+    },
+    {
+      "name": "Spring Boot",
+      "type": "Technology",
+      "description": "De facto standard Java enterprise framework. Spring's dependency injection and AOP naturally support Clean Architecture layers. Ecosystem includes Spring Data and Spring Modulith."
+    },
+    {
+      "name": "Quarkus",
+      "type": "Technology",
+      "description": "Cloud-native Java framework supporting DDD patterns with CDI (Contexts and Dependency Injection). Optimized for container and serverless environments."
+    },
+    {
+      "name": "Micronaut",
+      "type": "Technology",
+      "description": "Java/Kotlin framework with compile-time dependency injection. Well suited for microservices with DDD patterns."
+    },
+    {
+      "name": "Axon Framework",
+      "type": "Technology",
+      "description": "Full CQRS + Event Sourcing framework for Java, deeply integrated with DDD concepts. Provides aggregate handling, event store, and saga support."
+    },
+    {
+      "name": "jMolecules",
+      "type": "Technology",
+      "description": "Architecture-evident coding library for Java providing annotations for DDD concepts (@Entity, @ValueObject, @AggregateRoot), making architectural intent explicit in code."
+    },
+    {
+      "name": "ArchUnit",
+      "type": "Technology",
+      "description": "Java test library for enforcing architectural rules such as dependency direction, layer access, and naming conventions. Validates Clean Architecture compliance at test time."
+    },
+    {
+      "name": "Spring Modulith",
+      "type": "Technology",
+      "description": "Spring module for module-based application design that maps naturally to DDD bounded contexts, supporting logical modularity within a monolith."
+    },
+    {
+      "name": "Spring Data",
+      "type": "Technology",
+      "description": "Spring ecosystem module providing repository abstractions that align directly with the DDD repository pattern."
+    },
+    {
+      "name": "ASP.NET Core",
+      "type": "Technology",
+      "description": "Microsoft's web framework for .NET with first-class DDD support. Supports Minimal APIs in .NET 8 and has a highly popular Clean Architecture template."
+    },
+    {
+      "name": "ABP Framework",
+      "type": "Technology",
+      "description": "Full .NET application framework with DDD building blocks built-in, providing pre-configured aggregate roots, repositories, domain services, and application services."
+    },
+    {
+      "name": "MediatR",
+      "type": "Technology",
+      "description": "CQRS pattern implementation for .NET providing command/query handler mediation. De facto standard for implementing CQRS in ASP.NET Core applications."
+    },
+    {
+      "name": "FluentValidation",
+      "type": "Technology",
+      "description": ".NET validation library for commands and domain objects. Commonly used in Clean Architecture projects for input validation in the application layer."
+    },
+    {
+      "name": "Entity Framework Core",
+      "type": "Technology",
+      "description": ".NET ORM with DDD-friendly features including owned types for value objects and shadow properties. Used for repository pattern implementations."
+    },
+    {
+      "name": "MassTransit",
+      "type": "Technology",
+      "description": ".NET message bus for domain events and integration events. Supports asynchronous communication between bounded contexts."
+    },
+    {
+      "name": "FastAPI",
+      "type": "Technology",
+      "description": "Modern async Python web framework. Clean Architecture achieved through disciplined project structure rather than framework constraints."
+    },
+    {
+      "name": "Pydantic",
+      "type": "Technology",
+      "description": "Python library for value object validation and data modeling. Used in Clean Architecture Python projects for domain model validation."
+    },
+    {
+      "name": "Context Mapper",
+      "type": "Technology",
+      "description": "Language-agnostic DDD context mapping DSL for modeling bounded contexts and their relationships. Works across all technology stacks."
+    },
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern organizing code into concentric layers with the Dependency Rule — source code dependencies must point inward from outer implementation to inner business rules."
+    },
+    {
+      "name": "Domain-Driven Design",
+      "type": "Pattern",
+      "description": "Software development approach centering design on a rich domain model with strategic patterns (bounded contexts) and tactical patterns (entities, value objects, aggregates)."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation — separates read operations (queries) from write operations (commands) into distinct models."
+    },
+    {
+      "name": "Event Sourcing",
+      "type": "Pattern",
+      "description": "Pattern that stores all state changes as a sequence of immutable events. Current state is derived by replaying events."
+    },
+    {
+      "name": "Repository Pattern",
+      "type": "Pattern",
+      "description": "Abstracts data access behind domain-driven interfaces defined in the domain layer and implemented in infrastructure. Go idiom: define interfaces where used, implement in infrastructure."
+    },
+    {
+      "name": "Implicit Interfaces",
+      "type": "Pattern",
+      "description": "Go-specific pattern (duck typing) where interfaces are defined where they are consumed, not where they are implemented. Key idiom for Clean Architecture in Go."
+    },
+    {
+      "name": "Dependency Injection",
+      "type": "Pattern",
+      "description": "Design pattern for providing dependencies to components externally. In Go achieved via Wire, samber/do, or function closures; built-in in NestJS, Spring, and .NET."
+    },
+    {
+      "name": "Three Dots Labs",
+      "type": "Organization",
+      "description": "Go software consultancy creating reference implementations for DDD + CQRS + Clean Architecture in Go, including Wild Workouts and go-cleanarch."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Fiber",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Fiber supports Clean Architecture through manual project structuring in Go."
+    },
+    {
+      "source": "Chi",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Chi composes well with Clean Architecture due to its lightweight, idiomatic Go approach."
+    },
+    {
+      "source": "Gin",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Gin supports Clean Architecture through project structure conventions."
+    },
+    {
+      "source": "Echo",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Echo supports Clean Architecture through project structuring, similar to Gin's approach."
+    },
+    {
+      "source": "go-cleanarch",
+      "target": "Clean Architecture",
+      "relation": "enables",
+      "description": "go-cleanarch linter enforces Clean Architecture dependency rules in Go projects by validating import directions."
+    },
+    {
+      "source": "Wire",
+      "target": "Dependency Injection",
+      "relation": "implements",
+      "description": "Google Wire provides compile-time dependency injection for Go composition roots."
+    },
+    {
+      "source": "samber/do",
+      "target": "Dependency Injection",
+      "relation": "implements",
+      "description": "samber/do provides runtime dependency injection for Go Clean Architecture projects."
+    },
+    {
+      "source": "sqlc",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "sqlc generates type-safe Go code from SQL, fitting in the repository/infrastructure layer."
+    },
+    {
+      "source": "Wild Workouts",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "Wild Workouts is a reference implementation combining DDD + CQRS + Clean Architecture in Go."
+    },
+    {
+      "source": "Wild Workouts",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "Wild Workouts demonstrates CQRS as part of its reference architecture for Go."
+    },
+    {
+      "source": "Three Dots Labs",
+      "target": "Wild Workouts",
+      "relation": "creates",
+      "description": "Three Dots Labs created the Wild Workouts reference project demonstrating DDD + CQRS + Clean Architecture in Go."
+    },
+    {
+      "source": "Three Dots Labs",
+      "target": "go-cleanarch",
+      "relation": "creates",
+      "description": "Three Dots Labs authored the go-cleanarch linter for enforcing Clean Architecture in Go."
+    },
+    {
+      "source": "NestJS",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "NestJS is the most popular TypeScript framework for Clean Architecture + DDD with built-in DI, modules, and CQRS support."
+    },
+    {
+      "source": "NestJS",
+      "target": "Dependency Injection",
+      "relation": "contains",
+      "description": "NestJS has built-in dependency injection, eliminating the need for external DI libraries."
+    },
+    {
+      "source": "NestJS",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "NestJS provides @nestjs/cqrs module for CQRS pattern implementation in TypeScript."
+    },
+    {
+      "source": "Prisma",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "Prisma serves as the data access layer for repository implementations in TypeScript Clean Architecture projects."
+    },
+    {
+      "source": "TypeORM",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "TypeORM is an ORM option for repository implementations in Node.js Clean Architecture."
+    },
+    {
+      "source": "Drizzle",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "Drizzle is an ORM option for repository implementations in Node.js Clean Architecture."
+    },
+    {
+      "source": "Spring Boot",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "Spring Boot's DI and AOP naturally support Clean Architecture layers, making it the de facto standard for Java."
+    },
+    {
+      "source": "Spring Boot",
+      "target": "Dependency Injection",
+      "relation": "contains",
+      "description": "Spring Boot has built-in dependency injection as a core framework feature."
+    },
+    {
+      "source": "Quarkus",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "Quarkus supports DDD patterns with CDI for cloud-native Java applications."
+    },
+    {
+      "source": "Micronaut",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "Micronaut supports DDD patterns with compile-time DI for microservices architectures."
+    },
+    {
+      "source": "Axon Framework",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "Axon Framework provides a full CQRS implementation deeply integrated with DDD concepts for Java."
+    },
+    {
+      "source": "Axon Framework",
+      "target": "Event Sourcing",
+      "relation": "implements",
+      "description": "Axon Framework provides event store, aggregate handling, and saga support for Event Sourcing in Java."
+    },
+    {
+      "source": "jMolecules",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "jMolecules provides Java annotations (@Entity, @ValueObject, @AggregateRoot) making DDD concepts explicit in code."
+    },
+    {
+      "source": "ArchUnit",
+      "target": "Clean Architecture",
+      "relation": "enables",
+      "description": "ArchUnit enforces architectural rules including dependency direction and layer access in Java projects."
+    },
+    {
+      "source": "Spring Modulith",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "Spring Modulith enables module-based application design that maps to DDD bounded contexts."
+    },
+    {
+      "source": "Spring Data",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "Spring Data provides repository abstractions aligning directly with the DDD repository pattern."
+    },
+    {
+      "source": "Spring Boot",
+      "target": "Spring Data",
+      "relation": "contains",
+      "description": "Spring Data is part of the Spring Boot ecosystem for data access."
+    },
+    {
+      "source": "Spring Boot",
+      "target": "Spring Modulith",
+      "relation": "contains",
+      "description": "Spring Modulith is a Spring ecosystem module for bounded-context-aligned modularity."
+    },
+    {
+      "source": "ASP.NET Core",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "ASP.NET Core provides first-class DDD support with the most popular Clean Architecture template (16k+ stars)."
+    },
+    {
+      "source": "ABP Framework",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "ABP Framework provides pre-built DDD building blocks including aggregate roots, repositories, and domain services for .NET."
+    },
+    {
+      "source": "MediatR",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "MediatR is the de facto CQRS implementation for .NET with command/query handler mediation."
+    },
+    {
+      "source": "FluentValidation",
+      "target": "Domain-Driven Design",
+      "relation": "enables",
+      "description": "FluentValidation provides validation for commands and domain objects in .NET DDD projects."
+    },
+    {
+      "source": "Entity Framework Core",
+      "target": "Repository Pattern",
+      "relation": "implements",
+      "description": "Entity Framework Core implements repository patterns with DDD-friendly features like owned types for value objects."
+    },
+    {
+      "source": "MassTransit",
+      "target": "Event Sourcing",
+      "relation": "enables",
+      "description": "MassTransit message bus enables domain events and integration events between bounded contexts in .NET."
+    },
+    {
+      "source": "FastAPI",
+      "target": "Clean Architecture",
+      "relation": "implements",
+      "description": "FastAPI supports Clean Architecture through disciplined project structure in Python."
+    },
+    {
+      "source": "Pydantic",
+      "target": "Domain-Driven Design",
+      "relation": "enables",
+      "description": "Pydantic provides value object validation and data modeling for Python DDD projects."
+    },
+    {
+      "source": "Context Mapper",
+      "target": "Domain-Driven Design",
+      "relation": "implements",
+      "description": "Context Mapper provides a language-agnostic DSL for modeling DDD context maps and bounded context relationships."
+    },
+    {
+      "source": "Implicit Interfaces",
+      "target": "Repository Pattern",
+      "relation": "enables",
+      "description": "Go's implicit interfaces (duck typing) enable the repository pattern by defining interfaces where consumed, not where implemented."
+    },
+    {
+      "source": "Dependency Injection",
+      "target": "Clean Architecture",
+      "relation": "enables",
+      "description": "Dependency injection is essential for Clean Architecture, wiring outer layer implementations to inner layer interface contracts."
+    },
+    {
+      "source": "Clean Architecture",
+      "target": "Domain-Driven Design",
+      "relation": "extends",
+      "description": "Clean Architecture provides the layered structure that DDD fills with domain modeling patterns; they are complementary approaches."
+    },
+    {
+      "source": "CQRS",
+      "target": "Event Sourcing",
+      "relation": "extends",
+      "description": "CQRS pairs with Event Sourcing — commands produce events, queries read from projections."
+    }
+  ]
+}

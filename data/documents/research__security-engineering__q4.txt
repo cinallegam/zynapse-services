@@ -1,0 +1,126 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Security Engineering
+SUB-QUESTION: What are modern security engineering practices — DevSecOps, shift-left, supply chain security, secure SDLC?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## DEVSECOPS
+
+DevSecOps integrates security testing and protection into every stage of the software development lifecycle (SDLC), making security a shared responsibility that is automated and continuous.
+
+### Core Principles:
+1. **Shift-Left Security** — Security integrated into earliest phases of development, not addressed at the end
+2. **Automation** — Embedded security checks run continuously throughout CI/CD pipelines
+3. **Collaboration** — Breaking down silos between development, operations, and security teams
+4. **Continuous Monitoring** — Real-time observation detects threats and misconfigurations immediately
+5. **Compliance & Governance** — Automated tools validate policy adherence, flag deviations, generate audit trails
+
+### Evolution: From Shift-Left to Shift-Smart (2026):
+Traditional shift-left is evolving to "shift smart" with AI-powered tools giving context-aware security feedback directly in developer IDEs. Rather than overwhelming developers with all security findings, smart tools prioritize actively exploitable vulnerabilities.
+
+### DevSecOps Market:
+- Global DevSecOps market projected to reach approximately $10 billion in 2026
+- North America leading adoption at over 36% of global market share
+
+## SECURE SDLC
+
+### Phases with Security Integration:
+
+1. **Requirements** — Security requirements gathering, compliance mapping, abuse case development
+2. **Design** — Threat modeling (STRIDE), security architecture review, secure design patterns
+3. **Implementation** — Secure coding standards (OWASP, CERT), SAST in IDE, code review
+4. **Testing** — DAST, IAST, penetration testing, fuzz testing, security regression testing
+5. **Deployment** — Container scanning, IaC security, secrets management, configuration validation
+6. **Operations** — Runtime monitoring (RASP/CADR), vulnerability management, incident response
+7. **Maintenance** — Patch management, dependency updates, security debt management
+
+### Key Practices:
+- Threat Modeling Early — design systems with security from inception using STRIDE
+- Secure Coding Standards — enforce OWASP and CERT guidelines throughout development
+- Dependency Monitoring — track third-party components continuously for vulnerabilities
+- Secrets Security — never store credentials in repositories; use dedicated management systems
+- Developer Training — embed "just-in-time" security guidance within workflows
+
+## SOFTWARE SUPPLY CHAIN SECURITY
+
+### The Problem:
+Software supply chain risks are expected to cost the industry $138 billion in losses by 2031. Major incidents include SolarWinds (2020), Log4Shell (2021), and 3CX (2023).
+
+### Key Attack Vectors:
+- Compromised dependencies (typosquatting, dependency confusion)
+- Build pipeline attacks (CI/CD compromise)
+- Malicious packages in registries (npm, PyPI)
+- Compromised developer accounts
+- Tampered update mechanisms
+
+### SBOM (Software Bill of Materials):
+SBOMs enable organizations to track all application components. Key standards:
+- **SPDX** (Software Package Data Exchange) — Linux Foundation standard, ISO/IEC 5962:2021
+- **CycloneDX** — OWASP standard, lightweight, supports VEX (Vulnerability Exploitability eXchange)
+- **SWID Tags** — ISO/IEC 19770-2, software identification
+
+### SBOM Generation Tools:
+- **Syft** (Anchore) — generates SBOMs from container images and filesystems
+- **CycloneDX CLI** — OWASP tool for generating CycloneDX SBOMs
+- **Microsoft sbom-tool** — cross-platform SBOM generation
+- **Trivy** — vulnerability scanner that also generates SBOMs
+
+### Supply Chain Security Tools:
+- **Sigstore** — keyless signing and verification of software artifacts
+  - Cosign — container image signing
+  - Fulcio — certificate authority
+  - Rekor — transparency log
+- **SLSA** (Supply-chain Levels for Software Artifacts) — framework for supply chain integrity
+  - Level 1: Build provenance exists
+  - Level 2: Hosted build platform
+  - Level 3: Hardened build platform
+  - Level 4: Two-party review + hermetic builds
+- **in-toto** — framework for securing the software supply chain
+- **Dependabot / Renovate** — automated dependency updates
+- **Socket** — supply chain attack detection for npm/PyPI
+
+### Regulatory Requirements:
+- US Executive Order 14028 (2021) — mandates SBOMs for government software
+- EU Cyber Resilience Act (2024) — requires SBOMs for products sold in EU
+- FDA guidance — SBOMs required for medical device software
+
+## POLICY AS CODE
+
+### Concept:
+Codifying security policies for automated enforcement and consistency.
+
+### Tools:
+- **Open Policy Agent (OPA)** — general-purpose policy engine, uses Rego language
+- **Kyverno** — Kubernetes-native policy engine
+- **Sentinel** (HashiCorp) — policy as code for Terraform
+- **Conftest** — testing tool for structured configuration data
+
+### Benefits:
+- Version-controlled policies
+- Automated compliance checking
+- Consistent enforcement across environments
+- Audit trails for policy decisions
+
+## CI/CD SECURITY PIPELINE
+
+### Typical Security Gates:
+```
+Code → SAST + SCA → Build → Container Scan → DAST → Deploy → Runtime Monitoring
+         │              │           │           │          │
+     Secrets Scan   SBOM Gen   IaC Scan    API Scan   CADR/RASP
+```
+
+### Key Integration Points:
+- Pre-commit hooks (secrets detection, linting)
+- PR/MR checks (SAST, SCA results)
+- Build pipeline (container scanning, SBOM generation)
+- Staging (DAST, penetration testing)
+- Production (runtime protection, anomaly detection)
+
+## REFERENCES
+- Veracode: DevSecOps Best Practices SDLC — https://www.veracode.com/blog/devsecops-best-practices-sdlc/
+- Practical DevSecOps: Trends 2026 — https://www.practical-devsecops.com/devsecops-trends-2026/
+- Oligo Security: DevSecOps 2025 — https://www.oligo.security/academy/devsecops-in-2025-principles-technologies-best-practices
+- VentureBeat: Shift Left and Supply Chain — https://venturebeat.com/security/how-shift-left-security-and-devsecops-can-protect-the-software-supply-chain
+- Practical DevSecOps: Supply Chain Strategies — https://www.practical-devsecops.com/software-supply-chain-security-strategies/

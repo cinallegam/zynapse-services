@@ -1,0 +1,188 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Kubernetes networking
+PROCESSED: 2026-02-22T00:00:00Z
+============================================================
+
+## OVERVIEW
+
+Kubernetes networking is the foundational infrastructure layer that enables communication between Pods, Services, and external clients in a Kubernetes cluster. At its core, Kubernetes implements a flat networking model where every Pod gets its own unique IP address and can communicate directly with any other Pod without Network Address Translation (NAT). This model eliminates the complexity of traditional port-mapping approaches and simplifies application deployment.
+
+The networking stack is built on several key abstractions: the Container Network Interface (CNI) for Pod-level networking, Services for stable access to dynamic Pod backends, Ingress/Gateway API for external traffic routing, and Network Policies for security. Each layer builds on the one below it, creating a comprehensive networking solution that scales from small development clusters to massive production deployments.
+
+As of 2025-2026, the Kubernetes networking ecosystem is undergoing significant evolution. The Gateway API is replacing the legacy Ingress API, eBPF-based CNI plugins like Cilium are gaining dominance over traditional iptables-based approaches, the nftables proxy mode is replacing IPVS in kube-proxy, and service mesh functionality is being integrated directly into CNI plugins rather than requiring separate sidecar proxies.
+
+## KEY CONCEPTS
+
+### Pod Networking Model
+- Name: Kubernetes Pod Networking Model
+- Description: Every Pod gets its own unique IP address with its own Linux network namespace. A veth (virtual ethernet) pair connects each Pod to the host network. Pods can communicate directly with any other Pod across nodes without NAT. Three fundamental rules: Pod-to-Pod communication without NAT, Node-to-Pod communication without NAT, and Pod IP consistency (self-IP matches external-visible IP).
+- Why it matters: This flat networking model eliminates port coordination complexity and allows applications to be deployed as if they were on a single large network, regardless of the underlying physical infrastructure.
+
+### Container Network Interface (CNI)
+- Name: CNI (Container Network Interface)
+- Description: A specification and set of libraries for writing plugins that configure network interfaces in Linux containers. When kubelet schedules a Pod, it invokes the CNI plugin to allocate an IP (via IPAM) and wire the Pod's network namespace into the cluster network. Popular implementations include Calico, Cilium, and Flannel.
+- Why it matters: CNI decouples the networking implementation from Kubernetes itself, allowing operators to choose the best networking solution for their requirements while maintaining a standard interface.
+
+### Kubernetes Services
+- Name: Kubernetes Service
+- Description: An abstraction that defines a logical set of Pods and a stable virtual IP (ClusterIP) to access them. Four types: ClusterIP (internal-only), NodePort (external via node ports 30000-32767), LoadBalancer (cloud load balancer), and ExternalName (DNS CNAME). Implemented by kube-proxy using kernel-level packet forwarding rules.
+- Why it matters: Services provide stable network endpoints for dynamic Pod backends, enabling service discovery, load balancing, and decoupling between producers and consumers.
+
+### kube-proxy
+- Name: kube-proxy
+- Description: A network proxy running on each node that implements the Service virtual IP mechanism. Watches the control plane for Service and EndpointSlice changes and configures kernel-level forwarding rules. Supports multiple modes: iptables (default), IPVS (deprecated since v1.35), nftables (recommended for modern Linux), and kernelspace (Windows).
+- Why it matters: kube-proxy is the core component that makes Services work, translating abstract Service definitions into actual packet routing rules at the kernel level.
+
+### Gateway API
+- Name: Kubernetes Gateway API
+- Description: A role-oriented, portable API for traffic management that replaces the legacy Ingress API. Core resources: GatewayClass (blueprint), Gateway (entry point), HTTPRoute/TCPRoute/GRPCRoute (routing rules). Supports HTTP, HTTPS, gRPC, TCP, UDP, WebSockets. Enables multi-tenancy and weighted traffic splitting natively.
+- Why it matters: Gateway API standardizes advanced traffic management features that previously required vendor-specific Ingress annotations, enabling portable, role-based traffic configuration across implementations.
+
+### Network Policies
+- Name: Kubernetes NetworkPolicy
+- Description: API objects that control Pod-to-Pod traffic at L3-L4 (IP/port level). Use podSelector, namespaceSelector, and ipBlock to define allowed ingress and egress rules. Policies are additive (union of rules). Require a CNI plugin that supports enforcement (e.g., Calico, Cilium).
+- Why it matters: Network Policies implement the principle of least privilege at the network level, enabling micro-segmentation and zero-trust networking within the cluster.
+
+### eBPF (extended Berkeley Packet Filter)
+- Name: eBPF
+- Description: A Linux kernel technology that allows running sandboxed programs in the kernel without changing kernel source code. Used by Cilium for high-performance networking, observability, and security. Replaces iptables with hash maps for O(1) lookups, enables application-layer protocol awareness (HTTP, gRPC, Kafka).
+- Why it matters: eBPF fundamentally changes the performance characteristics and capabilities of Kubernetes networking, enabling features like sidecar-free service mesh, L7 policy enforcement, and deep observability without the overhead of traditional approaches.
+
+### DNS in Kubernetes
+- Name: CoreDNS / Kubernetes DNS
+- Description: Kubernetes runs a DNS service (typically CoreDNS) that provides DNS records for Services and Pods. Services get DNS names like my-service.my-namespace.svc.cluster.local. Pods can discover services through DNS rather than hardcoding IPs.
+- Why it matters: DNS-based service discovery is the primary mechanism for applications to find and communicate with services in Kubernetes, abstracting away the underlying IP addresses.
+
+### Ingress (Legacy)
+- Name: Kubernetes Ingress
+- Description: The original API for managing external HTTP/HTTPS access to services. Supports host-based and path-based routing, TLS termination. Requires an Ingress Controller (NGINX, Traefik, HAProxy). Frozen as of 2025 - no new features. Ingress NGINX retirement: best-effort maintenance until March 2026.
+- Why it matters: While being superseded by Gateway API, Ingress remains widely deployed and understanding it is essential for managing existing clusters and planning migration paths.
+
+### EndpointSlice
+- Name: EndpointSlice
+- Description: A scalable API resource that tracks Pod IP addresses for Services. Replaces the older Endpoints API. Allows the control plane to efficiently track and update backend endpoints as Pods are created, deleted, or moved.
+- Why it matters: EndpointSlice enables Kubernetes to scale to very large clusters by partitioning endpoint information, reducing the amount of data that needs to be transferred and processed when Pods change.
+
+## KEY RELATIONSHIPS
+
+- **CNI implements Pod Networking Model**: CNI plugins are responsible for implementing the Kubernetes networking model's requirements (IP allocation, namespace wiring, cross-node communication).
+- **kube-proxy implements Services**: kube-proxy translates Service definitions into kernel-level packet forwarding rules (iptables, nftables, or IPVS).
+- **Services depend on EndpointSlice**: kube-proxy watches EndpointSlice objects to know which Pod IPs back each Service.
+- **Gateway API replaces Ingress**: Gateway API is the successor to Ingress, providing a superset of features with better standardization and multi-tenancy support.
+- **Cilium uses eBPF**: Cilium leverages eBPF to bypass iptables and implement networking, observability, and security directly in the kernel.
+- **Network Policies require CNI support**: NetworkPolicy resources only work if the cluster's CNI plugin implements a NetworkPolicy controller.
+- **Calico alternative to Cilium**: Both are production-grade CNI plugins; Calico uses traditional routing/BGP while Cilium uses eBPF.
+- **Flannel is simpler than Calico/Cilium**: Flannel provides basic overlay networking without network policy support, suitable for simple environments.
+- **CoreDNS provides service discovery for Services**: DNS resolves Service names to ClusterIP addresses, enabling applications to discover services by name.
+- **Gateway API enables traffic splitting**: HTTPRoute supports weighted backends for canary and blue-green deployments.
+- **nftables replaces IPVS in kube-proxy**: The nftables proxy mode offers better performance than both iptables and IPVS while supporting the full Kubernetes Service API.
+- **Hubble provides observability for Cilium**: Cilium's Hubble platform provides deep network flow visibility and monitoring.
+
+## DETAILED FINDINGS
+
+### Pod Networking Fundamentals
+Kubernetes addresses 4 networking problems: container-to-container (solved by Pods/localhost), Pod-to-Pod (primary focus), Pod-to-Service (Services), and external-to-Service (Services/Ingress/Gateway API). Every Pod gets its own IP in its own Linux network namespace. A veth pair connects each Pod to the host network bridge. IP addresses are allocated from non-overlapping CIDRs: Pod CIDRs by CNI, Service CIDRs by kube-apiserver, and Node IPs by kubelet. Kubernetes supports IPv4, IPv6, and dual-stack configurations.
+
+### Kubernetes Services and kube-proxy
+Services provide stable virtual IPs backed by dynamic Pod endpoints. ClusterIP (internal), NodePort (30000-32767), LoadBalancer (cloud-provisioned), and ExternalName (DNS CNAME) cover different access patterns. kube-proxy runs on every node, watching the control plane for changes and configuring kernel-level rules. The iptables mode (default) creates per-Service and per-endpoint rules; since v1.28, it uses a minimal-update approach. IPVS mode is deprecated since v1.35 due to API mismatch. The nftables mode is the recommended replacement, offering the best performance. Kubernetes uses proxying instead of DNS for load balancing because DNS caching is unreliable.
+
+### Ingress vs Gateway API
+Ingress supports only HTTP/HTTPS, lacks standardization (relies on controller annotations), and is frozen - no new features. The Ingress NGINX project enters retirement in March 2026. Gateway API is the successor with role-oriented design: GatewayClass (infrastructure providers), Gateway (cluster operators), HTTPRoute/TCPRoute/GRPCRoute (app developers). It natively supports gRPC, WebSockets, TCP/UDP, weighted traffic splitting, cross-namespace routing via ReferenceGrant, and multi-tenancy. Implementations include Istio, Envoy Gateway, Kong, Contour, and Traefik. Gateway API reached GA in Kubernetes 1.26+.
+
+### CNI Plugin Comparison
+
+**Flannel**: Overlay networking (VXLAN/host-gateway), simplest setup, no network policy support, no encryption, no observability. Best for development, learning, small internal clusters. Default in K3s.
+
+**Calico**: Pure IP networking with direct routing, supports BGP, VXLAN, IP-in-IP. Strong network policy support (L3-L4), WireGuard encryption, IPv4/IPv6 dual-stack. High performance due to direct routing. Best for production clusters needing security + performance, multi-tenant environments, BGP integration.
+
+**Cilium**: eBPF-based, application-aware security (L3-L7: HTTP, gRPC, Kafka), Hubble observability platform, transparent encryption (WireGuard/IPsec), sidecar-free service mesh, multi-cluster connectivity (Cluster Mesh), Tetragon runtime security. Performance: 28.5 Gbps Pod-to-Service throughput (vs Calico's 22.1 Gbps), P99 latency 0.8ms (vs 1.2ms). Developed by Isovalent (Cisco). Best for microservice architectures, security-critical environments, large-scale deployments.
+
+**Weave Net**: Mesh overlay (VXLAN), NaCl encryption, network policy support. Development has slowed; community migrating to Calico/Cilium.
+
+### Network Policies and Security
+NetworkPolicies control L3-L4 traffic (TCP/UDP/SCTP). Pods are non-isolated by default (all traffic allowed). Policies use podSelector, namespaceSelector, and ipBlock. Rules are additive (union). Both source egress AND destination ingress must allow a connection. Key gotcha: combined selectors in one entry use AND logic; separate entries use OR logic. Best practices: default deny-all per namespace, least privilege, precise selectors, quarterly audits, use Hubble/Retina for visibility. Limitations: L3-L4 only (Cilium extends to L7), no deny rules, IP rewriting can affect ipBlock matching.
+
+## TOOLS & TECHNOLOGIES
+
+- **Calico**: Production CNI plugin with BGP routing and network policy support (Tigera)
+- **Cilium**: eBPF-based CNI with L7 security, observability, and service mesh (Isovalent/Cisco)
+- **Flannel**: Simple overlay CNI for basic pod networking (CoreOS)
+- **Weave Net**: Mesh overlay CNI with encryption (Weaveworks, declining)
+- **kube-proxy**: Built-in Kubernetes component for Service implementation
+- **CoreDNS**: Default DNS server for Kubernetes service discovery
+- **Hubble**: Cilium's observability platform for network flow visibility
+- **Tetragon**: Cilium's eBPF-based runtime security observability tool
+- **Istio**: Service mesh with Gateway API implementation
+- **Envoy Gateway**: Envoy-based Gateway API implementation
+- **Kong Gateway**: API gateway with Gateway API support
+- **Contour**: Envoy-based ingress controller and Gateway API implementation
+- **Traefik**: Cloud-native ingress controller with Gateway API support
+- **NGINX Ingress Controller**: Legacy ingress controller (retiring March 2026)
+- **MetalLB**: Bare-metal LoadBalancer implementation for on-premises clusters
+- **Prometheus/Grafana**: Monitoring stack for network metrics and policy performance
+
+## TRADE-OFFS & COMPARISONS
+
+### CNI Plugin Selection
+| Criteria | Flannel | Calico | Cilium |
+|----------|---------|--------|--------|
+| Simplicity | Best | Good | Complex |
+| Performance | Adequate | High | Highest |
+| Network Policies | None | L3-L4 | L3-L7 |
+| Observability | None | Basic | Deep (Hubble) |
+| Encryption | None | WireGuard | WireGuard/IPsec |
+| Service Mesh | None | None | Sidecar-free |
+| BGP | No | Yes | Yes |
+| Resource Usage | Low | Medium | Higher |
+
+### kube-proxy Modes
+| Mode | Performance | API Coverage | Status |
+|------|------------|--------------|--------|
+| iptables | Good (improved v1.28+) | Full | Default |
+| IPVS | Better throughput | Incomplete | Deprecated v1.35 |
+| nftables | Best | Full | Recommended |
+
+### Ingress vs Gateway API
+| Aspect | Ingress | Gateway API |
+|--------|---------|-------------|
+| Protocols | HTTP/HTTPS | HTTP, gRPC, TCP, UDP, WebSockets |
+| Standardization | Annotation-dependent | Native spec |
+| Multi-tenancy | Limited | First-class |
+| Traffic splitting | Not native | Weighted backends |
+| Status | Frozen/retiring | Active development |
+
+### Overlay vs Direct Routing
+- **Overlay (VXLAN)**: Works everywhere, adds encapsulation overhead (~50 bytes), slightly higher latency
+- **Direct Routing (BGP/native)**: Higher performance, requires network infrastructure support, lower latency
+- **eBPF**: Replaces iptables with in-kernel programs, O(1) lookups, application-layer awareness
+
+## BEST PRACTICES
+
+1. **Choose the right CNI**: Use Cilium for production workloads needing security + observability; Calico for simpler production needs; Flannel only for development
+2. **Default deny NetworkPolicies**: Apply default-deny in every namespace, then explicitly allow required traffic
+3. **Use Gateway API over Ingress**: New deployments should use Gateway API; plan migration for existing Ingress
+4. **Enable encryption**: Use WireGuard (Calico/Cilium) for pod-to-pod encryption in sensitive environments
+5. **Monitor with Hubble**: If using Cilium, enable Hubble for network flow observability
+6. **Use nftables proxy mode**: For new Linux deployments, prefer nftables over iptables in kube-proxy
+7. **Implement least privilege**: Use precise pod/namespace selectors in Network Policies
+8. **Plan for dual-stack**: Consider IPv6 support early in cluster design
+9. **Use EndpointSlice**: Ensure the cluster uses EndpointSlice (default since v1.21) for scalability
+10. **Regular security audits**: Review Network Policies quarterly; use tools like Hubble to verify actual traffic patterns
+11. **Consider service mesh carefully**: Cilium's sidecar-free eBPF approach may eliminate the need for separate service mesh solutions like Istio
+12. **Test failover**: Verify Service load balancing and failover behavior; understand traffic policy settings (internal vs external)
+
+## REFERENCES
+
+- [Kubernetes Cluster Networking](https://kubernetes.io/docs/concepts/cluster-administration/networking/) - Official docs on the networking model
+- [Virtual IPs and Service Proxies](https://kubernetes.io/docs/reference/networking/virtual-ips/) - Official docs on kube-proxy modes and Service implementation
+- [Kubernetes Network Policies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) - Official docs on NetworkPolicy spec and behavior
+- [Gateway API - CNCF Blog](https://www.cncf.io/blog/2025/05/02/understanding-kubernetes-gateway-api-a-modern-approach-to-traffic-management/) - Comprehensive Gateway API overview
+- [Gateway API vs Ingress - Kong](https://konghq.com/blog/engineering/gateway-api-vs-ingress) - Detailed comparison and migration guide
+- [Cilium vs Calico vs Flannel - Civo](https://www.civo.com/blog/calico-vs-flannel-vs-cilium) - CNI plugin comparison
+- [CNI Performance Comparison 2025](https://sanj.dev/post/cilium-calico-flannel-cni-performance-comparison) - Benchmarks for Cilium, Calico, Flannel
+- [Cilium vs Calico - Tigera](https://www.tigera.io/learn/guides/cilium-vs-calico/) - Detailed feature comparison
+- [Kubernetes Networking Guide - Spacelift](https://spacelift.io/blog/kubernetes-networking) - Comprehensive networking overview
+- [Network Policy Best Practices - daily.dev](https://daily.dev/blog/kubernetes-network-policies-best-practices) - Security best practices
+- [Ingress vs Gateway API Decision Guide 2026](https://medium.com/@kanishks772/ingress-vs-gateway-api-decision-guide-for-real-teams-c4b84de47b22) - Practical migration guide
+- [From Ingress to Gateway API - Microsoft](https://techcommunity.microsoft.com/blog/azurearchitectureblog/from-ingress-to-gateway-api-a-pragmatic-path-forward-and-why-it-matters-now/4489779) - Enterprise migration perspective

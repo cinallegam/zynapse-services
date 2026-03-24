@@ -1,0 +1,225 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Performance & Scalability
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## OVERVIEW
+
+Performance and Scalability are foundational pillars of modern distributed system design. Performance engineering focuses on optimizing individual request latency, system throughput, and resource efficiency through profiling, benchmarking, and targeted optimization. Scalability engineering ensures systems can grow to handle increasing load through horizontal/vertical scaling, sharding, replication, caching, and autoscaling.
+
+The two disciplines are deeply interconnected — Amdahl's Law and Little's Law provide the mathematical foundation connecting latency, throughput, and concurrency. The CAP theorem and consistency models guide distributed data architecture decisions. Caching (Redis, CDN, multi-level) and load balancing (L4/L7, service mesh) accelerate data access and distribute load. Kubernetes autoscaling (HPA, VPA, KEDA, Karpenter) and serverless platforms provide infrastructure elasticity. Performance testing (k6, Gatling) and continuous profiling (Pyroscope, pprof) enable data-driven optimization.
+
+Modern trends emphasize: AI-specific caching (semantic caching for LLMs, vector search), eBPF-based profiling, event-driven autoscaling (KEDA), Karpenter replacing Cluster Autoscaler for faster node provisioning, NewSQL databases (CockroachDB, TiDB) for distributed SQL, and edge computing pushing computation closer to users. The field is moving from reactive to predictive — AI-powered APM predicts performance issues before they impact users.
+
+## KEY CONCEPTS
+
+### Latency and Tail Latency
+- Name: Latency / P99 / Tail Latency
+- Description: Time for a single operation. P99 captures the 99th percentile — the slow outliers that disproportionately affect user experience. At scale, tail latency dominates because any slow component delays the entire request.
+- Why it matters: Averages are misleading. SLOs are defined on percentiles (p99 < 500ms).
+
+### Throughput
+- Name: Throughput / RPS / QPS
+- Description: Amount of work processed per unit time (requests per second). Related to latency via Little's Law: L = λ × W.
+- Why it matters: Primary metric for capacity planning and scaling decisions.
+
+### Amdahl's Law
+- Name: Amdahl's Law
+- Description: Maximum speedup from parallelization is limited by the serial fraction. If 10% is serial, max speedup is 10x regardless of processor count.
+- Why it matters: Identifies the fundamental limit of scaling — serial bottlenecks must be eliminated.
+
+### Little's Law
+- Name: Little's Law
+- Description: L = λ × W — concurrent requests equals arrival rate times average latency. Universal for any stable system.
+- Why it matters: Foundation for capacity planning, connection pool sizing, queue sizing.
+
+### CAP Theorem
+- Name: CAP Theorem / PACELC
+- Description: Distributed systems can guarantee at most 2 of 3: Consistency, Availability, Partition Tolerance. PACELC extends: choose Latency or Consistency when no partition.
+- Why it matters: Guides database and architecture decisions for distributed systems.
+
+### Horizontal Scaling
+- Name: Horizontal Scaling / Scale-Out
+- Description: Adding more machines to distribute workload. Theoretically unlimited scale, requires distributed coordination.
+- Why it matters: Primary scaling strategy for cloud-native applications and microservices.
+
+### Database Sharding
+- Name: Sharding
+- Description: Splitting database across multiple nodes, each holding a subset of data. Strategies: range, hash, directory, geographic.
+- Why it matters: Enables write scaling beyond single-node limits.
+
+### Caching
+- Name: Caching / Cache-Aside / Write-Through
+- Description: Storing frequently accessed data in fast storage (Redis, Memcached). Patterns: cache-aside, write-through, write-behind, refresh-ahead.
+- Why it matters: Can reduce database load by 90%+ with proper hit ratios. Multi-level caching compounds benefits.
+
+### Kubernetes Autoscaling
+- Name: HPA / VPA / KEDA / Karpenter
+- Description: Pod-level (HPA scales replicas, VPA adjusts resources) and node-level (Karpenter provisions optimal instances in <60s) autoscaling.
+- Why it matters: Enables elastic infrastructure that matches demand, reducing cost and improving reliability.
+
+### Connection Pooling
+- Name: Connection Pooling
+- Description: Reusing database/HTTP connections instead of creating new ones per request. Pool size derived from Little's Law.
+- Why it matters: Eliminates connection overhead, critical for high-throughput systems.
+
+## KEY RELATIONSHIPS
+
+- "Little's Law connects Latency, Throughput, and Concurrency mathematically (L = λ × W)"
+- "Amdahl's Law limits the speedup achievable through Horizontal Scaling"
+- "CAP Theorem constrains choices between Consistency and Availability in distributed systems"
+- "Database Sharding enables write scaling beyond vertical scaling limits"
+- "Caching reduces database load, improving both latency and throughput"
+- "Redis implements multiple caching patterns (cache-aside, write-through, pub/sub)"
+- "CDN extends caching to edge locations, reducing network latency"
+- "HPA scales pods based on metrics; Karpenter provisions nodes for pending pods"
+- "KEDA extends HPA with event-driven scaling from external sources (Kafka, SQS)"
+- "Load balancers (Envoy, Nginx) distribute traffic across horizontally scaled instances"
+- "Message queues (Kafka, NATS) enable asynchronous communication for decoupled scaling"
+- "Connection pooling (pgBouncer) implements Little's Law for database connection management"
+- "Continuous profiling (Pyroscope, pprof) identifies performance bottlenecks for optimization"
+- "OpenTelemetry provides distributed tracing for end-to-end latency analysis"
+
+## DETAILED FINDINGS
+
+### Sub-topic 1: Performance Engineering Fundamentals
+Latency measured in percentiles (p50, p95, p99, p99.9). Tail latency disproportionately affects distributed systems. Throughput (RPS) related to latency via Little's Law (L = λ × W). Amdahl's Law limits parallelization speedup by serial fraction. USL extends Amdahl with coherence penalty — beyond a point, adding nodes decreases performance. Concurrency models: threads, event loops, goroutines, actors, virtual threads (Java 21). Key patterns: request coalescing, connection pooling, backpressure, circuit breaker.
+
+### Sub-topic 2: Scalability Patterns
+Horizontal vs vertical scaling — most cloud-native systems prefer horizontal. Sharding strategies: range, hash, directory, geographic. Replication: single-leader, multi-leader, leaderless. CAP theorem: CP (etcd, ZooKeeper), AP (Cassandra, DynamoDB). PACELC extends CAP with latency/consistency trade-off. Consistency models from linearizability (strongest) to eventual (weakest). Load balancing: round robin, least connections, consistent hashing. L4 (TCP) vs L7 (HTTP) load balancers.
+
+### Sub-topic 3: Caching and Data Acceleration
+Multi-level caching: browser → CDN → API gateway → application → distributed cache → database. Redis dominates with sub-ms latency, rich data structures, clustering. Semantic caching for AI: 15x faster, 90% lower LLM costs. Cache invalidation: TTL, event-driven (CDC), proactive refresh. CDN providers: Cloudflare (largest), CloudFront, Akamai, Fastly. Edge computing: Workers, Lambda@Edge, Deno Deploy. Read replicas for database read scaling.
+
+### Sub-topic 4: Infrastructure Scalability
+Kubernetes autoscaling: HPA (pod replicas), VPA (pod resources), KEDA (event-driven, 50+ scalers), Karpenter (<60s node provisioning). Serverless: Lambda, Cloud Run, Cloudflare Workers. Queue-based scaling: Kafka, SQS, NATS, Pulsar. NewSQL: CockroachDB, TiDB, YugabyteDB for distributed SQL. Service mesh: Istio, Linkerd, Cilium for load balancing and traffic management.
+
+### Sub-topic 5: Performance Testing and Optimization
+Testing: k6 (modern), Gatling (high-performance), Locust (Python), JMeter (legacy). Profiling: pprof (Go), JFR (Java), py-spy (Python), Pyroscope (continuous). APM: Datadog, Dynatrace, New Relic + OpenTelemetry. Database: indexing, connection pooling (pgBouncer), batch operations, EXPLAIN ANALYZE. Concurrency: worker pools, fan-out/fan-in, pipelines, async/await. Real-world results: 81% latency reduction, 300% throughput increase, 99.5% faster vector search.
+
+## TOOLS & TECHNOLOGIES
+
+### Caching
+- Redis — in-memory data store, sub-ms latency, clustering, vectors, streams
+- Memcached — simple distributed cache, multi-threaded
+- Caffeine — Java in-process cache (high hit-rate)
+- Varnish — HTTP accelerator/reverse proxy cache
+
+### CDN & Edge
+- Cloudflare — CDN + Workers (edge compute) + DDoS protection
+- AWS CloudFront — CDN integrated with AWS
+- Fastly — edge compute (Compute@Edge), real-time purging
+- Cloudflare Workers — V8 isolates, 0ms cold start
+- Deno Deploy — distributed JS runtime
+
+### Load Balancing
+- Envoy — L7 proxy, gRPC-native, observability, used by Istio
+- Nginx — widely used L7 reverse proxy
+- HAProxy — high-performance L4/L7
+- Traefik — cloud-native auto-discovery
+- AWS ALB/NLB — managed L7/L4
+
+### Kubernetes Autoscaling
+- HPA — horizontal pod autoscaler (native)
+- VPA — vertical pod autoscaler
+- KEDA — event-driven autoscaler (50+ scalers)
+- Karpenter — fast node provisioning (<60s)
+- Cluster Autoscaler — traditional node scaling
+
+### Message Queues
+- Apache Kafka — distributed event streaming
+- NATS — lightweight high-performance messaging
+- RabbitMQ — AMQP message broker
+- Amazon SQS — managed queue service
+- Apache Pulsar — multi-tenant streaming
+
+### Databases (Scalable)
+- CockroachDB — distributed SQL, auto-sharding
+- TiDB — MySQL-compatible distributed SQL
+- YugabyteDB — PostgreSQL-compatible distributed SQL
+- Vitess — MySQL horizontal scaling
+- ScyllaDB — C++ Cassandra-compatible, low latency
+
+### Load Testing
+- Grafana k6 — modern, JavaScript, CI/CD native
+- Gatling — Scala-based, high-performance
+- Locust — Python, distributed
+- wrk2 — constant throughput HTTP benchmarking
+
+### Profiling
+- pprof (Go) — CPU, memory, goroutine profiling
+- Grafana Pyroscope — continuous profiling
+- async-profiler — Java low-overhead profiler
+- JFR (Java Flight Recorder) — built-in Java profiling
+- Flame Graphs — visualization by Brendan Gregg
+
+### Connection Pooling
+- pgBouncer — PostgreSQL connection pooler
+- ProxySQL — MySQL proxy and connection pooler
+- HikariCP — Java JDBC connection pool
+
+## TRADE-OFFS & COMPARISONS
+
+### Horizontal vs Vertical Scaling
+| Aspect | Horizontal | Vertical |
+|--------|-----------|----------|
+| Complexity | Higher (distributed) | Lower (single node) |
+| Max scale | Theoretically unlimited | Hardware limited |
+| Cost | Commodity hardware | Expensive hardware |
+| Fault tolerance | Built-in redundancy | Single point of failure |
+| Best for | Stateless, microservices | Databases, monoliths |
+
+### Redis vs Memcached
+| Aspect | Redis | Memcached |
+|--------|-------|-----------|
+| Data structures | Rich (hash, list, set, stream, vector) | Key-value only |
+| Persistence | RDB + AOF | None |
+| Replication | Built-in | None built-in |
+| Threading | Single-threaded (+ I/O threads 6.0+) | Multi-threaded |
+| Best for | Complex caching, pub/sub, AI | Simple high-throughput caching |
+
+### HPA vs KEDA vs Karpenter
+| Aspect | HPA | KEDA | Karpenter |
+|--------|-----|------|-----------|
+| Level | Pod | Pod | Node |
+| Trigger | CPU/memory/custom | External events (50+) | Pending pods |
+| Scale to zero | No | Yes | N/A |
+| Speed | Fast (15s interval) | Fast (event-driven) | <60s (vs 2-5min CA) |
+| Best for | Stateless APIs | Queue workers | Spiky workloads |
+
+### Strong vs Eventual Consistency
+| Aspect | Strong | Eventual |
+|--------|--------|----------|
+| Latency | Higher | Lower |
+| Availability | Lower | Higher |
+| Programming | Simpler | Complex (conflict resolution) |
+| Use case | Financial, inventory | Social feeds, analytics |
+
+## BEST PRACTICES
+
+1. **Measure before optimizing** — profile with pprof/Pyroscope, benchmark with k6/Gatling. Premature optimization is the root of all evil.
+2. **Size pools with Little's Law** — connection_pool = target_throughput × avg_latency. Over-provisioning wastes resources; under-provisioning creates bottlenecks.
+3. **Cache strategically at every layer** — browser, CDN, gateway, application, distributed cache, database. 90%+ hit rate is achievable.
+4. **Choose consistency model deliberately** — strong for financial data, eventual for social feeds. PACELC helps reason about latency trade-offs.
+5. **Prefer horizontal scaling** — design stateless services, externalize state to databases/caches. Enables autoscaling.
+6. **Use Karpenter over Cluster Autoscaler** — 60s vs 2-5min provisioning, intelligent bin-packing, Spot instance support.
+7. **Implement backpressure** — bounded queues, rate limiting, circuit breakers. Prevent cascading failures under load.
+8. **Shard with care** — hash-based for even distribution, consider cross-shard query cost. Plan for resharding from day one.
+9. **Optimize the database** — indexes, connection pooling (pgBouncer), batch operations, EXPLAIN ANALYZE everything.
+10. **Test at scale regularly** — load test in production-like environments. Soak tests catch memory leaks.
+11. **Use event-driven scaling** — KEDA for queue-based workloads, scale-to-zero for cost savings.
+12. **Monitor tail latency** — p99/p99.9 matter more than averages. Set SLOs on percentiles.
+
+## REFERENCES
+- Aerospike: P99 Latency — https://aerospike.com/blog/what-is-p99-latency/
+- ACM: Amdahl's Law for Tail Latency — https://cacm.acm.org/research/amdahls-law-for-tail-latency/
+- Redis: Cache Optimization — https://redis.io/blog/guide-to-cache-optimization-strategies/
+- System Design Handbook: Distributed Systems — https://www.systemdesignhandbook.com/blog/large-scale-distributed-systems/
+- MechCloud: K8s Autoscaling Showdown — https://dev.to/mechcloud_academy/kubernetes-autoscaling-showdown-hpa-vs-vpa-vs-karpenter-vs-keda-9b1
+- DasRoot: Go Performance Tuning — https://dasroot.net/posts/2026/02/real-world-performance-tuning-go-servers/
+- BrowserStack: Performance Testing Tools — https://www.browserstack.com/guide/performance-testing-tools
+- Sedai: K8s Autoscaling 2025 — https://www.sedai.io/blog/kubernetes-autoscaling
+- GeeksforGeeks: CAP Theorem — https://www.geeksforgeeks.org/system-design/cap-theorem-in-system-design/
+- PingCAP: CAP Explained — https://www.pingcap.com/article/understanding-cap-theorem-basics-in-distributed-systems/
+- ScyllaDB: P99 CONF 2025 — https://www.scylladb.com/2025/10/28/p99-conf-2025-recap/

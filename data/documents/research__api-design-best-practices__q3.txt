@@ -1,0 +1,153 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: API Design & Best Practices (Framework Agnostic)
+SUB-QUESTION: Q3 - Error handling & validation: RFC 9457 Problem Details, input validation, idempotency, rate limiting, retry strategies
+PROCESSED: 2026-03-03
+============================================================
+
+## RFC 9457 PROBLEM DETAILS FOR HTTP APIs
+
+RFC 9457 (obsoletes RFC 7807) defines standardized machine-readable error format for HTTP APIs.
+
+### Media Types
+- JSON: application/problem+json
+- XML: application/problem+xml
+
+### Standard Fields
+1. **type** (optional, default: about:blank) — URI identifying problem category. Primary identifier. Should use absolute URIs.
+2. **title** (optional) — Brief human-readable summary. SHOULD NOT change between occurrences.
+3. **status** (optional) — HTTP status code (advisory, must match actual response)
+4. **detail** (optional) — Specific explanation for this occurrence. Focus on helping client fix the problem, not debugging info.
+5. **instance** (optional) — URI identifying this specific occurrence. Can be dereferenceable or opaque.
+
+### Extension Members
+- Custom fields beyond the standard five
+- Clients MUST ignore unrecognized extensions
+- Naming: start with letter, letters/digits/underscores, 3+ characters
+
+### Example: Validation Error
+```json
+{
+  "type": "https://api.example.com/problems/validation-error",
+  "title": "Validation Error",
+  "status": 422,
+  "detail": "Your request body contains invalid fields",
+  "instance": "/requests/abc123",
+  "errors": [
+    {"detail": "must be a valid email", "pointer": "/email"},
+    {"detail": "must be at least 8 characters", "pointer": "/password"}
+  ]
+}
+```
+
+### Key Changes from RFC 7807
+1. Problem Type Registry — standardized common problem types
+2. Multiple Problems — recommend representing most relevant/urgent
+3. Non-Dereferenceable URIs — explicit guidance for tag: scheme URIs
+
+### Security
+- Avoid leaking implementation details (stack traces, internal paths)
+- Vet all error information for sensitive data
+
+## INPUT VALIDATION
+
+### Best Practices
+1. Validate at the API boundary — never trust client input
+2. Validate early — reject before business logic
+3. Return ALL validation errors at once (not one at a time)
+4. Use RFC 9457 errors array with JSON Pointer references
+5. Whitelist validation over blacklist
+6. Validate types, formats, ranges, lengths, patterns
+7. Sanitize strings for injection prevention
+8. Separate validation from business rules
+
+### Common Validations
+- Required fields present
+- Type correctness (string, number, boolean)
+- Format validation (email, URL, UUID, date)
+- Range/length constraints
+- Enum membership
+- Relationship validity (foreign keys exist)
+
+## IDEMPOTENCY
+
+### Naturally Idempotent Methods
+- GET, HEAD, OPTIONS — safe and idempotent
+- PUT — replaces entire resource (same result on retry)
+- DELETE — resource removed (same result on retry)
+
+### Non-Idempotent Methods
+- POST — creates new resource each call (unless idempotency key used)
+- PATCH — may not be idempotent depending on operations
+
+### Idempotency Keys
+- Client sends unique key in Idempotency-Key header
+- Server stores result for that key
+- On retry with same key, server returns cached result
+- Key should be UUID or similar unique identifier
+- Keys expire after configurable period (24-48 hours typical)
+- Pattern: Stripe, PayPal use idempotency keys for payment APIs
+
+### Implementation
+```
+POST /payments
+Idempotency-Key: 123e4567-e89b-12d3-a456-426614174000
+Content-Type: application/json
+{...}
+```
+- First request: process and store result mapped to key
+- Retry: return stored result without reprocessing
+- Different body + same key: return 422 Unprocessable Entity
+
+## RATE LIMITING
+
+### Response Headers
+- X-RateLimit-Limit: Maximum requests per window
+- X-RateLimit-Remaining: Remaining requests in window
+- X-RateLimit-Reset: Unix timestamp when window resets
+- Retry-After: Seconds to wait (on 429 response)
+
+### Algorithms
+1. Fixed Window — Simple counter per time window. Burst at window boundaries
+2. Sliding Window — Rolling window avoids boundary burst
+3. Token Bucket — Tokens refill at fixed rate, allows bursts up to bucket size
+4. Leaky Bucket — Smooths request rate, queues excess
+
+### Best Practices
+- Return 429 Too Many Requests with Retry-After header
+- Rate limit by API key, user ID, or IP address
+- Different limits for different endpoints (writes stricter than reads)
+- Include rate limit headers in ALL responses
+- Document rate limits in API specification
+
+## RETRY STRATEGIES
+
+### Exponential Backoff with Jitter
+- Wait 1s, 2s, 4s, 8s... with random jitter
+- Prevents thundering herd problem
+- Jitter = random(0, backoff_time) — decorrelated jitter preferred
+
+### Retry Conditions
+- 429 Too Many Requests — retry after Retry-After
+- 503 Service Unavailable — temporary, retry
+- 500 Internal Server Error — may retry (idempotent methods only)
+- 408 Request Timeout — retry
+- Network errors — retry (idempotent methods only)
+
+### Do NOT Retry
+- 400 Bad Request — client error, fix request
+- 401 Unauthorized — fix credentials
+- 403 Forbidden — insufficient permissions
+- 404 Not Found — resource doesn't exist
+- 422 Validation Error — fix input
+
+### Circuit Breaker Pattern
+- Track failure rate
+- Open circuit after threshold (stop sending requests)
+- Half-open: periodically test with single request
+- Close circuit when success returns
+
+## REFERENCES
+- RFC 9457 — https://www.rfc-editor.org/rfc/rfc9457.html
+- RFC 7807 — https://datatracker.ietf.org/doc/html/rfc7807
+- Practical API Error Handling — https://www.caduh.com/blog/practical-guide-to-api-error-handling

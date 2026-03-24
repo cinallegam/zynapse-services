@@ -1,0 +1,148 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Performance & Scalability
+SUB-QUESTION: What are the key scalability patterns — horizontal vs vertical, sharding, replication, CAP theorem?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## SCALING DIMENSIONS
+
+### Vertical Scaling (Scale Up)
+Adding more resources (CPU, RAM, storage) to a single machine.
+- Pros: Simple, no distributed coordination, works for any application
+- Cons: Hardware limits (can't scale indefinitely), single point of failure, expensive
+- Best for: Databases that are hard to shard, monolithic applications
+
+### Horizontal Scaling (Scale Out)
+Adding more machines/nodes to distribute the workload.
+- Pros: Theoretically unlimited scale, fault tolerance, cost-effective (commodity hardware)
+- Cons: Distributed complexity, coordination overhead, data consistency challenges
+- Best for: Stateless services, microservices, read-heavy workloads
+
+### Diagonal Scaling
+Combining both: scale up individual nodes AND scale out the number of nodes.
+
+## DATABASE SHARDING
+
+Splitting a database into smaller, self-contained units (shards), each holding a specific subset of data.
+
+### Sharding Strategies:
+- **Range-based sharding** — shard by key range (user ID 1-1M, 1M-2M). Easy to implement but risks hotspots.
+- **Hash-based sharding** — hash the shard key for even distribution. Better distribution but range queries become expensive.
+- **Directory-based sharding** — lookup table maps keys to shards. Flexible but the directory becomes a bottleneck.
+- **Geographic sharding** — shard by region for data locality. Good for compliance (GDPR) and latency.
+
+### Challenges:
+- Cross-shard queries (joins across shards are expensive)
+- Resharding (rebalancing when adding/removing shards)
+- Hotspot management (uneven data distribution)
+- Transaction management across shards
+- Referential integrity across shards
+
+## DATABASE PARTITIONING
+
+### Horizontal Partitioning:
+Splitting rows across tables/nodes (essentially sharding within a single database).
+
+### Vertical Partitioning:
+Splitting columns into separate tables based on access patterns. Frequently accessed columns together, rarely accessed columns separate.
+
+## REPLICATION
+
+### Replication Strategies:
+
+#### Single-Leader (Primary-Replica):
+- One primary handles all writes
+- Multiple replicas handle reads
+- Data copied from primary to replicas
+- Read performance: Moderate | Write performance: Moderate
+- Use case: Relational databases (PostgreSQL, MySQL)
+
+#### Multi-Leader:
+- Multiple nodes accept writes
+- Conflict resolution required
+- Read/Write performance: High
+- Use case: Global applications needing low write latency across regions
+
+#### Leaderless:
+- Any node accepts reads and writes
+- Quorum-based consistency (R + W > N)
+- Read/Write performance: High
+- Use case: Key-value stores (DynamoDB, Cassandra)
+
+### Replication Modes:
+- Synchronous — wait for replica confirmation (strong consistency, higher latency)
+- Asynchronous — don't wait (eventual consistency, lower latency)
+- Semi-synchronous — wait for at least one replica
+
+## CAP THEOREM
+
+In a distributed system, you can only guarantee TWO of three properties:
+- **Consistency** — all nodes see the same data at the same time
+- **Availability** — every request gets a response (success or failure)
+- **Partition Tolerance** — system continues operating despite network failures
+
+### Practical Interpretation (PACELC):
+PACELC extends CAP: if Partition, choose Availability or Consistency; Else (no partition), choose Latency or Consistency.
+
+### System Classification:
+- CP systems: Consistency + Partition Tolerance (ZooKeeper, etcd, HBase)
+- AP systems: Availability + Partition Tolerance (Cassandra, DynamoDB, CouchDB)
+- CA systems: Consistency + Availability (traditional RDBMS — but no partition tolerance)
+
+## CONSISTENCY MODELS
+
+### Strong Consistency:
+All reads return the most recent write. Higher latency but simplest programming model.
+
+### Eventual Consistency:
+Replicas eventually converge. Temporary divergence allowed. Higher availability and performance.
+
+### Causal Consistency:
+Operations causally related are seen in the same order by all nodes. Weaker than strong, stronger than eventual.
+
+### Read-Your-Writes Consistency:
+A client always sees its own writes. Others may see eventual consistency.
+
+### Session Consistency:
+Within a session, strong consistency; across sessions, eventual.
+
+### Linearizability:
+Strongest form — operations appear atomic and in real-time order.
+
+## LOAD BALANCING
+
+### Algorithms:
+- **Round Robin** — distribute sequentially (simple, stateless)
+- **Weighted Round Robin** — proportional to server capacity
+- **Least Connections** — route to server with fewest active connections
+- **Least Response Time** — route to fastest server
+- **IP Hash** — consistent routing by client IP (sticky sessions)
+- **Consistent Hashing** — minimal redistribution when nodes change (for caches)
+- **Random** — simple, surprisingly effective at scale
+
+### Load Balancer Types:
+- L4 (Transport) — TCP/UDP level, faster, less context
+- L7 (Application) — HTTP level, content-based routing, more features
+- Global (DNS-based) — geographic routing (Route 53, Cloudflare)
+- Software (Nginx, HAProxy, Envoy) vs Hardware (F5, Citrix)
+
+## COMMUNICATION PATTERNS FOR SCALABILITY
+
+### Synchronous:
+- Request-response (HTTP REST, gRPC)
+- Tight coupling, failure propagation
+- Simple to reason about
+
+### Asynchronous:
+- Message queues (Kafka, RabbitMQ, SQS, NATS)
+- Event streaming (Kafka, Pulsar, Kinesis)
+- Improves resilience and decoupling
+- Enables event-driven architecture
+- Complicates ordering guarantees and debugging
+
+## REFERENCES
+- System Design Handbook: Large-Scale Distributed Systems — https://www.systemdesignhandbook.com/blog/large-scale-distributed-systems/
+- GeeksforGeeks: CAP Theorem — https://www.geeksforgeeks.org/system-design/cap-theorem-in-system-design/
+- PingCAP: CAP Theorem Explained — https://www.pingcap.com/article/understanding-cap-theorem-basics-in-distributed-systems/
+- Educative: Database Scalability — https://www.educative.io/blog/database-scalability-sharding-partitioning-replication

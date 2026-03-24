@@ -1,0 +1,277 @@
+{
+  "source": "research__hexagonal-architecture-ports-adapters__q4.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern (Ports & Adapters) organizing code around a core hexagon containing domain logic, with driving ports/adapters for inbound interactions and driven ports/adapters for outbound infrastructure."
+    },
+    {
+      "name": "Ports and Adapters",
+      "type": "Pattern",
+      "description": "The structural mechanism of Hexagonal Architecture: ports are interface contracts defined in the core, adapters are concrete implementations connecting the core to external systems (REST, databases, etc.)."
+    },
+    {
+      "name": "Driving Port",
+      "type": "Concept",
+      "description": "Inbound port interface defined in the core hexagon that external actors (REST controllers, CLI) call to interact with business logic. Also known as input port or use case interface."
+    },
+    {
+      "name": "Driven Port",
+      "type": "Concept",
+      "description": "Outbound port interface defined in the core hexagon that the domain uses to access infrastructure (databases, external APIs). Also known as output port or repository interface."
+    },
+    {
+      "name": "Driving Adapter",
+      "type": "Concept",
+      "description": "Inbound adapter that translates external requests (HTTP, gRPC, Lambda events) into calls on driving ports. Examples: REST controllers, Lambda handlers, CLI commands."
+    },
+    {
+      "name": "Driven Adapter",
+      "type": "Concept",
+      "description": "Outbound adapter implementing a driven port to connect the domain to infrastructure. Examples: PostgreSQL repository, DynamoDB adapter, Redis cache adapter, payment gateway adapter."
+    },
+    {
+      "name": "Composition Root",
+      "type": "Concept",
+      "description": "The single location in an application where adapters are wired to ports via dependency injection. In Go: main.go; Java: @Configuration class; NestJS: module; .NET: Program.cs; Python: container.py."
+    },
+    {
+      "name": "Implicit Interfaces",
+      "type": "Pattern",
+      "description": "Go-specific pattern (duck typing) where interfaces are defined where they are consumed (in the core), not where implemented. No 'implements' keyword needed, enabling clean hexagonal separation."
+    },
+    {
+      "name": "Gin",
+      "type": "Technology",
+      "description": "Go web framework used in hexagonal architecture Go projects. Part of the structured approach technology stack alongside PostgreSQL (pgx), Redis, Squirrel, Paseto, and Swaggo."
+    },
+    {
+      "name": "samber/do",
+      "type": "Technology",
+      "description": "Runtime dependency injection framework for Go, used at the composition root to wire adapters to ports in hexagonal projects."
+    },
+    {
+      "name": "google/wire",
+      "type": "Technology",
+      "description": "Compile-time dependency injection tool for Go by Google, used at the composition root to wire hexagonal architecture adapters to ports."
+    },
+    {
+      "name": "sqlc",
+      "type": "Technology",
+      "description": "Code generator producing type-safe Go code from SQL queries. Used for implementing driven repository adapters in hexagonal Go projects."
+    },
+    {
+      "name": "testcontainers-go",
+      "type": "Technology",
+      "description": "Go library for running integration tests against real containerized dependencies (PostgreSQL, Redis). Used for testing driven adapters in hexagonal architecture."
+    },
+    {
+      "name": "Spring Boot",
+      "type": "Technology",
+      "description": "Java enterprise framework whose DI container serves as the composition root for hexagonal architecture. Uses @Configuration classes for wiring adapters to ports."
+    },
+    {
+      "name": "ArchUnit",
+      "type": "Technology",
+      "description": "Java test library that enforces hexagonal dependency rules in tests, ensuring adapters never bypass ports and dependencies point inward."
+    },
+    {
+      "name": "MapStruct",
+      "type": "Technology",
+      "description": "Java code generator for mapping between domain models and adapter models (e.g., domain Order to JPA OrderJpaEntity), maintaining separation in hexagonal architecture."
+    },
+    {
+      "name": "jMolecules",
+      "type": "Technology",
+      "description": "Java annotation library making architectural intent explicit in code, supporting hexagonal architecture concepts alongside DDD annotations."
+    },
+    {
+      "name": "NestJS",
+      "type": "Technology",
+      "description": "TypeScript framework with built-in DI and module system that aligns naturally with hexagonal architecture. Modules act as composition roots for each bounded context."
+    },
+    {
+      "name": "domain-driven-hexagon",
+      "type": "Technology",
+      "description": "Reference project by Sairyss (12k+ GitHub stars) demonstrating hexagonal architecture with DDD in TypeScript. Canonical example for TypeScript hexagonal implementations."
+    },
+    {
+      "name": "MediatR",
+      "type": "Technology",
+      "description": "CQRS command/query dispatch library for .NET. Used optionally in hexagonal C# projects, though some consider it unnecessary indirection."
+    },
+    {
+      "name": "Entity Framework Core",
+      "type": "Technology",
+      "description": ".NET ORM used to implement driven persistence adapters in ASP.NET Core hexagonal architecture projects."
+    },
+    {
+      "name": "FastAPI",
+      "type": "Technology",
+      "description": "Modern async Python web framework. Hexagonal architecture achieved through disciplined project structure with FastAPI routers as driving adapters."
+    },
+    {
+      "name": "dependency-injector",
+      "type": "Technology",
+      "description": "Python DI framework used to wire the composition root (container.py) in hexagonal Python projects, connecting adapters to port interfaces."
+    },
+    {
+      "name": "AWS Lambda Hexagonal",
+      "type": "Pattern",
+      "description": "AWS official guidance for hexagonal architecture in Lambda functions. The Lambda handler serves as both driving adapter and composition root, with DynamoDB as driven adapter."
+    },
+    {
+      "name": "Flat Structure",
+      "type": "Pattern",
+      "description": "Go project layout recommended for mid-size hexagonal projects: packages at root level (user/, postgres/, http/) rather than nested directories. Advocated by Sam Smith."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Hexagonal Architecture",
+      "target": "Ports and Adapters",
+      "relation": "defines",
+      "description": "Hexagonal Architecture defines the Ports and Adapters structural pattern as its core mechanism."
+    },
+    {
+      "source": "Ports and Adapters",
+      "target": "Driving Port",
+      "relation": "contains",
+      "description": "Ports and Adapters pattern contains driving (input) ports for inbound interactions with the core."
+    },
+    {
+      "source": "Ports and Adapters",
+      "target": "Driven Port",
+      "relation": "contains",
+      "description": "Ports and Adapters pattern contains driven (output) ports for outbound infrastructure access."
+    },
+    {
+      "source": "Driving Adapter",
+      "target": "Driving Port",
+      "relation": "uses",
+      "description": "Driving adapters (REST controllers, Lambda handlers) call driving port interfaces to interact with domain logic."
+    },
+    {
+      "source": "Driven Adapter",
+      "target": "Driven Port",
+      "relation": "implements",
+      "description": "Driven adapters implement driven port interfaces to provide concrete infrastructure access (database, cache, external APIs)."
+    },
+    {
+      "source": "Composition Root",
+      "target": "Ports and Adapters",
+      "relation": "enables",
+      "description": "The composition root wires concrete adapters to port interfaces, enabling the hexagonal architecture's dependency inversion."
+    },
+    {
+      "source": "Implicit Interfaces",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "Go's implicit interfaces (duck typing) naturally support hexagonal architecture by allowing ports to be defined where consumed, not where implemented."
+    },
+    {
+      "source": "Gin",
+      "target": "Driving Adapter",
+      "relation": "implements",
+      "description": "Gin serves as the HTTP driving adapter framework in Go hexagonal projects, handling REST controllers."
+    },
+    {
+      "source": "samber/do",
+      "target": "Composition Root",
+      "relation": "implements",
+      "description": "samber/do provides runtime dependency injection to wire Go hexagonal composition roots."
+    },
+    {
+      "source": "google/wire",
+      "target": "Composition Root",
+      "relation": "implements",
+      "description": "google/wire provides compile-time dependency injection to wire Go hexagonal composition roots."
+    },
+    {
+      "source": "sqlc",
+      "target": "Driven Adapter",
+      "relation": "implements",
+      "description": "sqlc generates type-safe Go code for repository driven adapters from SQL queries."
+    },
+    {
+      "source": "testcontainers-go",
+      "target": "Driven Adapter",
+      "relation": "enables",
+      "description": "testcontainers-go enables integration testing of driven adapters against real containerized infrastructure."
+    },
+    {
+      "source": "Spring Boot",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "Spring Boot's DI container and @Configuration classes serve as the composition root for Java hexagonal projects."
+    },
+    {
+      "source": "ArchUnit",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "ArchUnit enforces hexagonal dependency rules in Java tests, ensuring adapters depend on ports and not vice versa."
+    },
+    {
+      "source": "MapStruct",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "MapStruct generates mapping code between domain and adapter models, maintaining separation between core and adapters."
+    },
+    {
+      "source": "NestJS",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "NestJS modules and built-in DI align naturally with hexagonal architecture, with modules serving as composition roots."
+    },
+    {
+      "source": "domain-driven-hexagon",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "Sairyss's domain-driven-hexagon is a 12k+ star TypeScript reference project implementing hexagonal architecture with DDD."
+    },
+    {
+      "source": "MediatR",
+      "target": "Driving Port",
+      "relation": "implements",
+      "description": "MediatR dispatches commands/queries to use case handlers, implementing driving port patterns in .NET hexagonal projects."
+    },
+    {
+      "source": "Entity Framework Core",
+      "target": "Driven Adapter",
+      "relation": "implements",
+      "description": "Entity Framework Core implements driven persistence adapters in .NET hexagonal architecture projects."
+    },
+    {
+      "source": "FastAPI",
+      "target": "Driving Adapter",
+      "relation": "implements",
+      "description": "FastAPI routers serve as driving adapters in Python hexagonal architecture projects."
+    },
+    {
+      "source": "dependency-injector",
+      "target": "Composition Root",
+      "relation": "implements",
+      "description": "dependency-injector wires the Python hexagonal composition root (container.py), connecting adapters to port interfaces."
+    },
+    {
+      "source": "AWS Lambda Hexagonal",
+      "target": "Hexagonal Architecture",
+      "relation": "extends",
+      "description": "AWS Lambda hexagonal pattern adapts hexagonal architecture for serverless, with the Lambda handler as both driving adapter and composition root."
+    },
+    {
+      "source": "Flat Structure",
+      "target": "Hexagonal Architecture",
+      "relation": "implements",
+      "description": "Go flat project structure implements hexagonal architecture with root-level packages (user/, postgres/, http/) for mid-size projects."
+    },
+    {
+      "source": "jMolecules",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "jMolecules provides annotations making hexagonal architectural intent explicit in Java code."
+    }
+  ]
+}

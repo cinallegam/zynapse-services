@@ -1,0 +1,68 @@
+{
+  "source": "research__writing-high-performance-reverse-proxy-in-go__q4.txt",
+  "extracted_at": "2026-03-03T23:00:00Z",
+  "entities": [
+    {
+      "name": "Middleware Chain",
+      "type": "Pattern",
+      "description": "Composable func(http.Handler)http.Handler wrappers. Order: rate limit→auth→circuit breaker→proxy. vulcand/oxy pattern."
+    },
+    {
+      "name": "Rate Limiting",
+      "type": "Pattern",
+      "description": "Token bucket (x/time/rate). Per-client: map[string]*Limiter+mutex+cleanup. Distributed: Redis. 429 Too Many Requests."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Closed→Open→Half-Open. sony/gobreaker wrapping RoundTripper. vulcand/oxy Hystrix-style. Prevents cascade failures."
+    },
+    {
+      "name": "vulcand/oxy",
+      "type": "Technology",
+      "description": "Production Go proxy middleware (Traefik). Buffer/retry, Stream, Forward, Roundrobin, CircuitBreaker, Connlimit, Ratelimit, Trace."
+    },
+    {
+      "name": "golang.org/x/time/rate",
+      "type": "Technology",
+      "description": "Standard token bucket rate limiter. NewLimiter(r, b). Allow(), Wait(), Reserve(). For HTTP rate limiting middleware."
+    },
+    {
+      "name": "sony/gobreaker",
+      "type": "Technology",
+      "description": "Go circuit breaker. Closed/Open/Half-Open. MaxRequests, Interval, Timeout, ReadyToTrip. Wraps RoundTripper."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Middleware Chain",
+      "target": "Rate Limiting",
+      "relation": "contains",
+      "description": "Rate limiting runs as middleware wrapper before proxy handler in the chain."
+    },
+    {
+      "source": "Middleware Chain",
+      "target": "Circuit Breaker",
+      "relation": "contains",
+      "description": "Circuit breaker middleware protects backends from cascade failures."
+    },
+    {
+      "source": "Rate Limiting",
+      "target": "golang.org/x/time/rate",
+      "relation": "uses",
+      "description": "Standard rate limiting uses x/time/rate token bucket algorithm."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "sony/gobreaker",
+      "relation": "uses",
+      "description": "Circuit breaker wraps http.RoundTripper via sony/gobreaker for Transport protection."
+    },
+    {
+      "source": "Traefik",
+      "target": "vulcand/oxy",
+      "relation": "uses",
+      "description": "Traefik uses vulcand/oxy internally for buffer/retry, circuit breaker, rate limiting."
+    }
+  ]
+}

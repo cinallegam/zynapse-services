@@ -1,0 +1,248 @@
+{
+  "source": "research__hexagonal-architecture-ports-adapters__q3.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern (2005) using ports and adapters to decouple application core from external systems; mental model of plugs into sockets with intentionally open internal structure"
+    },
+    {
+      "name": "Clean Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern (2012) with 4 explicit concentric circles (Entities, Use Cases, Interface Adapters, Frameworks & Drivers) and strict dependency rules; best for enterprise/compliance systems"
+    },
+    {
+      "name": "Onion Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern (2008) with concentric rings around a domain core (Domain Model, Domain Services, Application Services, Infrastructure); practical balance between structure and flexibility"
+    },
+    {
+      "name": "Vertical Slice Architecture",
+      "type": "Pattern",
+      "description": "Architecture pattern organizing code by feature rather than technical layer; each feature is a self-contained slice with its own handlers, models, and data access; best for CRUD-heavy apps"
+    },
+    {
+      "name": "Alistair Cockburn",
+      "type": "Person",
+      "description": "Creator of Hexagonal Architecture (Ports & Adapters) in 2005"
+    },
+    {
+      "name": "Jeffrey Palermo",
+      "type": "Person",
+      "description": "Creator of Onion Architecture in 2008"
+    },
+    {
+      "name": "Robert C. Martin",
+      "type": "Person",
+      "description": "Creator of Clean Architecture in 2012, also known as Uncle Bob"
+    },
+    {
+      "name": "Ports",
+      "type": "Concept",
+      "description": "Interfaces defining how the application core communicates with the outside world in Hexagonal Architecture; classified as driving (primary/inbound) or driven (secondary/outbound)"
+    },
+    {
+      "name": "Adapters",
+      "type": "Concept",
+      "description": "Concrete implementations that plug into ports in Hexagonal Architecture; translate between external systems and the application core"
+    },
+    {
+      "name": "Dependency Rule",
+      "type": "Concept",
+      "description": "Core principle shared by Hexagonal, Clean, and Onion architectures: dependencies must always point inward toward the domain/business logic, never outward toward infrastructure"
+    },
+    {
+      "name": "Domain Isolation",
+      "type": "Concept",
+      "description": "Principle of separating business logic from frameworks and infrastructure concerns; central tenet of all inward-dependency architectures"
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation; often combined with Hexagonal/Clean/Onion architectures to use different patterns for read and write sides"
+    },
+    {
+      "name": "DDD",
+      "type": "Method",
+      "description": "Domain-Driven Design; commonly combined with Hexagonal Architecture to place rich domain models inside the hexagon's ports and adapters structure"
+    },
+    {
+      "name": "Use Cases",
+      "type": "Concept",
+      "description": "Second circle in Clean Architecture representing application-specific business rules; maps to driving ports in Hexagonal Architecture and application service interfaces in Onion Architecture"
+    },
+    {
+      "name": "Entities",
+      "type": "Concept",
+      "description": "Innermost circle in Clean Architecture containing enterprise-wide business rules; maps to application core in Hexagonal and domain model in Onion Architecture"
+    },
+    {
+      "name": "Interface Adapters",
+      "type": "Concept",
+      "description": "Third circle in Clean Architecture containing controllers, presenters, and gateways that convert data between use case and external formats"
+    },
+    {
+      "name": "Hybrid Architecture",
+      "type": "Pattern",
+      "description": "Modern 2024-2025 trend of combining multiple architecture patterns (e.g., Hexagonal + DDD, Clean + Vertical Slices, Hexagonal + Clean) rather than treating them as mutually exclusive"
+    },
+    {
+      "name": "Application Core",
+      "type": "Concept",
+      "description": "The inside of the hexagon in Hexagonal Architecture containing all business logic; maps to Entities + Use Cases in Clean Architecture and Domain Model + Domain Services in Onion Architecture"
+    },
+    {
+      "name": "Driving Adapters",
+      "type": "Concept",
+      "description": "Primary/inbound adapters in Hexagonal Architecture that initiate interaction with the application (e.g., REST controllers, CLI); map to Controllers in Clean/Onion Architecture"
+    },
+    {
+      "name": "Driven Adapters",
+      "type": "Concept",
+      "description": "Secondary/outbound adapters in Hexagonal Architecture that the application uses to reach external systems (e.g., database repos, API clients); map to infrastructure implementations"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Alistair Cockburn",
+      "relation": "creates",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Jeffrey Palermo",
+      "relation": "creates",
+      "target": "Onion Architecture"
+    },
+    {
+      "source": "Robert C. Martin",
+      "relation": "creates",
+      "target": "Clean Architecture"
+    },
+    {
+      "source": "Onion Architecture",
+      "relation": "extends",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "extends",
+      "target": "Onion Architecture"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "defines",
+      "target": "Ports"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "defines",
+      "target": "Adapters"
+    },
+    {
+      "source": "Adapters",
+      "relation": "implements",
+      "target": "Ports"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "contains",
+      "target": "Application Core"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "contains",
+      "target": "Driving Adapters"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "contains",
+      "target": "Driven Adapters"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "defines",
+      "target": "Entities"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "defines",
+      "target": "Use Cases"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "defines",
+      "target": "Interface Adapters"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "uses",
+      "target": "Dependency Rule"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "uses",
+      "target": "Dependency Rule"
+    },
+    {
+      "source": "Onion Architecture",
+      "relation": "uses",
+      "target": "Dependency Rule"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "enables",
+      "target": "Domain Isolation"
+    },
+    {
+      "source": "Clean Architecture",
+      "relation": "enables",
+      "target": "Domain Isolation"
+    },
+    {
+      "source": "Onion Architecture",
+      "relation": "enables",
+      "target": "Domain Isolation"
+    },
+    {
+      "source": "Hybrid Architecture",
+      "relation": "uses",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Hybrid Architecture",
+      "relation": "uses",
+      "target": "Clean Architecture"
+    },
+    {
+      "source": "Hybrid Architecture",
+      "relation": "uses",
+      "target": "Vertical Slice Architecture"
+    },
+    {
+      "source": "Hybrid Architecture",
+      "relation": "uses",
+      "target": "CQRS"
+    },
+    {
+      "source": "Hybrid Architecture",
+      "relation": "uses",
+      "target": "DDD"
+    },
+    {
+      "source": "DDD",
+      "relation": "extends",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Driving Adapters",
+      "relation": "implements",
+      "target": "Ports"
+    },
+    {
+      "source": "Driven Adapters",
+      "relation": "implements",
+      "target": "Ports"
+    }
+  ]
+}

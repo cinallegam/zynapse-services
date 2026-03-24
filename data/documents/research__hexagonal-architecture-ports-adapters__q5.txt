@@ -1,0 +1,165 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Hexagonal Architecture (Ports & Adapters)
+SUB-QUESTION: Q5 - What are the testing strategies, common pitfalls, trade-offs, and best practices?
+PROCESSED: 2026-03-03
+============================================================
+
+## Testing Strategy for Hexagonal Architecture
+
+### Testing Pyramid Mapped to Hexagonal Layers
+
+#### 1. Unit Tests (Domain & Application — Inside the Hexagon)
+- **What to test**: Domain entities, value objects, domain services, application services/use cases
+- **How**: Pure unit tests with NO infrastructure dependencies
+- **Dependencies**: Mock driven ports (output ports) using test doubles
+- **Speed**: Very fast (milliseconds)
+- **Coverage target**: High — this is where business logic lives
+- **Example**: Test `OrderService.createOrder()` with a mock `OrderRepository`
+
+#### 2. Adapter Integration Tests (Driven Adapters)
+- **What to test**: Each driven adapter against real external systems
+- **How**: Integration tests using real databases (containerized), real APIs (sandboxes)
+- **Tools**: TestContainers, Docker Compose, API sandboxes (Stripe test mode)
+- **Speed**: Moderate (seconds per test)
+- **Key insight**: "Investing in adapter integration tests provides confidence in adapter code and reduces the need for end-to-end tests"
+- **Example**: Test `PostgresOrderRepository` against a real PostgreSQL container
+
+#### 3. End-to-End Tests (Full System — Smoke Tests)
+- **What to test**: Critical user journeys through the entire stack
+- **How**: Full system tests with real adapters
+- **Speed**: Slow (seconds to minutes)
+- **Coverage target**: Small, critical subset only
+- **Purpose**: Catch deployment/infrastructure issues (DNS, framework upgrades, config)
+- **Integration**: Part of automated release strategies (blue-green deployments)
+
+### Mock Strategy — Key Principles
+
+**What to mock:**
+- Driven ports (output ports) for unit testing application logic
+- External APIs and databases in domain/application layer tests
+- System clock and random number generators
+
+**What NOT to mock:**
+- Driving ports (input ports) — test through them, don't mock them
+- Domain entities and value objects — test the real objects
+- Everything in adapter integration tests — use real dependencies
+
+**Anti-pattern — Over-mocking:**
+"Mocks are inherently fragile because they attempt to replicate real implementations. When underlying code changes, mocks may continue passing while actual behavior diverges." Prefer testing at the Application layer level where only service interfaces exist as dependencies.
+
+### Adapter Testing Best Practices
+- Test driven adapters against REAL external systems (containerized)
+- Use API sandboxes instead of mocks for payment/email services
+- Test driving adapters (controllers) with integration tests hitting the full HTTP stack
+- Mock only at port boundaries, not within adapters
+
+## Common Pitfalls
+
+### 1. Over-Abstracting
+- **Problem**: Creating too many interfaces, ports, and adapters when a simpler approach suffices
+- **Symptom**: Every class has a matching interface with only one implementation
+- **Fix**: Only create ports where you genuinely need swappability (test doubles, multiple implementations)
+- **Quote**: "When used prescriptively as templates and rules, hexagonal architecture can create code ceremony, friction, poor performance, and harmful abstraction"
+
+### 2. Leaking Domain Into Adapters
+- **Problem**: Domain entities used directly in adapters (e.g., JPA annotations on domain objects)
+- **Symptom**: Domain classes import framework-specific types
+- **Fix**: Separate adapter models from domain models; map at the adapter boundary
+
+### 3. Leaking Infrastructure Into Domain
+- **Problem**: Domain logic depends on database types, HTTP types, or framework annotations
+- **Symptom**: Domain code breaks when you change the database or web framework
+- **Fix**: Ports use only domain types; adapters handle all translation
+
+### 4. Fat Adapters / Thin Domain
+- **Problem**: Business logic ends up in adapters (controllers or repositories) instead of domain
+- **Symptom**: Application services just pass data through; adapters contain business rules
+- **Fix**: Push business logic into domain services and entities; adapters are pure translation
+
+### 5. Port Explosion
+- **Problem**: Too many fine-grained ports making the architecture hard to navigate
+- **Symptom**: Dozens of single-method interfaces
+- **Fix**: Group related operations into cohesive ports (Interface Segregation, but not taken to extreme)
+
+### 6. Confusing Driving and Driven Sides
+- **Problem**: Driven adapters calling driving ports, or driving adapters implementing driven ports
+- **Symptom**: Circular dependencies, confused data flow
+- **Fix**: Clear rule — driving adapters CALL input ports; driven adapters IMPLEMENT output ports
+
+### 7. Skipping the Composition Root
+- **Problem**: Adapters create their own dependencies instead of receiving them via injection
+- **Symptom**: Tight coupling, difficult testing, no adapter swappability
+- **Fix**: All wiring happens in the composition root (main function, DI container)
+
+### 8. Applying Hexagonal to Simple CRUD
+- **Problem**: Using full hexagonal ceremony for applications with no meaningful business logic
+- **Symptom**: 10 files to save a record to a database
+- **Fix**: Hexagonal shines when business logic is complex. For simple CRUD, use simpler patterns.
+
+## Trade-Offs
+
+| Benefit | Cost |
+|---------|------|
+| Technology-independent domain | Initial setup overhead |
+| Excellent testability | Mapping code between layers |
+| Infrastructure swappability | More files and packages |
+| Clear boundaries and contracts | Learning curve for new developers |
+| Parallel team development | Potential over-abstraction |
+| Delayed technology decisions | Latency from adapter layers |
+| Domain-focused development | Overkill for simple apps |
+
+## When to Use Hexagonal Architecture
+
+**Use when:**
+- Complex business logic that needs isolation ✓
+- Multiple input channels (REST, gRPC, CLI, message queues) ✓
+- Infrastructure expected to change over the project lifetime ✓
+- Need to test business logic without infrastructure ✓
+- Mid-to-large teams needing clear boundaries ✓
+- Microservices with clear domain boundaries ✓
+- Long-lived projects (years of maintenance expected) ✓
+
+**Don't use when:**
+- Simple CRUD with no meaningful business logic ✗
+- Prototypes and throwaway code ✗
+- Solo developer on a small project ✗
+- MVPs with <5 endpoints ✗
+- Applications with a single entry point and single database ✗
+- Scripts and utilities ✗
+
+## Best Practices (2024-2025 Consensus)
+
+### Architecture Design
+1. Start with core domain logic — build the hexagon inside-out
+2. Define ports using domain language, not technical terms
+3. Keep the number of ports manageable (2-4 per module)
+4. Group related operations in cohesive ports (ISP-compliant)
+5. Use separate models for domain and adapters when they genuinely differ
+6. Wire everything in the composition root — never hard-code dependencies
+
+### Development Process
+1. Develop domain and application layers first, before adapters
+2. Use in-memory/mock adapters during early development
+3. Add real adapters (database, API) as integration progresses
+4. Run domain tests on every commit; adapter integration tests in CI
+5. Use architectural linters to enforce dependency direction
+
+### Team Organization
+1. Domain experts work with domain developers — use ubiquitous language in ports
+2. Infrastructure specialists focus on adapters
+3. Parallel development possible: team A on domain, team B on adapters
+4. Code review boundary: ensure no infrastructure leaks into domain
+
+### Observability
+- Don't forget logging, metrics, and tracing
+- Implement observability at the adapter layer (not in domain)
+- Use structured logging that captures domain context
+- Monitor adapter performance separately from domain logic
+
+REFERENCES:
+- Testing strategy: https://tsukiyo.io/posts/hexagonal-architecture-in-practice-testing/
+- End-to-end testing: https://medium.com/@ayoubelmaalmi/end-to-end-testing-in-hexagonal-architecture-the-complete-testing-strategy-e40bf704f359
+- Vaughn Vernon on pitfalls: https://www.linkedin.com/posts/vaughnvernon_hexagonal-architecture-common-pitfalls-activity-7157454786202685440-PH7x
+- Hexagonal testing guide: https://www.qwan.eu/2020/09/17/test-architecture.html
+- HappyCoders: https://www.happycoders.eu/software-craftsmanship/hexagonal-architecture/

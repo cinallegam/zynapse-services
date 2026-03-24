@@ -1,0 +1,176 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Implementing API Gateway in Go
+SUB-QUESTION: What Go libraries and frameworks are used for building API gateways (net/http, gorilla/mux, chi, Fiber, gRPC-Gateway, custom reverse proxy with httputil)?
+PROCESSED: 2026-03-03T21:00:00Z
+============================================================
+
+## Core Go Standard Library Components
+
+### net/http
+- Foundation of all Go HTTP servers
+- http.Handler interface: ServeHTTP(ResponseWriter, *Request)
+- http.HandlerFunc adapter: any func(w, r) is a handler
+- Middleware pattern: func(http.Handler) http.Handler (decorator)
+- http.ServeMux for basic routing (improved in Go 1.22 with method+path)
+
+### net/http/httputil.ReverseProxy
+- Standard library reverse proxy implementation
+- Key struct fields:
+  - **Director**: func(*http.Request) — modify request before forwarding (DEPRECATED in favor of Rewrite)
+  - **Rewrite**: func(*httputil.ProxyRequest) — modern request modification (Go 1.20+)
+  - **ModifyResponse**: func(*http.Response) error — modify response from backend
+  - **ErrorHandler**: func(ResponseWriter, *Request, error) — handle proxy errors
+  - **Transport**: http.RoundTripper — custom transport (connection pooling, timeouts)
+  - **FlushInterval**: time.Duration — streaming response flush interval
+  - **BufferPool**: httputil.BufferPool — reuse buffers for efficiency
+
+### httputil.NewSingleHostReverseProxy(url)
+- Creates proxy targeting single backend URL
+- Sets Director to rewrite URL path, host, scheme
+- Simple but limited (single target)
+- For multiple targets: create proxy per backend, select in handler
+
+### Modern Rewrite Pattern (Go 1.20+)
+```go
+proxy := &httputil.ReverseProxy{
+    Rewrite: func(r *httputil.ProxyRequest) {
+        r.SetURL(target)
+        r.Out.Host = target.Host
+        r.Out.Header.Set("X-Forwarded-Host", r.In.Host)
+    },
+}
+```
+- Preferred over Director for new code
+- ProxyRequest has In (original) and Out (forwarded) requests
+- SetURL, SetXForwarded helpers
+
+### ModifyResponse Pattern
+```go
+proxy.ModifyResponse = func(resp *http.Response) error {
+    resp.Header.Set("X-Gateway", "custom")
+    // IMPORTANT: Update Content-Length if body is modified
+    return nil // return error to trigger ErrorHandler
+}
+```
+
+## Go Router Libraries for Gateway
+
+### go-chi/chi
+- Lightweight, idiomatic, composable router
+- 100% compatible with net/http
+- Built-in middleware: Logger, Recoverer, RealIP, RequestID, Timeout, Compress, CORS
+- Route groups with sub-router mounting
+- URL parameters: /users/{id}
+- Middleware composition: r.Use(), r.With(), r.Group()
+- No external dependencies
+- Recommended for API gateways due to middleware composability
+- Project: github.com/go-chi/chi
+
+### gorilla/mux (archived but still used)
+- Powerful URL router and dispatcher
+- Path variables, host-based routing, query matching
+- Archived December 2022 by original maintainers
+- Community fork: github.com/gorilla/mux (reactivated)
+- Still widely used but chi is preferred for new projects
+
+### Go Fiber
+- Express-inspired framework built on fasthttp
+- Fastest Go web framework (not net/http compatible)
+- fiber.App with Express-like API
+- Good for performance-critical gateways
+- Limitation: not compatible with net/http middleware ecosystem
+
+### Standard ServeMux (Go 1.22+)
+- Enhanced in Go 1.22 with method matching and path params
+- "GET /users/{id}" pattern syntax
+- Good enough for simple gateways without external deps
+
+## gRPC-Gateway
+- Translates RESTful HTTP/JSON to gRPC calls
+- Code generated from protobuf annotations
+- google.api.http annotations define REST mappings
+- Runs as reverse proxy in front of gRPC services
+- Project: github.com/grpc-ecosystem/grpc-gateway
+- Use case: expose gRPC services as REST APIs
+
+## Gateway Middleware Chain Pattern
+
+### Standard Go Middleware Signature
+```go
+type Middleware func(http.Handler) http.Handler
+```
+
+### Chaining Middleware
+```go
+handler := rateLimiter(
+    authenticate(
+        cors(
+            proxy,
+        ),
+    ),
+)
+```
+
+### Chi Middleware Composition
+```go
+r := chi.NewRouter()
+r.Use(middleware.Logger)
+r.Use(middleware.Recoverer)
+r.Use(middleware.RealIP)
+r.Use(cors.Handler(cors.Options{...}))
+
+// Route group with specific middleware
+r.Route("/api/v1", func(r chi.Router) {
+    r.Use(jwtAuth)
+    r.Use(rateLimiter)
+    r.Handle("/users/*", userServiceProxy)
+    r.Handle("/orders/*", orderServiceProxy)
+})
+```
+
+## Key Implementation Patterns
+
+### Dynamic Proxy Selection
+```go
+// Map of service name → proxy
+proxies := map[string]*httputil.ReverseProxy{
+    "users":  createProxy("http://users-service:8080"),
+    "orders": createProxy("http://orders-service:8080"),
+}
+
+// Route handler selects proxy based on path
+func routeHandler(w http.ResponseWriter, r *http.Request) {
+    service := extractService(r.URL.Path)
+    proxy := proxies[service]
+    proxy.ServeHTTP(w, r)
+}
+```
+
+### Custom Transport for Connection Pooling
+```go
+transport := &http.Transport{
+    MaxIdleConns:        100,
+    MaxIdleConnsPerHost: 10,
+    IdleConnTimeout:     90 * time.Second,
+    TLSHandshakeTimeout: 10 * time.Second,
+}
+proxy.Transport = transport
+```
+
+### Path Rewriting
+```go
+// Strip gateway prefix before forwarding
+// /api/v1/users/123 → /users/123 on backend
+proxy.Rewrite = func(r *httputil.ProxyRequest) {
+    r.SetURL(target)
+    r.Out.URL.Path = strings.TrimPrefix(r.In.URL.Path, "/api/v1")
+}
+```
+
+## References
+- pkg.go.dev/net/http/httputil — httputil.ReverseProxy documentation
+- github.com/go-chi/chi — Chi router
+- blog.joshsoftware.com — The Right Use of ReverseProxy in Golang
+- hemaks.org — Creating a High-Performance API Gateway in Go
+- github.com/golang/go/issues/53002 — Director → Rewrite migration

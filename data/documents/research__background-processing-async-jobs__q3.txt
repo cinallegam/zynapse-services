@@ -1,0 +1,262 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Background Processing & Async Jobs
+SUB-QUESTION: How do you ensure reliability and exactly-once processing in async systems? (idempotency, retries with backoff, dead letter queues, poison pill handling, at-least-once vs at-most-once vs exactly-once semantics, error handling strategies)
+PROCESSED: 2026-03-04
+============================================================
+
+## 1. Message Delivery Semantics: The Three Guarantees
+
+Async messaging systems offer three fundamental delivery guarantees, each with distinct trade-offs:
+
+### At-Most-Once Delivery
+- Messages are delivered zero or one time; they may be lost but are never redelivered.
+- Implementation: the system acknowledges message receipt immediately without ensuring persistence or retry mechanisms.
+- Use cases: monitoring metrics, telemetry, logging where minor data gaps are acceptable.
+- Trade-off: prioritizes performance and simplicity over reliability.
+
+### At-Least-Once Delivery
+- No messages are lost, but duplicates may reach the consumer.
+- Implementation: systems implement retry logic and acknowledgment mechanisms. A consumer reads messages, processes them, then saves its position. If the consumer crashes after processing but before saving its position, the new process may reprocess some messages.
+- Use cases: scenarios where duplicate handling is feasible through deduplication or idempotent operations.
+- Trade-off: increases system complexity and storage requirements but prevents data loss.
+- This is the most common guarantee in production systems because it balances reliability and complexity.
+
+### Exactly-Once Delivery vs. Exactly-Once Processing
+- True exactly-once delivery is theoretically impossible due to the Two Generals Problem: you cannot transactionally flip two bits in two different physical locations with a 100% guarantee.
+- When a system must confirm message delivery in two separate locations (the receiver and the database), an interruption can occur between commits, making perfect exactly-once delivery unattainable.
+- However, exactly-once PROCESSING is achievable: "A message is processed when all side-effects of the procedure used to handle that message are durably persisted."
+- Practical systems achieve this through at-least-once delivery combined with idempotent processing on the consumer side.
+- Use cases: financial transactions, payment processing, accounting systems where duplication creates unacceptable consequences.
+
+### Comparison Table
+| Semantic        | Message Loss | Duplication Risk | Complexity | Best For                |
+|-----------------|-------------|------------------|-----------|-------------------------|
+| At-Most-Once    | Possible    | None             | Low       | Non-critical metrics    |
+| At-Least-Once   | None        | Possible         | Medium    | Deduplicable operations |
+| Exactly-Once    | None        | None             | High      | Financial/critical data |
+
+
+## 2. Idempotency: The Foundation of Reliable Processing
+
+Idempotency means that an operation, no matter how many times it is processed, always produces the same result. It is the cornerstone enabling exactly-once processing semantics on top of at-least-once delivery.
+
+### Idempotency Key Pattern
+- Attach a unique identifier (idempotency key) to each message or request.
+- When a client makes a request, it generates a unique ID that the server uses to track the request.
+- Each time a transaction is applied, the system checks a database to see if another transaction with the same ID already exists. If it does, the system knows it is a duplicate and safely ignores it.
+
+### Implementation Approaches
+1. **Database-backed deduplication**: Store processed message IDs in a database table. Use row-level locking on the idempotency key to ensure exactly-once business execution across distributed application instances.
+2. **UUID-based deduplication**: UUIDs created with high entropy are guaranteed to be unique. CockroachDB and similar distributed databases include facilities for generating UUIDs with necessary entropy, eliminating central bottlenecks.
+3. **Idempotent Consumer Pattern**: When receiving a message, the consumer takes the message's idempotency key and compares it to keys of previously processed messages. If seen before, the incoming message is a duplicate and is ignored. Otherwise, the consumer processes the message normally.
+4. **Checkpointing**: Periodically save processing state so that on restart, the system can resume from the last checkpoint without reprocessing completed work.
+5. **Atomic operations**: Use ACID-compliant storage to combine message acknowledgment and state mutation in a single transaction.
+
+### Benefits
+Idempotent operations allow systems to safely retry failed operations without worrying about duplicate processing. This transforms error handling from a complex risk management challenge into a straightforward retry mechanism, dramatically simplifying recovery procedures.
+
+
+## 3. Retry Strategies with Exponential Backoff and Jitter
+
+### The Problem with Naive Retries
+"Retries are selfish" -- they increase server load to improve individual client success rates. This works during rare or transient failures but can worsen overload situations. If all failed calls back off to the same time, they cause contention or overload again when retried (the "thundering herd" problem).
+
+### Exponential Backoff
+Space retry attempts with increasing delays to moderate backend load:
+  delay = base_delay * (multiplier ^ attempt_number)
+
+Example: 1s, 2s, 4s, 8s, 16s...
+
+### Jitter: Randomizing Retry Timing
+Jitter adds randomness to the backoff to spread retries across time, preventing synchronized retry storms.
+
+Three jitter strategies:
+1. **Full Jitter**: Random delay chosen uniformly between 0 and the current exponential backoff value. Simple but may produce very short delays.
+2. **Equal Jitter**: Always keeps some of the backoff and jitters by a smaller amount, preventing very short sleeps while maintaining randomization.
+3. **Decorrelated Jitter**: Similar to Full Jitter but increases the maximum jitter based on the last random value. Recommended by Netflix/AWS after testing at scale -- found to reduce traffic spikes best while keeping retry latency reasonable.
+
+### Best Practices (from AWS Builders' Library)
+1. **Cap maximum delay**: Implement capped exponential backoff to avoid retrying for too long.
+2. **Set maximum retry attempts**: Define a sensible maximum. Infinite retries lead to indefinite blocking or resource consumption.
+3. **Classify errors**: Only retry transient errors (network timeouts, 5xx HTTP codes, connection refused). Do not retry non-transient errors (400 Bad Request, authentication failures).
+4. **Be cautious about retry amplification**: At Amazon, retries are only performed when the dependency is observed to be healthy. Retrying against an overloaded system makes the overload worse.
+5. **Design idempotent APIs**: Safe retries require idempotent operations to prevent duplicate side effects.
+6. **Include timeouts**: Ensure timeout coverage includes DNS resolution, TLS handshakes, and full request/response cycles. Base timeout selection on downstream service latency percentiles (e.g., p99.9).
+
+### Queue-Based Exponential Backoff (Uber's Approach)
+Uber implements a multi-level retry architecture with Kafka:
+- Failed messages are published to dedicated retry topics (not retried in-process).
+- Each retry level has its own consumer group with increasing processing delays.
+- Messages "trickle down levels of retry topics until landing in the DLQ."
+- This follows a "leaky bucket pattern" preventing spam from repeated immediate retries.
+- Benefits: decoupled failure streams, clear observability, consistent schemas across retry levels.
+
+
+## 4. Dead Letter Queues (DLQ)
+
+### Purpose
+A Dead Letter Queue stores messages that cannot be processed successfully after a configured number of delivery attempts. Once retries are exhausted, events are sent to the DLQ. This isolates failed messages, allowing investigation, recovery, and preventing a single bad message from blocking an entire queue.
+
+### When Messages Enter a DLQ
+- Maximum retry count exceeded
+- Message TTL (time-to-live) expired
+- Deserialization failures
+- Schema validation failures
+- Unhandled exceptions in consumer logic
+
+### DLQ Operations
+Systems should support three key operations on DLQs:
+1. **Listing**: Visibility into what messages failed and why
+2. **Purging**: Cleanup of messages that are no longer relevant
+3. **Merging/Redrive**: Republishing DLQ messages back to the main queue (or first retry topic) for reprocessing after the underlying issue is fixed
+
+### Best Practices
+- Use separate DLQs per message type or tenant to isolate blast radius.
+- Monitor DLQ depth and oldest message age as critical alerts: a rapidly growing DLQ indicates either a deployment bug or a category of input causing systematic failures.
+- Build redrive tooling that allows safely replaying DLQ messages with rate limiting and sampling (e.g., replay 10% first to verify the fix before full replay).
+- Configure appropriate maxReceiveCount (retry threshold): too few retries (max 2) turn transient issues into DLQ floods; too many (max 20) waste capacity on hopeless retries. A typical production value is 3-5 retries.
+
+
+## 5. Poison Pill Handling
+
+### Definition
+Poison pills are messages that cause non-transient (deterministic) errors -- they always fail when consumed, no matter how many times they are reprocessed. Common causes include:
+- Message deserialization failures (malformed payload)
+- Payload validation errors (missing required fields, type mismatches)
+- Bugs in consumer code triggered by specific message content
+- Schema incompatibilities between producer and consumer
+
+### Detection Strategies
+1. **Validate and sanitize inputs before enqueuing**: Catch malformed data early in the pipeline.
+2. **Implement defensive parsing in consumers**: Use structured error logging that captures message ID and payload snippets for debugging.
+3. **Distinguish transient vs. non-transient errors**: Non-transient errors should be detected as early as possible and routed directly to the DLQ without exhausting all retries.
+4. **Track per-message failure counts**: If a message has failed N times with the same error class, classify it as a poison pill and route it to the DLQ immediately.
+
+### Mitigation
+- Route poison pills to the DLQ immediately rather than wasting retry capacity.
+- Implement circuit-breaker logic at the consumer level: if a threshold of consecutive failures is reached, pause consumption and alert operators.
+- Maintain a poison pill registry for known bad message patterns to short-circuit processing.
+
+
+## 6. Error Handling Strategies and Resilience Patterns
+
+### Error Classification for Async Systems
+- **Partial Failures**: In distributed systems, "Service A might be having a great day while Service B is on fire." Systems must handle partial degradation gracefully.
+- **Network Ambiguity**: When a service does not respond, the outcome is uncertain -- did the request arrive? Did processing succeed but the response was lost? This uncertainty necessitates idempotent retries and durable execution.
+- **Asynchronous Complexity**: Tracing failures across multiple async services requires distributed tracing and correlation IDs.
+
+### Circuit Breaker Pattern
+Monitors interactions between services and "trips" to stop calls when a downstream service is failing. Prevents cascading failures by:
+- **Closed state**: Normal operation, requests flow through. Failures are counted.
+- **Open state**: After failure threshold is reached, all requests fail immediately without calling the downstream service.
+- **Half-open state**: After a timeout period, a limited number of test requests are allowed through. If they succeed, the circuit closes; if they fail, it opens again.
+
+### Bulkhead Pattern
+Isolates resources so that one failing component cannot sink the whole system. Allocates separate pools of resources (thread pools, connection pools) for different services or operations. If one service gets overwhelmed, it does not consume resources needed by others.
+
+### Compensation Patterns (Sagas)
+For distributed transactions spanning multiple services:
+- **Choreography**: Each service publishes events that trigger the next step. Services listen for failure events and execute compensating transactions.
+- **Orchestration**: A central coordinator directs the saga steps and handles compensations.
+- When a workflow fails mid-process, the saga reverses completed steps in reverse order, maintaining logical consistency without requiring distributed ACID guarantees.
+
+### Durable Execution (Temporal, Restate)
+Rather than managing retry logic, DLQs, and compensation manually:
+- Workflow state persists automatically across failures.
+- Retries happen transparently with configurable policies.
+- The system maintains complete execution histories for debugging and recovery.
+- Eliminates the need for separate DLQ infrastructure in many cases.
+- Provides fault-tolerant try-catch semantics that survive process crashes.
+
+
+## 7. Transactional Outbox Pattern
+
+### The Dual-Write Problem
+When a microservice needs to both update its database and publish an event/message, these two operations should run atomically to ensure data consistency. Without atomicity, the system can end up with an updated database but no published event (or vice versa).
+
+### Solution: Transactional Outbox
+1. In a single local ACID transaction, the service: (a) inserts/updates its domain data and (b) inserts an event record into a special "outbox" table in the same database.
+2. A separate, reliable Message Relay process monitors the outbox table, picks up new events, and publishes them to the message broker.
+3. After successful publishing, the relay marks the outbox record as processed.
+
+### Inbox Pattern (Consumer Side)
+The Inbox Pattern ensures consumers process each event exactly once, even when duplicates arrive:
+- Store processed message IDs in an "inbox" table.
+- Before processing a message, check if its ID exists in the inbox.
+- If found, skip processing (duplicate detected). If not found, process the message and record its ID atomically.
+
+### Combined: Outbox + Inbox = Exactly-Once Processing
+Together, outbox and inbox patterns provide at-least-once delivery with exactly-once processing:
+- The outbox ensures events are reliably published (at-least-once delivery).
+- The inbox ensures duplicate deliveries are filtered on the consumer side (exactly-once processing).
+
+### Integration with Saga Pattern
+Saga and Outbox are typically used together:
+- Saga defines the business logic and workflow across services.
+- Outbox provides the reliable messaging infrastructure that allows each step in the Saga to communicate without losing messages.
+
+
+## 8. Kafka's Approach to Exactly-Once Semantics
+
+Apache Kafka provides exactly-once semantics (EOS) through several mechanisms:
+- **Idempotent Producer**: Each producer is assigned a unique ID, and each message gets a sequence number. The broker deduplicates messages with the same producer ID and sequence number.
+- **Transactional API**: Producers can atomically write to multiple partitions and commit offsets in a single transaction.
+- **Consumer read_committed isolation**: Consumers only see messages from committed transactions.
+- These mechanisms enable exactly-once processing in Kafka Streams applications (read from topic, process, write to topic -- all atomically).
+- Trade-off: EOS adds latency and throughput overhead due to the additional coordination required.
+
+
+## 9. Six Layers for Achieving Exactly-Once Processing
+
+From the Exactly-Once project, six practical methods exist, working upward through system layers:
+
+1. **Local Transactions**: Using a single transactional store (like SQL Server) to atomically handle receive-update-send operations.
+2. **Distributed Transactions**: Coordinating across multiple resources via protocols like Two-Phase Commit (2PC).
+3. **Broker Protocols**: Implementing stateful link tracking with dual acknowledgments (similar to AMQP).
+4. **Application Frameworks**: Using the Outbox pattern to deduplicate messages via stored records.
+5. **Application Code**: Leveraging business logic knowledge to identify and discard duplicates.
+6. **Message Broker Support**: Limited value, as "the message broker is precisely the place where exactly-once message processing cannot be implemented."
+
+Each approach requires endpoint participation -- no purely broker-side solution exists.
+
+
+## 10. Summary: A Layered Approach to Reliability
+
+Achieving reliable, effectively exactly-once processing in async systems requires a layered defense:
+
+| Layer | Mechanism | Purpose |
+|-------|-----------|---------|
+| Producer | Transactional outbox, idempotent producers | Reliable event publishing |
+| Transport | At-least-once delivery, acknowledgments | No message loss |
+| Consumer | Idempotency keys, inbox pattern, deduplication | Exactly-once processing |
+| Retry | Exponential backoff with jitter, retry topics | Graceful transient failure recovery |
+| Failure isolation | Dead letter queues, poison pill detection | Prevent bad messages from blocking |
+| System resilience | Circuit breakers, bulkheads, timeouts | Prevent cascading failures |
+| Orchestration | Sagas, durable execution | Multi-service transaction consistency |
+| Observability | DLQ monitoring, distributed tracing, alerting | Rapid failure detection and recovery |
+
+The key insight is that exactly-once delivery is theoretically impossible in distributed systems, but exactly-once processing is practically achievable through the combination of at-least-once delivery and idempotent consumers. Every production system must choose where on the reliability-complexity spectrum to operate based on its specific requirements.
+
+
+## References
+
+- AWS Builders' Library: Timeouts, Retries, and Backoff with Jitter (https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
+- AWS Architecture Blog: Exponential Backoff and Jitter (https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
+- ByteByteGo: At Most Once, At Least Once, Exactly Once (https://blog.bytebytego.com/p/at-most-once-at-least-once-exactly)
+- Exactly-Once.github.io: Exactly-Once Message Delivery (https://exactly-once.github.io/posts/exactly-once-delivery/)
+- Sequin Stream Blog: No Such Thing as Exactly-Once Delivery (https://blog.sequinstream.com/at-most-once-at-least-once-and-exactly-once-delivery/)
+- Uber Engineering Blog: Building Reliable Reprocessing and Dead Letter Queues with Kafka (https://www.uber.com/blog/reliable-reprocessing/)
+- Confluent: Exactly-Once Semantics in Apache Kafka (https://www.confluent.io/blog/exactly-once-semantics-are-possible-heres-how-apache-kafka-does-it/)
+- Confluent: Kafka Dead Letter Queue Guide (https://www.confluent.io/learn/kafka-dead-letter-queue/)
+- Temporal: Error Handling in Distributed Systems (https://temporal.io/blog/error-handling-in-distributed-systems)
+- Temporal: Reliable Data Processing (https://temporal.io/blog/reliable-data-processing-queues-workflows)
+- Microservices.io: Transactional Outbox Pattern (https://microservices.io/patterns/data/transactional-outbox.html)
+- Microservices.io: Saga Pattern (https://microservices.io/patterns/data/saga.html)
+- AWS Prescriptive Guidance: Transactional Outbox Pattern (https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
+- AWS SQS: Capturing Problematic Messages (https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/capturing-problematic-messages.html)
+- AlgoMaster: Idempotency in Distributed Systems (https://blog.algomaster.io/p/idempotency-in-distributed-systems)
+- CockroachDB: Idempotency and Ordering in Event-Driven Systems (https://www.cockroachlabs.com/blog/idempotency-and-ordering-in-event-driven-systems/)
+- Gunnar Morling: On Idempotency Keys (https://www.morling.dev/blog/on-idempotency-keys/)
+- Redpanda: Message Reprocessing with Dead Letter Queues (https://www.redpanda.com/blog/reliable-message-processing-with-dead-letter-queue)
+- Design Gurus: Resilient Microservices Patterns (https://www.designgurus.io/answers/detail/what-are-design-patterns-for-resilient-microservices-circuit-breaker-bulkhead-retries)

@@ -1,0 +1,357 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Hexagonal Architecture (Ports & Adapters)
+PROCESSED: 2026-03-03
+============================================================
+
+## OVERVIEW
+
+Hexagonal Architecture, also known as Ports and Adapters, is a software architecture pattern created by Alistair Cockburn in 2005 (conceptualized since 1994). Its intent is to "allow an application to equally be driven by users, programs, automated test or batch scripts, and to be developed and tested in isolation from its eventual run-time devices and databases." The pattern solves three problems: business logic bleeding into UI code, tight database coupling, and layered architecture boundary violations.
+
+The architecture places the application core (business logic) inside a "hexagon" surrounded by ports (interfaces defining conversations) and adapters (technology-specific implementations). The hexagonal shape is NOT literal — it simply provides visual room for multiple ports without forcing one-dimensional layered thinking. Dependencies always point inward: adapters depend on ports, ports belong to the core, and the core knows nothing about external systems. This creates a symmetric inside-outside boundary rather than traditional top-to-bottom layering.
+
+Hexagonal Architecture belongs to a family with Onion Architecture (Jeffrey Palermo, 2008) and Clean Architecture (Robert C. Martin, 2012) — all sharing the same DNA of domain-centric design with inward-pointing dependencies. Where Clean Architecture prescribes 4 explicit concentric layers, Hexagonal intentionally leaves the internal structure open, focusing instead on the port/adapter boundary. In 2024, Cockburn published "Hexagonal Architecture Explained" (co-authored with Juan Manuel Garrido de Paz), formalizing the pattern's definitive reference. In 2025, Hexagonal remains the most intuitive of the three for teams needing testability and infrastructure swappability without heavy ceremony.
+
+## KEY CONCEPTS
+
+### Hexagonal Architecture
+- Name: Hexagonal Architecture (Ports and Adapters)
+- Description: Architecture pattern placing application business logic inside a hexagon, surrounded by ports (interfaces) and adapters (implementations). Dependencies point inward. Created by Alistair Cockburn in 2005.
+- Why it matters: Enables technology-independent domain logic, excellent testability, infrastructure swappability, and parallel team development.
+
+### Port
+- Name: Port
+- Description: A technology-agnostic interface defining a purposeful conversation between the application and external actors. Uses domain language. Analogous to a USB port — any compatible device connects through the right adapter.
+- Why it matters: Ports are the contracts that decouple the application from all external systems, enabling adapter swappability.
+
+### Driving Port (Primary/Input Port)
+- Name: Driving Port
+- Description: An interface the application PROVIDES to the outside world. Located on the left side of the hexagon. Called by driving adapters (REST controllers, CLI tools, test harnesses). The application implements this port.
+- Why it matters: Defines the application's API — how external actors invoke business logic.
+
+### Driven Port (Secondary/Output Port)
+- Name: Driven Port
+- Description: An interface the application REQUIRES from external systems. Located on the right side of the hexagon. Implemented by driven adapters (databases, external APIs, message queues). The application defines this port; infrastructure implements it.
+- Why it matters: Decouples business logic from infrastructure through Dependency Inversion. The core depends on the abstraction, not the implementation.
+
+### Driving Adapter (Primary Adapter)
+- Name: Driving Adapter
+- Description: Technology-specific component that INITIATES conversations with the application. Converts external requests (HTTP, CLI, gRPC, messages) into domain-language calls on driving ports.
+- Why it matters: Provides the entry points to the application without the core knowing which technology is being used.
+
+### Driven Adapter (Secondary Adapter)
+- Name: Driven Adapter
+- Description: Technology-specific component that the application CALLS through driven ports. Implements port interfaces for specific technologies (PostgreSQL, Redis, Stripe, SMTP).
+- Why it matters: Enables infrastructure swapping by implementing the same port interface with different technology backends.
+
+### Application Core (Hexagon)
+- Name: Application Core
+- Description: The inside of the hexagon containing all business logic, domain entities, value objects, and use cases. Has zero knowledge of which adapters are connected. Depends only on port interfaces.
+- Why it matters: The most stable, valuable, and testable part of the application. Protected from all external change.
+
+### Configurable Dependency
+- Name: Configurable Dependency
+- Description: Cockburn's term for the mechanism where the application defines WHAT it needs (port interfaces) and configuration determines WHICH adapter is plugged in. At test time: mock adapters. At runtime: real adapters.
+- Why it matters: The key mechanism enabling test isolation and infrastructure flexibility.
+
+### Composition Root
+- Name: Composition Root
+- Description: The single location (typically main function or DI container) where all adapters are instantiated and connected to ports. The only place that knows about concrete implementations.
+- Why it matters: Centralizes all wiring, making the system configurable and preventing hard-coded dependencies.
+
+### Inside-Outside Asymmetry
+- Name: Inside-Outside Asymmetry
+- Description: The fundamental structural concept of hexagonal architecture: there is an inside (application core) and an outside (everything else). This replaces traditional layered thinking with a boundary-based model.
+- Why it matters: Breaks the mental model of top-to-bottom layers, making the architecture symmetric around the hexagon.
+
+### Two-Way Mapping
+- Name: Two-Way Mapping
+- Description: Recommended data mapping strategy where adapters have their own model classes (e.g., OrderRow for DB, OrderRequest for HTTP) and map bidirectionally with domain models.
+- Why it matters: Maintains clean separation so database annotations and HTTP serialization don't pollute domain entities.
+
+### Onion Architecture
+- Name: Onion Architecture
+- Description: Architecture pattern by Jeffrey Palermo (2008) with concentric rings around a domain core. Domain Model at center, surrounded by Domain Services, Application Services, and Infrastructure. Similar to Hexagonal but with explicit layer definitions.
+- Why it matters: Part of the same architectural family. Offers more internal guidance than Hexagonal while being less prescriptive than Clean Architecture.
+
+### Clean Architecture
+- Name: Clean Architecture
+- Description: Architecture pattern by Robert C. Martin (2012) with 4 explicit concentric circles (Entities, Use Cases, Interface Adapters, Frameworks & Drivers) and strict Dependency Rule. Nearly identical concepts to Hexagonal with more governance.
+- Why it matters: The most structured of the three related architectures. Best for enterprise systems needing strict compliance and uniformity.
+
+### Vertical Slice Architecture
+- Name: Vertical Slice Architecture
+- Description: Alternative architecture organizing code by feature/use case rather than technical layer. Each slice cuts through all layers vertically. Can be combined with Hexagonal for a hybrid approach.
+- Why it matters: Better for CRUD-heavy applications where features are independent, complementing Hexagonal in different contexts.
+
+## KEY RELATIONSHIPS
+
+- "Hexagonal Architecture DEFINES Ports as technology-agnostic boundary interfaces"
+- "Ports ENABLE Adapter swappability by providing stable contracts"
+- "Driving Adapters CALL Driving Ports to invoke application logic"
+- "Driven Adapters IMPLEMENT Driven Ports to provide infrastructure services"
+- "Application Core DEFINES Driven Ports as required interfaces for infrastructure"
+- "Application Core IMPLEMENTS Driving Ports as provided interfaces for external actors"
+- "Configurable Dependency ENABLES runtime adapter selection through port interfaces"
+- "Composition Root WIRES all adapters to ports at application startup"
+- "Dependency Inversion Principle ENABLES the inward dependency direction in Hexagonal Architecture"
+- "Hexagonal Architecture PRECEDES Onion Architecture (2005 → 2008) and Clean Architecture (2005 → 2012)"
+- "Clean Architecture EXTENDS Hexagonal Architecture with 4 explicit concentric layers and strict rules"
+- "Onion Architecture EXTENDS Hexagonal Architecture with explicit domain/application/infrastructure rings"
+- "Hexagonal Architecture COMPLEMENTS Domain-Driven Design through ports (repositories, services) and domain-centric core"
+- "Two-Way Mapping PROTECTS the Application Core from adapter-specific data formats"
+- "Inside-Outside Asymmetry REPLACES traditional top-to-bottom layered thinking"
+- "Vertical Slice Architecture IS ALTERNATIVE TO Hexagonal for CRUD-heavy applications"
+- "Driving Ports ARE EQUIVALENT TO Use Case interfaces in Clean Architecture"
+- "Driven Ports ARE EQUIVALENT TO Gateway/Repository interfaces in Clean Architecture"
+
+## DETAILED FINDINGS
+
+### Origin and History
+
+Alistair Cockburn first drew the hexagonal picture in 1994. He discussed it with colleagues around 1998. Around 2002, he formally researched the pattern, realizing the hexagon's sides represented "ports." He published the technical report in 2005. In April 2024, Cockburn published the definitive book "Hexagonal Architecture Explained" with co-author Juan Manuel Garrido de Paz.
+
+The pattern was motivated by three recurring problems:
+1. Business logic infiltrating UI code, making automated testing impossible
+2. Application logic coupling to specific databases
+3. Traditional layers lacking mechanisms to prevent boundary violations
+
+### Ports — Design Rules
+
+**Driving (Primary/Input) Ports:**
+- Define operations the application PROVIDES (provided interfaces)
+- Located on the "left side" of the hexagon
+- Implemented BY the application core
+- Called BY driving adapters
+- Use domain language: "createOrder" not "handlePOSTRequest"
+
+**Driven (Secondary/Output) Ports:**
+- Define operations the application REQUIRES (required interfaces)
+- Located on the "right side" of the hexagon
+- Defined BY the application core as interfaces
+- Implemented BY driven adapters
+- Use domain language: "saveOrder" not "insertRow"
+
+**General port rules:**
+- Ports are technology-agnostic — no SQL, HTTP, or framework types
+- Port data types are domain types (entities, value objects, DTOs)
+- Each port represents a cohesive set of related operations
+- Typically 2-4 ports per bounded context/module
+- Ports use domain vocabulary (ubiquitous language)
+
+### Adapters — Design Rules
+
+**Driving Adapter Pattern:**
+```
+External Request → [Driving Adapter] → translates → [Driving Port] → Application Core
+```
+Examples: REST controllers, GraphQL resolvers, CLI handlers, gRPC services, message consumers, test harnesses
+
+**Driven Adapter Pattern:**
+```
+Application Core → [Driven Port (interface)] → [Driven Adapter] → External System
+```
+Examples: PostgreSQL repository, Redis cache, Stripe payment adapter, SMTP email, in-memory mock
+
+**General adapter rules:**
+1. Adapters depend on ports (inward), never the reverse
+2. One adapter per external system per port
+3. Adapters handle ALL technology-specific concerns
+4. Adapters perform data mapping between external and domain formats
+5. Multiple adapters can serve the same port
+6. Adapters are pluggable and swappable
+
+### Dependency Inversion Mechanism
+
+```
+[Driving Adapter] → depends on → [Input Port] ← implements ← [Application Core]
+[Application Core] → depends on → [Output Port] ← implements ← [Driven Adapter]
+```
+
+Both driving and driven sides use the Dependency Inversion Principle:
+- The application depends on abstractions (ports), never on concrete implementations
+- Adapters depend on abstractions (ports), implementing them with specific technologies
+- Neither the application nor adapters depend directly on each other
+
+### Comparison Matrix
+
+| Aspect | Hexagonal | Clean | Onion | Vertical Slices |
+|--------|-----------|-------|-------|-----------------|
+| Year | 2005 | 2012 | 2008 | ~2016 |
+| Creator | Cockburn | Martin | Palermo | Pallister |
+| Layers | 2 (inside/outside) | 4 circles | 4 rings | Per feature |
+| Internal org | Open/flexible | Strict rules | Moderate | Feature-based |
+| Metaphor | Plug & socket | Circles | Onion rings | Feature slices |
+| Governance | Low-medium | High | Medium | Low |
+| Learning curve | Gentle | Steep | Moderate | Easy |
+| Best for | Multiple integrations | Enterprise/compliance | Rich domain | CRUD-heavy |
+
+### Project Structure (Go — Recommended)
+
+```
+project/
+├── domain/                  # Core hexagon — zero external deps
+│   ├── model/               # Entities, value objects
+│   ├── port/
+│   │   ├── input/           # Driving ports (service interfaces)
+│   │   └── output/          # Driven ports (repo/gateway interfaces)
+│   └── service/             # Business logic implements input ports
+├── adapter/
+│   ├── inbound/
+│   │   ├── http/            # REST driving adapter
+│   │   └── grpc/            # gRPC driving adapter
+│   └── outbound/
+│       ├── postgres/        # Database driven adapter
+│       ├── redis/           # Cache driven adapter
+│       └── stripe/          # Payment driven adapter
+├── config/                  # Configuration
+└── main.go                  # Composition root — wires adapters to ports
+```
+
+### Testing Strategy
+
+**Unit Tests (Domain/Application):**
+- Test business logic with mock driven ports
+- Fast (milliseconds), high coverage target
+- No infrastructure dependencies
+- Run on every commit
+
+**Adapter Integration Tests:**
+- Test each driven adapter against real external systems
+- Use TestContainers, Docker Compose, API sandboxes
+- Moderate speed (seconds per test)
+- Provides confidence that adapters work correctly
+
+**End-to-End Tests (Smoke Tests):**
+- Small critical subset of full-system tests
+- Catch deployment/infrastructure issues
+- Part of automated release pipeline
+- Slow, less reliable — kept minimal
+
+**Mock Rules:**
+- Mock driven ports (output) for unit testing
+- DON'T mock driving ports (input) — test through them
+- DON'T mock domain entities — test the real objects
+- Use real dependencies in adapter integration tests
+- Over-mocking is an anti-pattern: mocks are fragile and diverge from reality
+
+## TOOLS & TECHNOLOGIES
+
+### Go
+- **Fiber/Chi/Gin/Echo**: Web frameworks for driving HTTP adapters
+- **sqlc**: Type-safe Go from SQL for repository adapters
+- **Wire/samber/do**: Dependency injection for composition roots
+- **testcontainers-go**: Integration testing driven adapters
+- **go-cleanarch**: Linter enforcing dependency rules
+
+### Java
+- **Spring Boot**: DI container as composition root, Spring Data for repos
+- **ArchUnit**: Enforce hexagonal dependency rules in tests
+- **MapStruct**: Auto-generate domain↔adapter model mapping
+- **jMolecules**: Architecture-evident annotations
+- **Quarkus/Micronaut**: Cloud-native alternatives to Spring
+
+### TypeScript/Node.js
+- **NestJS**: Built-in DI + modules align naturally with hexagonal ports
+- **Prisma/TypeORM/Drizzle**: Repository adapter implementations
+- **domain-driven-hexagon (Sairyss)**: 12k+ star reference project
+- **inversify**: Alternative DI container
+
+### C#/.NET
+- **ASP.NET Core**: Controllers as driving adapters, Program.cs as composition root
+- **Entity Framework Core**: Driven adapter for persistence
+- **MediatR**: Optional CQRS command/query dispatch
+- **Autofac**: DI container for composition root
+
+### Python
+- **FastAPI**: Modern async framework for driving adapters
+- **SQLAlchemy**: ORM for repository driven adapters
+- **dependency-injector**: DI framework
+- **Pydantic**: Domain model validation
+
+### Cloud/Serverless
+- **AWS Lambda + Hexagonal**: Official AWS guidance with DynamoDB adapters
+- **Azure Functions**: Similar pattern with CosmosDB adapters
+
+## TRADE-OFFS & COMPARISONS
+
+### Benefits vs Costs
+| Benefit | Cost |
+|---------|------|
+| Technology-independent domain | Initial setup overhead |
+| Excellent testability | Mapping code between layers |
+| Infrastructure swappability | More files and packages |
+| Clear boundary contracts | Learning curve for new devs |
+| Parallel team development | Potential over-abstraction |
+| Delayed technology decisions | Adapter layer latency |
+| Domain-focused development | Overkill for simple CRUD apps |
+
+### When to Use
+- Complex business logic needing isolation ✓
+- Multiple input channels (REST, gRPC, CLI, MQ) ✓
+- Infrastructure expected to change ✓
+- Mid-to-large teams needing boundaries ✓
+- Long-lived projects (years of maintenance) ✓
+- Microservices with clear domains ✓
+
+### When NOT to Use
+- Simple CRUD with no business logic ✗
+- Prototypes and throwaway code ✗
+- Solo developer, small project ✗
+- MVPs with <5 endpoints ✗
+- Single entry point + single database ✗
+
+## BEST PRACTICES
+
+### Architecture Design
+1. Build inside-out: start with domain logic, then add ports, then adapters
+2. Ports use domain language, not technical terms
+3. Keep ports manageable: 2-4 per module
+4. Group related operations in cohesive ports (ISP-compliant)
+5. Use separate models for domain and adapters when they diverge
+6. Wire everything in composition root — never hard-code dependencies
+7. The hexagon shape is a metaphor — don't overthink the number of sides
+
+### Development Process
+1. Develop domain/application layers FIRST, before adapters
+2. Use in-memory/mock adapters during early development
+3. Add real adapters as integration progresses
+4. Run domain tests on every commit; adapter tests in CI
+5. Use architectural linters to enforce dependency direction (ArchUnit, go-cleanarch)
+
+### Common Pitfalls to Avoid
+1. Over-abstracting: don't create a port for every tiny operation
+2. Leaking infrastructure into domain: no framework annotations in domain entities
+3. Fat adapters / thin domain: push business logic INTO the hexagon
+4. Port explosion: group related operations in cohesive interfaces
+5. Confusing driving and driven sides: clear rule about who calls whom
+6. Skipping composition root: all wiring happens in one place
+7. Applying hexagonal to simple CRUD: match complexity to domain complexity
+
+## REFERENCES
+
+### Primary Sources
+- [Alistair Cockburn — Hexagonal Architecture (2005)](https://alistair.cockburn.us/hexagonal-architecture) — original definition
+- Alistair Cockburn & Juan Manuel Garrido de Paz, "Hexagonal Architecture Explained" (2024, book) — definitive reference
+- [Interview with Alistair Cockburn](https://jmgarridopaz.github.io/content/interviewalistair.html) — origin story
+
+### Architecture Guides
+- [AWS — Hexagonal Architecture Pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/hexagonal-architecture.html) — official AWS guidance with Lambda example
+- [HappyCoders — Hexagonal Architecture](https://www.happycoders.eu/software-craftsmanship/hexagonal-architecture/) — comprehensive overview with comparisons
+- [Scalastic — Hexagonal Architecture](https://scalastic.io/en/hexagonal-architecture/) — kernel, ports, adapters explained
+- [Code Soapbox — Ports & Adapters Explained](https://codesoapbox.dev/ports-adapters-aka-hexagonal-architecture-explained/) — practical guide
+
+### Comparisons
+- [CCD Akademie — Clean vs Onion vs Hexagonal](https://ccd-akademie.de/en/clean-architecture-vs-onion-architecture-vs-hexagonal-architecture/)
+- [Dev.to — Hexagonal vs Clean vs Onion 2026](https://dev.to/dev_tips/hexagonal-vs-clean-vs-onion-which-one-actually-survives-your-app-in-2026-273f)
+- [Thoughtworks — Demystifying Architecture Patterns](https://www.thoughtworks.com/insights/blog/architecture/demystify-software-architecture-patterns)
+
+### Implementation Examples
+- [Go RESTful API Hexagonal](https://dev.to/bagashiz/building-restful-api-with-hexagonal-architecture-in-go-1mij) — Go + Gin project structure
+- [Go Project Layout](https://samsm.ch/go-project-layout/) — practical Go hexagonal layout
+- [domain-driven-hexagon (TypeScript)](https://github.com/Sairyss/domain-driven-hexagon) — 12k+ star reference
+- [ByteHide — C# Hexagonal 2024](https://dev.to/bytehide/hexagonal-architectural-pattern-in-c-full-guide-2024-3fhp)
+
+### Testing
+- [Hexagonal Architecture Testing](https://tsukiyo.io/posts/hexagonal-architecture-in-practice-testing/) — testing strategy per layer
+- [QWAN — Test Architecture](https://www.qwan.eu/2020/09/17/test-architecture.html) — hexagonal lens for test design

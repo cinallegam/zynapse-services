@@ -1,0 +1,670 @@
+{
+  "source": "research__golang-core-foundation-advanced-concepts.txt",
+  "extracted_at": "2026-03-03T12:00:00Z",
+  "entities": [
+    {
+      "name": "Go",
+      "type": "Technology",
+      "description": "Statically typed, compiled programming language designed at Google by Robert Griesemer, Rob Pike, and Ken Thompson. Emphasizes simplicity, reliability, efficiency, and concurrent programming."
+    },
+    {
+      "name": "Goroutine",
+      "type": "Concept",
+      "description": "Lightweight user-space thread managed by the Go runtime, starting at 2KB stack (vs 1MB OS threads), dynamically growing to 1GB. Created with the go keyword."
+    },
+    {
+      "name": "Channel",
+      "type": "Concept",
+      "description": "Typed conduit for goroutine communication. Unbuffered channels synchronize send/receive; buffered channels allow async up to capacity. Uses hchan struct with circular buffer internally."
+    },
+    {
+      "name": "GMP Scheduler",
+      "type": "Concept",
+      "description": "Go runtime scheduler with three components: G (goroutine), M (OS thread), P (logical processor with local run queue of 256 goroutines). Features work stealing and preemptive scheduling."
+    },
+    {
+      "name": "Interface",
+      "type": "Concept",
+      "description": "Go type specifying a method set. Types satisfy interfaces implicitly (structural typing). Two-word value: (type pointer, data pointer). Small interfaces preferred."
+    },
+    {
+      "name": "Struct",
+      "type": "Concept",
+      "description": "Named collection of typed fields; Go's primary custom data type. Value type supporting methods via receivers, embedding for composition, and struct tags for metadata."
+    },
+    {
+      "name": "Slice",
+      "type": "Concept",
+      "description": "Dynamic-length reference to underlying array with three-component header (pointer, length, capacity). Go's workhorse collection type, grown via append()."
+    },
+    {
+      "name": "Map",
+      "type": "Concept",
+      "description": "Hash table with O(1) average lookup. Keys must be comparable. Not safe for concurrent access. Iteration order randomized by design."
+    },
+    {
+      "name": "Error Handling",
+      "type": "Pattern",
+      "description": "Go uses explicit error returns (result, error) instead of exceptions. errors.Is/As for inspection, fmt.Errorf with %w for wrapping. Sentinel errors for known conditions."
+    },
+    {
+      "name": "Generics",
+      "type": "Concept",
+      "description": "Type parameters introduced in Go 1.18 for writing functions and types parameterized over types. Constraints (any, comparable, ~T) restrict allowed types. No type erasure."
+    },
+    {
+      "name": "Type Constraint",
+      "type": "Concept",
+      "description": "Interface that restricts which types can be used as type arguments in generics: any (no restriction), comparable (== and !=), ~T (underlying type), custom constraint interfaces."
+    },
+    {
+      "name": "Tri-Color Garbage Collector",
+      "type": "Concept",
+      "description": "Concurrent GC classifying objects as white (unreachable), grey (discovered), black (fully scanned). Uses hybrid write barrier. STW pauses typically under 100μs."
+    },
+    {
+      "name": "Escape Analysis",
+      "type": "Concept",
+      "description": "Compile-time analysis determining stack vs heap allocation. Stack: ~0.26ns; heap: ~10.55ns (40x overhead). Triggered by returning pointers, closures, interface conversions."
+    },
+    {
+      "name": "Context",
+      "type": "Concept",
+      "description": "context.Context carries deadlines, cancellation signals, and request-scoped values across API boundaries. WithCancel, WithTimeout, WithDeadline, WithValue. Thread-safe."
+    },
+    {
+      "name": "Defer",
+      "type": "Concept",
+      "description": "Statement that schedules a function call to run when the enclosing function returns. Executes in LIFO order. Arguments evaluated at defer time. Used for cleanup."
+    },
+    {
+      "name": "Embedding",
+      "type": "Pattern",
+      "description": "Struct embedding promotes methods of embedded types to the outer type, providing composition-based code reuse without inheritance. Multiple embedding supported."
+    },
+    {
+      "name": "Structural Typing",
+      "type": "Concept",
+      "description": "Go's type system where types satisfy interfaces implicitly by implementing all required methods — no explicit 'implements' keyword needed."
+    },
+    {
+      "name": "Work Stealing",
+      "type": "Concept",
+      "description": "GMP scheduler mechanism where a P with empty local run queue steals half the goroutines from another P's queue. Checks global queue every 61 ticks."
+    },
+    {
+      "name": "Preemptive Scheduling",
+      "type": "Concept",
+      "description": "Since Go 1.14, asynchronous preemption via SIGURG signals interrupts goroutines after ~10ms time slice, preventing starvation. Refined in Go 1.24."
+    },
+    {
+      "name": "Network Poller",
+      "type": "Concept",
+      "description": "Go runtime component integrating with epoll/kqueue for async I/O. Parks goroutines waiting on I/O without consuming an M thread."
+    },
+    {
+      "name": "Select Statement",
+      "type": "Concept",
+      "description": "Go statement that waits on multiple channel operations. Random selection if multiple cases ready. Default case enables non-blocking operation."
+    },
+    {
+      "name": "sync.Mutex",
+      "type": "Concept",
+      "description": "Mutual exclusion lock from sync package for protecting critical sections. sync.RWMutex allows multiple concurrent readers or exclusive writer."
+    },
+    {
+      "name": "sync.WaitGroup",
+      "type": "Concept",
+      "description": "Synchronization primitive for waiting on a collection of goroutines to finish. Add(n), Done(), Wait() pattern."
+    },
+    {
+      "name": "sync.Pool",
+      "type": "Concept",
+      "description": "Temporary object pool reducing GC pressure by reusing allocated objects. Objects may be reclaimed at any GC cycle."
+    },
+    {
+      "name": "sync.Once",
+      "type": "Concept",
+      "description": "Ensures a function executes exactly once across all goroutines. Common for lazy initialization patterns."
+    },
+    {
+      "name": "sync.Map",
+      "type": "Concept",
+      "description": "Concurrent-safe map optimized for read-heavy workloads with stable keys. Not a general replacement for map + mutex."
+    },
+    {
+      "name": "atomic Package",
+      "type": "Concept",
+      "description": "Lock-free atomic operations on primitive types. Go 1.19+ added typed atomics: atomic.Int64, atomic.Bool, atomic.Pointer[T]."
+    },
+    {
+      "name": "Pipeline Pattern",
+      "type": "Pattern",
+      "description": "Concurrency pattern: chain of goroutines where each stage reads from input channel, processes data, and writes to output channel."
+    },
+    {
+      "name": "Fan-Out Fan-In",
+      "type": "Pattern",
+      "description": "Concurrency pattern: Fan-Out distributes work to multiple goroutines from one channel; Fan-In merges multiple channels into one."
+    },
+    {
+      "name": "Worker Pool",
+      "type": "Pattern",
+      "description": "Concurrency pattern: fixed number of goroutines processing jobs from a shared channel, providing bounded concurrency."
+    },
+    {
+      "name": "errgroup",
+      "type": "Technology",
+      "description": "golang.org/x/sync/errgroup provides goroutine group with error collection, automatic context cancellation on error, and SetLimit(n) for bounded concurrency."
+    },
+    {
+      "name": "Reflection",
+      "type": "Concept",
+      "description": "reflect package enables runtime type inspection via TypeOf/ValueOf. Rob Pike's three laws govern usage. 10-100x slower than direct code."
+    },
+    {
+      "name": "unsafe Package",
+      "type": "Concept",
+      "description": "Provides type system escape hatches: unsafe.Pointer, uintptr, Sizeof, Alignof, Offsetof. Six valid conversion patterns. Can break across Go versions."
+    },
+    {
+      "name": "Code Generation",
+      "type": "Pattern",
+      "description": "//go:generate directive runs arbitrary tools (stringer, mockgen, sqlc, protoc-gen-go) at development time. Output committed to version control."
+    },
+    {
+      "name": "go:embed",
+      "type": "Concept",
+      "description": "Go 1.16+ directive embedding files/directories into Go binary at compile time via embed.FS, string, or []byte. Read-only access."
+    },
+    {
+      "name": "GOGC",
+      "type": "Concept",
+      "description": "GC tuning parameter controlling heap growth trigger. Default GOGC=100 means GC triggers when heap doubles. Uber saved tens of thousands of cores with dynamic tuning."
+    },
+    {
+      "name": "GOMEMLIMIT",
+      "type": "Concept",
+      "description": "Go 1.19+ soft memory limit for total heap size. Essential for containerized environments. Can combine GOGC=off + GOMEMLIMIT for maximum efficiency."
+    },
+    {
+      "name": "Green Tea GC",
+      "type": "Concept",
+      "description": "Go 1.25 garbage collector operating at span level rather than individual objects. Reduced synchronization overhead and more consistent latency."
+    },
+    {
+      "name": "Write Barrier",
+      "type": "Concept",
+      "description": "Mechanism tracking pointer mutations during concurrent GC marking. Hybrid write barrier (Dijkstra + Yuasa) since Go 1.8 ensures correctness."
+    },
+    {
+      "name": "Memory Allocator",
+      "type": "Concept",
+      "description": "TCMalloc-inspired allocator with three levels: per-P mcache (no locking), mcentral (shared by size class), mheap (global). Size classes: tiny/small/large."
+    },
+    {
+      "name": "Inlining",
+      "type": "Concept",
+      "description": "Compiler optimization replacing function calls with function body. Eliminates call overhead, enables further optimizations. Check with -gcflags=\"-m\"."
+    },
+    {
+      "name": "Bounds Check Elimination",
+      "type": "Concept",
+      "description": "Compiler optimization proving array/slice access is within bounds, eliminating runtime checks. Significant speedup in tight loops."
+    },
+    {
+      "name": "PGO",
+      "type": "Concept",
+      "description": "Profile-Guided Optimization (Go 1.21+). Feeds runtime profile data to compiler for better inlining/optimization decisions. Typically 2-7% improvement."
+    },
+    {
+      "name": "SSA Backend",
+      "type": "Concept",
+      "description": "Static Single Assignment compiler backend since Go 1.7. Enables constant propagation, value numbering, dead store elimination, and platform-specific optimizations."
+    },
+    {
+      "name": "pprof",
+      "type": "Technology",
+      "description": "Go profiling tool for CPU, memory, goroutine, and block profiling. Available as runtime/pprof (programmatic) or net/http/pprof (HTTP endpoints)."
+    },
+    {
+      "name": "Race Detector",
+      "type": "Technology",
+      "description": "Built-in data race detector enabled with go test -race. Uses ThreadSanitizer (TSan) to detect concurrent unsynchronized memory access."
+    },
+    {
+      "name": "golangci-lint",
+      "type": "Technology",
+      "description": "Meta-linter aggregating 100+ linters (staticcheck, errcheck, gosec, gocritic, revive). Fast parallel execution with caching. Configured via .golangci.yml."
+    },
+    {
+      "name": "go vet",
+      "type": "Technology",
+      "description": "Built-in static analysis tool detecting suspicious constructs: printf format mismatches, unreachable code, shadowed variables, lock copies."
+    },
+    {
+      "name": "staticcheck",
+      "type": "Technology",
+      "description": "Advanced Hoare-style static analysis detecting deprecated API usage, inefficient code, and common bugs. Included in golangci-lint."
+    },
+    {
+      "name": "testify",
+      "type": "Technology",
+      "description": "Most popular Go testing library (v1.8.3) providing assert, require, mock, and suite packages. Plays nicely with standard library."
+    },
+    {
+      "name": "Table-Driven Tests",
+      "type": "Pattern",
+      "description": "Idiomatic Go testing pattern using struct slices and t.Run subtests for systematic coverage of multiple test cases in a single test function."
+    },
+    {
+      "name": "Functional Options",
+      "type": "Pattern",
+      "description": "Constructor pattern using variadic Option functions for configurable types with sensible defaults. E.g., NewServer(WithPort(8080), WithTimeout(30))."
+    },
+    {
+      "name": "Accept Interfaces Return Structs",
+      "type": "Pattern",
+      "description": "Idiomatic Go guideline: function parameters should be interfaces for flexibility; return concrete struct types for discoverability."
+    },
+    {
+      "name": "Go Modules",
+      "type": "Concept",
+      "description": "Dependency management via go.mod/go.sum using Minimum Version Selection (MVS) for reproducible builds. Semantic import versioning for v2+."
+    },
+    {
+      "name": "GOMAXPROCS",
+      "type": "Concept",
+      "description": "Controls number of P (logical processors) in GMP scheduler. Defaults to number of CPU cores. Does NOT limit number of OS threads (Ms)."
+    },
+    {
+      "name": "Struct Tags",
+      "type": "Concept",
+      "description": "Metadata annotations on struct fields (e.g., `json:\"name\"` `db:\"user_name\"`). Accessed via reflection. Used by encoding, database, and validation libraries."
+    },
+    {
+      "name": "Rob Pike",
+      "type": "Person",
+      "description": "Co-creator of Go, author of Go Proverbs. Coined 'Do not communicate by sharing memory; share memory by communicating' and the three laws of reflection."
+    },
+    {
+      "name": "Robert Griesemer",
+      "type": "Person",
+      "description": "Co-creator of Go at Google. Led the design of Go's generics/type parameters system introduced in Go 1.18."
+    },
+    {
+      "name": "Ken Thompson",
+      "type": "Person",
+      "description": "Co-creator of Go and co-creator of Unix. Brought deep systems programming experience to Go's design."
+    },
+    {
+      "name": "Google",
+      "type": "Organization",
+      "description": "Company where Go was designed and developed. Continues to maintain Go as an open-source project."
+    },
+    {
+      "name": "Go Proverbs",
+      "type": "Concept",
+      "description": "Collection of design principles by Rob Pike capturing Go's philosophy: 'Clear is better than clever', 'Errors are values', 'Don't panic', etc."
+    },
+    {
+      "name": "Weak References",
+      "type": "Concept",
+      "description": "Go 1.24 weak package enables references that don't prevent GC collection. Useful for caches and deduplication maps."
+    },
+    {
+      "name": "govulncheck",
+      "type": "Technology",
+      "description": "Official Go vulnerability scanner checking dependencies against Go vulnerability database. Only reports vulnerabilities in code actually called."
+    },
+    {
+      "name": "delve",
+      "type": "Technology",
+      "description": "Go-aware debugger (dlv) supporting goroutines, channels, and interfaces. Primary debugger for Go development."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go",
+      "target": "Goroutine",
+      "relation": "contains",
+      "description": "Goroutines are Go's fundamental concurrency primitive, managed by the runtime."
+    },
+    {
+      "source": "Go",
+      "target": "Channel",
+      "relation": "contains",
+      "description": "Channels are Go's built-in typed communication mechanism between goroutines."
+    },
+    {
+      "source": "Go",
+      "target": "Interface",
+      "relation": "contains",
+      "description": "Interfaces are Go's primary abstraction mechanism using structural typing."
+    },
+    {
+      "source": "Go",
+      "target": "Struct",
+      "relation": "contains",
+      "description": "Structs are Go's primary custom data type for modeling domain objects."
+    },
+    {
+      "source": "Go",
+      "target": "Generics",
+      "relation": "contains",
+      "description": "Generics (type parameters) were added in Go 1.18 as the biggest language change since 1.0."
+    },
+    {
+      "source": "Goroutine",
+      "target": "GMP Scheduler",
+      "relation": "depends_on",
+      "description": "Goroutines are scheduled onto OS threads by the GMP Scheduler."
+    },
+    {
+      "source": "GMP Scheduler",
+      "target": "Work Stealing",
+      "relation": "uses",
+      "description": "The GMP Scheduler uses work stealing to balance goroutine load across logical processors."
+    },
+    {
+      "source": "GMP Scheduler",
+      "target": "Preemptive Scheduling",
+      "relation": "uses",
+      "description": "Since Go 1.14, the scheduler uses asynchronous preemption (~10ms timeslice) to prevent goroutine starvation."
+    },
+    {
+      "source": "GMP Scheduler",
+      "target": "GOMAXPROCS",
+      "relation": "depends_on",
+      "description": "GOMAXPROCS controls the number of P (logical processors) available to the scheduler."
+    },
+    {
+      "source": "GMP Scheduler",
+      "target": "Network Poller",
+      "relation": "uses",
+      "description": "The scheduler integrates with the network poller (epoll/kqueue) for efficient async I/O."
+    },
+    {
+      "source": "Channel",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "Channels enable safe communication between goroutines without shared memory."
+    },
+    {
+      "source": "Channel",
+      "target": "Select Statement",
+      "relation": "enables",
+      "description": "The select statement multiplexes across multiple channel operations."
+    },
+    {
+      "source": "Interface",
+      "target": "Structural Typing",
+      "relation": "uses",
+      "description": "Go interfaces use structural typing — types satisfy interfaces implicitly by implementing methods."
+    },
+    {
+      "source": "Struct",
+      "target": "Embedding",
+      "relation": "uses",
+      "description": "Structs use embedding for composition-based code reuse, promoting methods of embedded types."
+    },
+    {
+      "source": "Struct",
+      "target": "Struct Tags",
+      "relation": "contains",
+      "description": "Struct tags provide metadata annotations accessed via reflection for encoding, database, and validation."
+    },
+    {
+      "source": "Generics",
+      "target": "Type Constraint",
+      "relation": "uses",
+      "description": "Generics use type constraints (any, comparable, ~T, custom interfaces) to restrict allowed type arguments."
+    },
+    {
+      "source": "Generics",
+      "target": "Reflection",
+      "relation": "extends",
+      "description": "Generics provide compile-time type safety that was previously only achievable via reflection, with 10-100x better performance."
+    },
+    {
+      "source": "Error Handling",
+      "target": "Defer",
+      "relation": "uses",
+      "description": "Defer is used with error handling for guaranteed cleanup (e.g., defer f.Close()) regardless of return path."
+    },
+    {
+      "source": "Tri-Color Garbage Collector",
+      "target": "Write Barrier",
+      "relation": "uses",
+      "description": "The GC uses hybrid write barrier (Dijkstra + Yuasa) for concurrent correctness during marking."
+    },
+    {
+      "source": "Tri-Color Garbage Collector",
+      "target": "GOGC",
+      "relation": "depends_on",
+      "description": "GOGC controls GC trigger frequency based on heap growth percentage since last collection."
+    },
+    {
+      "source": "Tri-Color Garbage Collector",
+      "target": "GOMEMLIMIT",
+      "relation": "depends_on",
+      "description": "GOMEMLIMIT provides soft memory cap, essential for containerized environments to prevent OOM."
+    },
+    {
+      "source": "Green Tea GC",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "extends",
+      "description": "Green Tea GC (Go 1.25) evolves tri-color to span-level collection for reduced synchronization and better latency."
+    },
+    {
+      "source": "Escape Analysis",
+      "target": "Memory Allocator",
+      "relation": "enables",
+      "description": "Escape analysis determines whether the allocator places variables on stack (fast) or heap (GC-managed)."
+    },
+    {
+      "source": "Memory Allocator",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "enables",
+      "description": "The memory allocator manages heap spans that the GC scans and reclaims."
+    },
+    {
+      "source": "sync.Pool",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "enables",
+      "description": "sync.Pool reduces GC pressure by reusing temporary objects instead of allocating new ones."
+    },
+    {
+      "source": "Inlining",
+      "target": "Escape Analysis",
+      "relation": "enables",
+      "description": "Inlining enables better escape analysis by expanding function bodies at call sites."
+    },
+    {
+      "source": "PGO",
+      "target": "Inlining",
+      "relation": "enables",
+      "description": "PGO feeds runtime profiles to the compiler for better inlining decisions, yielding 2-7% improvement."
+    },
+    {
+      "source": "SSA Backend",
+      "target": "Bounds Check Elimination",
+      "relation": "enables",
+      "description": "The SSA backend enables bounds check elimination through static analysis of array/slice access."
+    },
+    {
+      "source": "Context",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "Context propagates cancellation and timeouts through goroutine call chains."
+    },
+    {
+      "source": "errgroup",
+      "target": "Context",
+      "relation": "uses",
+      "description": "errgroup provides automatic context cancellation when any goroutine in the group returns an error."
+    },
+    {
+      "source": "errgroup",
+      "target": "sync.WaitGroup",
+      "relation": "extends",
+      "description": "errgroup extends WaitGroup-like semantics with error collection and bounded concurrency."
+    },
+    {
+      "source": "Pipeline Pattern",
+      "target": "Channel",
+      "relation": "uses",
+      "description": "Pipeline pattern chains goroutines via channels where each stage reads, processes, and writes."
+    },
+    {
+      "source": "Fan-Out Fan-In",
+      "target": "Channel",
+      "relation": "uses",
+      "description": "Fan-out/fan-in distributes work across goroutines and merges results via channels."
+    },
+    {
+      "source": "Worker Pool",
+      "target": "Channel",
+      "relation": "uses",
+      "description": "Worker pool pattern uses shared channel for job distribution to fixed goroutine count."
+    },
+    {
+      "source": "pprof",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "enables",
+      "description": "pprof heap profiles reveal GC pressure and help optimize allocation patterns."
+    },
+    {
+      "source": "Race Detector",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "Race detector (go test -race) detects concurrent unsynchronized memory access between goroutines."
+    },
+    {
+      "source": "golangci-lint",
+      "target": "staticcheck",
+      "relation": "contains",
+      "description": "golangci-lint aggregates staticcheck among 100+ linters in a single meta-linter tool."
+    },
+    {
+      "source": "golangci-lint",
+      "target": "go vet",
+      "relation": "contains",
+      "description": "golangci-lint includes go vet checks among its linter suite."
+    },
+    {
+      "source": "Table-Driven Tests",
+      "target": "testify",
+      "relation": "uses",
+      "description": "Table-driven tests commonly use testify assert/require for cleaner test assertions."
+    },
+    {
+      "source": "Functional Options",
+      "target": "Struct",
+      "relation": "implements",
+      "description": "Functional Options pattern configures struct types via variadic Option functions with sensible defaults."
+    },
+    {
+      "source": "Accept Interfaces Return Structs",
+      "target": "Interface",
+      "relation": "uses",
+      "description": "The AIRS pattern takes interface parameters for flexibility and returns concrete structs for discoverability."
+    },
+    {
+      "source": "Go Modules",
+      "target": "Go",
+      "relation": "part_of",
+      "description": "Go Modules provide dependency management via go.mod/go.sum with Minimum Version Selection."
+    },
+    {
+      "source": "unsafe Package",
+      "target": "Reflection",
+      "relation": "extends",
+      "description": "unsafe.Pointer provides lower-level memory access than reflection, bypassing the type system entirely."
+    },
+    {
+      "source": "Code Generation",
+      "target": "Reflection",
+      "relation": "extends",
+      "description": "Code generation via go:generate provides compile-time type safety as an alternative to runtime reflection."
+    },
+    {
+      "source": "Weak References",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "uses",
+      "description": "Go 1.24 weak references enable cache entries that don't prevent GC collection."
+    },
+    {
+      "source": "Rob Pike",
+      "target": "Go",
+      "relation": "creates",
+      "description": "Rob Pike co-created Go at Google and authored the Go Proverbs capturing the language's design philosophy."
+    },
+    {
+      "source": "Robert Griesemer",
+      "target": "Go",
+      "relation": "creates",
+      "description": "Robert Griesemer co-created Go and led the design of the generics/type parameters system."
+    },
+    {
+      "source": "Ken Thompson",
+      "target": "Go",
+      "relation": "creates",
+      "description": "Ken Thompson co-created Go, bringing Unix and systems programming expertise to the design."
+    },
+    {
+      "source": "Google",
+      "target": "Go",
+      "relation": "creates",
+      "description": "Google developed Go as an open-source language starting in 2007, released publicly in 2009."
+    },
+    {
+      "source": "Rob Pike",
+      "target": "Go Proverbs",
+      "relation": "creates",
+      "description": "Rob Pike authored the Go Proverbs capturing the language's design philosophy and idioms."
+    },
+    {
+      "source": "Slice",
+      "target": "Memory Allocator",
+      "relation": "uses",
+      "description": "Slices use the memory allocator for backing array storage; append may trigger new allocation."
+    },
+    {
+      "source": "Map",
+      "target": "sync.Mutex",
+      "relation": "uses",
+      "description": "Maps require external synchronization (sync.Mutex or sync.Map) for concurrent access."
+    },
+    {
+      "source": "sync.Mutex",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "sync.Mutex protects shared state from concurrent goroutine access via mutual exclusion."
+    },
+    {
+      "source": "sync.WaitGroup",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "sync.WaitGroup synchronizes completion of a collection of goroutines."
+    },
+    {
+      "source": "atomic Package",
+      "target": "sync.Mutex",
+      "relation": "extends",
+      "description": "Atomic operations provide lock-free alternatives to mutex for simple counter/flag operations."
+    },
+    {
+      "source": "Go Proverbs",
+      "target": "Channel",
+      "relation": "defines",
+      "description": "'Share memory by communicating' — Go Proverbs establish channels as the preferred coordination mechanism."
+    },
+    {
+      "source": "govulncheck",
+      "target": "Go Modules",
+      "relation": "uses",
+      "description": "govulncheck scans Go module dependencies against the official vulnerability database."
+    }
+  ]
+}

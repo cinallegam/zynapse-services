@@ -1,0 +1,110 @@
+{
+  "source": "research__security-deep-dive__q4.txt",
+  "extracted_at": "2026-03-03T18:00:00Z",
+  "entities": [
+    {
+      "name": "SLSA Framework",
+      "type": "Standard",
+      "description": "Supply-chain Levels for Software Artifacts. 4-level provenance maturity. v1.0 GA Oct 2024."
+    },
+    {
+      "name": "SBOM",
+      "type": "Concept",
+      "description": "Software Bill of Materials. CycloneDX (OWASP) or SPDX (Linux Foundation). Mandated by EO 14028, EU CRA."
+    },
+    {
+      "name": "Sigstore",
+      "type": "Technology",
+      "description": "Cosign + Fulcio (OIDC PKI) + Rekor (transparency log). Keyless signing for supply chain."
+    },
+    {
+      "name": "Cosign",
+      "type": "Technology",
+      "description": "Container image signing/verification. Keyless via OIDC+Fulcio. Part of Sigstore."
+    },
+    {
+      "name": "Syft",
+      "type": "Technology",
+      "description": "SBOM generation tool. CycloneDX and SPDX formats. Anchore."
+    },
+    {
+      "name": "Grype",
+      "type": "Technology",
+      "description": "Container image vulnerability scanner. Open-source. Anchore."
+    },
+    {
+      "name": "HashiCorp Vault",
+      "type": "Technology",
+      "description": "Secrets management. Dynamic secrets, PKI, transit encryption. K8s auth. Industry standard."
+    },
+    {
+      "name": "Secrets Store CSI Driver",
+      "type": "Technology",
+      "description": "Mount external secrets as K8s volumes. Supports Vault, AWS, Azure, GCP."
+    },
+    {
+      "name": "External Secrets Operator",
+      "type": "Technology",
+      "description": "Sync external secrets into K8s Secret objects. Multi-backend support."
+    },
+    {
+      "name": "Pod Security Admission",
+      "type": "Concept",
+      "description": "K8s built-in admission controller. Namespace labels: restricted/baseline/privileged levels."
+    },
+    {
+      "name": "Executive Order 14028",
+      "type": "Standard",
+      "description": "US EO (May 2021). SBOM requirement for federal suppliers. Software supply chain security mandate."
+    },
+    {
+      "name": "EU Cyber Resilience Act",
+      "type": "Standard",
+      "description": "EU regulation (2024). SBOM required for all products sold in EU. Security by design."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "SLSA Framework",
+      "target": "Sigstore",
+      "relation": "uses",
+      "description": "Sigstore provides signing for SLSA provenance attestation."
+    },
+    {
+      "source": "Sigstore",
+      "target": "Cosign",
+      "relation": "contains",
+      "description": "Cosign is Sigstore's signing/verification tool."
+    },
+    {
+      "source": "SBOM",
+      "target": "Syft",
+      "relation": "uses",
+      "description": "Syft generates SBOMs in CycloneDX/SPDX formats."
+    },
+    {
+      "source": "HashiCorp Vault",
+      "target": "Secrets Store CSI Driver",
+      "relation": "uses",
+      "description": "Vault integrates with K8s via CSI Driver."
+    },
+    {
+      "source": "HashiCorp Vault",
+      "target": "External Secrets Operator",
+      "relation": "uses",
+      "description": "ESO syncs Vault secrets into K8s."
+    },
+    {
+      "source": "Executive Order 14028",
+      "target": "SBOM",
+      "relation": "enables",
+      "description": "EO 14028 mandates SBOM for federal software supply chains."
+    },
+    {
+      "source": "EU Cyber Resilience Act",
+      "target": "SBOM",
+      "relation": "enables",
+      "description": "EU CRA mandates SBOM for EU market products."
+    }
+  ]
+}

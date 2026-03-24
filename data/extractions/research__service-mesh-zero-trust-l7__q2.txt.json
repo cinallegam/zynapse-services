@@ -1,0 +1,323 @@
+{
+  "source": "research__service-mesh-zero-trust-l7__q2.txt",
+  "extracted_at": "2026-02-22T17:00:00Z",
+  "entities": [
+    {
+      "name": "Zero Trust",
+      "type": "Concept",
+      "description": "Security model based on 'never trust, always verify' — every service-to-service connection must be authenticated, least privilege enforced, all traffic encrypted even within the cluster, continuous verification via short-lived certificates, and identity-based access decisions rather than network-location-based."
+    },
+    {
+      "name": "SPIFFE",
+      "type": "Standard",
+      "description": "Secure Production Identity Framework For Everyone. A CNCF graduated specification for issuing and managing cryptographic identities for workloads across heterogeneous environments. Defines SPIFFE IDs in the format spiffe://trust-domain/path."
+    },
+    {
+      "name": "SPIFFE ID",
+      "type": "Concept",
+      "description": "A URI-based workload identity in the format spiffe://trust-domain/path (e.g., spiffe://cluster.local/ns/default/sa/my-service). The trust domain uniquely identifies the identity issuer, and the path encodes workload identity (namespace, service account)."
+    },
+    {
+      "name": "SVID",
+      "type": "Concept",
+      "description": "SPIFFE Verifiable Identity Document. A cryptographic document that carries a SPIFFE ID. Comes in two forms: X.509 SVID (certificate with SPIFFE ID in the SAN URI field, used for mTLS) and JWT SVID (JSON Web Token with SPIFFE ID in the sub claim, used for L7 authentication)."
+    },
+    {
+      "name": "X.509 SVID",
+      "type": "Concept",
+      "description": "An X.509 certificate with the SPIFFE ID encoded in the Subject Alternative Name (SAN) URI field. Used for mTLS between services, typically short-lived (1 hour configurable), and does not require DNS names since identity is the SPIFFE URI."
+    },
+    {
+      "name": "JWT SVID",
+      "type": "Concept",
+      "description": "A JSON Web Token with the SPIFFE ID in the 'sub' claim. Used for L7 authentication such as API calls and HTTP headers. Audience-scoped and short-lived."
+    },
+    {
+      "name": "SPIRE",
+      "type": "Technology",
+      "description": "SPIFFE Runtime Environment. A CNCF graduated reference implementation of SPIFFE that handles workload identity bootstrapping, attestation, and SVID issuance. Consists of SPIRE Server, SPIRE Agent, and Workload API."
+    },
+    {
+      "name": "SPIRE Server",
+      "type": "Technology",
+      "description": "Central authority in the SPIRE architecture that signs SVIDs and manages registration entries for workload identities."
+    },
+    {
+      "name": "SPIRE Agent",
+      "type": "Technology",
+      "description": "Node-level daemon in the SPIRE architecture that attests workloads and delivers SVIDs. Starts on a node, attests itself to the SPIRE Server (node attestation), then verifies workload identity using attestors before requesting SVIDs."
+    },
+    {
+      "name": "Workload API",
+      "type": "Concept",
+      "description": "Unix domain socket API exposed by the SPIRE Agent that workloads use to request SVIDs. The primary interface for workloads to obtain their cryptographic identities."
+    },
+    {
+      "name": "Workload Attestation",
+      "type": "Concept",
+      "description": "The process by which SPIRE verifies a workload's identity before issuing an SVID. The SPIRE Agent uses attestors (Kubernetes, AWS/GCP/Azure, Docker, Unix) to verify the workload, then requests a signed SVID from the SPIRE Server."
+    },
+    {
+      "name": "mTLS",
+      "type": "Protocol",
+      "description": "Mutual TLS. Both client and server present certificates (unlike regular TLS where only the server presents). Authenticates both sides of the connection, encrypts all traffic in transit, and prevents eavesdropping, MITM, and impersonation attacks."
+    },
+    {
+      "name": "PeerAuthentication",
+      "type": "Resource",
+      "description": "Istio CRD that configures mTLS modes for service-to-service authentication. Supports STRICT (only mTLS, plaintext rejected), PERMISSIVE (both mTLS and plaintext for migration), DISABLE (no mTLS), and UNSET (inherits from parent scope) modes."
+    },
+    {
+      "name": "PeerAuthentication Scoping",
+      "type": "Concept",
+      "description": "PeerAuthentication policies can be scoped at three levels: mesh-wide (applied to root namespace istio-system), namespace-wide (applied to a specific namespace), or workload-specific (applied to specific pods via selector). The most specific policy wins."
+    },
+    {
+      "name": "AuthorizationPolicy",
+      "type": "Resource",
+      "description": "Istio CRD that enforces L7 zero trust authorization at the application layer. Supports ALLOW, DENY (takes precedence over ALLOW), CUSTOM (delegate to external authorizer like OPA), and AUDIT (log matching requests) actions."
+    },
+    {
+      "name": "Default-Deny Pattern",
+      "type": "Pattern",
+      "description": "A zero trust pattern where an AuthorizationPolicy with an empty spec is applied to deny all traffic by default, then specific ALLOW policies are added for each legitimate communication path."
+    },
+    {
+      "name": "RequestAuthentication",
+      "type": "Resource",
+      "description": "Istio CRD that validates end-user credentials (JWT tokens) at the mesh edge. Validates JWT signature against a JWKS endpoint, extracts claims for use in AuthorizationPolicy conditions, supports multiple issuers (Google, Auth0, Keycloak), and can forward validated tokens or extracted claims to backends."
+    },
+    {
+      "name": "Istiod CA",
+      "type": "Technology",
+      "description": "Istio's built-in Certificate Authority within Istiod that signs workload certificates. Supports custom root CA (plug-in CA), external CAs (cert-manager, Vault, SPIRE), configurable certificate lifetime (default 24 hours), and automatic rotation before expiry."
+    },
+    {
+      "name": "cert-manager",
+      "type": "Technology",
+      "description": "Popular Kubernetes certificate management tool that can act as Istio's CA via the istio-csr component. Integrates with Let's Encrypt, Vault, AWS ACM and manages the full certificate lifecycle (issue, renew, revoke)."
+    },
+    {
+      "name": "istio-csr",
+      "type": "Technology",
+      "description": "A component that enables cert-manager to act as Istio's certificate authority, bridging cert-manager's certificate management capabilities with Istio's workload certificate issuance."
+    },
+    {
+      "name": "Cilium mTLS",
+      "type": "Feature",
+      "description": "Cilium's approach to mutual TLS using WireGuard or IPsec for transparent encryption at L3/L4. Includes SPIFFE integration for identity-based mTLS and eBPF-based mutual authentication at the kernel level, without requiring an Envoy proxy for basic encryption."
+    },
+    {
+      "name": "Envoy Sidecar",
+      "type": "Technology",
+      "description": "Proxy deployed alongside each workload in Istio's sidecar mode. Receives SPIFFE X.509 certificates from Istiod and handles mTLS connection establishment, certificate rotation, and policy enforcement transparently to the application."
+    },
+    {
+      "name": "ztunnel",
+      "type": "Technology",
+      "description": "Node-level proxy in Istio's ambient mode that receives SPIFFE X.509 certificates from Istiod and handles mTLS for workloads without requiring a sidecar proxy."
+    },
+    {
+      "name": "Least Privilege",
+      "type": "Concept",
+      "description": "A Zero Trust principle stating that services should only access what they explicitly need. Implemented in service meshes through fine-grained AuthorizationPolicy rules that restrict access by SPIFFE principal, namespace, HTTP method, path, and conditions."
+    },
+    {
+      "name": "Assume Breach",
+      "type": "Concept",
+      "description": "A Zero Trust principle that assumes the internal network is already compromised. Implemented by encrypting all traffic even within the cluster network using mTLS."
+    },
+    {
+      "name": "Kubernetes Attestor",
+      "type": "Technology",
+      "description": "A SPIRE attestor that verifies pod identity via the Kubernetes API, checking namespace, service account, and labels to establish workload identity."
+    },
+    {
+      "name": "OPA",
+      "type": "Technology",
+      "description": "Open Policy Agent. Can be used as an external authorizer with Istio's AuthorizationPolicy CUSTOM action to delegate authorization decisions to a policy engine."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Zero Trust",
+      "target": "mTLS",
+      "relation": "uses",
+      "description": "Zero Trust networking in service meshes uses mTLS to encrypt all traffic and authenticate both sides of every connection."
+    },
+    {
+      "source": "Zero Trust",
+      "target": "Least Privilege",
+      "relation": "implements",
+      "description": "Zero Trust implements least privilege by ensuring services only access what they explicitly need."
+    },
+    {
+      "source": "Zero Trust",
+      "target": "Assume Breach",
+      "relation": "implements",
+      "description": "Zero Trust implements the assume breach principle by encrypting all traffic even within the cluster."
+    },
+    {
+      "source": "SPIFFE",
+      "target": "SPIFFE ID",
+      "relation": "provides",
+      "description": "SPIFFE defines the SPIFFE ID format (spiffe://trust-domain/path) as the standard workload identity scheme."
+    },
+    {
+      "source": "SPIFFE",
+      "target": "SVID",
+      "relation": "provides",
+      "description": "SPIFFE specifies SVIDs as the cryptographic documents that carry SPIFFE IDs for workload authentication."
+    },
+    {
+      "source": "SVID",
+      "target": "X.509 SVID",
+      "relation": "provides",
+      "description": "SVID comes in the X.509 form as an X.509 certificate with the SPIFFE ID in the SAN URI field, used for mTLS."
+    },
+    {
+      "source": "SVID",
+      "target": "JWT SVID",
+      "relation": "provides",
+      "description": "SVID comes in the JWT form as a JSON Web Token with the SPIFFE ID in the sub claim, used for L7 authentication."
+    },
+    {
+      "source": "SPIRE",
+      "target": "SPIFFE",
+      "relation": "implements",
+      "description": "SPIRE is the CNCF graduated reference implementation of the SPIFFE specification."
+    },
+    {
+      "source": "SPIRE",
+      "target": "SPIRE Server",
+      "relation": "part_of",
+      "description": "The SPIRE Server is the central authority component of SPIRE that signs SVIDs and manages registration entries."
+    },
+    {
+      "source": "SPIRE",
+      "target": "SPIRE Agent",
+      "relation": "part_of",
+      "description": "The SPIRE Agent is the node-level daemon component of SPIRE that attests workloads and delivers SVIDs."
+    },
+    {
+      "source": "SPIRE Agent",
+      "target": "Workload API",
+      "relation": "provides",
+      "description": "The SPIRE Agent exposes the Workload API (a Unix domain socket) for workloads to request SVIDs."
+    },
+    {
+      "source": "SPIRE Agent",
+      "target": "Workload Attestation",
+      "relation": "implements",
+      "description": "The SPIRE Agent performs workload attestation using attestors to verify workload identity before issuing SVIDs."
+    },
+    {
+      "source": "Workload Attestation",
+      "target": "Kubernetes Attestor",
+      "relation": "uses",
+      "description": "Workload attestation can use the Kubernetes attestor to verify pod identity via namespace, service account, and labels."
+    },
+    {
+      "source": "SPIRE Agent",
+      "target": "SPIRE Server",
+      "relation": "uses",
+      "description": "The SPIRE Agent attests itself to the SPIRE Server (node attestation) and requests signed SVIDs on behalf of workloads."
+    },
+    {
+      "source": "X.509 SVID",
+      "target": "mTLS",
+      "relation": "enables",
+      "description": "X.509 SVIDs provide the certificates needed for mTLS connections between services."
+    },
+    {
+      "source": "PeerAuthentication",
+      "target": "mTLS",
+      "relation": "configures",
+      "description": "PeerAuthentication is the Istio CRD that configures mTLS modes (STRICT, PERMISSIVE, DISABLE, UNSET) for service-to-service authentication."
+    },
+    {
+      "source": "PeerAuthentication",
+      "target": "PeerAuthentication Scoping",
+      "relation": "uses",
+      "description": "PeerAuthentication policies use scoping rules (mesh-wide, namespace-wide, workload-specific) with the most specific policy winning."
+    },
+    {
+      "source": "AuthorizationPolicy",
+      "target": "Zero Trust",
+      "relation": "implements",
+      "description": "AuthorizationPolicy implements Zero Trust at the application layer by enforcing L7 authorization with ALLOW, DENY, CUSTOM, and AUDIT actions."
+    },
+    {
+      "source": "AuthorizationPolicy",
+      "target": "SPIFFE ID",
+      "relation": "uses",
+      "description": "AuthorizationPolicy uses SPIFFE IDs as principals for source matching (e.g., cluster.local/ns/frontend/sa/frontend-sa)."
+    },
+    {
+      "source": "Default-Deny Pattern",
+      "target": "AuthorizationPolicy",
+      "relation": "uses",
+      "description": "The Default-Deny Pattern uses an empty-spec AuthorizationPolicy to deny all traffic, then adds specific ALLOW policies for legitimate paths."
+    },
+    {
+      "source": "Default-Deny Pattern",
+      "target": "Zero Trust",
+      "relation": "implements",
+      "description": "The Default-Deny Pattern implements Zero Trust by denying all traffic by default and requiring explicit authorization for each communication path."
+    },
+    {
+      "source": "RequestAuthentication",
+      "target": "AuthorizationPolicy",
+      "relation": "enables",
+      "description": "RequestAuthentication validates JWT tokens and extracts claims that can then be used as conditions in AuthorizationPolicy rules."
+    },
+    {
+      "source": "Istiod CA",
+      "target": "X.509 SVID",
+      "relation": "provides",
+      "description": "Istiod CA signs and issues SPIFFE X.509 certificates to Envoy sidecars and ztunnels with automatic rotation (default 24 hours)."
+    },
+    {
+      "source": "Istiod CA",
+      "target": "Envoy Sidecar",
+      "relation": "provides",
+      "description": "Istiod CA issues SPIFFE X.509 certificates to each Envoy sidecar for transparent mTLS."
+    },
+    {
+      "source": "Istiod CA",
+      "target": "ztunnel",
+      "relation": "provides",
+      "description": "Istiod CA issues SPIFFE X.509 certificates to ztunnel proxies in ambient mode."
+    },
+    {
+      "source": "cert-manager",
+      "target": "Istiod CA",
+      "relation": "alternative_to",
+      "description": "cert-manager can act as an alternative to Istiod's built-in CA via the istio-csr component."
+    },
+    {
+      "source": "cert-manager",
+      "target": "istio-csr",
+      "relation": "uses",
+      "description": "cert-manager uses the istio-csr component to integrate with Istio's certificate issuance workflow."
+    },
+    {
+      "source": "Cilium mTLS",
+      "target": "mTLS",
+      "relation": "implements",
+      "description": "Cilium implements mTLS using WireGuard or IPsec for transparent encryption at L3/L4 with eBPF-based mutual authentication at the kernel level."
+    },
+    {
+      "source": "Cilium mTLS",
+      "target": "SPIFFE",
+      "relation": "uses",
+      "description": "Cilium mTLS integrates with SPIFFE for identity-based mutual authentication."
+    },
+    {
+      "source": "AuthorizationPolicy",
+      "target": "OPA",
+      "relation": "uses",
+      "description": "AuthorizationPolicy's CUSTOM action can delegate authorization decisions to OPA as an external authorizer."
+    }
+  ]
+}

@@ -1,0 +1,217 @@
+{
+  "source": "research__go-fiber-deep-dive__q3.txt",
+  "extracted_at": "2026-03-03T14:00:00Z",
+  "entities": [
+    {
+      "name": "BasicAuth Middleware",
+      "type": "Concept",
+      "description": "HTTP basic authentication with 401 responses. v3 requires hashed passwords and stricter header validation."
+    },
+    {
+      "name": "CORS Middleware",
+      "type": "Concept",
+      "description": "Cross-origin resource sharing. v3 uses []string for AllowOrigins (was comma-separated). Supports AllowPrivateNetwork."
+    },
+    {
+      "name": "CSRF Middleware",
+      "type": "Concept",
+      "description": "Cross-site request forgery protection via token validation for form submissions."
+    },
+    {
+      "name": "Helmet Middleware",
+      "type": "Concept",
+      "description": "Security headers: X-Content-Type-Options, X-Frame-Options, Content-Security-Policy."
+    },
+    {
+      "name": "KeyAuth Middleware",
+      "type": "Concept",
+      "description": "API key authentication via header, query, cookie, or form extraction."
+    },
+    {
+      "name": "EncryptCookie Middleware",
+      "type": "Concept",
+      "description": "Encrypts cookie values for secure client-side storage."
+    },
+    {
+      "name": "Cache Middleware",
+      "type": "Concept",
+      "description": "Response caching with configurable TTL. v3: Cache-Control headers by default, 5-min expiration."
+    },
+    {
+      "name": "Limiter Middleware",
+      "type": "Concept",
+      "description": "Rate limiting with configurable window, max requests, and key extraction function."
+    },
+    {
+      "name": "Session Middleware",
+      "type": "Concept",
+      "description": "Session management with configurable storage backends. v3: IdleTimeout replaces Expiration."
+    },
+    {
+      "name": "Recover Middleware",
+      "type": "Concept",
+      "description": "Catches panics and forwards to ErrorHandler. Must be explicitly added — Fiber doesn't auto-recover."
+    },
+    {
+      "name": "HealthCheck Middleware",
+      "type": "Concept",
+      "description": "Liveness, readiness, and startup probe endpoints for container orchestration."
+    },
+    {
+      "name": "Compress Middleware",
+      "type": "Concept",
+      "description": "Response compression: gzip, deflate, brotli, zstd."
+    },
+    {
+      "name": "Idempotency Middleware",
+      "type": "Concept",
+      "description": "Prevents duplicate request processing for fault-tolerant APIs."
+    },
+    {
+      "name": "Logger Middleware",
+      "type": "Concept",
+      "description": "HTTP request/response logging with customizable format strings."
+    },
+    {
+      "name": "RequestID Middleware",
+      "type": "Concept",
+      "description": "Generates/propagates unique request identifiers. v3: type-safe FromContext() access."
+    },
+    {
+      "name": "Adaptor Middleware",
+      "type": "Concept",
+      "description": "Converts between Fiber and net/http handlers for ecosystem bridging."
+    },
+    {
+      "name": "Type-Safe Context Keys",
+      "type": "Concept",
+      "description": "v3 middleware uses type-safe keys instead of string-based c.Locals(). Each middleware provides dedicated FromContext() functions."
+    },
+    {
+      "name": "fiber-jwt",
+      "type": "Technology",
+      "description": "JWT authentication middleware for Fiber (284 stars)."
+    },
+    {
+      "name": "Casbin",
+      "type": "Technology",
+      "description": "Authorization middleware using Casbin policy engine for Fiber."
+    },
+    {
+      "name": "otelfiber",
+      "type": "Technology",
+      "description": "OpenTelemetry distributed tracing middleware for Fiber."
+    },
+    {
+      "name": "fiberprom",
+      "type": "Technology",
+      "description": "Prometheus metrics exporter middleware for Fiber."
+    },
+    {
+      "name": "fibersentry",
+      "type": "Technology",
+      "description": "Sentry error tracking integration middleware for Fiber."
+    },
+    {
+      "name": "fiberzap",
+      "type": "Technology",
+      "description": "Uber zap structured logging middleware for Fiber."
+    },
+    {
+      "name": "fiberzerolog",
+      "type": "Technology",
+      "description": "zerolog structured logging middleware for Fiber."
+    },
+    {
+      "name": "fiber-storage",
+      "type": "Technology",
+      "description": "Unified storage interface with drivers for Redis, Memcache, MongoDB, PostgreSQL, MySQL, SQLite3, DynamoDB, S3, and more."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "BasicAuth Middleware",
+      "relation": "contains",
+      "description": "BasicAuth is one of 6 security middleware built into Fiber."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "CORS Middleware",
+      "relation": "contains",
+      "description": "CORS handles cross-origin resource sharing configuration."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "CSRF Middleware",
+      "relation": "contains",
+      "description": "CSRF provides request forgery protection via token validation."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Helmet Middleware",
+      "relation": "contains",
+      "description": "Helmet sets security headers on all responses."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Cache Middleware",
+      "relation": "contains",
+      "description": "Cache stores response body/headers with configurable TTL."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Limiter Middleware",
+      "relation": "contains",
+      "description": "Limiter implements rate limiting per client/key."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Session Middleware",
+      "relation": "contains",
+      "description": "Session manages user sessions with pluggable storage backends."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Recover Middleware",
+      "relation": "contains",
+      "description": "Recover catches panics — must be explicitly added first in chain."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "Type-Safe Context Keys",
+      "relation": "contains",
+      "description": "v3 replaces string-based c.Locals() with type-safe middleware context keys."
+    },
+    {
+      "source": "fiber-jwt",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "fiber-jwt adds JWT authentication as community middleware."
+    },
+    {
+      "source": "Casbin",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "Casbin integration provides policy-based authorization for Fiber."
+    },
+    {
+      "source": "otelfiber",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "otelfiber adds OpenTelemetry distributed tracing."
+    },
+    {
+      "source": "fiberprom",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "fiberprom exports Prometheus metrics from Fiber apps."
+    },
+    {
+      "source": "fiber-storage",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "fiber-storage provides unified storage interface for 15+ backends."
+    }
+  ]
+}

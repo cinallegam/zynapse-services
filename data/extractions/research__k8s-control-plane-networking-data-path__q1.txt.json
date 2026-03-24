@@ -1,0 +1,274 @@
+{
+  "source": "research__k8s-control-plane-networking-data-path__q1.txt",
+  "extracted_at": "2026-02-22T22:35:00Z",
+  "entities": [
+    {
+      "name": "Kubernetes Control Plane",
+      "type": "Concept",
+      "description": "The set of core components (API server, etcd, scheduler, controller manager) that manage cluster state and orchestration. Uses a hub-and-spoke architecture with the API server as the central hub."
+    },
+    {
+      "name": "kube-apiserver",
+      "type": "Technology",
+      "description": "Central gateway and REST frontend for the entire Kubernetes cluster. Exposes the Kubernetes API over HTTPS on port 443 and is the only component with direct etcd read/write access."
+    },
+    {
+      "name": "etcd",
+      "type": "Technology",
+      "description": "Consistent, highly-available key-value store that persists all Kubernetes cluster state including pods, services, secrets, and configmaps. Uses Raft consensus for distributed consistency."
+    },
+    {
+      "name": "kube-scheduler",
+      "type": "Technology",
+      "description": "Control plane component that watches for unscheduled Pods via the API server and selects optimal nodes based on resource requirements, affinity rules, and taints/tolerations."
+    },
+    {
+      "name": "kube-controller-manager",
+      "type": "Technology",
+      "description": "Control plane component that runs controller loops (ReplicaSet, Deployment, Node controllers) to detect and correct drift between desired and actual cluster state through reconciliation."
+    },
+    {
+      "name": "Hub-and-Spoke API Pattern",
+      "type": "Pattern",
+      "description": "Architectural pattern in Kubernetes where the API server acts as the central hub and all inter-component communication flows through it, ensuring no component communicates directly with etcd except the API server."
+    },
+    {
+      "name": "Admission Control Pipeline",
+      "type": "Concept",
+      "description": "The API server request processing pipeline consisting of Authentication, Authorization (RBAC), Mutating Admission, Schema Validation, Validating Admission, and etcd Persistence stages."
+    },
+    {
+      "name": "Mutating Admission Controllers",
+      "type": "Concept",
+      "description": "Admission controllers that intercept and modify API requests before persistence, used for injecting defaults, adding labels, and other request mutations."
+    },
+    {
+      "name": "Validating Admission Controllers",
+      "type": "Concept",
+      "description": "Admission controllers that perform final validation before persistence, enforcing policies such as OPA/Gatekeeper rules without modifying the request."
+    },
+    {
+      "name": "RBAC",
+      "type": "Concept",
+      "description": "Role-Based Access Control authorization mechanism in Kubernetes that determines whether an authenticated user or service account can perform a requested action on a resource."
+    },
+    {
+      "name": "Watch Mechanism",
+      "type": "Concept",
+      "description": "API server feature allowing clients to establish long-lived watches on resources and receive real-time change notifications for create, modify, and delete events."
+    },
+    {
+      "name": "Raft Consensus",
+      "type": "Protocol",
+      "description": "Distributed consensus algorithm used by etcd to maintain consistent state across multiple replicas, ensuring data integrity and high availability."
+    },
+    {
+      "name": "TLS Bootstrapping",
+      "type": "Concept",
+      "description": "Process by which a kubelet requests a client certificate from the API server during initial node join using a bootstrap token, then uses the issued certificate for all future authenticated communication."
+    },
+    {
+      "name": "Kubelet",
+      "type": "Technology",
+      "description": "Node-level agent that communicates with the API server over HTTPS port 443, authenticates using client certificates, and listens on port 10250 for API server connections such as log fetching and pod exec."
+    },
+    {
+      "name": "Konnectivity Service",
+      "type": "Technology",
+      "description": "Beta service (since Kubernetes v1.18) that replaces deprecated SSH tunnels for control-plane-to-node communication. Consists of a Konnectivity Server in the control plane and Konnectivity Agents on nodes."
+    },
+    {
+      "name": "Konnectivity Server",
+      "type": "Technology",
+      "description": "Control plane component of the Konnectivity Service that accepts persistent TCP connections from node-side agents to proxy control-plane-to-node traffic."
+    },
+    {
+      "name": "Konnectivity Agent",
+      "type": "Technology",
+      "description": "Node-side component that initiates persistent TCP connections to the Konnectivity Server, eliminating the need for inbound port openings on nodes."
+    },
+    {
+      "name": "Mutual TLS",
+      "type": "Concept",
+      "description": "Two-way TLS authentication used for communication between the API server and etcd, where both parties verify each other's certificates to ensure secure gRPC communication."
+    },
+    {
+      "name": "Certificate Signing Request",
+      "type": "Concept",
+      "description": "Kubernetes resource used during TLS bootstrapping where a kubelet submits a CSR to the API server, which is then approved manually or automatically to issue a client certificate."
+    },
+    {
+      "name": "Reconciliation Loop",
+      "type": "Pattern",
+      "description": "Core pattern in Kubernetes controllers that continuously compares desired state (from API server) with actual state and makes corrections to converge the two."
+    },
+    {
+      "name": "Service Account Token",
+      "type": "Concept",
+      "description": "Authentication credential automatically injected into pods along with the CA certificate, enabling pods to authenticate with the API server via the kubernetes Service in the default namespace."
+    },
+    {
+      "name": "gRPC",
+      "type": "Protocol",
+      "description": "Remote procedure call protocol used for communication between the API server and etcd, secured with mutual TLS on ports 2379 (client) and 2380 (peer)."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Kubernetes Control Plane",
+      "target": "Hub-and-Spoke API Pattern",
+      "relation": "implements",
+      "description": "The Kubernetes control plane uses a hub-and-spoke architecture with the API server as the central hub for all inter-component communication."
+    },
+    {
+      "source": "Kubernetes Control Plane",
+      "target": "kube-apiserver",
+      "relation": "contains",
+      "description": "The API server is a core component of the Kubernetes control plane serving as the central gateway."
+    },
+    {
+      "source": "Kubernetes Control Plane",
+      "target": "etcd",
+      "relation": "contains",
+      "description": "etcd is the backing store component of the control plane that persists all cluster state."
+    },
+    {
+      "source": "Kubernetes Control Plane",
+      "target": "kube-scheduler",
+      "relation": "contains",
+      "description": "The scheduler is a control plane component responsible for assigning pods to nodes."
+    },
+    {
+      "source": "Kubernetes Control Plane",
+      "target": "kube-controller-manager",
+      "relation": "contains",
+      "description": "The controller manager is a control plane component that runs reconciliation loops."
+    },
+    {
+      "source": "kube-apiserver",
+      "target": "etcd",
+      "relation": "uses",
+      "description": "The API server is the only component with direct etcd read/write access, communicating over gRPC with mutual TLS on port 2379."
+    },
+    {
+      "source": "kube-apiserver",
+      "target": "Admission Control Pipeline",
+      "relation": "implements",
+      "description": "The API server processes every request through the admission pipeline: Authentication, Authorization, Mutating Admission, Validation, Validating Admission, and etcd persistence."
+    },
+    {
+      "source": "Admission Control Pipeline",
+      "target": "Mutating Admission Controllers",
+      "relation": "contains",
+      "description": "Mutating admission controllers are a stage in the admission pipeline that can modify requests before schema validation."
+    },
+    {
+      "source": "Admission Control Pipeline",
+      "target": "Validating Admission Controllers",
+      "relation": "contains",
+      "description": "Validating admission controllers are the final validation stage in the admission pipeline before etcd persistence."
+    },
+    {
+      "source": "Admission Control Pipeline",
+      "target": "RBAC",
+      "relation": "contains",
+      "description": "RBAC authorization is the second stage of the admission pipeline, determining if the authenticated user can perform the requested action."
+    },
+    {
+      "source": "kube-apiserver",
+      "target": "Watch Mechanism",
+      "relation": "implements",
+      "description": "The API server supports long-lived watch connections allowing clients to receive real-time resource change notifications."
+    },
+    {
+      "source": "kube-scheduler",
+      "target": "kube-apiserver",
+      "relation": "depends_on",
+      "description": "The scheduler watches for unscheduled pods via the API server and writes scheduling decisions (pod-to-node bindings) back to it."
+    },
+    {
+      "source": "kube-controller-manager",
+      "target": "kube-apiserver",
+      "relation": "depends_on",
+      "description": "Each controller watches cluster state through the API server and makes changes to correct deviations between desired and actual state."
+    },
+    {
+      "source": "kube-controller-manager",
+      "target": "Reconciliation Loop",
+      "relation": "implements",
+      "description": "The controller manager runs reconciliation loops that continuously detect and correct drift between desired and actual cluster state."
+    },
+    {
+      "source": "etcd",
+      "target": "Raft Consensus",
+      "relation": "uses",
+      "description": "etcd uses the Raft consensus algorithm to maintain distributed consistency across its cluster members."
+    },
+    {
+      "source": "kube-apiserver",
+      "target": "Mutual TLS",
+      "relation": "uses",
+      "description": "The API server uses mutual TLS to secure its gRPC communication channel with etcd."
+    },
+    {
+      "source": "etcd",
+      "target": "gRPC",
+      "relation": "uses",
+      "description": "etcd exposes its client API over gRPC on port 2379 and peer communication on port 2380, both secured with mutual TLS."
+    },
+    {
+      "source": "Kubelet",
+      "target": "kube-apiserver",
+      "relation": "depends_on",
+      "description": "Kubelets connect to the API server over HTTPS port 443, authenticating with client certificates obtained through TLS bootstrapping."
+    },
+    {
+      "source": "Kubelet",
+      "target": "TLS Bootstrapping",
+      "relation": "uses",
+      "description": "Kubelets use TLS bootstrapping to request client certificates from the API server during initial node join using a bootstrap token."
+    },
+    {
+      "source": "TLS Bootstrapping",
+      "target": "Certificate Signing Request",
+      "relation": "creates",
+      "description": "During TLS bootstrapping, the kubelet submits a Certificate Signing Request to the API server to obtain a client certificate."
+    },
+    {
+      "source": "Konnectivity Service",
+      "target": "Konnectivity Server",
+      "relation": "contains",
+      "description": "The Konnectivity Service includes a server component running in the control plane that accepts connections from node agents."
+    },
+    {
+      "source": "Konnectivity Service",
+      "target": "Konnectivity Agent",
+      "relation": "contains",
+      "description": "The Konnectivity Service includes agent components on each node that initiate persistent TCP connections to the server."
+    },
+    {
+      "source": "kube-apiserver",
+      "target": "Konnectivity Service",
+      "relation": "uses",
+      "description": "The API server uses the Konnectivity Service to securely proxy control-plane-to-node traffic without requiring inbound port openings on nodes."
+    },
+    {
+      "source": "Service Account Token",
+      "target": "kube-apiserver",
+      "relation": "enables",
+      "description": "Service account tokens are automatically injected into pods to enable authenticated communication with the API server."
+    },
+    {
+      "source": "kube-scheduler",
+      "target": "Watch Mechanism",
+      "relation": "uses",
+      "description": "The scheduler uses the watch mechanism to detect unscheduled pods and react to scheduling events in real time."
+    },
+    {
+      "source": "kube-controller-manager",
+      "target": "Watch Mechanism",
+      "relation": "uses",
+      "description": "Controllers use the watch mechanism to observe cluster state changes and trigger reconciliation loops."
+    }
+  ]
+}

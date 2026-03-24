@@ -1,0 +1,389 @@
+{
+  "source": "research__gateway-api-edge-architecture__q4.txt",
+  "extracted_at": "2026-02-22T18:00:00Z",
+  "entities": [
+    {
+      "name": "HTTPRoute",
+      "type": "Resource",
+      "description": "GA Gateway API resource (since v0.5.0) that defines HTTP routing rules with matches, filters, backendRefs, timeouts, and hostnames; attaches to a Gateway via parentRefs"
+    },
+    {
+      "name": "Gateway API",
+      "type": "Standard",
+      "description": "Kubernetes-native API standard for configuring service networking (ingress, traffic routing, policy attachment) using typed resources like Gateway, HTTPRoute, and policy CRDs"
+    },
+    {
+      "name": "Policy Attachment Model",
+      "type": "Pattern",
+      "description": "Design pattern where policies are separate Kubernetes resources that attach to Gateway API objects (Gateway, HTTPRoute, Service, Namespace) via targetRef, extending functionality without modifying core resources; precedence is route-level > gateway-level > namespace-level"
+    },
+    {
+      "name": "HTTPRoute Matching",
+      "type": "Concept",
+      "description": "Request matching logic in HTTPRoute rules supporting Path (PathPrefix, Exact), Headers (exact, regex), QueryParams (exact), and Method types; multiple conditions within a match use AND logic, multiple matches use OR logic, and multiple rules are evaluated in order with first-match-wins semantics"
+    },
+    {
+      "name": "RequestHeaderModifier",
+      "type": "Feature",
+      "description": "Core HTTPRoute filter that adds, sets, or removes request headers before forwarding to backends"
+    },
+    {
+      "name": "ResponseHeaderModifier",
+      "type": "Feature",
+      "description": "Core HTTPRoute filter that adds, sets, or removes response headers before returning to clients"
+    },
+    {
+      "name": "RequestRedirect",
+      "type": "Feature",
+      "description": "Core HTTPRoute filter that emits an HTTP redirect response (301, 302, etc.) to the client; cannot be combined with URLRewrite in the same rule"
+    },
+    {
+      "name": "URLRewrite",
+      "type": "Feature",
+      "description": "Core HTTPRoute filter that modifies the request hostname and/or path (e.g., ReplacePrefixMatch) before proxying to the backend; cannot be combined with RequestRedirect in the same rule"
+    },
+    {
+      "name": "RequestMirror",
+      "type": "Feature",
+      "description": "Extended HTTPRoute filter that mirrors requests to additional destinations for shadow testing; responses from the mirror are ignored"
+    },
+    {
+      "name": "ExtensionRef",
+      "type": "Feature",
+      "description": "Implementation-specific HTTPRoute filter that references custom filter CRDs (e.g., rate limiting, auth), enabling vendor extensions"
+    },
+    {
+      "name": "HTTPRoute Timeouts",
+      "type": "Feature",
+      "description": "Standard timeout configuration (since v1.2) on HTTPRoute rules with 'request' (overall client request-response) and 'backendRequest' (single gateway-to-backend) fields; zero value disables timeout, non-zero must be >= 1ms"
+    },
+    {
+      "name": "Retries",
+      "type": "Feature",
+      "description": "Experimental resilience feature (since v1.2) with configurable retry count, conditions (5xx, connection errors, refused stream), and per-attempt timeout; part of BackendTrafficPolicy in some implementations"
+    },
+    {
+      "name": "Session Persistence",
+      "type": "Feature",
+      "description": "Experimental feature (since v1.2) providing cookie-based or header-based session affinity to ensure client requests consistently reach the same backend, useful for stateful services"
+    },
+    {
+      "name": "Traffic Splitting",
+      "type": "Pattern",
+      "description": "Core Gateway API capability using weighted backendRefs on HTTPRoute rules to distribute traffic across multiple backend services (e.g., 90/10 canary split)"
+    },
+    {
+      "name": "BackendTLSPolicy",
+      "type": "Resource",
+      "description": "Standard Gateway API policy (GA since v1.4) that configures TLS connections from the gateway to backend services"
+    },
+    {
+      "name": "BackendLBPolicy",
+      "type": "Resource",
+      "description": "Standard Gateway API policy that configures load balancing behavior for backend services"
+    },
+    {
+      "name": "ClientTrafficPolicy",
+      "type": "Resource",
+      "description": "Envoy Gateway CRD that attaches to a Gateway resource to configure client-facing behavior: TLS settings, HTTP/2 settings, connection timeouts, client IP detection, and proxy protocol"
+    },
+    {
+      "name": "BackendTrafficPolicy",
+      "type": "Resource",
+      "description": "Envoy Gateway CRD that attaches to HTTPRoute or Gateway to configure rate limiting (global and local since v1.6), circuit breaking, retries, timeouts, load balancing algorithm, health checking, and TCP keepalive"
+    },
+    {
+      "name": "SecurityPolicy",
+      "type": "Resource",
+      "description": "Envoy Gateway CRD that attaches to HTTPRoute or Gateway to configure CORS, basic auth, OIDC/OAuth 2.0, JWT authentication, API key auth (since v1.3), IP access control, JWT claims-based access control, and external authentication"
+    },
+    {
+      "name": "EnvoyExtensionPolicy",
+      "type": "Resource",
+      "description": "Envoy Gateway CRD for configuring Wasm filters, external processing, and custom Envoy extensions on routes or gateways"
+    },
+    {
+      "name": "EnvoyPatchPolicy",
+      "type": "Resource",
+      "description": "Envoy Gateway CRD that enables direct Envoy configuration patching as an escape hatch for features not yet exposed via higher-level CRDs"
+    },
+    {
+      "name": "Envoy Gateway",
+      "type": "Technology",
+      "description": "Gateway API implementation built on Envoy proxy that provides policy CRDs (ClientTrafficPolicy, BackendTrafficPolicy, SecurityPolicy, EnvoyExtensionPolicy, EnvoyPatchPolicy) for advanced traffic management, security, and extensibility"
+    },
+    {
+      "name": "JWT Authentication",
+      "type": "Pattern",
+      "description": "Authentication pattern at the gateway using SecurityPolicy to validate JWTs via remote JWKS endpoints, supporting issuer, audience validation, and claims-based access control; compatible with providers like Auth0, Keycloak"
+    },
+    {
+      "name": "OIDC Authentication",
+      "type": "Pattern",
+      "description": "Full OAuth 2.0 / OpenID Connect flow at the gateway via Envoy Gateway SecurityPolicy, providing automatic token refresh, session management, and compatibility with Keycloak, Auth0, Google, and Okta"
+    },
+    {
+      "name": "External Auth",
+      "type": "Pattern",
+      "description": "Authentication pattern that delegates authorization decisions to an external service (e.g., OPA) via gRPC or HTTP protocol, supporting request/response metadata forwarding"
+    },
+    {
+      "name": "Global Rate Limiting",
+      "type": "Pattern",
+      "description": "Rate limiting pattern using a centralized rate limit service with shared state across all gateway instances, supporting per-client, per-route, and per-header limits"
+    },
+    {
+      "name": "Local Rate Limiting",
+      "type": "Pattern",
+      "description": "Per-gateway-instance rate limiting using a token bucket algorithm with no shared state; simpler and less precise than global but useful for basic protection"
+    },
+    {
+      "name": "Circuit Breaking",
+      "type": "Feature",
+      "description": "Resilience feature in BackendTrafficPolicy that limits max connections, pending requests, and retries to prevent cascading failures to backend services"
+    },
+    {
+      "name": "Kuadrant",
+      "type": "Technology",
+      "description": "Red Hat project providing multi-cluster Gateway API policy extensions including AuthPolicy, RateLimitPolicy, DNSPolicy, and TLSPolicy"
+    },
+    {
+      "name": "AuthPolicy",
+      "type": "Resource",
+      "description": "Kuadrant CRD for authentication and authorization policy attachment to Gateway API resources in multi-cluster environments"
+    },
+    {
+      "name": "RateLimitPolicy",
+      "type": "Resource",
+      "description": "Kuadrant CRD for distributed rate limiting across multiple clusters via Gateway API policy attachment"
+    },
+    {
+      "name": "DNSPolicy",
+      "type": "Resource",
+      "description": "Kuadrant CRD for DNS management for multi-cluster gateways"
+    },
+    {
+      "name": "TLSPolicy",
+      "type": "Resource",
+      "description": "Kuadrant CRD for certificate management via cert-manager integration for Gateway API resources"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "HTTPRoute",
+      "target": "Gateway API",
+      "relation": "defined_by",
+      "description": "HTTPRoute is a core GA resource defined by the Gateway API standard"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "HTTPRoute Matching",
+      "relation": "uses",
+      "description": "HTTPRoute rules use match specifications (path, headers, queryParams, method) to select requests"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "RequestHeaderModifier",
+      "relation": "uses",
+      "description": "HTTPRoute rules can include RequestHeaderModifier as a core filter"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "ResponseHeaderModifier",
+      "relation": "uses",
+      "description": "HTTPRoute rules can include ResponseHeaderModifier as a core filter"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "RequestRedirect",
+      "relation": "uses",
+      "description": "HTTPRoute rules can include RequestRedirect as a core filter to emit redirect responses"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "URLRewrite",
+      "relation": "uses",
+      "description": "HTTPRoute rules can include URLRewrite as a core filter to modify request path/hostname"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "RequestMirror",
+      "relation": "uses",
+      "description": "HTTPRoute rules can include RequestMirror as an extended filter for shadow testing"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "ExtensionRef",
+      "relation": "uses",
+      "description": "HTTPRoute rules can reference custom filter CRDs via ExtensionRef for implementation-specific behavior"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "HTTPRoute Timeouts",
+      "relation": "configures",
+      "description": "HTTPRoute rules include timeout configuration for request and backendRequest durations"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "Traffic Splitting",
+      "relation": "enables",
+      "description": "HTTPRoute backendRefs with weight fields enable traffic splitting across multiple backends"
+    },
+    {
+      "source": "Gateway API",
+      "target": "Policy Attachment Model",
+      "relation": "defines",
+      "description": "Gateway API defines the policy attachment model for extending functionality via targetRef-based policies"
+    },
+    {
+      "source": "Policy Attachment Model",
+      "target": "BackendTLSPolicy",
+      "relation": "enables",
+      "description": "BackendTLSPolicy uses the policy attachment model to configure backend TLS"
+    },
+    {
+      "source": "Policy Attachment Model",
+      "target": "BackendLBPolicy",
+      "relation": "enables",
+      "description": "BackendLBPolicy uses the policy attachment model to configure load balancing"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "ClientTrafficPolicy",
+      "relation": "defines",
+      "description": "Envoy Gateway defines ClientTrafficPolicy CRD for client-facing configuration"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "BackendTrafficPolicy",
+      "relation": "defines",
+      "description": "Envoy Gateway defines BackendTrafficPolicy CRD for backend traffic management"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "SecurityPolicy",
+      "relation": "defines",
+      "description": "Envoy Gateway defines SecurityPolicy CRD for authentication, authorization, and access control"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "EnvoyExtensionPolicy",
+      "relation": "defines",
+      "description": "Envoy Gateway defines EnvoyExtensionPolicy CRD for Wasm filters and custom extensions"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "EnvoyPatchPolicy",
+      "relation": "defines",
+      "description": "Envoy Gateway defines EnvoyPatchPolicy CRD as an escape hatch for direct Envoy config patching"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Envoy Gateway is an implementation of the Gateway API standard built on Envoy proxy"
+    },
+    {
+      "source": "SecurityPolicy",
+      "target": "JWT Authentication",
+      "relation": "configures",
+      "description": "SecurityPolicy configures JWT authentication with issuer, audience, and remote JWKS validation"
+    },
+    {
+      "source": "SecurityPolicy",
+      "target": "OIDC Authentication",
+      "relation": "configures",
+      "description": "SecurityPolicy configures full OIDC/OAuth 2.0 flow with automatic token refresh and session management"
+    },
+    {
+      "source": "SecurityPolicy",
+      "target": "External Auth",
+      "relation": "configures",
+      "description": "SecurityPolicy configures external authorization via gRPC or HTTP protocol delegation"
+    },
+    {
+      "source": "BackendTrafficPolicy",
+      "target": "Global Rate Limiting",
+      "relation": "configures",
+      "description": "BackendTrafficPolicy configures global rate limiting with centralized state across gateway instances"
+    },
+    {
+      "source": "BackendTrafficPolicy",
+      "target": "Local Rate Limiting",
+      "relation": "configures",
+      "description": "BackendTrafficPolicy configures local per-instance rate limiting using token bucket algorithm"
+    },
+    {
+      "source": "BackendTrafficPolicy",
+      "target": "Circuit Breaking",
+      "relation": "configures",
+      "description": "BackendTrafficPolicy configures circuit breaking with max connections, pending requests, and retry limits"
+    },
+    {
+      "source": "BackendTrafficPolicy",
+      "target": "Retries",
+      "relation": "configures",
+      "description": "BackendTrafficPolicy configures retry count, conditions, and per-try timeout for backend requests"
+    },
+    {
+      "source": "ClientTrafficPolicy",
+      "target": "Policy Attachment Model",
+      "relation": "uses",
+      "description": "ClientTrafficPolicy attaches to Gateway resources via the policy attachment model"
+    },
+    {
+      "source": "BackendTrafficPolicy",
+      "target": "Policy Attachment Model",
+      "relation": "uses",
+      "description": "BackendTrafficPolicy attaches to HTTPRoute or Gateway via the policy attachment model"
+    },
+    {
+      "source": "SecurityPolicy",
+      "target": "Policy Attachment Model",
+      "relation": "uses",
+      "description": "SecurityPolicy attaches to HTTPRoute or Gateway via the policy attachment model"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "AuthPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines AuthPolicy for multi-cluster authentication and authorization"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "RateLimitPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines RateLimitPolicy for distributed rate limiting across clusters"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "DNSPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines DNSPolicy for multi-cluster DNS management"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "TLSPolicy",
+      "relation": "defines",
+      "description": "Kuadrant defines TLSPolicy for certificate management via cert-manager"
+    },
+    {
+      "source": "Kuadrant",
+      "target": "Gateway API",
+      "relation": "extends",
+      "description": "Kuadrant extends Gateway API with multi-cluster policy resources using the policy attachment model"
+    },
+    {
+      "source": "Global Rate Limiting",
+      "target": "Local Rate Limiting",
+      "relation": "combines_with",
+      "description": "Since Envoy Gateway v1.6, global and local rate limiting can run simultaneously — local as first line of defense, global for aggregate limits"
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "Session Persistence",
+      "relation": "enables",
+      "description": "HTTPRoute supports experimental session persistence via cookie-based or header-based affinity"
+    }
+  ]
+}

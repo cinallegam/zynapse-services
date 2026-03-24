@@ -1,0 +1,84 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Microservices & Cloud Native
+SUB-QUESTION: What are the key cloud-native technologies and the CNCF landscape (Kubernetes, containers, serverless, service mesh, eBPF)?
+PROCESSED: 2026-03-03T17:00:00Z
+============================================================
+
+## CNCF (Cloud Native Computing Foundation) Landscape
+
+### Overview
+- Over 150 projects under CNCF umbrella as of 2025
+- Cloud native adoption at 89% among surveyed organizations (CNCF 2024 survey)
+- Kubernetes at 93% adoption (using, piloting, or evaluating); 80% in production (up from 66% in 2023)
+- The landscape categorizes projects into: Provisioning, Runtime, Orchestration, App Definition & Development, Observability & Analysis, Serverless
+
+### Graduated Projects (Mature, Production-Ready)
+- **Kubernetes**: Container orchestration platform. De facto standard. Manages deployment, scaling, networking of containerized workloads. v1.30+ (2025).
+- **Prometheus**: Metrics collection and alerting. Pull-based model. PromQL query language. Time-series database.
+- **Envoy**: High-performance L4/L7 proxy. Data plane for service meshes. xDS API for dynamic configuration.
+- **Istio**: Service mesh. Sidecar (Envoy) and Ambient (sidecarless) modes. mTLS, traffic management, observability. Graduated 2025.
+- **Cilium**: eBPF-based networking, security, and observability for Kubernetes. High-performance, kernel-level. Graduated 2024.
+- **containerd**: Container runtime. Used by Kubernetes (CRI). Lightweight daemon managing container lifecycle.
+- **CoreDNS**: DNS server for service discovery in Kubernetes clusters.
+- **etcd**: Distributed key-value store. Kubernetes control plane backend. Raft consensus.
+- **Flux**: GitOps toolkit for Kubernetes. Continuous delivery.
+- **Argo**: Workflow and GitOps tools for Kubernetes (Argo CD, Argo Workflows, Argo Rollouts, Argo Events).
+- **Helm**: Kubernetes package manager. Charts for templating and versioning.
+- **Harbor**: Container image registry with vulnerability scanning and RBAC.
+- **Jaeger**: Distributed tracing backend. OpenTracing compatible.
+- **Open Policy Agent (OPA)**: Policy-as-code engine. Rego language. Admission control, API authorization.
+- **Vitess**: MySQL-compatible database clustering for horizontal scaling. Born at YouTube.
+- **TiKV**: Distributed transactional key-value database.
+- **Fluentd**: Unified logging layer. Collect, transform, route logs.
+
+### Incubating Projects (Growing Adoption)
+- **OpenTelemetry (OTel)**: Vendor-neutral observability — metrics, logs, traces. SDKs for all major languages. OTLP protocol. Merger of OpenTracing + OpenCensus.
+- **NATS**: Lightweight messaging system. Pub/sub, request/reply, streaming (JetStream).
+- **Dapr**: Distributed application runtime. Sidecar providing building blocks (state, pub/sub, service invocation). Language agnostic.
+- **Knative**: Kubernetes-based serverless platform. Serving (scale-to-zero) and Eventing.
+- **Keda**: Kubernetes Event-Driven Autoscaler. Scale based on external metrics (queue length, etc.).
+- **Backstage**: Internal developer portal. Service catalog, templates, docs. Born at Spotify.
+- **Crossplane**: Infrastructure as code via Kubernetes CRDs. Control plane for cloud resources.
+- **Thanos**: Highly available Prometheus with long-term storage and global querying.
+- **Cortex**: Multi-tenant Prometheus-compatible metrics backend.
+- **Falco**: Runtime security monitoring. Detects anomalous behavior in containers/hosts.
+- **Kyverno**: Kubernetes-native policy management. YAML-based policies (no Rego).
+
+### Service Mesh Evolution (2025)
+- Istio graduated to CNCF in 2025 — milestone for service mesh maturity
+- Adoption declining: 50% (2023) → 42% (2024) due to operational overhead
+- **Ambient Mesh** (Istio): Sidecar-less architecture. Removes per-pod Envoy proxies. Uses ztunnel (L4) + waypoint proxies (L7).
+- **Linkerd**: Lightweight, developer-friendly alternative. Rust-based micro-proxy (linkerd2-proxy). Simpler than Istio.
+- Market consolidating around Istio (enterprise) and Linkerd (simplicity)
+- eBPF-based approaches (Cilium) offering lighter alternatives for networking/observability without explicit mesh
+
+### eBPF in Cloud Native
+- Extended Berkeley Packet Filter — programmable kernel-level technology
+- Run sandboxed programs in Linux kernel without changing kernel source or loading modules
+- **Cilium**: eBPF-based networking, security, load balancing, observability for Kubernetes
+- **Pixie**: eBPF-based observability — zero-instrumentation monitoring
+- **Tetragon**: eBPF-based security observability and runtime enforcement
+- **bpftrace**: High-level tracing language for eBPF
+- Advantages: kernel-level performance, no sidecar overhead, rich observability without instrumentation
+
+### Serverless in Cloud Native
+- **Knative**: Kubernetes-native serverless. Scale-to-zero. Event-driven.
+- **KEDA**: Event-driven autoscaling for Kubernetes workloads
+- **OpenFaaS**: Functions as a Service on Kubernetes
+- Cloud provider offerings: AWS Lambda, Google Cloud Functions, Azure Functions
+- Trend: serverless moving toward containers (AWS Lambda supports container images)
+
+### Container Technologies
+- **containerd**: Industry-standard container runtime (CNCF graduated)
+- **CRI-O**: Lightweight container runtime for Kubernetes (CNCF incubating)
+- **Podman**: Daemonless container engine. Rootless by default. Docker CLI compatible.
+- **BuildKit**: Next-generation container image builder. Parallel builds, caching.
+- **OCI (Open Container Initiative)**: Standards for container formats and runtimes
+
+### References
+- landscape.cncf.io — CNCF Interactive Landscape
+- www.techedubyte.com — CNCF Project Trends 2025
+- cloudnativenow.com — Service Mesh at a Crossroads
+- www.cncf.io/announcements/2025/04/01 — CNCF Research on Cloud Native Adoption
+- www.cncf.io/projects/cilium — Cilium Project

@@ -1,0 +1,226 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Gateway API & Edge Architecture
+SUB-QUESTION: What are the major Gateway API implementations and how do they compare?
+PROCESSED: 2026-02-22
+============================================================
+
+## GATEWAY API IMPLEMENTATIONS
+
+### Conformant Implementations (v1.4.0)
+
+| Implementation | Conformance | Mesh Support | Organization |
+|---|---|---|---|
+| Cilium | v1.4.0 | Gateway + Mesh | Isovalent/Cisco |
+| Envoy Gateway | v1.4.0 (GA) | Gateway | Envoy Proxy |
+| Istio | v1.4.0 (GA) | Gateway + Mesh | Google/Solo.io |
+| kgateway | v1.4.0 (GA) | Gateway | Solo.io |
+| NGINX Gateway Fabric | v1.4.1 | Gateway | F5/NGINX |
+| Traefik Proxy | v1.4.0 (GA) | Gateway | Traefik Labs |
+| Agent Gateway | v1.4.0 | Gateway | Agent |
+| Airlock Microgateway | v1.4.0 | Gateway | Airlock |
+
+### Partially Conformant
+- AWS Load Balancer Controller (v1.3.0)
+- Azure Application Gateway for Containers (v1.2.1)
+- Contour (v1.2.1)
+- Gloo Gateway (v1.1.0)
+- Google Kubernetes Engine (v1.4.0)
+- Kong Kubernetes Ingress Controller (v1.2.1)
+- Gravitee Kubernetes Operator (v1.4.0)
+
+### Conformant Mesh Implementations
+- Cilium (v1.4.0)
+- Istio (v1.4.0)
+- Linkerd (current)
+- Alibaba Cloud Service Mesh (v1.3.0)
+
+---
+
+### 1. Envoy Gateway
+
+**Architecture:**
+- Control plane: Go-based xDS control plane (go-control-plane)
+- Data plane: Envoy Proxy
+- Manages Envoy as standalone or Kubernetes-based application gateway
+- Implements and extends Gateway API natively
+
+**Key Features:**
+- Full Gateway API conformance (v1.4.0)
+- Advanced policy attachment: ClientTrafficPolicy, BackendTrafficPolicy, SecurityPolicy, EnvoyExtensionPolicy, EnvoyPatchPolicy
+- Custom HTTPRoute filters: URL rewriting, direct response
+- Custom backends: Route to non-K8s backends (IP addresses, hostnames, UDS)
+- Rate limiting, authentication, traffic shaping via CRDs
+- TLS termination, observability, retries
+
+**Strengths:** Rich Envoy feature exposure, extensible policy model, active development
+**Weaknesses:** Memory leaks during route changes, resources deployed in shared namespace (spec violation), 2.9x Istio CPU usage
+
+---
+
+### 2. Istio (as Gateway)
+
+**Architecture:**
+- Istiod control plane
+- Envoy Proxy data plane (managed as Gateway)
+- Separated control and data planes
+- Gateway instances isolated per namespace
+
+**Key Features:**
+- Full Gateway API v1.4.0 conformance (Gateway + Mesh)
+- Replaces Istio's custom Gateway/VirtualService CRDs
+- Inherits all Istio features: mTLS, AuthorizationPolicy, telemetry
+- Both north-south (ingress) and east-west (mesh) traffic
+- Ambient mode compatible
+
+**Strengths:** Most reliable in benchmarks (no issues detected), mature, full mesh integration
+**Weaknesses:** Heavier control plane footprint, complexity of full Istio
+
+---
+
+### 3. Cilium
+
+**Architecture:**
+- eBPF-based data plane (DaemonSet)
+- Per-node shared proxy serving all Gateways
+- Service-per-Gateway in Gateway namespace
+- Hubble for observability
+
+**Key Features:**
+- Full Gateway API v1.4.0 conformance (Gateway + Mesh)
+- eBPF kernel-level L3/L4 processing
+- Per-node Envoy for L7 features
+- Unified CNI + Gateway + Mesh
+- Gateway API with Cilium Network Policies
+
+**Strengths:** Unified platform (CNI + gateway + mesh), fast route setup (1 second for 1000 routes)
+**Weaknesses:** Hard config limit ~1.5MB (etcd limit), highest control plane CPU (7.5x Istio), 503 errors during updates, single-core data plane bottleneck
+
+---
+
+### 4. NGINX Gateway Fabric
+
+**Architecture:**
+- NGINX as data plane
+- Custom controller managing NGINX configuration
+- Single deployment model
+
+**Key Features:**
+- Gateway API v1.4.1 conformance
+- NGINX performance and reliability
+- HTTP/HTTPS routing
+- TLS termination
+
+**Strengths:** NGINX ecosystem familiarity, proven proxy
+**Weaknesses:** Enters crashloop during HTTPRoute changes, 20x worse throughput than median at scale, memory scales with routes
+
+---
+
+### 5. Traefik Proxy
+
+**Architecture:**
+- Single deployment for all Gateway instances
+- Integrated control and data plane
+- Middleware-based extensibility
+
+**Key Features:**
+- Gateway API v1.4.0 conformance
+- HTTP and gRPC route support
+- Automatic TLS via Let's Encrypt
+- Dashboard UI
+- Middleware system for auth, rate limiting, etc.
+
+**Strengths:** Simple deployment, auto-TLS, middleware ecosystem
+**Weaknesses:** By far slowest in benchmarks (180s setup for 1000 routes), complete failure at large scales, cross-namespace configuration collisions, namespace isolation broken
+
+---
+
+### 6. kgateway (formerly Gloo Gateway)
+
+**Architecture:**
+- Solo.io's gateway implementation
+- Envoy-based data plane
+- Separated control and data planes
+- Gateway instances isolated per namespace
+
+**Key Features:**
+- Gateway API v1.4.0 conformance
+- Envoy-powered with custom extensions
+- Kubernetes-native
+
+**Strengths:** Second most reliable in benchmarks (minor issues only), good isolation, reasonable performance
+**Weaknesses:** Minor metric generation at scale
+
+---
+
+### 7. Kong Gateway
+
+**Architecture:**
+- Kong proxy as data plane
+- Kong Ingress Controller or Gateway Operator
+- Plugin-based extensibility
+
+**Key Features:**
+- Partial conformance (v1.2.1)
+- Rich plugin ecosystem (auth, rate limiting, logging, etc.)
+- API management features (developer portal, analytics)
+- Multi-platform (K8s, VMs, hybrid)
+
+**Strengths:** Largest plugin ecosystem, API management features, fast route propagation
+**Weaknesses:** Excessive status writes (1383-1403), cross-namespace collisions, only partial conformance
+
+---
+
+### Benchmark Summary (gateway-api-bench, 2025)
+
+**Implementations tested:** Cilium v1.17.2, Envoy Gateway v1.4.0, Istio v1.26.0, kgateway v2.0.1, Kong v3.9, Traefik v35.3.0, NGINX v1.6.2
+
+**Route Propagation (3000 routes):**
+- Fastest: Kong, Traefik (~2-3s consistent)
+- Fast: Cilium, Istio, kgateway (sub-second initial)
+- Slow: Envoy Gateway (~15,000 failed requests during test)
+
+**Route Setup/Teardown (1000 routes):**
+- Setup: Cilium (1s) → Istio → kgateway → Kong → NGINX → Envoy GW → Traefik (180s)
+- Teardown: 15-45 seconds range
+
+**Control Plane CPU (relative to Istio):**
+- Cilium: 7.5x
+- Envoy Gateway: 2.9x
+- Others: ~1x
+
+**Data Plane Memory:** NGINX and Envoy Gateway scale up with routes; Cilium uses most CPU
+
+**Reliability During Updates:**
+- No issues: Istio
+- Minor issues: kgateway
+- 503 errors: Cilium, Envoy Gateway
+- Crashes: NGINX (crashloop during HTTPRoute changes)
+- Failure at scale: Traefik
+
+**Overall Rankings:**
+1. Istio — most reliable, no issues
+2. kgateway — runner-up, minor issues
+3. Kong — fast propagation, but namespace violations
+4. Envoy Gateway — capable but architecture violations, memory leaks
+5. Cilium — fast setup, but hard limits and high CPU
+6. Traefik — simplest but worst scaling
+7. NGINX — crashes under route changes
+
+---
+
+### Integration Ecosystem
+
+Gateway API integrates with:
+- **Flagger**: Progressive delivery, canary deployments
+- **cert-manager**: Automatic TLS certificate management
+- **Argo Rollouts**: Advanced deployment patterns
+- **Knative**: Serverless platform
+- **Kuadrant**: Multi-cluster gateway with policies (rate limiting, auth, DNS)
+- **OpenKruise Rollouts**: Progressive delivery controller
+
+### References
+- https://gateway-api.sigs.k8s.io/implementations/
+- https://github.com/howardjohn/gateway-api-bench
+- https://gateway.envoyproxy.io/
+- https://theinfinity.dev/articles/kubernetes-ingress-gateway-comparison-traefik-istio-kong

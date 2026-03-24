@@ -1,0 +1,209 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with gRPC & GraphQL
+SUB-QUESTION: Q1 - How do you build gRPC services in Go? (protobuf, code generation, streaming, interceptors, key libraries)
+PROCESSED: 2026-03-04
+============================================================
+
+## gRPC in Go — Core Concepts
+
+### Protocol Buffers and Code Generation
+
+gRPC services in Go start with .proto files that define messages and services using Protocol Buffer syntax (proto3). Two compiler plugins generate Go code:
+
+- **protoc-gen-go**: Creates protobuf message definitions (structs, marshaling, serialization)
+- **protoc-gen-go-grpc**: Generates service interfaces, server registration functions, and client stubs
+
+Command:
+```bash
+protoc --go_out=. --go_opt=paths=source_relative \
+       --go-grpc_out=. --go-grpc_opt=paths=source_relative service.proto
+```
+
+The `paths=source_relative` option places generated files beside `.proto` files rather than in import-path directories.
+
+### Modern Alternative: Buf
+
+**buf** (buf.build) is the modern replacement for raw protoc workflows:
+- `buf.yaml`: Defines the module and linting/breaking rules
+- `buf.gen.yaml`: Specifies code generation plugins and options
+- `buf generate`: Runs code generation
+- `buf lint`: Lints proto files against best practices
+- `buf breaking`: Detects breaking changes between proto versions
+- **Buf Schema Registry (BSR)**: Hosted registry for sharing proto modules
+
+### Key Go gRPC Libraries
+
+| Library | Purpose |
+|---------|---------|
+| `google.golang.org/grpc` | Core gRPC Go implementation |
+| `google.golang.org/protobuf` | Official protobuf Go runtime |
+| `connectrpc.com/connect` | Multi-protocol gRPC (Connect, gRPC, gRPC-Web) |
+| `github.com/grpc-ecosystem/go-grpc-middleware/v2` | Interceptor collection |
+| `github.com/bufbuild/protovalidate-go` | Message validation from proto annotations |
+| `buf.build/gen/go` | Generated SDKs from Buf Schema Registry |
+
+## RPC Types
+
+### Unary RPCs
+Standard request-response: client sends one message, server responds with one message.
+```protobuf
+rpc GetUser (GetUserRequest) returns (User);
+```
+
+### Server Streaming RPCs
+Client sends one request; server responds with a stream of messages.
+```protobuf
+rpc ListUsers (ListUsersRequest) returns (stream User);
+```
+Server sends via `stream.Send()` repeatedly. Client reads with `stream.Recv()` until `io.EOF`.
+
+### Client Streaming RPCs
+Client sends a stream of messages; server responds once.
+```protobuf
+rpc UploadChunks (stream Chunk) returns (UploadResult);
+```
+Client sends via `stream.Send()`. Server reads with `stream.Recv()` and responds with `stream.SendAndClose()`.
+
+### Bidirectional Streaming RPCs
+Both sides send independent streams simultaneously.
+```protobuf
+rpc Chat (stream ChatMessage) returns (stream ChatMessage);
+```
+Client calls `stream.CloseSend()` to signal completion; server detects `io.EOF` on `stream.Recv()`.
+
+## Interceptors (Middleware)
+
+gRPC interceptors are the equivalent of HTTP middleware. Four types:
+
+### Unary Server Interceptor
+Wraps individual RPC calls for logging, auth, metrics, etc.
+```go
+func myUnaryInterceptor(ctx context.Context, req interface{},
+    info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (interface{}, error) {
+    // Pre-processing
+    resp, err := handler(ctx, req)
+    // Post-processing
+    return resp, err
+}
+```
+
+### Stream Server Interceptor
+Wraps streaming RPCs by embedding and overriding `SendMsg()`/`RecvMsg()` on `grpc.ServerStream`.
+
+### Unary Client Interceptor
+Pre/post-processing around client `invoker()` call. Useful for retries, request modification.
+
+### Stream Client Interceptor
+Wraps stream creation; override `RecvMsg()` or `SendMsg()` for per-message interception.
+
+### Chaining
+```go
+grpc.NewServer(
+    grpc.ChainUnaryInterceptor(metrics, logging, auth, recovery),
+    grpc.ChainStreamInterceptor(streamMetrics, streamLogging),
+)
+```
+
+## go-grpc-middleware Ecosystem
+
+The `grpc-ecosystem/go-grpc-middleware/v2` package provides production-ready interceptors:
+
+| Interceptor | Package | Purpose |
+|-------------|---------|---------|
+| Auth | `interceptors/auth` | Customizable via `AuthFunc` |
+| Logging | `interceptors/logging` | Per-request logging (zap, slog, zerolog adapters) |
+| Recovery | `interceptors/recovery` | Converts panics to gRPC errors |
+| Validation | `interceptors/validator` | Codegen message validation from .proto |
+| ProtoValidate | protovalidate-go | CEL-based validation rules in proto |
+| Rate Limiting | `interceptors/ratelimit` | Custom limiter-based rate limiting |
+| Retry | `interceptors/retry` | Client-side retry with backoff |
+| Selector | `interceptors/selector` | Conditionally apply interceptors to specific methods |
+| Prometheus | `providers/prometheus` | gRPC metrics with exemplar support |
+
+## Metadata
+
+Metadata transmits contextual information (auth tokens, tracing IDs) as key-value pairs, similar to HTTP headers.
+
+**Headers** (sent first):
+```go
+md := metadata.Pairs("authorization", "Bearer token123")
+ctx := metadata.AppendToOutgoingContext(ctx, "key", "value")
+```
+
+**Trailers** (sent after response): Set server-side with `grpc.SetTrailer()`.
+
+## Error Handling
+
+Go errors map to gRPC status codes:
+- Plain `error` → `codes.Unknown`
+- `context.Canceled` → `codes.Canceled`
+- `context.DeadlineExceeded` → `codes.DeadlineExceeded`
+- Errors implementing `GRPCStatus()` → custom codes
+- Rich error details via `status.WithDetails()` for structured error information
+
+## Connect-Go (Modern Alternative)
+
+**Connect** (connectrpc.com/connect) is a slim library for building browser- and gRPC-compatible HTTP APIs:
+
+### Key Differences from grpc-go
+- Supports 3 protocols simultaneously: Connect, gRPC, gRPC-Web
+- Works over HTTP/1.1 and HTTP/2 (grpc-go requires HTTP/2)
+- Browser-compatible without proxy (gRPC-Web needs Envoy proxy with grpc-go)
+- Uses standard `net/http` handlers (not a custom server)
+- Interoperable: grpc-go clients work with connect-go servers and vice versa
+
+### Code Generation
+Uses buf with `protoc-gen-connect-go`:
+```yaml
+# buf.gen.yaml
+version: v2
+plugins:
+  - protoc-gen-go
+  - protoc-gen-connect-go
+```
+
+### Handler Implementation
+```go
+mux := http.NewServeMux()
+path, handler := greetconnect.NewGreetServiceHandler(&GreetServer{})
+mux.Handle(path, handler)
+http.ListenAndServe(":8080", h2c.NewHandler(mux, &http2.Server{}))
+```
+
+### Client Usage
+```go
+client := greetconnect.NewGreetServiceClient(
+    http.DefaultClient,
+    "http://localhost:8080",
+    connect.WithGRPC(), // or WithGRPCWeb()
+)
+```
+
+## Production Essentials
+
+### Health Checking
+- `google.golang.org/grpc/health`: Standard health check service
+- Implements gRPC Health Checking Protocol for Kubernetes probes
+- `Shutdown()` sets all services to NOT_SERVING
+
+### Graceful Shutdown
+```go
+grpcServer.GracefulStop() // Stops accepting new RPCs, waits for in-flight to complete
+```
+1. Server notifies clients to stop sending new RPCs
+2. Server stops accepting new RPCs
+3. In-flight RPCs complete or timeout
+4. Server shuts down
+
+### Reflection
+`google.golang.org/grpc/reflection` enables runtime service discovery for tools like grpcurl and Evans.
+
+REFERENCES:
+- gRPC Go Quick Start: https://grpc.io/docs/languages/go/quickstart/
+- gRPC Go Basics: https://grpc.io/docs/languages/go/basics/
+- Connect-Go Getting Started: https://connectrpc.com/docs/go/getting-started/
+- VictoriaMetrics gRPC in Go guide: https://victoriametrics.com/blog/go-grpc-basic-streaming-interceptor/
+- go-grpc-middleware: https://github.com/grpc-ecosystem/go-grpc-middleware
+- Buf gRPC Go quickstart: https://buf.build/docs/protovalidate/quickstart/grpc-go/
+- Protobuf Go Generated Code: https://protobuf.dev/reference/go/go-generated/

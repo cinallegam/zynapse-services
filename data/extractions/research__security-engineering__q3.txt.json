@@ -1,0 +1,356 @@
+{
+  "source": "research__security-engineering__q3.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "NIST CSF 2.0",
+      "type": "Standard",
+      "description": "NIST Cybersecurity Framework 2.0, released February 2024. Flexible risk-based approach with 6 core functions: Govern, Identify, Protect, Detect, Respond, Recover. Expanded scope to all organizations, not just critical infrastructure."
+    },
+    {
+      "name": "ISO/IEC 27001:2022",
+      "type": "Standard",
+      "description": "International standard for Information Security Management Systems (ISMS). 93 controls in 4 themes: Organizational, People, Physical, Technological. Requires third-party audit certification. Updated 2022 with cloud security, threat intelligence, data masking controls."
+    },
+    {
+      "name": "MITRE ATT&CK",
+      "type": "Standard",
+      "description": "Globally-accessible knowledge base of adversary tactics and techniques. 14 Tactics, 200+ Techniques with sub-techniques. Matrices for Enterprise, Mobile, ICS. Used for threat detection, red teaming, gap analysis."
+    },
+    {
+      "name": "CIS Controls v8",
+      "type": "Standard",
+      "description": "18 prioritized security controls organized in Implementation Groups (IG1, IG2, IG3). IG1 for essential cyber hygiene, IG2 for IT-staffed orgs, IG3 for sensitive data. Maps to NIST, ISO 27001, PCI DSS."
+    },
+    {
+      "name": "SOC 2",
+      "type": "Standard",
+      "description": "Service Organization Control 2. Trust Service Criteria: Security, Availability, Processing Integrity, Confidentiality, Privacy. Type I (point-in-time) and Type II (over a period) reports. Critical for SaaS and cloud providers."
+    },
+    {
+      "name": "PCI DSS 4.0",
+      "type": "Standard",
+      "description": "Payment Card Industry Data Security Standard v4.0, effective March 2024. 12 principal requirements, 64 base requirements. Supports customized approach for mature organizations. Enhanced MFA and broader encryption requirements."
+    },
+    {
+      "name": "SIEM",
+      "type": "Concept",
+      "description": "Security Information and Event Management. Centralized log collection, correlation, and alerting. Core security operations technology for continuous monitoring and detection."
+    },
+    {
+      "name": "SOAR",
+      "type": "Concept",
+      "description": "Security Orchestration, Automation and Response. Automates incident response playbooks. Integrates with SIEM and XDR for automated workflows."
+    },
+    {
+      "name": "XDR",
+      "type": "Concept",
+      "description": "Extended Detection and Response. Unified detection across endpoints, network, and cloud. Evolves beyond EDR to correlate multi-source telemetry."
+    },
+    {
+      "name": "Splunk",
+      "type": "Technology",
+      "description": "Market-leading SIEM platform. Powerful Search Processing Language (SPL). Expensive at scale. Also offers SOAR (formerly Phantom)."
+    },
+    {
+      "name": "Microsoft Sentinel",
+      "type": "Technology",
+      "description": "Cloud-native SIEM on Azure. Uses KQL (Kusto Query Language) for queries. Integrated with Microsoft security ecosystem."
+    },
+    {
+      "name": "Elastic Security",
+      "type": "Technology",
+      "description": "SIEM with open-source core, based on ELK stack (Elasticsearch, Logstash, Kibana). Provides security analytics and threat detection."
+    },
+    {
+      "name": "Google Chronicle",
+      "type": "Technology",
+      "description": "Cloud SIEM by Google with petabyte-scale log retention. Designed for massive-scale security telemetry analysis."
+    },
+    {
+      "name": "CrowdStrike Falcon",
+      "type": "Technology",
+      "description": "Leading XDR/EDR platform. Cloud-native endpoint detection and response with extended detection across multiple attack surfaces."
+    },
+    {
+      "name": "Microsoft Defender XDR",
+      "type": "Technology",
+      "description": "XDR platform integrated with Microsoft ecosystem. Unified detection across Microsoft 365, Azure, and endpoint telemetry."
+    },
+    {
+      "name": "Palo Alto Cortex XDR",
+      "type": "Technology",
+      "description": "XDR platform by Palo Alto Networks. Multi-source telemetry correlation across endpoints, network, and cloud."
+    },
+    {
+      "name": "Palo Alto XSOAR",
+      "type": "Technology",
+      "description": "SOAR platform by Palo Alto Networks, formerly Demisto. Automates incident response playbooks and orchestrates security tools."
+    },
+    {
+      "name": "Vulnerability Management",
+      "type": "Concept",
+      "description": "Systematic process of identifying, evaluating, treating, and reporting security vulnerabilities in systems and software."
+    },
+    {
+      "name": "Tenable Nessus",
+      "type": "Technology",
+      "description": "Industry-standard vulnerability scanner by Tenable. Identifies vulnerabilities, misconfigurations, and compliance violations. Also offered as Tenable.io cloud platform."
+    },
+    {
+      "name": "Snyk",
+      "type": "Technology",
+      "description": "Developer-first security platform. Scans code, open source dependencies, containers, and Infrastructure as Code (IaC) for vulnerabilities."
+    },
+    {
+      "name": "Metasploit",
+      "type": "Technology",
+      "description": "Open-source exploit framework for penetration testing. Provides exploit modules, payloads, and auxiliary tools for security testing."
+    },
+    {
+      "name": "Burp Suite",
+      "type": "Technology",
+      "description": "Web application security testing tool. Intercepting proxy for manual and automated testing of web vulnerabilities."
+    },
+    {
+      "name": "HashiCorp Vault",
+      "type": "Technology",
+      "description": "Secrets management platform. Provides dynamic secrets, encryption as a service, and centralized secret storage with fine-grained access control."
+    },
+    {
+      "name": "Secrets Management",
+      "type": "Concept",
+      "description": "Practice of securely storing, distributing, and rotating credentials, API keys, certificates, and other sensitive data. Critical for DevOps and cloud-native environments."
+    },
+    {
+      "name": "IaC Security",
+      "type": "Concept",
+      "description": "Infrastructure as Code Security. Scanning Terraform, CloudFormation, and Kubernetes manifests for misconfigurations and compliance violations before deployment."
+    },
+    {
+      "name": "Checkov",
+      "type": "Technology",
+      "description": "IaC scanning tool supporting Terraform, CloudFormation, and Kubernetes. Static analysis for infrastructure misconfigurations and compliance."
+    },
+    {
+      "name": "Penetration Testing",
+      "type": "Method",
+      "description": "Simulated cyberattack methodology to evaluate security of systems. Uses tools like Metasploit, Burp Suite, Nmap, Cobalt Strike, and Kali Linux."
+    },
+    {
+      "name": "Kali Linux",
+      "type": "Technology",
+      "description": "Debian-based Linux distribution designed for security testing and penetration testing. Includes hundreds of pre-installed security tools."
+    },
+    {
+      "name": "Nmap",
+      "type": "Technology",
+      "description": "Network discovery and security auditing tool. Port scanning, service detection, and OS fingerprinting for network reconnaissance."
+    },
+    {
+      "name": "Security Engineering",
+      "type": "Concept",
+      "description": "Discipline of designing and implementing secure systems using frameworks (NIST CSF, ISO 27001), tools (SIEM, SOAR, XDR), and standards (PCI DSS, SOC 2) to manage risk and protect against threats."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "NIST CSF 2.0",
+      "target": "Security Engineering",
+      "relation": "defines",
+      "description": "NIST CSF 2.0 defines the strategic governance and risk management framework for security engineering."
+    },
+    {
+      "source": "ISO/IEC 27001:2022",
+      "target": "Security Engineering",
+      "relation": "defines",
+      "description": "ISO 27001 defines the international ISMS certification standard for security engineering."
+    },
+    {
+      "source": "MITRE ATT&CK",
+      "target": "Security Engineering",
+      "relation": "enables",
+      "description": "MITRE ATT&CK enables threat detection and red teaming in security engineering practice."
+    },
+    {
+      "source": "CIS Controls v8",
+      "target": "NIST CSF 2.0",
+      "relation": "implements",
+      "description": "CIS Controls map to NIST CSF to provide prioritized implementation guidance."
+    },
+    {
+      "source": "CIS Controls v8",
+      "target": "ISO/IEC 27001:2022",
+      "relation": "implements",
+      "description": "CIS Controls map to ISO 27001 controls for compliance alignment."
+    },
+    {
+      "source": "CIS Controls v8",
+      "target": "PCI DSS 4.0",
+      "relation": "implements",
+      "description": "CIS Controls map to PCI DSS requirements for payment card security compliance."
+    },
+    {
+      "source": "SIEM",
+      "target": "MITRE ATT&CK",
+      "relation": "uses",
+      "description": "SIEM platforms integrate ATT&CK mappings to automate detection of known adversary techniques."
+    },
+    {
+      "source": "SOAR",
+      "target": "MITRE ATT&CK",
+      "relation": "uses",
+      "description": "SOAR platforms use ATT&CK mappings for enrichment and automated response workflows."
+    },
+    {
+      "source": "XDR",
+      "target": "MITRE ATT&CK",
+      "relation": "uses",
+      "description": "XDR platforms integrate ATT&CK for unified threat detection across endpoints, network, and cloud."
+    },
+    {
+      "source": "Splunk",
+      "target": "SIEM",
+      "relation": "implements",
+      "description": "Splunk is a market-leading SIEM platform for centralized log collection and correlation."
+    },
+    {
+      "source": "Microsoft Sentinel",
+      "target": "SIEM",
+      "relation": "implements",
+      "description": "Microsoft Sentinel is a cloud-native SIEM on Azure."
+    },
+    {
+      "source": "Elastic Security",
+      "target": "SIEM",
+      "relation": "implements",
+      "description": "Elastic Security provides SIEM capabilities based on the open-source ELK stack."
+    },
+    {
+      "source": "Google Chronicle",
+      "target": "SIEM",
+      "relation": "implements",
+      "description": "Google Chronicle is a cloud SIEM with petabyte-scale retention."
+    },
+    {
+      "source": "Palo Alto XSOAR",
+      "target": "SOAR",
+      "relation": "implements",
+      "description": "Palo Alto XSOAR (formerly Demisto) is a leading SOAR platform."
+    },
+    {
+      "source": "CrowdStrike Falcon",
+      "target": "XDR",
+      "relation": "implements",
+      "description": "CrowdStrike Falcon is a leading XDR/EDR platform for endpoint and extended detection."
+    },
+    {
+      "source": "Microsoft Defender XDR",
+      "target": "XDR",
+      "relation": "implements",
+      "description": "Microsoft Defender XDR provides unified detection in the Microsoft ecosystem."
+    },
+    {
+      "source": "Palo Alto Cortex XDR",
+      "target": "XDR",
+      "relation": "implements",
+      "description": "Palo Alto Cortex XDR provides multi-source telemetry correlation."
+    },
+    {
+      "source": "Tenable Nessus",
+      "target": "Vulnerability Management",
+      "relation": "implements",
+      "description": "Tenable Nessus is an industry-standard vulnerability scanning tool."
+    },
+    {
+      "source": "Snyk",
+      "target": "Vulnerability Management",
+      "relation": "implements",
+      "description": "Snyk provides developer-first vulnerability management for code, dependencies, containers, and IaC."
+    },
+    {
+      "source": "Metasploit",
+      "target": "Penetration Testing",
+      "relation": "implements",
+      "description": "Metasploit is the primary open-source exploit framework for penetration testing."
+    },
+    {
+      "source": "Burp Suite",
+      "target": "Penetration Testing",
+      "relation": "implements",
+      "description": "Burp Suite is used for web application penetration testing."
+    },
+    {
+      "source": "Nmap",
+      "target": "Penetration Testing",
+      "relation": "implements",
+      "description": "Nmap provides network discovery and security auditing for penetration testing."
+    },
+    {
+      "source": "Kali Linux",
+      "target": "Penetration Testing",
+      "relation": "enables",
+      "description": "Kali Linux is a security testing distribution bundling hundreds of penetration testing tools."
+    },
+    {
+      "source": "HashiCorp Vault",
+      "target": "Secrets Management",
+      "relation": "implements",
+      "description": "HashiCorp Vault is a leading secrets management platform providing dynamic secrets and encryption as a service."
+    },
+    {
+      "source": "Checkov",
+      "target": "IaC Security",
+      "relation": "implements",
+      "description": "Checkov scans Terraform, CloudFormation, and Kubernetes for infrastructure security misconfigurations."
+    },
+    {
+      "source": "Snyk",
+      "target": "IaC Security",
+      "relation": "implements",
+      "description": "Snyk includes IaC scanning capabilities alongside code and dependency scanning."
+    },
+    {
+      "source": "SOAR",
+      "target": "SIEM",
+      "relation": "extends",
+      "description": "SOAR extends SIEM by automating incident response playbooks triggered by SIEM alerts."
+    },
+    {
+      "source": "XDR",
+      "target": "SIEM",
+      "relation": "extends",
+      "description": "XDR extends SIEM with unified detection across endpoints, network, and cloud beyond log-based correlation."
+    },
+    {
+      "source": "NIST CSF 2.0",
+      "target": "ISO/IEC 27001:2022",
+      "relation": "enables",
+      "description": "NIST CSF provides strategic governance that aligns with ISO 27001 ISMS certification requirements."
+    },
+    {
+      "source": "Vulnerability Management",
+      "target": "Security Engineering",
+      "relation": "part_of",
+      "description": "Vulnerability management is a core practice within security engineering."
+    },
+    {
+      "source": "Penetration Testing",
+      "target": "Security Engineering",
+      "relation": "part_of",
+      "description": "Penetration testing is a key validation method within security engineering."
+    },
+    {
+      "source": "Secrets Management",
+      "target": "Security Engineering",
+      "relation": "part_of",
+      "description": "Secrets management is essential to securing credentials and keys in security engineering."
+    },
+    {
+      "source": "IaC Security",
+      "target": "Security Engineering",
+      "relation": "part_of",
+      "description": "IaC security ensures infrastructure configurations are secure before deployment."
+    }
+  ]
+}

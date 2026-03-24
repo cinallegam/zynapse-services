@@ -1,0 +1,154 @@
+{
+  "source": "research__golang-core-foundation-advanced-concepts__q3.txt",
+  "extracted_at": "2026-03-03T12:01:00Z",
+  "entities": [
+    {
+      "name": "Generics",
+      "type": "Concept",
+      "description": "Go 1.18+ type parameters for writing functions and types parameterized over types. No type erasure. Constraints restrict allowed types."
+    },
+    {
+      "name": "Type Constraint",
+      "type": "Concept",
+      "description": "Interface restricting type arguments: any, comparable, ~T (underlying type), custom interfaces with type sets."
+    },
+    {
+      "name": "any Constraint",
+      "type": "Concept",
+      "description": "Built-in constraint alias for interface{} — no restriction on type parameter. Used when no operations needed on the type."
+    },
+    {
+      "name": "comparable Constraint",
+      "type": "Concept",
+      "description": "Built-in constraint for types supporting == and != operators. Required for map keys and equality checks."
+    },
+    {
+      "name": "Tilde Constraint",
+      "type": "Concept",
+      "description": "~T syntax accepting any type whose underlying type is T. E.g., ~int accepts type MyInt int."
+    },
+    {
+      "name": "Reflection",
+      "type": "Concept",
+      "description": "reflect package for runtime type inspection. TypeOf, ValueOf, Kind, Field, Method. Three laws by Rob Pike. 10-100x slower than direct code."
+    },
+    {
+      "name": "unsafe Package",
+      "type": "Concept",
+      "description": "Type system escape: unsafe.Pointer, uintptr, Sizeof, Alignof, Offsetof. Six valid conversion patterns. Go 1.17+ added Slice, String."
+    },
+    {
+      "name": "Code Generation",
+      "type": "Pattern",
+      "description": "//go:generate runs tools at dev time: stringer, mockgen, sqlc, protoc-gen-go. Output committed to VCS."
+    },
+    {
+      "name": "go:embed",
+      "type": "Concept",
+      "description": "Go 1.16+ embeds files into binary: embed.FS, string, or []byte. Read-only compile-time embedding."
+    },
+    {
+      "name": "Build Tags",
+      "type": "Concept",
+      "description": "//go:build directives for conditional compilation. Platform-specific code, debug/release builds."
+    },
+    {
+      "name": "stringer",
+      "type": "Technology",
+      "description": "Code generation tool creating String() methods for enum-like const types. Used with go:generate."
+    },
+    {
+      "name": "mockgen",
+      "type": "Technology",
+      "description": "Mock generation tool for Go interfaces. Part of golang/mock. Used with go:generate for testing."
+    },
+    {
+      "name": "sqlc",
+      "type": "Technology",
+      "description": "Generates type-safe Go code from SQL queries. Compile-time SQL validation and Go struct generation."
+    },
+    {
+      "name": "protoc-gen-go",
+      "type": "Technology",
+      "description": "Go code generator for Protocol Buffer definitions. Generates Go structs and gRPC service interfaces."
+    },
+    {
+      "name": "wire",
+      "type": "Technology",
+      "description": "Google's compile-time dependency injection tool for Go. Generates initialization code from provider functions."
+    },
+    {
+      "name": "cmp.Ordered",
+      "type": "Concept",
+      "description": "Go 1.21+ constraint for types supporting ordering operators (<, <=, >=, >). Preferred replacement for constraints.Ordered."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Generics",
+      "target": "Type Constraint",
+      "relation": "uses",
+      "description": "Generics use type constraints to restrict which types can be used as arguments."
+    },
+    {
+      "source": "Type Constraint",
+      "target": "any Constraint",
+      "relation": "contains",
+      "description": "any is a built-in constraint with no restrictions on the type parameter."
+    },
+    {
+      "source": "Type Constraint",
+      "target": "comparable Constraint",
+      "relation": "contains",
+      "description": "comparable restricts to types supporting == and != operators."
+    },
+    {
+      "source": "Type Constraint",
+      "target": "Tilde Constraint",
+      "relation": "contains",
+      "description": "~T accepts any type with underlying type T."
+    },
+    {
+      "source": "Generics",
+      "target": "Reflection",
+      "relation": "extends",
+      "description": "Generics provide compile-time type safety as faster alternative to runtime reflection."
+    },
+    {
+      "source": "Code Generation",
+      "target": "stringer",
+      "relation": "uses",
+      "description": "stringer is a common code generation tool for enum String() methods."
+    },
+    {
+      "source": "Code Generation",
+      "target": "mockgen",
+      "relation": "uses",
+      "description": "mockgen generates mock implementations for interface-based testing."
+    },
+    {
+      "source": "Code Generation",
+      "target": "sqlc",
+      "relation": "uses",
+      "description": "sqlc generates type-safe Go code from SQL queries."
+    },
+    {
+      "source": "Code Generation",
+      "target": "protoc-gen-go",
+      "relation": "uses",
+      "description": "protoc-gen-go generates Go code from Protocol Buffer definitions."
+    },
+    {
+      "source": "unsafe Package",
+      "target": "Reflection",
+      "relation": "extends",
+      "description": "unsafe provides lower-level memory access than reflection, bypassing the type system."
+    },
+    {
+      "source": "wire",
+      "target": "Code Generation",
+      "relation": "uses",
+      "description": "wire uses code generation for compile-time dependency injection."
+    }
+  ]
+}

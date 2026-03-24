@@ -1,0 +1,254 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Golang – Core Foundation & Advanced Concepts
+SUB-QUESTION: Q5 - Best practices, tooling, idiomatic patterns, testing, profiling, linting, project structure, anti-patterns
+PROCESSED: 2026-03-03
+============================================================
+
+## GO PROVERBS (Rob Pike)
+
+The Go Proverbs capture the philosophy of idiomatic Go:
+- "Don't communicate by sharing memory, share memory by communicating"
+- "Concurrency is not parallelism"
+- "Channels orchestrate; mutexes serialize"
+- "The bigger the interface, the weaker the abstraction"
+- "Make the zero value useful"
+- "interface{} says nothing" (prefer specific interfaces)
+- "Gofmt's style is no one's favorite, yet gofmt is everyone's favorite"
+- "A little copying is better than a little dependency"
+- "Clear is better than clever"
+- "Errors are values"
+- "Don't just check errors, handle them gracefully"
+- "Design the architecture, name the components, document the details"
+- "Don't panic"
+
+## TESTING
+
+### Built-in Testing (testing package)
+```go
+func TestAdd(t *testing.T) {
+    got := Add(2, 3)
+    want := 5
+    if got != want {
+        t.Errorf("Add(2, 3) = %d, want %d", got, want)
+    }
+}
+```
+
+### Table-Driven Tests (Idiomatic Go Pattern)
+```go
+func TestAdd(t *testing.T) {
+    tests := []struct {
+        name string
+        a, b int
+        want int
+    }{
+        {"positive", 2, 3, 5},
+        {"negative", -1, -1, -2},
+        {"zero", 0, 0, 0},
+    }
+    for _, tt := range tests {
+        t.Run(tt.name, func(t *testing.T) {
+            got := Add(tt.a, tt.b)
+            if got != tt.want {
+                t.Errorf("Add(%d, %d) = %d, want %d", tt.a, tt.b, got, tt.want)
+            }
+        })
+    }
+}
+```
+
+### Testing Tools
+- go test: Run tests (parallel by default)
+- go test -race: Run with race detector
+- go test -cover: Coverage reporting
+- go test -bench: Run benchmarks
+- go test -count=1: Disable test caching
+- go test -v: Verbose output
+
+### Benchmarking
+```go
+func BenchmarkAdd(b *testing.B) {
+    for i := 0; i < b.N; i++ {
+        Add(2, 3)
+    }
+}
+```
+
+### Testing Libraries
+- testify (v1.8.3): assert, require, mock, suite — most popular
+- gomock: Official mock generation for interfaces
+- httptest: Built-in HTTP testing helpers
+- testing/fstest: Filesystem testing
+- testing/quick: Property-based testing (QuickCheck-like)
+- go-cmp: Deep comparison with options
+
+### Test Organization
+- _test.go suffix: test files
+- Same package for white-box testing
+- _test package suffix for black-box testing (e.g., package foo_test)
+- TestMain(m *testing.M) for test setup/teardown
+- testdata/ directory for test fixtures
+
+## PROFILING
+
+### pprof Profiling
+Two approaches:
+1. runtime/pprof: Programmatic profiling embedded in code
+2. net/http/pprof: HTTP endpoints for live profiling (/debug/pprof/)
+
+### Profile Types
+- CPU: Which functions consume the most CPU time
+- Heap: Current memory allocations and total allocations
+- Goroutine: Stack traces of all current goroutines
+- Block: Where goroutines block waiting on synchronization
+- Mutex: Holders of contended mutexes
+- Threadcreate: Stack traces that led to OS thread creation
+
+### Workflow
+```bash
+# CPU profile
+go test -cpuprofile=cpu.prof -bench=.
+go tool pprof cpu.prof
+
+# Heap profile
+go test -memprofile=mem.prof -bench=.
+go tool pprof mem.prof
+
+# Interactive commands in pprof
+(pprof) top           # Top consumers
+(pprof) list funcName # Annotated source
+(pprof) web           # Graphviz visualization
+(pprof) flame         # Flame graph
+```
+
+### Trace Tool
+```bash
+go test -trace=trace.out
+go tool trace trace.out
+```
+- Goroutine scheduling visualization
+- GC events
+- System call blocking
+- Network blocking
+
+## LINTING AND STATIC ANALYSIS
+
+### go vet
+- Built-in static analysis tool
+- Detects: printf format mismatches, unreachable code, shadowed variables, lock copy, etc.
+- Always run: go vet ./...
+
+### golangci-lint
+- Meta-linter aggregating 100+ linters
+- Fast (runs linters in parallel, caches results)
+- Configurable via .golangci.yml
+- Key linters: staticcheck, errcheck, gosec, gocritic, revive, ineffassign, unparam
+
+### staticcheck
+- Advanced static analysis (Hoare-style)
+- Detects: deprecated API usage, inefficient code, common bugs
+- Included in golangci-lint
+
+### go fmt / goimports
+- go fmt: Canonical formatting (mandatory in Go culture)
+- goimports: go fmt + automatic import management
+- gofumpt: Stricter formatting (opinionated superset of gofmt)
+
+### govulncheck
+- Official vulnerability scanner for Go dependencies
+- Checks against Go vulnerability database
+- Only reports vulnerabilities in code actually called
+
+## PROJECT STRUCTURE
+
+### Standard Layout (Common Convention)
+```
+project/
+├── cmd/            # Main applications (entry points)
+│   └── server/
+│       └── main.go
+├── internal/       # Private packages (compiler-enforced)
+│   ├── handler/
+│   ├── service/
+│   └── repository/
+├── pkg/            # Public reusable packages (optional)
+├── api/            # API definitions (OpenAPI, proto)
+├── configs/        # Configuration files
+├── scripts/        # Build/deploy scripts
+├── test/           # Integration tests
+├── go.mod
+├── go.sum
+└── Makefile
+```
+
+### Key Conventions
+- internal/ directory: Compiler enforces that only parent module can import
+- cmd/ for multiple binaries
+- Flat packages preferred over deep nesting
+- Package names: short, lowercase, no underscores
+- One package per directory
+- Avoid package names: util, common, base, helpers
+
+## IDIOMATIC GO PATTERNS
+
+### Accept Interfaces, Return Structs
+```go
+func NewService(repo Repository) *Service  // Interface param, concrete return
+```
+
+### Functional Options Pattern
+```go
+type Option func(*Server)
+
+func WithPort(port int) Option {
+    return func(s *Server) { s.port = port }
+}
+
+func NewServer(opts ...Option) *Server {
+    s := &Server{port: 8080}  // defaults
+    for _, opt := range opts {
+        opt(s)
+    }
+    return s
+}
+```
+
+### Constructor Pattern
+```go
+func NewClient(baseURL string) *Client {
+    return &Client{
+        baseURL: baseURL,
+        client:  &http.Client{Timeout: 30 * time.Second},
+    }
+}
+```
+
+### Error Wrapping Pattern
+```go
+if err != nil {
+    return fmt.Errorf("fetching user %d: %w", id, err)
+}
+```
+
+## COMMON ANTI-PATTERNS
+
+1. USING INIT() EXCESSIVELY: Makes code hard to test and reason about
+2. NAKED RETURNS: Confusing in longer functions; use named returns sparingly
+3. GOROUTINE LEAK: Forgetting to ensure goroutines can exit
+4. INTERFACE POLLUTION: Creating interfaces before they're needed (premature abstraction)
+5. IGNORING ERRORS: _ = someFunc() — always handle or explicitly document why ignored
+6. OVERUSING CHANNELS: Mutex is simpler for protecting shared state
+7. GLOBAL MUTABLE STATE: Makes testing and reasoning difficult
+8. PREMATURE OPTIMIZATION: Profile first, optimize second
+9. DEEP PACKAGE NESTING: Go favors flat, wide package structures
+10. PACKAGE-LEVEL VARIABLES: Prefer dependency injection
+
+## REFERENCES
+- Effective Go — https://go.dev/doc/effective_go
+- Go Proverbs — https://go-proverbs.github.io/
+- Testing in Go Frameworks and Standards — https://dasroot.net/posts/2026/02/testing-in-go-frameworks-tools-standards/
+- Go Unit Testing Best Practices — https://www.glukhov.org/post/2025/11/unit-tests-in-go/
+- Profiling Go with pprof — https://go.dev/blog/pprof
+- golangci-lint Linters — https://golangci-lint.run/docs/linters/
+- testify — https://github.com/stretchr/testify

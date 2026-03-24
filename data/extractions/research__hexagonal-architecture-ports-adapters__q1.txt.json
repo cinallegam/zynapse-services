@@ -1,0 +1,233 @@
+{
+  "source": "research__hexagonal-architecture-ports-adapters__q1.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Software architecture pattern created by Alistair Cockburn (first drawn 1994, published 2005) that separates application logic from external concerns using ports and adapters, enabling the application to be driven equally by users, programs, automated tests, or batch scripts"
+    },
+    {
+      "name": "Ports and Adapters",
+      "type": "Pattern",
+      "description": "Alternative and preferred name for Hexagonal Architecture coined by Alistair Cockburn; more descriptive of the pattern's mechanism where ports define conversation boundaries and adapters convert between application and external technology interfaces"
+    },
+    {
+      "name": "Alistair Cockburn",
+      "type": "Person",
+      "description": "Creator of Hexagonal Architecture; first drew the hexagonal picture in 1994, formally researched the pattern around 2002, published the technical report in 2005, and co-authored 'Hexagonal Architecture Explained' in April 2024"
+    },
+    {
+      "name": "Juan Manuel Garrido de Paz",
+      "type": "Person",
+      "description": "Co-author with Alistair Cockburn of 'Hexagonal Architecture Explained' (2024), contributor to hexagonal architecture knowledge through interviews and publications"
+    },
+    {
+      "name": "Port",
+      "type": "Concept",
+      "description": "Technology-agnostic entry/exit point of the hexagonal application representing a purposeful conversation between the application and external entities; follows defined protocols similar to hardware ports; typically 2-4 ports per application"
+    },
+    {
+      "name": "Adapter",
+      "type": "Concept",
+      "description": "Component that converts between the application's internal API and specific external technologies; multiple adapters can serve a single port; examples include GUI adapter, test harness adapter, REST API adapter, database adapter, and mock adapter"
+    },
+    {
+      "name": "Inside-Outside Asymmetry",
+      "type": "Concept",
+      "description": "Core principle of Hexagonal Architecture where the application (inside the hexagon) is completely separated from external concerns (outside); replaces traditional top-to-bottom layered thinking with an inside-outside metaphor"
+    },
+    {
+      "name": "Driving Adapter",
+      "type": "Concept",
+      "description": "Primary-side adapter (left of hexagon) that converts external requests into calls on the application's API; connects external actors that INITIATE conversations with the application, such as users, test frameworks, CLI tools, and REST clients"
+    },
+    {
+      "name": "Driven Adapter",
+      "type": "Concept",
+      "description": "Secondary-side adapter (right of hexagon) that implements interfaces required by the application; connects external actors that RESPOND to queries or commands, such as databases, external APIs, message queues, file systems, and email services"
+    },
+    {
+      "name": "Configurable Dependency",
+      "type": "Concept",
+      "description": "Core mechanism of Hexagonal Architecture introduced by Cockburn where the application defines what it needs via interfaces/ports, and configuration determines which adapter is plugged in at test time (mocks/stubs) versus runtime (real technology adapters)"
+    },
+    {
+      "name": "Dependency Inversion",
+      "type": "Concept",
+      "description": "Principle applied in Hexagonal Architecture where high-level application logic depends on abstractions (port interfaces) rather than concrete implementations (adapters), enabling runtime adapter substitution through constructor injection or configuration frameworks"
+    },
+    {
+      "name": "Business Logic Infiltration",
+      "type": "Concept",
+      "description": "Problem that Hexagonal Architecture solves: when business logic bleeds into UI code, testing becomes difficult and automated test suites and batch execution become impossible"
+    },
+    {
+      "name": "Database Coupling",
+      "type": "Concept",
+      "description": "Problem that Hexagonal Architecture solves: application logic becomes tied to specific database implementations, blocking development when databases change"
+    },
+    {
+      "name": "Layered Architecture",
+      "type": "Pattern",
+      "description": "Traditional software architecture approach that Hexagonal Architecture addresses; lacks mechanisms to prevent logic violations across boundaries and enforces a top-to-bottom layer mindset that Hexagonal Architecture replaces with inside-outside asymmetry"
+    },
+    {
+      "name": "Provided Interface",
+      "type": "Concept",
+      "description": "Interface that the application EXPOSES on the primary (driving) side of the hexagon, defining the API through which external actors initiate conversations with the application"
+    },
+    {
+      "name": "Required Interface",
+      "type": "Concept",
+      "description": "Interface that the application REQUIRES on the secondary (driven) side of the hexagon, defining what the application needs from external systems; implemented by driven adapters"
+    },
+    {
+      "name": "FIT Testing Framework",
+      "type": "Technology",
+      "description": "Framework for Integrated Test used as an example driving adapter in Hexagonal Architecture; enables testing the application in complete isolation with mock adapters before adding real UI or database"
+    },
+    {
+      "name": "Mock Adapter",
+      "type": "Concept",
+      "description": "Test-time adapter used in Hexagonal Architecture to substitute real technology adapters (e.g., mock database), enabling the application to be developed and tested in isolation from its eventual runtime devices and databases"
+    },
+    {
+      "name": "Constructor Injection",
+      "type": "Method",
+      "description": "Technique used in Hexagonal Architecture to achieve dependency inversion by injecting adapter implementations into the application at construction time, enabling runtime adapter substitution"
+    },
+    {
+      "name": "Hexagon Shape",
+      "type": "Concept",
+      "description": "Visual metaphor for the architecture; the hexagon shape is not because the number six is important but provides room to insert ports/adapters, visual symmetry, inside-outside asymmetry, and breaks the traditional top-to-bottom layer mindset"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Alistair Cockburn",
+      "relation": "creates",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Alistair Cockburn",
+      "relation": "defines",
+      "target": "Configurable Dependency"
+    },
+    {
+      "source": "Alistair Cockburn",
+      "relation": "creates",
+      "target": "Ports and Adapters"
+    },
+    {
+      "source": "Juan Manuel Garrido de Paz",
+      "relation": "extends",
+      "target": "Hexagonal Architecture"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "contains",
+      "target": "Port"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "contains",
+      "target": "Adapter"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "defines",
+      "target": "Inside-Outside Asymmetry"
+    },
+    {
+      "source": "Port",
+      "relation": "defines",
+      "target": "Provided Interface"
+    },
+    {
+      "source": "Port",
+      "relation": "defines",
+      "target": "Required Interface"
+    },
+    {
+      "source": "Adapter",
+      "relation": "implements",
+      "target": "Port"
+    },
+    {
+      "source": "Driving Adapter",
+      "relation": "uses",
+      "target": "Provided Interface"
+    },
+    {
+      "source": "Driven Adapter",
+      "relation": "implements",
+      "target": "Required Interface"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "implements",
+      "target": "Dependency Inversion"
+    },
+    {
+      "source": "Configurable Dependency",
+      "relation": "enables",
+      "target": "Dependency Inversion"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "prevents",
+      "target": "Business Logic Infiltration"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "prevents",
+      "target": "Database Coupling"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "extends",
+      "target": "Layered Architecture"
+    },
+    {
+      "source": "Driving Adapter",
+      "relation": "part_of",
+      "target": "Adapter"
+    },
+    {
+      "source": "Driven Adapter",
+      "relation": "part_of",
+      "target": "Adapter"
+    },
+    {
+      "source": "Mock Adapter",
+      "relation": "part_of",
+      "target": "Adapter"
+    },
+    {
+      "source": "Configurable Dependency",
+      "relation": "enables",
+      "target": "Mock Adapter"
+    },
+    {
+      "source": "Constructor Injection",
+      "relation": "enables",
+      "target": "Configurable Dependency"
+    },
+    {
+      "source": "FIT Testing Framework",
+      "relation": "uses",
+      "target": "Driving Adapter"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "uses",
+      "target": "Hexagon Shape"
+    },
+    {
+      "source": "Ports and Adapters",
+      "relation": "defines",
+      "target": "Hexagonal Architecture"
+    }
+  ]
+}

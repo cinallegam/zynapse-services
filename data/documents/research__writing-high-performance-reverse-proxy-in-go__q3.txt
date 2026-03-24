@@ -1,0 +1,192 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Writing high-performance reverse proxy in Go
+SUB-QUESTION: How do production Go reverse proxies handle load balancing algorithms and health checking (round-robin, least connections, weighted, consistent hashing, active/passive health checks)?
+PROCESSED: 2026-03-03T23:00:00Z
+============================================================
+
+## Load Balancing Algorithms in Go Reverse Proxies
+
+### Round Robin
+- Simplest algorithm: cycle through servers sequentially
+- Implementation: atomic counter with modulo `idx % len(servers)`
+- Equal distribution regardless of server capacity or current load
+- Best for: homogeneous backends with similar request processing times
+```go
+func (lb *RoundRobin) Next() *Backend {
+    idx := atomic.AddUint64(&lb.counter, 1)
+    return lb.backends[idx % uint64(len(lb.backends))]
+}
+```
+
+### Weighted Round Robin
+- Servers assigned weights proportional to capacity
+- Higher weight = more requests
+- Handles heterogeneous backends (different CPU/memory)
+- Implementation: expand server list by weight or use counter-based approach
+
+### Least Connections
+- Routes to server with fewest active connections
+- Dynamic: adapts to varying request processing times
+- Requires tracking active connection count per backend
+- Best for: backends with significant variance in request duration
+```go
+func nextServerLeastActive(servers []*Server) *Server {
+    leastActiveConnections := -1
+    leastActiveServer := servers[0]
+    for _, server := range servers {
+        server.Mutex.Lock()
+        if (server.ActiveConnections < leastActiveConnections ||
+            leastActiveConnections == -1) && server.Healthy {
+            leastActiveConnections = server.ActiveConnections
+            leastActiveServer = server
+        }
+        server.Mutex.Unlock()
+    }
+    return leastActiveServer
+}
+```
+
+### Least Response Time
+- Combines connection count with actual response latency
+- Routes to server with lowest (active_connections * avg_response_time)
+- More accurate than pure least connections
+- Requires latency tracking per backend
+
+### IP Hash
+- Maps client IP to specific server via hash function
+- Provides session persistence (sticky sessions)
+- Same client always reaches same backend
+- Issue: uneven distribution if IP space is clustered
+```go
+func (lb *IPHash) Next(clientIP string) *Backend {
+    hash := fnv.New32a()
+    hash.Write([]byte(clientIP))
+    idx := hash.Sum32() % uint32(len(lb.backends))
+    return lb.backends[idx]
+}
+```
+
+### Consistent Hashing
+- Servers arranged on a hash ring
+- Client request hashed to point on ring, routes to next clockwise server
+- Adding/removing server only affects neighboring keys
+- Minimizes redistribution (only ~1/N keys move)
+- Used by: Envoy, HAProxy, Caddy (hash policy)
+- Maglev: Google's consistent hashing with high flow affinity
+
+### URL Hash
+- Routes based on request path hash
+- Same URL always hits same backend
+- Useful for: caching (each backend caches different content)
+
+## Health Checking Patterns
+
+### Active Health Checks
+- Periodic HTTP/TCP probes to backends
+- Configurable interval (typically 5-30 seconds)
+- TCP check: `net.DialTimeout("tcp", host, timeout)`
+- HTTP check: GET to health endpoint, expect 200
+- Mark unhealthy on: connection error, status >= 500, timeout
+```go
+func healthCheck(backends []*Backend, interval time.Duration) {
+    ticker := time.NewTicker(interval)
+    for range ticker.C {
+        for _, b := range backends {
+            resp, err := http.Get(b.URL.String() + "/health")
+            if err != nil || resp.StatusCode >= 500 {
+                b.SetHealthy(false)
+            } else {
+                b.SetHealthy(true)
+            }
+        }
+    }
+}
+```
+
+### Passive Health Checks (Circuit Breaking)
+- Monitor actual request failures
+- Mark backend unhealthy after N consecutive failures
+- No extra probe traffic
+- Faster detection for sudden failures
+- Implementation via ReverseProxy.ErrorHandler callback
+```go
+proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+    backend.IncrementFailures()
+    if backend.ConsecutiveFailures() > threshold {
+        backend.SetHealthy(false)
+    }
+    // Retry on next healthy backend
+    retryProxy(w, r, backends)
+}
+```
+
+### Recovery
+- Gradually reintroduce recovered backends
+- "Half-open" state: send limited traffic, promote to healthy if successful
+- Exponential backoff for health check retries
+- Caddy: configurable passive health check thresholds
+
+## Backend Server Management
+
+### Data Structure
+```go
+type Backend struct {
+    URL               *url.URL
+    Healthy           bool
+    ActiveConnections int64
+    mu                sync.RWMutex
+    proxy             *httputil.ReverseProxy
+}
+```
+
+### Concurrency
+- sync.RWMutex for health status (many readers, few writers)
+- atomic.AddInt64 for connection counters (lock-free)
+- sync.Mutex for selection algorithms with mutable state
+
+### Connection Tracking
+```go
+func (b *Backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+    atomic.AddInt64(&b.ActiveConnections, 1)
+    defer atomic.AddInt64(&b.ActiveConnections, -1)
+    b.proxy.ServeHTTP(w, r)
+}
+```
+
+### Dynamic Backend Management
+- Add/remove backends at runtime
+- Configuration-driven (JSON/YAML with hot reload)
+- Service discovery integration (Consul, etcd, K8s endpoints)
+
+## Layer 4 vs Layer 7 Load Balancing
+
+### L4 (Transport Layer)
+- Operates on IP/TCP headers only
+- No HTTP inspection — faster
+- TCP proxy with io.Copy between connections
+- Best for: high-throughput, protocol-agnostic routing
+
+### L7 (Application Layer)
+- Inspects HTTP headers, cookies, URL path
+- Enables: content-based routing, SSL termination, header rewriting
+- httputil.ReverseProxy operates at L7
+- Best for: intelligent routing, A/B testing, canary deployments
+
+## Algorithm Comparison
+
+| Algorithm | Session Persist | Adaptive | Complexity | Best For |
+|-----------|----------------|----------|------------|----------|
+| Round Robin | No | No | O(1) | Homogeneous backends |
+| Weighted RR | No | No | O(1) | Heterogeneous capacity |
+| Least Connections | No | Yes | O(n) | Varying request times |
+| Least Response Time | No | Yes | O(n) | Latency-sensitive |
+| IP Hash | Yes | No | O(1) | Session affinity |
+| Consistent Hash | Yes | No | O(log n) | Cache-friendly, elastic |
+| URL Hash | Partial | No | O(1) | Per-path caching |
+
+## References
+- dev.to/bmf_san — Implement a load balancer in Golang
+- codereliant.io — Build a load balancer with Go
+- mayhemcode.com — Load balancing algorithms explained
+- startwithawhy.com — Reverse proxy deep dive: load balancing at scale

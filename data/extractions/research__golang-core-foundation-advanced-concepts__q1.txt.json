@@ -1,0 +1,122 @@
+{
+  "source": "research__golang-core-foundation-advanced-concepts__q1.txt",
+  "extracted_at": "2026-03-03T12:01:00Z",
+  "entities": [
+    {
+      "name": "Go Type System",
+      "type": "Concept",
+      "description": "Statically typed system with no implicit conversions. Named types create distinct types. Zero values for all types. Type assertions and type switches for runtime type inspection."
+    },
+    {
+      "name": "Struct",
+      "type": "Concept",
+      "description": "Named collection of typed fields; value type. Supports methods via receivers, embedding, struct tags, and composite literal initialization."
+    },
+    {
+      "name": "Interface",
+      "type": "Concept",
+      "description": "Type specifying method set. Implicit satisfaction (structural typing). Two-word value (type, data). Small interfaces preferred. Key interfaces: Reader, Writer, error, Stringer."
+    },
+    {
+      "name": "Slice",
+      "type": "Concept",
+      "description": "Dynamic-length reference to backing array. Three-component header: pointer, length, capacity. Grown via append() with ~2x growth factor."
+    },
+    {
+      "name": "Map",
+      "type": "Concept",
+      "description": "Hash table with comparable keys, O(1) lookup. Randomized iteration. nil map panics on write. Comma-ok idiom for key existence."
+    },
+    {
+      "name": "Error Handling",
+      "type": "Pattern",
+      "description": "Explicit (result, error) returns. errors.Is/As for chain inspection. fmt.Errorf(%w) for wrapping. Sentinel errors. panic/recover for unrecoverable situations."
+    },
+    {
+      "name": "Defer",
+      "type": "Concept",
+      "description": "Schedules function call to run on enclosing function return. LIFO execution order. Arguments evaluated at defer time."
+    },
+    {
+      "name": "Go Modules",
+      "type": "Concept",
+      "description": "Dependency management via go.mod/go.sum. Minimum Version Selection. Semantic import versioning (v2+). GOPROXY for downloads. Workspaces for multi-module."
+    },
+    {
+      "name": "Embedding",
+      "type": "Pattern",
+      "description": "Struct/interface composition promoting methods of embedded types. Multiple embedding supported. Outer method shadows embedded."
+    },
+    {
+      "name": "Struct Tags",
+      "type": "Concept",
+      "description": "Metadata annotations on struct fields accessed via reflection. Used by encoding/json, database/sql, validators. Convention: key:\"value\" pairs."
+    },
+    {
+      "name": "Rune",
+      "type": "Concept",
+      "description": "Alias for int32 representing a Unicode code point. Used for proper UTF-8 string iteration in for-range loops."
+    },
+    {
+      "name": "iota",
+      "type": "Concept",
+      "description": "Go constant generator that auto-increments within const blocks. Used for enumerations: KB, MB, GB = 1 << (10 * iota)."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Type System",
+      "target": "Struct",
+      "relation": "contains",
+      "description": "Structs are composite types within Go's type system."
+    },
+    {
+      "source": "Go Type System",
+      "target": "Interface",
+      "relation": "contains",
+      "description": "Interfaces are the primary abstraction type in Go's type system."
+    },
+    {
+      "source": "Go Type System",
+      "target": "Slice",
+      "relation": "contains",
+      "description": "Slices are reference types within Go's type system."
+    },
+    {
+      "source": "Go Type System",
+      "target": "Map",
+      "relation": "contains",
+      "description": "Maps are reference types within Go's type system."
+    },
+    {
+      "source": "Struct",
+      "target": "Embedding",
+      "relation": "uses",
+      "description": "Structs use embedding for composition-based code reuse."
+    },
+    {
+      "source": "Struct",
+      "target": "Struct Tags",
+      "relation": "contains",
+      "description": "Struct tags provide metadata annotations on struct fields."
+    },
+    {
+      "source": "Interface",
+      "target": "Structural Typing",
+      "relation": "uses",
+      "description": "Go interfaces use structural typing — implicit satisfaction by implementing methods."
+    },
+    {
+      "source": "Error Handling",
+      "target": "Defer",
+      "relation": "uses",
+      "description": "Defer is used with error handling for guaranteed cleanup."
+    },
+    {
+      "source": "Go Modules",
+      "target": "Go",
+      "relation": "part_of",
+      "description": "Go Modules manage dependencies via go.mod/go.sum."
+    }
+  ]
+}

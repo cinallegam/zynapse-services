@@ -1,0 +1,171 @@
+{
+  "source": "research__golang-core-foundation-advanced-concepts__q2.txt",
+  "extracted_at": "2026-03-03T12:01:00Z",
+  "entities": [
+    {
+      "name": "Goroutine",
+      "type": "Concept",
+      "description": "Lightweight user-space thread, 2KB initial stack, dynamically growing to 1GB. Created with go keyword. States: runnable, running, waiting, dead."
+    },
+    {
+      "name": "GMP Scheduler",
+      "type": "Concept",
+      "description": "Go runtime scheduler: G (goroutine), M (OS thread), P (logical processor with 256-slot local run queue). Work stealing and preemptive scheduling."
+    },
+    {
+      "name": "Channel",
+      "type": "Concept",
+      "description": "Typed conduit with hchan internal struct: circular buffer, sendq/recvq (sudog wait lists), lock. Unbuffered (sync) and buffered (async)."
+    },
+    {
+      "name": "Work Stealing",
+      "type": "Concept",
+      "description": "Scheduler steals half of another P's run queue when local queue empty. Checks global queue every 61 ticks for fairness."
+    },
+    {
+      "name": "Preemptive Scheduling",
+      "type": "Concept",
+      "description": "Go 1.14+: SIGURG-based async preemption after ~10ms timeslice. Go 1.24: 2-3% CPU overhead reduction."
+    },
+    {
+      "name": "Network Poller",
+      "type": "Concept",
+      "description": "Runtime integration with epoll/kqueue for async I/O. Parks goroutines without consuming M threads."
+    },
+    {
+      "name": "Select Statement",
+      "type": "Concept",
+      "description": "Waits on multiple channel operations. Random selection when multiple ready. Default for non-blocking."
+    },
+    {
+      "name": "sync.Mutex",
+      "type": "Concept",
+      "description": "Mutual exclusion lock. RWMutex for multiple readers/exclusive writer. TryLock since Go 1.18."
+    },
+    {
+      "name": "sync.WaitGroup",
+      "type": "Concept",
+      "description": "Goroutine synchronization: Add(n), Done(), Wait() pattern."
+    },
+    {
+      "name": "sync.Pool",
+      "type": "Concept",
+      "description": "Temporary object pool reducing GC pressure. Objects reclaimable at any GC cycle."
+    },
+    {
+      "name": "Context",
+      "type": "Concept",
+      "description": "Carries deadlines, cancellation, request-scoped values. WithCancel, WithTimeout, WithDeadline, WithValue. Thread-safe."
+    },
+    {
+      "name": "errgroup",
+      "type": "Technology",
+      "description": "Goroutine group with error collection, context cancellation, SetLimit(n) for bounded concurrency."
+    },
+    {
+      "name": "Pipeline Pattern",
+      "type": "Pattern",
+      "description": "Chain of goroutines with channels: read → process → write per stage."
+    },
+    {
+      "name": "Fan-Out Fan-In",
+      "type": "Pattern",
+      "description": "Distribute work to multiple goroutines (fan-out) and merge results (fan-in) via channels."
+    },
+    {
+      "name": "Worker Pool",
+      "type": "Pattern",
+      "description": "Fixed goroutines processing from shared job channel for bounded concurrency."
+    },
+    {
+      "name": "sudog",
+      "type": "Concept",
+      "description": "Runtime internal struct representing a goroutine suspended waiting on a channel operation (send or receive)."
+    },
+    {
+      "name": "hchan",
+      "type": "Concept",
+      "description": "Runtime internal struct for channels: circular buffer, send/receive queues, mutex lock, element type and size."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Goroutine",
+      "target": "GMP Scheduler",
+      "relation": "depends_on",
+      "description": "Goroutines are scheduled by the GMP Scheduler onto OS threads."
+    },
+    {
+      "source": "GMP Scheduler",
+      "target": "Work Stealing",
+      "relation": "uses",
+      "description": "Scheduler uses work stealing to balance load across P processors."
+    },
+    {
+      "source": "GMP Scheduler",
+      "target": "Preemptive Scheduling",
+      "relation": "uses",
+      "description": "Scheduler preempts goroutines after ~10ms to prevent starvation."
+    },
+    {
+      "source": "GMP Scheduler",
+      "target": "Network Poller",
+      "relation": "uses",
+      "description": "Scheduler integrates with network poller for efficient async I/O."
+    },
+    {
+      "source": "Channel",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "Channels enable safe communication between goroutines."
+    },
+    {
+      "source": "Channel",
+      "target": "hchan",
+      "relation": "implements",
+      "description": "Channels are implemented internally using the hchan runtime struct."
+    },
+    {
+      "source": "hchan",
+      "target": "sudog",
+      "relation": "contains",
+      "description": "hchan contains sendq/recvq linked lists of sudog (suspended goroutines)."
+    },
+    {
+      "source": "Select Statement",
+      "target": "Channel",
+      "relation": "uses",
+      "description": "Select multiplexes across multiple channel operations."
+    },
+    {
+      "source": "Context",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "Context propagates cancellation and timeouts through goroutine chains."
+    },
+    {
+      "source": "errgroup",
+      "target": "Context",
+      "relation": "uses",
+      "description": "errgroup auto-cancels context when any goroutine errors."
+    },
+    {
+      "source": "Pipeline Pattern",
+      "target": "Channel",
+      "relation": "uses",
+      "description": "Pipelines chain goroutines via channels for staged data processing."
+    },
+    {
+      "source": "Worker Pool",
+      "target": "Channel",
+      "relation": "uses",
+      "description": "Worker pools use shared channel for job distribution."
+    },
+    {
+      "source": "sync.Pool",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "enables",
+      "description": "sync.Pool reduces GC pressure by reusing temporary objects."
+    }
+  ]
+}

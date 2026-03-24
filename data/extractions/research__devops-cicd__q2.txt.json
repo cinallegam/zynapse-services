@@ -1,0 +1,100 @@
+{
+  "source": "research__devops-cicd__q2.txt",
+  "extracted_at": "2026-03-03T19:00:00Z",
+  "entities": [
+    {
+      "name": "Continuous Integration",
+      "type": "Concept",
+      "description": "Frequent code merges to shared branch with automated build/test. Prevents integration hell. Requires version control, automated tests, fast feedback."
+    },
+    {
+      "name": "Continuous Delivery",
+      "type": "Concept",
+      "description": "Every change potentially releasable. Manual approval gate. Build → Test → Stage → Manual Gate → Production."
+    },
+    {
+      "name": "Continuous Deployment",
+      "type": "Concept",
+      "description": "Every passing change auto-deploys to production. No manual gates. Requires high test coverage and confidence."
+    },
+    {
+      "name": "Trunk-Based Development",
+      "type": "Pattern",
+      "description": "Single main branch, short-lived feature branches (hours-2 days). Always releasable. Replaces Gitflow."
+    },
+    {
+      "name": "Feature Flags",
+      "type": "Pattern",
+      "description": "Deploy with features hidden behind toggles. Types: release, experiment, ops, permission. Progressive rollout 1%→10%→50%→100%."
+    },
+    {
+      "name": "Artifact Management",
+      "type": "Concept",
+      "description": "Immutable artifacts promoted through environments. Never rebuild. Semantic versioning or commit SHA. Sign with Sigstore/Cosign."
+    },
+    {
+      "name": "Pipeline as Code",
+      "type": "Pattern",
+      "description": "Version-controlled YAML/code pipelines. Jenkinsfile, .github/workflows, .gitlab-ci.yml. Reviewable in PRs."
+    },
+    {
+      "name": "Ephemeral Environments",
+      "type": "Pattern",
+      "description": "Per-PR preview environments. Spin up for review, tear down on merge. Environment parity."
+    },
+    {
+      "name": "Canary Deployment",
+      "type": "Pattern",
+      "description": "Progressive traffic routing to new version. Monitor metrics. Gradual rollout."
+    },
+    {
+      "name": "Blue-Green Deployment",
+      "type": "Pattern",
+      "description": "Two identical environments. Deploy to inactive, switch traffic. Instant rollback."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Continuous Integration",
+      "target": "Continuous Delivery",
+      "relation": "enables",
+      "description": "CI is the foundation enabling Continuous Delivery."
+    },
+    {
+      "source": "Continuous Delivery",
+      "target": "Continuous Deployment",
+      "relation": "enables",
+      "description": "Continuous Deployment extends Delivery by removing manual gates."
+    },
+    {
+      "source": "Trunk-Based Development",
+      "target": "Continuous Integration",
+      "relation": "enables",
+      "description": "TBD enables CI through frequent merges to single branch."
+    },
+    {
+      "source": "Feature Flags",
+      "target": "Trunk-Based Development",
+      "relation": "enables",
+      "description": "Feature flags decouple deployment from release for trunk-based development."
+    },
+    {
+      "source": "Pipeline as Code",
+      "target": "Continuous Integration",
+      "relation": "enables",
+      "description": "Pipeline as code enables versioned, reviewable CI/CD definitions."
+    },
+    {
+      "source": "Canary Deployment",
+      "target": "Continuous Deployment",
+      "relation": "implements",
+      "description": "Canary is a progressive deployment strategy for safe CD."
+    },
+    {
+      "source": "Blue-Green Deployment",
+      "target": "Continuous Deployment",
+      "relation": "implements",
+      "description": "Blue-green enables instant rollback for continuous deployment."
+    }
+  ]
+}

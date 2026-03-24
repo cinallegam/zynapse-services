@@ -1,0 +1,569 @@
+{
+  "source": "research__frontend-feature-flag-toggle-system.txt",
+  "extracted_at": "2026-03-02T12:00:00Z",
+  "entities": [
+    {
+      "name": "Feature Flag",
+      "type": "Concept",
+      "description": "A conditional check in code that enables/disables functionality at runtime without redeployment, evaluating to a boolean, string variant, or numeric value based on targeting rules and user context."
+    },
+    {
+      "name": "Feature Toggle",
+      "type": "Concept",
+      "description": "Synonym for Feature Flag — a software development technique allowing developers to turn features on or off in an application without deploying new code."
+    },
+    {
+      "name": "Release Toggle",
+      "type": "Concept",
+      "description": "Short-lived feature flag (days to weeks) that gates incomplete features during development, enabling trunk-based development. Should be removed within 30 days of 100% rollout."
+    },
+    {
+      "name": "Experiment Toggle",
+      "type": "Concept",
+      "description": "Medium-lived feature flag (2-8 weeks) that routes users into consistent cohorts for A/B testing, requiring statistical significance before removal."
+    },
+    {
+      "name": "Ops Toggle",
+      "type": "Concept",
+      "description": "Operational feature flag that controls system behavior for graceful degradation during stress, including persistent Kill Switches for managing non-critical features during high load."
+    },
+    {
+      "name": "Kill Switch",
+      "type": "Pattern",
+      "description": "A long-lived Ops Toggle that persists indefinitely, used to instantly disable or degrade non-critical features during peak demand or incidents."
+    },
+    {
+      "name": "Permission Toggle",
+      "type": "Concept",
+      "description": "Long-lived feature flag (months to years) controlling feature access based on user tier, role, or license with per-request evaluation based on user identity."
+    },
+    {
+      "name": "Trunk-Based Development",
+      "type": "Pattern",
+      "description": "Software development practice where all developers merge into a single trunk/main branch frequently, enabled by Release Toggles that hide incomplete features."
+    },
+    {
+      "name": "A/B Testing",
+      "type": "Concept",
+      "description": "Experimentation technique comparing two or more variants by routing users into consistent cohorts and measuring aggregate behavior for data-driven decisions."
+    },
+    {
+      "name": "Canary Release",
+      "type": "Pattern",
+      "description": "Deployment strategy where a new feature is rolled out to a small random subset of users before full release, monitored for issues before wider rollout."
+    },
+    {
+      "name": "OpenFeature",
+      "type": "Standard",
+      "description": "CNCF-incubated project providing vendor-neutral SDKs for feature flag evaluation, abstracting flag evaluation from application code to prevent vendor lock-in."
+    },
+    {
+      "name": "LaunchDarkly",
+      "type": "Technology",
+      "description": "Market-leading commercial SaaS feature flag platform with detailed user targeting, React SDK with Context API and hooks, SaaS-only deployment."
+    },
+    {
+      "name": "Unleash",
+      "type": "Technology",
+      "description": "Enterprise-grade open-source feature flag platform (Apache 2.0) with 12,000+ GitHub stars, Node.js API + PostgreSQL, Rust-based Edge service for local evaluation."
+    },
+    {
+      "name": "Flagsmith",
+      "type": "Technology",
+      "description": "100% open-source feature flag platform combining flags with remote configuration (key-value pairs), Python/Django backend, flexible deployment (on-prem, cloud, SaaS)."
+    },
+    {
+      "name": "GrowthBook",
+      "type": "Technology",
+      "description": "Open-source feature flagging + experimentation platform with built-in statistical analysis engine, data warehouse integration (BigQuery, Snowflake), CDN-based config delivery."
+    },
+    {
+      "name": "Flipt",
+      "type": "Technology",
+      "description": "Open-source feature flag infrastructure as a single Go binary (128MB RAM), GitOps-native with flag definitions in Git repos, no external dependencies."
+    },
+    {
+      "name": "ConfigCat",
+      "type": "Technology",
+      "description": "Commercial cross-platform feature flag management service with CDN-based configuration delivery and simple pricing model."
+    },
+    {
+      "name": "DevCycle",
+      "type": "Technology",
+      "description": "Commercial feature flag management platform leading OpenFeature compliance at 76% official provider coverage with comprehensive OFREP support."
+    },
+    {
+      "name": "Local Evaluation",
+      "type": "Pattern",
+      "description": "SDK architecture where flag configuration is downloaded and cached locally, with evaluation performed client-side without network calls — microsecond latency, works offline."
+    },
+    {
+      "name": "Remote Evaluation",
+      "type": "Pattern",
+      "description": "SDK architecture where each flag evaluation requires a network call to the flag service — simpler SDK but higher latency and service dependency."
+    },
+    {
+      "name": "Server-Sent Events",
+      "type": "Protocol",
+      "description": "Unidirectional server-to-client streaming protocol over HTTP, preferred for real-time flag updates due to lightweight nature and automatic browser reconnection."
+    },
+    {
+      "name": "WebSocket",
+      "type": "Protocol",
+      "description": "Bidirectional full-duplex communication protocol, more complex than SSE, used for flag updates when bidirectional communication is needed."
+    },
+    {
+      "name": "Polling",
+      "type": "Pattern",
+      "description": "Client-side pattern that periodically requests latest flag configuration at configurable intervals, simplest to implement but highest latency for changes."
+    },
+    {
+      "name": "Consistent Hashing",
+      "type": "Concept",
+      "description": "Technique using deterministic hash of userId + flagKey to map users to stable buckets (0-100) for percentage rollouts, ensuring same user always gets same experience."
+    },
+    {
+      "name": "MurmurHash3",
+      "type": "Technology",
+      "description": "Fast non-cryptographic hash algorithm commonly used for consistent user bucketing in feature flag percentage rollouts and A/B test cohort assignment."
+    },
+    {
+      "name": "Targeting Rules",
+      "type": "Concept",
+      "description": "Conditions that determine flag values per-user based on attributes, device properties, custom attributes, percentage rollouts, and time-based scheduling with operators like equals, contains, in, regex."
+    },
+    {
+      "name": "React Context API",
+      "type": "Technology",
+      "description": "React's built-in state management mechanism used as the foundation for feature flag providers, exposing flag state to all child components via context."
+    },
+    {
+      "name": "useFeatureFlag Hook",
+      "type": "Function",
+      "description": "Custom React hook that consumes feature flag context to check if a specific flag is enabled, returning a boolean for conditional rendering in components."
+    },
+    {
+      "name": "FeatureFlagProvider",
+      "type": "Pattern",
+      "description": "React Context Provider component placed at app root that fetches/stores flag configuration and exposes it to all child components via context."
+    },
+    {
+      "name": "Bootstrap Pattern",
+      "type": "Pattern",
+      "description": "Technique of injecting pre-computed flag values during server-side rendering to prevent FOUC (Flash of Unstyled Content) and layout shifts on initial load."
+    },
+    {
+      "name": "Code Splitting",
+      "type": "Pattern",
+      "description": "Webpack/bundler technique combined with React.lazy() and feature flags to load only code for enabled features on demand, reducing initial bundle size."
+    },
+    {
+      "name": "Stale-While-Revalidate",
+      "type": "Pattern",
+      "description": "Caching strategy that serves cached flag values immediately on load while fetching fresh configuration in background, minimizing perceived latency."
+    },
+    {
+      "name": "Feature Flag Technical Debt",
+      "type": "Concept",
+      "description": "Accumulation of stale, orphaned, or nested flags that increase codebase complexity and maintenance costs. Every flag is debt from creation — Uber removed ~2,000 stale flags."
+    },
+    {
+      "name": "Piranha",
+      "type": "Technology",
+      "description": "Uber's open-source AST-based tool that automatically detects stale feature flags in code and generates pull requests to remove them."
+    },
+    {
+      "name": "FlagShark",
+      "type": "Technology",
+      "description": "SaaS tool providing zero-configuration automatic feature flag pattern detection and cleanup across programming languages via GitHub App integration."
+    },
+    {
+      "name": "RBAC",
+      "type": "Concept",
+      "description": "Role-Based Access Control for feature flag management systems, ensuring the ability to toggle features in production is restricted by role with SSO integration."
+    },
+    {
+      "name": "Four-Eyes Principle",
+      "type": "Pattern",
+      "description": "Security practice requiring approval from a second person before toggling flags in production, preventing unauthorized or accidental changes."
+    },
+    {
+      "name": "Audit Logging",
+      "type": "Concept",
+      "description": "Recording every flag change (who, what, when, from where) in immutable logs, streamed to SIEM systems for real-time monitoring and compliance."
+    },
+    {
+      "name": "PostHog",
+      "type": "Technology",
+      "description": "Open-source product analytics platform with integrated feature flags, providing React hooks like useFeatureFlagEnabled and useFeatureFlagPayload."
+    },
+    {
+      "name": "Statsig",
+      "type": "Technology",
+      "description": "Feature flag and experimentation platform with integrated statistical analysis for measuring feature impact and making data-driven rollout decisions."
+    },
+    {
+      "name": "Martin Fowler",
+      "type": "Person",
+      "description": "Software engineering thought leader who authored the foundational 'Feature Toggles' article establishing the taxonomy of Release, Experiment, Ops, and Permission toggles."
+    },
+    {
+      "name": "Continuous Delivery",
+      "type": "Concept",
+      "description": "Software engineering practice of frequently delivering code changes to production, enabled by feature flags that decouple deployment from feature release."
+    },
+    {
+      "name": "Graceful Degradation",
+      "type": "Pattern",
+      "description": "System resilience pattern where non-critical features are disabled via Ops Toggles during high load or incidents to maintain core functionality."
+    },
+    {
+      "name": "Percentage Rollout",
+      "type": "Pattern",
+      "description": "Feature flag strategy that gradually exposes a feature to increasing percentages of users (1% → 5% → 25% → 100%) using consistent hashing for stable assignment."
+    },
+    {
+      "name": "CDN-Based Config Delivery",
+      "type": "Pattern",
+      "description": "Architecture pattern (pioneered by GrowthBook) where flag configurations are serialized as JSON and served via CDN for near-zero global latency."
+    },
+    {
+      "name": "Strategy Pattern",
+      "type": "Pattern",
+      "description": "Design pattern recommended by Martin Fowler for long-lived toggles — replace if/else with pluggable strategy functions selected by toggle state."
+    },
+    {
+      "name": "Dependency Injection",
+      "type": "Pattern",
+      "description": "Pattern for decoupling modules from feature flag infrastructure by injecting toggle decisions at construction time rather than reaching out to flag service."
+    },
+    {
+      "name": "Knight Capital Group",
+      "type": "Organization",
+      "description": "Financial services firm that lost $460 million due to inadequate feature toggle management — the canonical cautionary tale for flag lifecycle governance."
+    },
+    {
+      "name": "Uber",
+      "type": "Organization",
+      "description": "Technology company that developed Piranha, an open-source AST-based tool for automated stale feature flag removal, after removing ~2,000 stale flags from mobile apps."
+    },
+    {
+      "name": "CNCF",
+      "type": "Organization",
+      "description": "Cloud Native Computing Foundation that incubates the OpenFeature project, providing vendor-neutral standards for feature flag evaluation."
+    },
+    {
+      "name": "FOUC",
+      "type": "Concept",
+      "description": "Flash of Unstyled Content — visual artifact where UI flashes between states when feature flags haven't loaded before initial render, solved by Bootstrap Pattern."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Feature Flag",
+      "target": "Feature Toggle",
+      "relation": "equivalent_to",
+      "description": "Feature Flag and Feature Toggle are synonymous terms for the same concept."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Release Toggle",
+      "relation": "contains",
+      "description": "Release Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Experiment Toggle",
+      "relation": "contains",
+      "description": "Experiment Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Ops Toggle",
+      "relation": "contains",
+      "description": "Ops Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Permission Toggle",
+      "relation": "contains",
+      "description": "Permission Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Release Toggle",
+      "target": "Trunk-Based Development",
+      "relation": "enables",
+      "description": "Release Toggles enable trunk-based development by allowing incomplete code to ship safely as latent functionality."
+    },
+    {
+      "source": "Experiment Toggle",
+      "target": "A/B Testing",
+      "relation": "enables",
+      "description": "Experiment Toggles enable A/B testing by routing users into consistent cohorts for multivariate analysis."
+    },
+    {
+      "source": "Experiment Toggle",
+      "target": "Consistent Hashing",
+      "relation": "uses",
+      "description": "Experiment Toggles use consistent hashing for deterministic user bucketing into test cohorts."
+    },
+    {
+      "source": "Ops Toggle",
+      "target": "Kill Switch",
+      "relation": "contains",
+      "description": "Kill Switch is a special long-lived variant of Ops Toggle used for instant feature disablement during incidents."
+    },
+    {
+      "source": "Ops Toggle",
+      "target": "Graceful Degradation",
+      "relation": "enables",
+      "description": "Ops Toggles enable graceful degradation by allowing operators to disable non-critical features during system stress."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Continuous Delivery",
+      "relation": "enables",
+      "description": "Feature flags are foundational to continuous delivery by decoupling feature release from code deployment."
+    },
+    {
+      "source": "OpenFeature",
+      "target": "Feature Flag",
+      "relation": "defines",
+      "description": "OpenFeature provides a vendor-neutral standard SDK specification for feature flag evaluation."
+    },
+    {
+      "source": "OpenFeature",
+      "target": "LaunchDarkly",
+      "relation": "enables",
+      "description": "OpenFeature provides a vendor-neutral abstraction that can use LaunchDarkly as a backend provider."
+    },
+    {
+      "source": "OpenFeature",
+      "target": "Unleash",
+      "relation": "enables",
+      "description": "OpenFeature can use Unleash as a backend provider, though with limited official support (Go, JavaScript)."
+    },
+    {
+      "source": "OpenFeature",
+      "target": "Flagsmith",
+      "relation": "enables",
+      "description": "OpenFeature can use Flagsmith as a backend provider for vendor-neutral flag evaluation."
+    },
+    {
+      "source": "CNCF",
+      "target": "OpenFeature",
+      "relation": "contains",
+      "description": "CNCF incubates the OpenFeature project as a cloud-native standard for feature flag evaluation."
+    },
+    {
+      "source": "DevCycle",
+      "target": "OpenFeature",
+      "relation": "implements",
+      "description": "DevCycle leads OpenFeature compliance at 76% official provider coverage."
+    },
+    {
+      "source": "LaunchDarkly",
+      "target": "React Context API",
+      "relation": "uses",
+      "description": "LaunchDarkly's React SDK uses React's Context API to provide flag state via hooks and HOC."
+    },
+    {
+      "source": "LaunchDarkly",
+      "target": "Server-Sent Events",
+      "relation": "uses",
+      "description": "LaunchDarkly uses SSE as its primary streaming mechanism for real-time flag updates."
+    },
+    {
+      "source": "Unleash",
+      "target": "Local Evaluation",
+      "relation": "implements",
+      "description": "Unleash implements local evaluation via its Rust-based Edge service for frontend flag assessment without API calls."
+    },
+    {
+      "source": "GrowthBook",
+      "target": "CDN-Based Config Delivery",
+      "relation": "implements",
+      "description": "GrowthBook pioneered CDN-based configuration delivery where SDKs evaluate flags from JSON payloads served via CDN."
+    },
+    {
+      "source": "GrowthBook",
+      "target": "A/B Testing",
+      "relation": "implements",
+      "description": "GrowthBook includes a full built-in statistical analysis engine for A/B testing with data warehouse integration."
+    },
+    {
+      "source": "Flipt",
+      "target": "Local Evaluation",
+      "relation": "implements",
+      "description": "Flipt implements local evaluation as a single Go binary with GitOps-native flag definitions stored in Git."
+    },
+    {
+      "source": "Local Evaluation",
+      "target": "Remote Evaluation",
+      "relation": "extends",
+      "description": "Local Evaluation extends beyond Remote Evaluation by downloading configs and evaluating client-side for microsecond latency."
+    },
+    {
+      "source": "Local Evaluation",
+      "target": "Server-Sent Events",
+      "relation": "uses",
+      "description": "Local Evaluation SDKs use SSE for real-time configuration synchronization from the flag service."
+    },
+    {
+      "source": "Local Evaluation",
+      "target": "WebSocket",
+      "relation": "uses",
+      "description": "Local Evaluation SDKs can use WebSocket as an alternative real-time update mechanism."
+    },
+    {
+      "source": "Local Evaluation",
+      "target": "Polling",
+      "relation": "uses",
+      "description": "Local Evaluation SDKs use polling as a fallback when SSE/WebSocket streaming is unavailable."
+    },
+    {
+      "source": "Consistent Hashing",
+      "target": "MurmurHash3",
+      "relation": "uses",
+      "description": "Consistent hashing for feature flag user bucketing commonly uses MurmurHash3 algorithm."
+    },
+    {
+      "source": "Consistent Hashing",
+      "target": "Percentage Rollout",
+      "relation": "enables",
+      "description": "Consistent hashing enables percentage rollouts by deterministically assigning users to stable buckets."
+    },
+    {
+      "source": "Targeting Rules",
+      "target": "Feature Flag",
+      "relation": "part_of",
+      "description": "Targeting Rules are a core part of feature flag evaluation, determining flag values based on user and device attributes."
+    },
+    {
+      "source": "FeatureFlagProvider",
+      "target": "React Context API",
+      "relation": "uses",
+      "description": "FeatureFlagProvider is implemented using React Context API to expose flag state to all child components."
+    },
+    {
+      "source": "useFeatureFlag Hook",
+      "target": "FeatureFlagProvider",
+      "relation": "depends_on",
+      "description": "useFeatureFlag Hook consumes the context provided by FeatureFlagProvider to check individual flag states."
+    },
+    {
+      "source": "Bootstrap Pattern",
+      "target": "FOUC",
+      "relation": "prevents",
+      "description": "Bootstrap Pattern prevents FOUC by injecting pre-computed flag values during SSR before components render."
+    },
+    {
+      "source": "Code Splitting",
+      "target": "Feature Flag",
+      "relation": "uses",
+      "description": "Code Splitting combined with feature flags loads only code for enabled features via React.lazy() and Suspense."
+    },
+    {
+      "source": "Stale-While-Revalidate",
+      "target": "Local Evaluation",
+      "relation": "extends",
+      "description": "Stale-While-Revalidate pattern extends local evaluation by serving cached flags immediately while refreshing in background."
+    },
+    {
+      "source": "Feature Flag Technical Debt",
+      "target": "Feature Flag",
+      "relation": "part_of",
+      "description": "Every feature flag creates technical debt from the moment of creation, requiring active lifecycle management for cleanup."
+    },
+    {
+      "source": "Piranha",
+      "target": "Feature Flag Technical Debt",
+      "relation": "prevents",
+      "description": "Piranha automatically detects stale feature flags via AST analysis and generates PRs to remove them."
+    },
+    {
+      "source": "Uber",
+      "target": "Piranha",
+      "relation": "creates",
+      "description": "Uber developed Piranha as an open-source tool after removing ~2,000 stale flags from mobile apps."
+    },
+    {
+      "source": "FlagShark",
+      "target": "Feature Flag Technical Debt",
+      "relation": "prevents",
+      "description": "FlagShark provides SaaS-based zero-configuration automatic flag pattern detection and cleanup."
+    },
+    {
+      "source": "RBAC",
+      "target": "Feature Flag",
+      "relation": "enables",
+      "description": "RBAC provides granular role-based access control for feature flag management, restricting who can toggle production flags."
+    },
+    {
+      "source": "Four-Eyes Principle",
+      "target": "Feature Flag",
+      "relation": "enables",
+      "description": "Four-Eyes Principle requires second-person approval before toggling flags in production for safety."
+    },
+    {
+      "source": "Audit Logging",
+      "target": "Feature Flag",
+      "relation": "enables",
+      "description": "Audit Logging records every flag change with who, what, when, and from where for compliance and monitoring."
+    },
+    {
+      "source": "Martin Fowler",
+      "target": "Feature Flag",
+      "relation": "defines",
+      "description": "Martin Fowler authored the foundational taxonomy of feature toggles with four types and two-dimensional categorization."
+    },
+    {
+      "source": "Strategy Pattern",
+      "target": "Permission Toggle",
+      "relation": "implements",
+      "description": "Strategy Pattern is recommended for long-lived Permission Toggles to avoid if/else conditional sprawl."
+    },
+    {
+      "source": "Dependency Injection",
+      "target": "Feature Flag",
+      "relation": "implements",
+      "description": "Dependency Injection decouples modules from flag infrastructure by injecting toggle decisions at construction time."
+    },
+    {
+      "source": "Knight Capital Group",
+      "target": "Feature Flag Technical Debt",
+      "relation": "enables",
+      "description": "Knight Capital Group lost $460 million due to inadequate toggle management — the canonical cautionary tale."
+    },
+    {
+      "source": "PostHog",
+      "target": "Feature Flag",
+      "relation": "implements",
+      "description": "PostHog provides integrated feature flags with product analytics via React hooks like useFeatureFlagEnabled."
+    },
+    {
+      "source": "Statsig",
+      "target": "Feature Flag",
+      "relation": "implements",
+      "description": "Statsig provides feature flag management with integrated statistical analysis for measuring feature impact."
+    },
+    {
+      "source": "Percentage Rollout",
+      "target": "Canary Release",
+      "relation": "enables",
+      "description": "Percentage Rollout enables Canary Release patterns by gradually increasing the percentage of users who see a new feature."
+    },
+    {
+      "source": "CDN-Based Config Delivery",
+      "target": "Local Evaluation",
+      "relation": "enables",
+      "description": "CDN-Based Config Delivery enables local evaluation by serving flag configurations with near-zero global latency."
+    },
+    {
+      "source": "Flagsmith",
+      "target": "Server-Sent Events",
+      "relation": "uses",
+      "description": "Flagsmith uses SSE-based real-time flag synchronization for pushing toggle changes to connected clients."
+    }
+  ]
+}

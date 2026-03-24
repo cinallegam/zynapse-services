@@ -1,0 +1,242 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced API Engineering
+SUB-QUESTION: Q3 - What are the key API specifications and standards (OpenAPI 3.1, AsyncAPI 3.0, Arazzo, MCP, JSON:API, gRPC/Protobuf)?
+PROCESSED: 2026-03-03
+============================================================
+
+## OpenAPI Specification (OAS) 3.1
+
+### Overview
+- **Purpose**: Machine-readable description of HTTP APIs (REST)
+- **Format**: YAML or JSON
+- **Current Version**: 3.1.1 (latest stable as of 2025)
+- **Maintained by**: OpenAPI Initiative (Linux Foundation)
+- **Key Change from 3.0**: Full JSON Schema 2020-12 compatibility (previously used a subset)
+
+### Key Features
+- Path and operation definitions with parameters, request bodies, and responses
+- Schema definitions using full JSON Schema (including `$ref`, `oneOf`, `anyOf`, `allOf`)
+- Security scheme definitions (OAuth2, API Key, Bearer, OpenID Connect)
+- Webhook definitions (new in 3.1)
+- Server variables for environment-specific URLs
+- Link objects for expressing relationships between operations
+
+### Ecosystem
+- **Code Generation**: openapi-generator (50+ languages), oapi-codegen (Go), openapi-typescript
+- **Documentation**: Swagger UI, Redocly, Stoplight
+- **Validation**: Spectral (linting), AJV (schema validation)
+- **Testing**: Dredd, Schemathesis (property-based API testing)
+- **Design-First Tools**: Stoplight Studio, SwaggerHub, Optic
+
+### OpenAPI 4.0 (Moonwalk) — In Development
+- Codename "Moonwalk", major architectural rethink
+- Planned improvements: better webhook support, improved reusability, simpler structure
+- Expected to address complexity complaints about 3.x
+
+## AsyncAPI 3.0
+
+### Overview
+- **Purpose**: Machine-readable description of event-driven/async APIs
+- **Modeled After**: OpenAPI but for message-driven architectures
+- **Current Version**: 3.0.0 (released 2023, stable in 2025)
+- **Key Change from 2.x**: Decoupled channels from operations, clearer separation of concerns
+
+### Key Concepts
+- **Channels**: Message exchange medium (topic, queue, stream)
+- **Operations**: What the application does (send/receive on channels)
+- **Messages**: Payload structure with headers and content type
+- **Servers**: Broker endpoints (Kafka, RabbitMQ, MQTT, NATS, WebSocket)
+- **Bindings**: Protocol-specific configuration per channel/operation/server
+
+### Supported Protocols
+- AMQP 0.9.1 and 1.0 (RabbitMQ)
+- MQTT 3.1.1 and 5.0 (IoT)
+- Apache Kafka
+- NATS / NATS JetStream
+- WebSocket
+- Redis Streams (via Pub/Sub)
+- Google Cloud Pub/Sub, Amazon SNS/SQS
+
+### Ecosystem
+- **Code Generation**: AsyncAPI Generator (templates for Node.js, Java, Python, Go)
+- **Documentation**: AsyncAPI Studio (visual editor), HTML template
+- **Validation**: AsyncAPI Parser, Spectral (with AsyncAPI ruleset)
+
+## Arazzo Specification 1.0
+
+### Overview
+- **Purpose**: Describe sequences of API calls (workflows) that achieve a business outcome
+- **Formerly**: OpenAPI Workflows Specification
+- **Maintained by**: OpenAPI Initiative
+- **Released**: 2024 (1.0.0)
+
+### Key Concepts
+- **Workflows**: Named sequences of steps
+- **Steps**: Individual API operations with inputs, outputs, success/failure criteria
+- **Parameters**: Shared across workflow steps via runtime expressions
+- **Dependencies**: Steps can reference outputs of previous steps
+- **Source Descriptions**: Link to OpenAPI or other API descriptions
+
+### Use Cases
+- Documenting multi-step API integrations (e.g., "create user → verify email → assign role")
+- API testing workflows
+- AI agent tool orchestration (defining sequences of API calls)
+- SDK generation with workflow awareness
+
+### Example Structure
+```yaml
+arazzo: 1.0.0
+info:
+  title: User Onboarding
+  version: 1.0.0
+sourceDescriptions:
+  - name: userApi
+    url: ./user-api.yaml
+    type: openapi
+workflows:
+  - workflowId: onboardUser
+    steps:
+      - stepId: createUser
+        operationId: userApi.createUser
+        requestBody:
+          payload:
+            name: $inputs.userName
+        successCriteria:
+          - condition: $statusCode == 201
+        outputs:
+          userId: $response.body.id
+      - stepId: sendVerification
+        operationId: userApi.sendVerification
+        parameters:
+          - name: userId
+            in: path
+            value: $steps.createUser.outputs.userId
+```
+
+## Model Context Protocol (MCP)
+
+### Overview
+- **Purpose**: Standardized protocol for AI models to interact with external tools and data sources
+- **Created by**: Anthropic (2024)
+- **Type**: JSON-RPC 2.0 based protocol
+- **Transport**: stdio, SSE (Server-Sent Events), HTTP with Streamable HTTP
+
+### Key Concepts
+- **Tools**: Functions the AI can invoke (with JSON Schema parameters)
+- **Resources**: Data sources the AI can read (files, databases, APIs)
+- **Prompts**: Reusable prompt templates
+- **Sampling**: AI model invocation from server side
+
+### Architecture
+- **MCP Host**: Application running the AI model (Claude Desktop, IDE)
+- **MCP Client**: Connects to servers, manages protocol
+- **MCP Server**: Exposes tools, resources, and prompts
+- Client-server 1:1 connection per server instance
+
+### Significance for API Engineering
+- Bridges AI models with existing APIs
+- Enables AI agents to discover and use APIs dynamically
+- OAuth 2.1 with PKCE mandated for authentication
+- Growing ecosystem: 1000+ MCP servers available
+- Adopted by: Anthropic, OpenAI, Google, Microsoft, JetBrains, Cursor
+
+## JSON:API Specification
+
+### Overview
+- **Purpose**: Specification for building JSON APIs with consistent conventions
+- **Current Version**: 1.1
+- **Focus**: Standardizing how JSON API requests and responses are structured
+
+### Key Features
+- **Resource Objects**: Standardized structure with `id`, `type`, `attributes`, `relationships`
+- **Compound Documents**: Include related resources in single response (reduces N+1)
+- **Sparse Fieldsets**: Client specifies which fields to include (`?fields[users]=name,email`)
+- **Sorting**: Standardized sort parameter (`?sort=-created_at,name`)
+- **Filtering**: Convention for filter parameters (`?filter[status]=active`)
+- **Pagination**: Built-in pagination links
+
+### Example Response
+```json
+{
+  "data": {
+    "type": "articles",
+    "id": "1",
+    "attributes": {
+      "title": "JSON:API Explained"
+    },
+    "relationships": {
+      "author": {
+        "data": { "type": "people", "id": "9" }
+      }
+    }
+  },
+  "included": [
+    {
+      "type": "people",
+      "id": "9",
+      "attributes": { "name": "Dan Gebhardt" }
+    }
+  ]
+}
+```
+
+### Trade-offs
+- **Pros**: Eliminates bikeshedding on API structure, built-in relationship handling, reduces over-fetching
+- **Cons**: Verbose response format, learning curve, not all use cases need relationship modeling
+
+## gRPC and Protocol Buffers
+
+### Protocol Buffers (Protobuf)
+- **Purpose**: Language-neutral, platform-neutral binary serialization format
+- **Current Version**: proto3 (simplified syntax)
+- **Key Features**:
+  - Schema-first development (`.proto` files)
+  - Code generation for 11+ languages
+  - Forward/backward compatible evolution
+  - 3-10x smaller than JSON, 20-100x faster parsing
+  - Field numbers for wire format stability
+
+### gRPC Service Definition
+```protobuf
+syntax = "proto3";
+
+service OrderService {
+  rpc CreateOrder (CreateOrderRequest) returns (Order);
+  rpc ListOrders (ListOrdersRequest) returns (stream Order);  // server streaming
+  rpc ChatOrders (stream ChatMessage) returns (stream ChatMessage);  // bidirectional
+}
+```
+
+### gRPC Communication Patterns
+1. **Unary RPC**: Single request → single response (like REST)
+2. **Server Streaming**: Single request → stream of responses
+3. **Client Streaming**: Stream of requests → single response
+4. **Bidirectional Streaming**: Both sides send streams concurrently
+
+### gRPC Ecosystem (2025)
+- **buf**: Modern protobuf tooling (linting, breaking change detection, registry)
+- **Connect**: Browser-compatible gRPC (Buf team)
+- **gRPC-Gateway**: Auto-generate REST reverse proxy from gRPC
+- **grpcurl**: curl-like tool for gRPC
+- **Evans**: Interactive gRPC client
+
+## Specification Comparison Matrix
+
+| Feature | OpenAPI 3.1 | AsyncAPI 3.0 | gRPC/Protobuf | JSON:API | Arazzo | MCP |
+|---------|-------------|--------------|---------------|----------|--------|-----|
+| API Style | REST/HTTP | Event-Driven | RPC | REST | Workflows | AI Tools |
+| Format | YAML/JSON | YAML/JSON | .proto | JSON | YAML | JSON-RPC |
+| Code Gen | Excellent | Good | Excellent | Moderate | Early | Growing |
+| Adoption | Very High | Growing | High | Moderate | New | Rapid |
+| Type Safety | Via JSON Schema | Via JSON Schema | Native (strong) | Weak | Via source | Via JSON Schema |
+| Real-time | Limited | Native | Native (streaming) | No | No | Via SSE |
+
+REFERENCES:
+- OpenAPI Specification: https://spec.openapis.org/oas/v3.1.1
+- AsyncAPI Specification: https://www.asyncapi.com/docs/reference/specification/v3.0.0
+- Arazzo Specification: https://spec.openapis.org/arazzo/v1.0.0
+- Model Context Protocol: https://modelcontextprotocol.io
+- JSON:API Specification: https://jsonapi.org
+- Protocol Buffers: https://protobuf.dev
+- Nordic APIs spec comparison: https://nordicapis.com/8-api-specifications-and-protocols-to-know/

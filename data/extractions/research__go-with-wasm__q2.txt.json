@@ -1,0 +1,46 @@
+{
+  "source": "research__go-with-wasm__q2.txt",
+  "extracted_at": "2026-03-03T22:30:00Z",
+  "entities": [
+    {
+      "name": "TinyGo",
+      "type": "Technology",
+      "description": "LLVM-based alternative Go compiler. 50-500KB WASM binaries (10-100x smaller). Targets: wasm, wasi, wasip2. 15K+ GitHub stars."
+    },
+    {
+      "name": "wasm-opt",
+      "type": "Technology",
+      "description": "Binaryen post-compilation WASM optimizer. Language-agnostic. 5-20% size reduction. Levels: -O1 to -O4, -Os, -Oz."
+    },
+    {
+      "name": "TinyGo Optimization",
+      "type": "Concept",
+      "description": "Flags: -no-debug (64% reduction), -gc=leaking (minimal GC), -opt=z (size), -panic=trap (smaller handler)."
+    },
+    {
+      "name": "TinyGo Limitations",
+      "type": "Concept",
+      "description": "No full reflect, no CGO, limited crypto/net/os packages. LLVM slower compilation. Single-threaded goroutines."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "TinyGo",
+      "target": "Go WASM Compilation",
+      "relation": "alternative_to",
+      "description": "TinyGo produces 10-100x smaller WASM binaries than standard Go via LLVM optimization."
+    },
+    {
+      "source": "wasm-opt",
+      "target": "TinyGo",
+      "relation": "complements",
+      "description": "wasm-opt post-processes TinyGo output for additional 5-20% size reduction."
+    },
+    {
+      "source": "TinyGo",
+      "target": "WASI Preview 2",
+      "relation": "implements",
+      "description": "TinyGo has early wasip2 target support for WASI Preview 2."
+    }
+  ]
+}

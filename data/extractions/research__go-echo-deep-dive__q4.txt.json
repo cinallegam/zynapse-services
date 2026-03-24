@@ -1,0 +1,106 @@
+{
+  "source": "research__go-echo-deep-dive__q4.txt",
+  "extracted_at": "2026-03-03T15:00:00Z",
+  "entities": [
+    {
+      "name": "Echo HTTP/2",
+      "type": "Concept",
+      "description": "Full HTTP/2 via net/http. StartTLS for HTTPS/HTTP2, StartH2CServer for HTTP/2 Cleartext. Push support."
+    },
+    {
+      "name": "Echo Auto TLS",
+      "type": "Concept",
+      "description": "StartAutoTLS for zero-config HTTPS with Let's Encrypt auto certificate installation and renewal."
+    },
+    {
+      "name": "Echo Graceful Shutdown",
+      "type": "Concept",
+      "description": "Standard http.Server#Shutdown() with context timeout. v5 adds StartConfig with GracefulContext."
+    },
+    {
+      "name": "Echo Template Rendering",
+      "type": "Concept",
+      "description": "Renderer interface for custom template engines. Works with html/template, pongo2, etc."
+    },
+    {
+      "name": "Echo Proxy Middleware",
+      "type": "Concept",
+      "description": "Reverse proxy with RoundRobin and Random load balancing. Retry mechanism. For microservice routing."
+    },
+    {
+      "name": "Echo v5",
+      "type": "Technology",
+      "description": "Major release: Context struct, slog, generic params, Router interface, echotest package. Go 1.22+ required."
+    },
+    {
+      "name": "Echo ConcurrentRouter",
+      "type": "Concept",
+      "description": "v5 NewConcurrentRouter() for thread-safe routing. Router interface with DefaultRouter."
+    },
+    {
+      "name": "echotest",
+      "type": "Technology",
+      "description": "v5 dedicated testing utilities package for Echo applications."
+    },
+    {
+      "name": "Let's Encrypt",
+      "type": "Technology",
+      "description": "Free TLS certificate authority used by Echo's Auto TLS."
+    },
+    {
+      "name": "slog",
+      "type": "Technology",
+      "description": "Go standard structured logging. Replaces Echo's custom Logger in v5."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Echo",
+      "target": "Echo HTTP/2",
+      "relation": "contains",
+      "description": "Echo provides full HTTP/2 via standard net/http."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Auto TLS",
+      "relation": "contains",
+      "description": "Auto TLS provides zero-config HTTPS with Let's Encrypt."
+    },
+    {
+      "source": "Echo Auto TLS",
+      "target": "Let's Encrypt",
+      "relation": "uses",
+      "description": "Auto TLS uses Let's Encrypt for automatic certificates."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Graceful Shutdown",
+      "relation": "contains",
+      "description": "Standard http.Server#Shutdown() with context timeout."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Template Rendering",
+      "relation": "contains",
+      "description": "Renderer interface supports custom template engines."
+    },
+    {
+      "source": "Echo v5",
+      "target": "slog",
+      "relation": "uses",
+      "description": "v5 replaced custom Logger with Go standard slog."
+    },
+    {
+      "source": "Echo v5",
+      "target": "Echo ConcurrentRouter",
+      "relation": "contains",
+      "description": "v5 adds thread-safe concurrent router."
+    },
+    {
+      "source": "Echo v5",
+      "target": "echotest",
+      "relation": "contains",
+      "description": "v5 adds dedicated testing utilities."
+    }
+  ]
+}

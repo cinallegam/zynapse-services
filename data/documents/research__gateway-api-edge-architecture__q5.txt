@@ -1,0 +1,184 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Gateway API & Edge Architecture
+SUB-QUESTION: How does Gateway API integrate with service mesh, multi-cluster, and what are future directions?
+PROCESSED: 2026-02-22
+============================================================
+
+## GATEWAY API INTEGRATION AND FUTURE
+
+### Gateway API + Service Mesh (GAMMA)
+
+**GAMMA Initiative (Gateway API for Mesh Management and Administration):**
+- Extends Gateway API for east-west (service-to-service) mesh traffic
+- Part of Standard Channel since v1.1.0
+- Routes attach to Service (not Gateway) via parentRef
+- Producer routes (same namespace) and Consumer routes (different namespace)
+
+**Mesh Implementations:**
+- Istio: Full GAMMA conformance (v1.4.0)
+- Cilium: Full GAMMA conformance (v1.4.0)
+- Linkerd: GAMMA support (current)
+- Alibaba Cloud Service Mesh: Conformance (v1.3.0)
+
+**Unified North-South and East-West:**
+Gateway API provides a single API surface for both:
+- North-south: HTTPRoute attached to Gateway for ingress traffic
+- East-west: HTTPRoute attached to Service for mesh traffic
+- Same resource types, same matching rules, same filters
+- Reduces operational complexity and learning curve
+
+---
+
+### Multi-Cluster Gateway
+
+**Google Cloud Multi-Cluster Gateway:**
+- GKE Gateway controller provisions Cloud Load Balancer
+- Multi-cluster Services (MCS) API for service discovery across clusters
+- Global load balancing across regions
+- Automatic failover between clusters
+- Single VIP for multi-cluster backends
+
+**Kuadrant (Red Hat):**
+Brings together Gateway API and policies for multi-cluster environments:
+
+**Architecture:**
+- Hub cluster: Runs multicluster gateway controller, defines central policies
+- Spoke clusters: Run Kuadrant components and actual gateway instances
+- Uses OCM (Open Cluster Management) for placement and status aggregation
+
+**Policy Resources:**
+- **DNSPolicy**: Manage DNS for application hosts centrally
+  - DNS weighting across clusters
+  - Geo-based routing
+  - Load balancing
+  - Endpoint health checks
+- **TLSPolicy**: Certificate management via cert-manager
+  - Distribute TLS certificates to right clusters
+  - Automatic renewal
+- **RateLimitPolicy**: Distributed rate limiting across clusters
+  - Shared state for aggregate limits
+- **AuthPolicy**: Authentication and authorization
+  - Centralized auth configuration
+
+**Key Feature:** Policies defined in hub cluster target a multi-cluster Gateway. Controller has context about spoke clusters to manage DNS records and distribute certificates.
+
+**Kuadrant v0.6.0 (2025):** Added DNSPolicy and TLSPolicy for single-cluster alongside existing RateLimitPolicy and AuthPolicy.
+
+---
+
+### Envoy Gateway Standalone
+
+**Current Status:**
+- Can deploy standalone without Kubernetes (bare metal / VMs)
+- File provider for gateway-api resources from filesystem
+- Host infrastructure provider for running Envoy as host process
+
+**Standalone Mode:**
+- No Kubernetes dependency
+- File-based configuration (gateway-api YAML files)
+- Single Envoy proxy as host process
+- Useful for edge/non-K8s environments
+
+**Roadmap:**
+- Post-1.0: Non-Kubernetes environments are explicit goal
+- Kubernetes received most initial focus
+- Aim: de facto standard for both K8s and non-K8s
+
+---
+
+### Envoy AI Gateway
+
+**What it is:**
+Extension of Envoy Gateway for AI/LLM workloads:
+- AI model routing and load balancing
+- Token-based rate limiting
+- Model failover and fallback
+- Usage tracking and cost management
+- Support for OpenAI, Anthropic, Google AI APIs
+
+---
+
+### Gateway API Enhancement Proposals (GEPs)
+
+**Completed/Standard:**
+- GEP-1742: HTTPRoute Timeouts (Standard since v1.2)
+- GEP-1731: HTTPRoute Retries (Experimental since v1.2)
+- GEP-1619: Session Persistence via BackendLBPolicy (Experimental)
+- GEP-1911: Named rules for routes (GA v1.4)
+- GEP-1897: BackendTLSPolicy (GA v1.4)
+- GEP-2162: Mesh Resource (Experimental v1.4)
+- GEP-1867: externalAuth filter (Experimental v1.4)
+
+**In Progress / Upcoming:**
+- GEP-3388: Retry budget (maximum percentage of active requests)
+- BackendTrafficPolicy standardization (renamed to XBackendTrafficPolicy with x-k8s.io group)
+- Experimental naming convention: `X` prefix and `gateway.networking.x-k8s.io` group
+- More policy attachment standardization
+- Multi-cluster gateway support
+
+**Naming Convention Change:**
+Starting v1.3+, experimental objects use:
+- Prefix: `X` (e.g., `XBackendTrafficPolicy`)
+- Group: `gateway.networking.x-k8s.io` (instead of `gateway.networking.k8s.io`)
+- Helps distinguish experimental from stable APIs
+
+---
+
+### Future Directions (2025-2026)
+
+**1. Policy Standardization:**
+- Move from implementation-specific policies to standardized Gateway API policies
+- XBackendTrafficPolicy → BackendTrafficPolicy (graduation path)
+- Common rate limiting, auth, circuit breaking specifications
+- Reduce vendor lock-in for edge features
+
+**2. Mesh Maturity:**
+- Mesh Resource graduating from experimental
+- More mesh implementations adopting GAMMA
+- Unified ingress + mesh configuration becoming standard practice
+
+**3. Multi-Cluster Native:**
+- Multi-cluster gateway support in core spec
+- Cross-cluster service discovery
+- Global load balancing policies
+- DNS-based traffic management
+
+**4. AI Gateway Pattern:**
+- Token-based rate limiting (LLM-specific)
+- Model routing and failover
+- Cost optimization across AI providers
+- Prompt caching at gateway level
+
+**5. Edge Convergence:**
+- Gateway API as universal edge configuration
+- CDN and edge compute integration
+- WAF policies as Gateway API attachments
+- Unified north-south, east-west, and edge-to-cloud
+
+**6. Standalone Maturity:**
+- Envoy Gateway for non-K8s environments
+- File-based and API-based configuration
+- Edge/IoT deployment scenarios
+
+---
+
+### Gateway API Version History
+
+| Version | Date | Key Features |
+|---------|------|-------------|
+| v0.5.0 | 2022 | GatewayClass, Gateway, HTTPRoute become Standard |
+| v1.0.0 | Oct 2023 | GA release, GRPCRoute Standard |
+| v1.1.0 | May 2024 | GAMMA mesh support Standard, session persistence, BackendLBPolicy |
+| v1.2.0 | Nov 2024 | Timeouts (Standard), retries, session persistence (Experimental) |
+| v1.3.0 | Mar 2025 | X-prefix naming for experimental, retry budget |
+| v1.4.0 | Oct 2025 | BackendTLSPolicy GA, Mesh Resource experimental, externalAuth, named rules |
+
+### References
+- https://gateway-api.sigs.k8s.io/geps/overview/
+- https://gateway-api.sigs.k8s.io/geps/gep-1619/
+- https://kubernetes.io/blog/2025/11/06/gateway-api-v1-4/
+- https://www.redhat.com/en/blog/kuadrant-gateway-policies-kubernetes
+- https://docs.kuadrant.io/1.2.x/kuadrant-operator/doc/user-guides/dns/load-balanced-dns/
+- https://gateway.envoyproxy.io/v1.2/tasks/operations/standalone-deployment-mode/
+- https://github.com/envoyproxy/ai-gateway

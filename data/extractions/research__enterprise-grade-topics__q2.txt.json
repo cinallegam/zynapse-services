@@ -1,0 +1,78 @@
+{
+  "source": "research__enterprise-grade-topics__q2.txt",
+  "extracted_at": "2026-03-03T20:00:00Z",
+  "entities": [
+    {
+      "name": "Apache Kafka",
+      "type": "Technology",
+      "description": "Distributed log. Java/Scala. 2.1M msg/sec persistent. P99 15-25ms. Exactly-once. Strimzi operator. 8-16GB memory."
+    },
+    {
+      "name": "RabbitMQ",
+      "type": "Technology",
+      "description": "AMQP broker. Erlang. 80K msg/sec. P99 5-15ms. Exchange routing (direct, topic, fanout, headers). AMQP/MQTT/STOMP."
+    },
+    {
+      "name": "NATS",
+      "type": "Technology",
+      "description": "Lightweight Go. 8M msg/sec fire-and-forget. 1.2M persistent. P99 0.5-2ms. 10-50MB. JetStream. Self-healing mesh."
+    },
+    {
+      "name": "Event Sourcing",
+      "type": "Pattern",
+      "description": "Immutable event log. Full audit trail. State replay. Temporal queries. Natural with Kafka."
+    },
+    {
+      "name": "Saga Pattern",
+      "type": "Pattern",
+      "description": "Distributed transactions. Choreography (events) vs Orchestration (coordinator). Compensating transactions."
+    },
+    {
+      "name": "Transactional Outbox",
+      "type": "Pattern",
+      "description": "Events in outbox table in same DB transaction, then publish. Exactly-once publishing."
+    },
+    {
+      "name": "Dead Letter Queue",
+      "type": "Pattern",
+      "description": "Failed messages to DLQ for analysis. Prevents poison message blocking."
+    },
+    {
+      "name": "Competing Consumers",
+      "type": "Pattern",
+      "description": "Multiple consumers process from same queue. Load distribution. Horizontal scaling of message processing."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Apache Kafka",
+      "target": "Event Sourcing",
+      "relation": "enables",
+      "description": "Kafka's persistent log naturally enables event sourcing."
+    },
+    {
+      "source": "RabbitMQ",
+      "target": "Saga Pattern",
+      "relation": "enables",
+      "description": "RabbitMQ's routing enables saga choreography."
+    },
+    {
+      "source": "NATS",
+      "target": "Apache Kafka",
+      "relation": "alternative_to",
+      "description": "NATS: lighter, faster (8M msg/sec), less memory (10MB vs 8GB) but fewer guarantees."
+    },
+    {
+      "source": "Transactional Outbox",
+      "target": "Event Sourcing",
+      "relation": "enables",
+      "description": "Outbox guarantees exactly-once event publishing."
+    },
+    {
+      "source": "Dead Letter Queue",
+      "target": "RabbitMQ",
+      "relation": "uses",
+      "description": "RabbitMQ natively supports dead letter exchanges."
+    }
+  ]
+}

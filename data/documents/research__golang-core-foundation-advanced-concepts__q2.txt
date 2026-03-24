@@ -1,0 +1,226 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Golang – Core Foundation & Advanced Concepts
+SUB-QUESTION: Q2 - Goroutines, channels, concurrency primitives, GMP scheduler, sync package, and concurrency patterns
+PROCESSED: 2026-03-03
+============================================================
+
+## GOROUTINES
+
+A goroutine is a lightweight, independently executing function managed by the Go runtime:
+
+### Properties
+- Created with `go funcName()` or `go func() { ... }()`
+- Initial stack: 2KB (vs 1MB+ for OS threads)
+- Stack grows dynamically up to 1GB (default max)
+- Multiplexed onto OS threads by the Go scheduler
+- Extremely cheap: millions of goroutines feasible
+- No goroutine ID exposed by design (prevents thread-local storage anti-pattern)
+
+### Goroutine States
+- Runnable: ready to execute, in a run queue
+- Running: actively executing on an M
+- Waiting: blocked on channel, syscall, mutex, etc.
+- Dead: finished execution
+
+## GMP SCHEDULER MODEL
+
+The Go scheduler multiplexes goroutines onto OS threads using three components:
+
+### G (Goroutine)
+- Lightweight user-space thread
+- Contains stack, instruction pointer, and goroutine state
+- 2KB initial stack, grows/shrinks dynamically
+- Has a unique goroutine ID (internal, not exposed to user code)
+
+### M (Machine / OS Thread)
+- Actual operating system thread
+- Executes Go code when bound to a P
+- Can be blocked on syscalls without blocking other goroutines
+- M maintains reference to current G and current P
+- GOMAXPROCS does NOT limit number of Ms (Ms can be blocked in syscalls)
+
+### P (Processor / Logical Processor)
+- Logical processor that holds a local run queue (LRQ)
+- Number set by GOMAXPROCS (default = number of CPU cores)
+- Each P has a local run queue of up to 256 goroutines
+- P also has mcache (memory allocation cache) for efficient allocation
+- P is required for an M to execute Go code
+
+### Scheduling Algorithm
+1. M acquires a P to run goroutines
+2. M pops G from P's local run queue (LRQ)
+3. If LRQ empty: check global run queue (GRQ) → steal from other P's LRQ
+4. Execute G until: G blocks, G completes, or time slice expires (~10ms)
+5. On block: M releases P, another M picks up P
+6. On syscall: M+G enter syscall, P handed off to idle M (or new M created)
+
+### Work Stealing
+- When a P's LRQ is empty, it steals half the goroutines from another P's LRQ
+- Tries global run queue first (every 61 scheduling ticks to prevent starvation)
+- Improves load distribution and CPU utilization
+- Minimizes contention with per-P local queues
+
+### Preemptive Scheduling
+- Go 1.14+: Asynchronous preemption via signals (SIGURG on Unix)
+- Goroutines preempted after ~10ms time slice
+- Prevents long-running goroutines from starving others
+- Go 1.24: Further refinements reducing CPU overhead by 2-3%
+- Before 1.14: Only cooperative preemption at function calls
+
+### Network Poller (netpoller)
+- Integrates with epoll/kqueue for async I/O
+- Goroutines blocked on I/O parked efficiently
+- No M consumed while waiting for I/O
+- Goroutine added back to run queue when I/O ready
+
+## CHANNELS
+
+Channels are typed conduits for goroutine communication:
+
+### Types
+- Unbuffered: make(chan int) — synchronous send/receive
+- Buffered: make(chan int, 100) — asynchronous up to capacity
+
+### Operations
+- Send: ch <- value (blocks if unbuffered/full)
+- Receive: value := <-ch (blocks if empty)
+- Close: close(ch) — signals no more values; receive returns zero value
+- Range: for v := range ch — iterates until channel closed
+
+### Internal Structure (hchan)
+- Circular buffer (for buffered channels)
+- sendq/recvq: linked lists of waiting goroutines (sudog)
+- Lock for thread safety
+- sudog: runtime struct representing goroutine waiting on channel
+
+### Channel Axioms
+- Send to nil channel: blocks forever
+- Receive from nil channel: blocks forever
+- Send to closed channel: panics
+- Receive from closed channel: returns zero value (immediately)
+- Close nil channel: panics
+
+### Select Statement
+```go
+select {
+case msg := <-ch1:
+    handle(msg)
+case ch2 <- value:
+    // sent
+case <-ctx.Done():
+    return ctx.Err()
+default:
+    // non-blocking
+}
+```
+- Waits on multiple channel operations
+- Random selection if multiple cases ready
+- default makes it non-blocking
+
+## SYNC PACKAGE
+
+### sync.Mutex / sync.RWMutex
+- Mutex: exclusive lock for critical sections
+- RWMutex: multiple readers OR one writer
+- Use defer mu.Unlock() for safety
+- Go 1.18+: TryLock() for non-blocking acquire
+
+### sync.WaitGroup
+```go
+var wg sync.WaitGroup
+for i := 0; i < n; i++ {
+    wg.Add(1)
+    go func() {
+        defer wg.Done()
+        work()
+    }()
+}
+wg.Wait()
+```
+
+### sync.Once
+- Executes function exactly once, even across goroutines
+- Common for lazy initialization
+
+### sync.Pool
+- Temporary object pool for reducing GC pressure
+- Objects may be reclaimed at any GC cycle
+- Ideal for frequently allocated/freed objects (buffers, etc.)
+
+### sync.Map
+- Concurrent-safe map without external locking
+- Optimized for read-heavy workloads with stable keys
+- Not a general replacement for map + mutex
+
+### sync.Cond
+- Condition variable for signaling between goroutines
+- Signal() wakes one waiter; Broadcast() wakes all
+- Rarely needed; channels usually preferred
+
+### sync/atomic
+- Atomic operations on primitive types
+- atomic.Int64, atomic.Bool, atomic.Pointer[T] (Go 1.19+)
+- Lock-free for simple counters/flags
+
+## CONCURRENCY PATTERNS
+
+### Pipeline
+Chain of goroutines where each stage reads from input channel, processes, and writes to output channel.
+
+### Fan-Out / Fan-In
+- Fan-Out: Multiple goroutines reading from same channel
+- Fan-In: Multiple channels merged into single channel
+
+### Worker Pool
+Fixed number of goroutines processing jobs from a shared channel.
+
+### Context Cancellation
+```go
+ctx, cancel := context.WithTimeout(parentCtx, 5*time.Second)
+defer cancel()
+select {
+case result := <-doWork(ctx):
+    return result
+case <-ctx.Done():
+    return ctx.Err()
+}
+```
+
+### errgroup (golang.org/x/sync/errgroup)
+- Run goroutines and collect first error
+- Automatic context cancellation on error
+- SetLimit(n) for bounded concurrency
+
+### Semaphore
+- Buffered channel as counting semaphore
+- golang.org/x/sync/semaphore for weighted semaphore
+
+### Or-Done Channel
+Wrap channel read with done signal to prevent blocking on cancelled operations.
+
+### Tee Channel
+Split single channel output to multiple consumers.
+
+### Heartbeat Pattern
+Periodic signals confirming goroutine liveness.
+
+## CONCURRENCY ANTI-PATTERNS
+
+1. GOROUTINE LEAK: Goroutine blocked forever (on channel, lock) — always ensure exit path
+2. DEADLOCK: Circular wait on channels/locks — Go runtime detects "all goroutines asleep"
+3. LIVELOCK: Goroutines actively doing work but making no progress
+4. STARVATION: Goroutine can't get resources it needs
+5. DATA RACE: Concurrent unsynchronized access — use -race flag to detect
+6. PREMATURE OPTIMIZATION: Using sync.Map or atomic when mutex suffices
+
+## GO PROVERB
+"Do not communicate by sharing memory; instead, share memory by communicating." — Rob Pike
+
+## REFERENCES
+- Understanding Goroutines & GMP Model — https://blog.arishahmad.in/understanding-goroutines-the-go-scheduler-gmp-model
+- Go Scheduler Deep Dive 2025 — https://www.bytesizego.com/blog/go-scheduler-deep-dive-2025
+- Go Channels Runtime Deep Dive — https://blog.gaborkoos.com/posts/2025-08-26-Go-Channels-A-Runtime-Internals-Deep-Dive/
+- Go Concurrency Guide — https://github.com/luk4z7/go-concurrency-guide
+- Go Blog: Context — https://go.dev/blog/context
+- Ardan Labs: Scheduling In Go — https://www.ardanlabs.com/blog/2018/08/scheduling-in-go-part2.html

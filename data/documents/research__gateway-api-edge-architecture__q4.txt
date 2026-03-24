@@ -1,0 +1,286 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Gateway API & Edge Architecture
+SUB-QUESTION: What are the advanced Gateway API features (policy attachment, authentication, rate limiting, traffic management)?
+PROCESSED: 2026-02-22
+============================================================
+
+## ADVANCED GATEWAY API FEATURES
+
+### HTTPRoute Specification (GA since v0.5.0)
+
+**Spec Structure:**
+```yaml
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-route
+spec:
+  parentRefs:
+  - name: my-gateway
+    sectionName: https    # Target specific Listener
+  hostnames:
+  - "api.example.com"    # Match Host header (IPs not allowed)
+  rules:
+  - matches:             # OR logic between matches, AND within a match
+    - path:
+        type: PathPrefix
+        value: /api/v1
+      headers:
+      - name: x-env
+        value: canary
+      method: GET
+    filters:             # Processing steps
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        add:
+        - name: x-custom
+          value: "true"
+    backendRefs:
+    - name: my-service
+      port: 8080
+      weight: 90
+    - name: my-service-canary
+      port: 8080
+      weight: 10
+    timeouts:
+      request: "10s"         # Client request-response timeout
+      backendRequest: "5s"   # Gateway-to-backend timeout
+```
+
+---
+
+### HTTPRoute Matching
+
+**Match Types:**
+- **Path**: PathPrefix (`/api/`) or Exact (`/api/v1/users`)
+- **Headers**: Name + value matching (exact, regex)
+- **QueryParams**: Named parameters with exact matching
+- **Method**: HTTP method (GET, POST, PUT, DELETE, etc.)
+
+**Logic:**
+- Multiple conditions within a match: AND (all must match)
+- Multiple matches in a rule: OR (any can match)
+- Multiple rules: Evaluated in order, first match wins
+
+---
+
+### HTTPRoute Filters
+
+**Core Filters (must be supported):**
+| Filter | Description |
+|--------|-------------|
+| RequestHeaderModifier | Add, set, or remove request headers |
+| ResponseHeaderModifier | Add, set, or remove response headers |
+| RequestRedirect | Emit HTTP redirect response (301, 302, etc.) |
+| URLRewrite | Modify request hostname and/or path before proxying |
+
+**Extended Filters (encouraged):**
+| Filter | Description |
+|--------|-------------|
+| RequestMirror | Mirror requests to additional destinations (responses ignored) |
+
+**Implementation-Specific Filters:**
+| Filter | Description |
+|--------|-------------|
+| ExtensionRef | Reference custom filter CRDs (rate limiting, auth, etc.) |
+
+**Constraint:** URLRewrite and RequestRedirect cannot be combined in the same rule.
+
+---
+
+### Resilience Features
+
+**Timeouts (Standard since v1.2):**
+- `request`: Overall client request-response timeout
+- `backendRequest`: Single gateway-to-backend timeout
+- Zero value (`0s`) disables timeout
+- Must be >= 1ms if non-zero
+
+**Retries (Experimental since v1.2):**
+- Configurable retry count and conditions
+- Retry on: 5xx, connection errors, refused stream
+- Per-attempt timeout
+- Part of BackendTrafficPolicy in some implementations
+
+**Session Persistence (Experimental since v1.2):**
+- Cookie-based or header-based session affinity
+- Ensures client requests go to same backend
+- Useful for stateful services
+
+---
+
+### Policy Attachment Model
+
+**Concept:**
+Policies are separate resources that attach to Gateway API resources (Gateway, HTTPRoute, Service) via `targetRef`. This extends Gateway API without modifying core resources.
+
+**Attachment Points:**
+- **Gateway**: Policy applies to all traffic through the gateway
+- **HTTPRoute**: Policy applies to specific route
+- **Service**: Policy applies to traffic to specific backend
+- **Namespace**: Policy applies to all resources in namespace
+
+**Precedence:** Route-level > Gateway-level > Namespace-level (more specific wins)
+
+**Standard Policies (Gateway API):**
+- **BackendTLSPolicy** (GA v1.4): TLS from gateway to backend
+- **BackendLBPolicy**: Load balancing configuration
+
+---
+
+### Envoy Gateway Policy Extensions
+
+Envoy Gateway defines implementation-specific policies as CRDs:
+
+**ClientTrafficPolicy:**
+- Attached to Gateway resource
+- Configures client-facing behavior
+- TLS settings, HTTP/2 settings, connection timeouts
+- Client IP detection, proxy protocol
+
+**BackendTrafficPolicy:**
+- Attached to HTTPRoute or Gateway
+- Rate limiting (global and local simultaneously since v1.6)
+- Circuit breaking (max connections, pending requests, retries)
+- Retries (count, per-try timeout, retry conditions)
+- Timeouts (request timeout, idle timeout)
+- Load balancing algorithm selection
+- Health checking configuration
+- TCP keepalive settings
+
+**SecurityPolicy:**
+- Attached to HTTPRoute or Gateway
+- CORS policies
+- Basic authentication
+- OIDC / OAuth 2.0 (with automatic refresh token handling)
+- JWT authentication and validation
+- API key authentication (since v1.3, January 2025)
+- IP-based access control (allowlist/denylist)
+- JWT claims-based access control
+- External authentication (delegate to external service)
+
+**EnvoyExtensionPolicy:**
+- Wasm filter configuration
+- External processing
+- Custom Envoy extensions
+
+**EnvoyPatchPolicy:**
+- Direct Envoy configuration patching
+- For features not yet exposed via CRDs
+- Escape hatch for advanced use cases
+
+---
+
+### Kuadrant Policy Extensions
+
+Kuadrant (Red Hat) provides multi-cluster Gateway API policies:
+
+- **AuthPolicy**: Authentication and authorization
+- **RateLimitPolicy**: Distributed rate limiting across clusters
+- **DNSPolicy**: DNS management for multi-cluster gateways
+- **TLSPolicy**: Certificate management via cert-manager
+
+---
+
+### Traffic Management Features
+
+**Traffic Splitting (Core):**
+```yaml
+backendRefs:
+- name: service-v1
+  weight: 90
+- name: service-v2
+  weight: 10
+```
+
+**Request Mirroring (Extended):**
+```yaml
+filters:
+- type: RequestMirror
+  requestMirror:
+    backendRef:
+      name: shadow-service
+      port: 8080
+```
+
+**URL Rewriting (Core):**
+```yaml
+filters:
+- type: URLRewrite
+  urlRewrite:
+    hostname: "internal.example.com"
+    path:
+      type: ReplacePrefixMatch
+      replacePrefixMatch: "/v2"
+```
+
+**Request Redirect (Core):**
+```yaml
+filters:
+- type: RequestRedirect
+  requestRedirect:
+    scheme: https
+    statusCode: 301
+```
+
+---
+
+### Authentication Patterns
+
+**JWT at Gateway (Envoy Gateway SecurityPolicy):**
+```yaml
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: jwt-auth
+spec:
+  targetRef:
+    group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: my-route
+  jwt:
+    providers:
+    - name: auth0
+      issuer: "https://auth.example.com/"
+      audiences: ["api.example.com"]
+      remoteJWKS:
+        uri: "https://auth.example.com/.well-known/jwks.json"
+```
+
+**OIDC at Gateway (Envoy Gateway):**
+- Full OAuth 2.0 / OIDC flow
+- Automatic token refresh
+- Session management
+- Works with Keycloak, Auth0, Google, Okta
+
+**External Auth:**
+- Delegate to external authorization service (OPA, custom)
+- gRPC or HTTP external auth protocol
+- Request/response metadata forwarding
+
+---
+
+### Rate Limiting Patterns
+
+**Global Rate Limiting (Envoy Gateway):**
+- Centralized rate limit service
+- Shared state across all gateway instances
+- Per-client, per-route, per-header limits
+
+**Local Rate Limiting:**
+- Per-gateway-instance token bucket
+- No shared state (simpler, less precise)
+- Useful for basic protection
+
+**Combined (since Envoy Gateway v1.6):**
+- Both global and local simultaneously
+- Local as first line of defense, global for aggregate limits
+
+### References
+- https://gateway-api.sigs.k8s.io/api-types/httproute/
+- https://gateway-api.sigs.k8s.io/guides/http-redirect-rewrite/
+- https://oneuptime.com/blog/post/2026-02-09-gateway-api-policy-attachment/view
+- https://gateway.envoyproxy.io/contributions/design/security-policy/
+- https://www.zhaohuabing.com/post/2024-09-22-introducing-envoy-gateways-gateway-api-extensions-en/
+- https://kubernetes.io/blog/2024/11/21/gateway-api-v1-2/

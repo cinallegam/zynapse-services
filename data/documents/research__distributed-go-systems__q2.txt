@@ -1,0 +1,630 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Designing Distributed Backend Systems in Golang
+SUB-QUESTION: Event-driven architecture patterns in Go
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. EVENT-DRIVEN ARCHITECTURE (EDA) FUNDAMENTALS IN GO
+
+Event-driven architecture is a software design pattern where loosely coupled components
+communicate through the production and consumption of events. Instead of direct
+service-to-service calls, services publish events when significant business actions
+occur, and other services react to these events asynchronously.
+
+Key principles of EDA:
+- Events represent facts about something that has occurred (immutable records)
+- Producers emit events without knowledge of consumers
+- Consumers subscribe to events of interest independently
+- Communication is inherently asynchronous
+- Systems achieve loose coupling through event intermediaries (brokers)
+
+Go is particularly well-suited for EDA due to its built-in concurrency primitives
+(goroutines and channels), lightweight threading model, and strong support for
+networked services.
+
+## 2. EVENT SOURCING PATTERNS
+
+Event sourcing ensures that every change to the state of an application is captured
+in an event object, and these event objects are stored in the sequence they were
+applied for the same lifetime as the application state itself.
+
+### Core Concepts:
+- The event store is the single source of truth (append-only log)
+- Current state is derived by replaying events from the beginning
+- Events are immutable facts -- they cannot be changed or deleted
+- Provides a complete audit trail of all state changes
+- Enables temporal queries (reconstruct state at any point in time)
+
+### Event Store Design in Go:
+- An event store interface typically requires: Save(aggregateID, events), Load(aggregateID)
+- Events carry: AggregateID, EventType, Version, Timestamp, Payload
+- Snapshots optimize replay by periodically saving materialized state
+- Projections build read-optimized views from event streams
+
+### Go Libraries for Event Sourcing:
+- mishudark/eventhus: Go CQRS/Event Sourcing framework
+- jetbasrawi/go.cqrs: Reference CQRS implementation in Go
+- yehohanan7/flux: Event sourcing library
+- andrewwebber/cqrs: Go CQRS package with event store support
+- looplab/eventhorizon: CQRS/ES toolkit for Go
+
+### Aggregates in Event Sourcing (Go Pattern):
+Aggregates represent the core domain logic. They:
+- Receive commands and validate business rules
+- Emit domain events representing state transitions
+- Reconstruct their state by replaying past events
+- Maintain a version number for optimistic concurrency
+
+## 3. CQRS (COMMAND QUERY RESPONSIBILITY SEGREGATION)
+
+CQRS separates an application into two distinct parts:
+- Commands: perform actions that change the state of aggregates
+- Queries: provide read models/views of aggregate data
+
+### Why CQRS in Go:
+- Separates concerns: write models optimize for consistency, read models for performance
+- Enables independent scaling of read and write sides
+- Naturally fits event-driven and event-sourced architectures
+- Allows polyglot persistence (different databases for reads vs writes)
+
+### Command Pattern Structure (Go):
+```go
+type ApproveTrainingReschedule struct {
+    TrainingUUID string
+    User         training.User
+}
+```
+Key principles:
+- Use domain-defined types for type safety
+- Avoid generic string parameters that could be passed in wrong order
+- Commands modify state but do not return data
+- Use domain language (not CRUD): "ScheduleTraining" not "CreateTraining"
+
+### Command Handler Implementation (Go):
+```go
+type ApproveTrainingRescheduleHandler struct {
+    repo           training.Repository
+    userService    UserService
+    trainerService TrainerService
+}
+
+func (h ApproveTrainingRescheduleHandler) Handle(ctx context.Context, cmd ApproveTrainingReschedule) error {
+    // Business logic execution
+}
+```
+Benefits: clear separation of concerns, dependency injection for testability,
+consistent logging/instrumentation points.
+
+### Query Pattern (Go):
+```go
+type AvailableHoursHandler struct {
+    readModel AvailableHoursReadModel
+}
+
+type AvailableHoursReadModel interface {
+    AvailableHours(ctx context.Context, from, to time.Time) ([]Date, error)
+}
+```
+Queries operate on read model interfaces, which can be backed by any data store
+optimized for the query pattern.
+
+### Application Bus Architecture (Go):
+```go
+type Application struct {
+    Commands Commands
+    Queries  Queries
+}
+
+type Commands struct {
+    ApproveTrainingReschedule command.ApproveTrainingRescheduleHandler
+    CancelTraining            command.CancelTrainingHandler
+}
+```
+This centralized structure enables consistent invocation from any port (HTTP, gRPC, CLI).
+
+### CQRS with Event Stores:
+When combined with event sourcing, CQRS provides:
+- Write side: commands produce events stored in event store
+- Read side: projections consume events to build materialized views
+- Event store serves as the bridge between command and query sides
+- Eventual consistency between write and read models
+
+## 4. PUB/SUB PATTERNS IN GO (CHANNELS AND GOROUTINES)
+
+### Go Pipeline Pattern:
+A pipeline is a series of stages connected by channels, where each stage is a
+group of goroutines running the same function. Each stage:
+- Receives values from upstream via inbound channels
+- Performs processing on the data
+- Sends values downstream via outbound channels
+
+### Basic Pipeline Stage (Go):
+```go
+func gen(nums ...int) <-chan int {
+    out := make(chan int)
+    go func() {
+        for _, n := range nums {
+            out <- n
+        }
+        close(out)
+    }()
+    return out
+}
+
+func sq(in <-chan int) <-chan int {
+    out := make(chan int)
+    go func() {
+        for n := range in {
+            out <- n * n
+        }
+        close(out)
+    }()
+    return out
+}
+
+// Composition: for n := range sq(sq(gen(2, 3))) { ... }
+```
+
+### Fan-Out / Fan-In Pattern:
+- Fan-Out: Multiple goroutines read from the same channel to parallelize work
+- Fan-In: Multiple input channels multiplexed onto a single output channel
+```go
+func merge(cs ...<-chan int) <-chan int {
+    var wg sync.WaitGroup
+    out := make(chan int)
+    output := func(c <-chan int) {
+        for n := range c {
+            out <- n
+        }
+        wg.Done()
+    }
+    wg.Add(len(cs))
+    for _, c := range cs {
+        go output(c)
+    }
+    go func() {
+        wg.Wait()
+        close(out)
+    }()
+    return out
+}
+```
+
+### Cancellation with Done Channel:
+```go
+func sq(done <-chan struct{}, in <-chan int) <-chan int {
+    out := make(chan int)
+    go func() {
+        defer close(out)
+        for n := range in {
+            select {
+            case out <- n * n:
+            case <-done:
+                return
+            }
+        }
+    }()
+    return out
+}
+```
+Closing the done channel broadcasts cancellation to all goroutines because
+receiving on a closed channel always proceeds immediately with the zero value.
+
+### Bounded Parallelism (Worker Pool):
+```go
+const numWorkers = 20
+c := make(chan result)
+var wg sync.WaitGroup
+wg.Add(numWorkers)
+for i := 0; i < numWorkers; i++ {
+    go func() {
+        worker(done, paths, c)
+        wg.Done()
+    }()
+}
+go func() {
+    wg.Wait()
+    close(c)
+}()
+```
+
+### Pipeline Construction Guidelines:
+1. Stages close their outbound channels when all send operations are done
+2. Stages keep receiving from inbound channels until closed or senders unblocked
+3. Unblock senders via sufficient buffer size or explicit done channel signaling
+4. Always use context.Context or done channels to prevent goroutine leaks
+
+### Buffered Channels for Back-Pressure:
+If the producer can send events faster than the consumer can handle, buffered
+channels queue up multiple messages without blocking the producer until the buffer
+is full, while the consumer handles messages at its own pace.
+
+## 5. ASYNC COMMUNICATION BETWEEN MICROSERVICES
+
+### Message Broker Comparison for Go:
+
+#### Apache Kafka:
+- Distributed streaming platform for high-volume, real-time data
+- Publish-subscribe model with persistent, partitioned topics
+- Excellent for event sourcing (append-only log semantics)
+- Go libraries: confluent-kafka-go (librdkafka wrapper), segmentio/kafka-go (pure Go),
+  Shopify/sarama
+- Best for: high-throughput streaming, event sourcing, log aggregation
+- Guarantees: at-least-once delivery, exactly-once with transactions
+
+#### NATS:
+- Lightweight, high-performance message broker designed for simplicity
+- Pub-sub with request-reply and wildcard subscriptions
+- NATS JetStream adds persistence, at-least-once delivery, and stream processing
+- Go library: nats.go (official)
+- Best for: low-latency real-time communication, IoT, edge computing
+- Core NATS: at-most-once; JetStream: at-least-once
+
+#### RabbitMQ:
+- Feature-rich AMQP-based message broker
+- Supports point-to-point, pub-sub, routing, and topic-based patterns
+- Exchange types: direct, fanout, topic, headers
+- Go library: streadway/amqp (now rabbitmq/amqp091-go)
+- Best for: task distribution, complex routing, traditional enterprise messaging
+- Guarantees: at-least-once with acknowledgments
+
+### Async Communication Patterns:
+- Publish/Subscribe: producers emit events to topics, multiple consumers subscribe
+- Point-to-Point: messages delivered to exactly one consumer (work queues)
+- Request/Reply: async request with correlation ID for response matching
+- Competing Consumers: multiple instances consume from same queue for load balancing
+- Dead Letter Queue: failed messages routed for inspection/retry
+
+### The Outbox Pattern:
+Ensures reliable event publishing alongside database transactions:
+1. Business operation and outbox entry written in same database transaction
+2. Separate process polls outbox table and publishes to message broker
+3. Guarantees at-least-once delivery even if broker is temporarily unavailable
+4. Consumers must be idempotent to handle potential duplicate deliveries
+
+## 6. CLOUDEVENTS SPECIFICATION (v1.0)
+
+CloudEvents is a CNCF specification providing a standardized way to describe
+events, enabling interoperability across services, platforms, and systems.
+
+### Required Context Attributes (all CloudEvents MUST include):
+1. id (String): Unique identifier within producer scope
+2. source (URI-reference): Identifies the occurrence context; source + id = globally unique
+3. specversion (String): Must be "1.0"
+4. type (String): Describes event category; SHOULD use reverse-DNS prefix
+
+### Optional Context Attributes:
+- datacontenttype: Media type (e.g., application/json) per RFC 2046
+- dataschema: URI identifying the schema the data adheres to
+- subject: Contextual qualifier within the source
+- time: Timestamp per RFC 3339
+
+### Key Terminology:
+- Occurrence: statement of fact captured during system operation
+- Event: data record expressing an occurrence and its context
+- Producer: entity creating the CloudEvent structure
+- Source: context where the occurrence happened
+- Consumer: entity receiving and acting on events
+- Intermediary: forwards events between producers and consumers
+
+### Message Modes:
+- Structured: full event (attributes + data) encoded in message body (e.g., JSON)
+- Binary: event data in body, attributes in message metadata/headers
+
+### Extension Attributes:
+Custom context attributes following the same naming conventions and type system,
+enabling metadata attachment similar to HTTP headers.
+
+### Go SDK (cloudevents/sdk-go):
+- Official Go SDK for CloudEvents
+- Supports specification versions 0.3 and 1.0
+- Protocol bindings: HTTP, AMQP, Kafka (Sarama + Confluent), NATS, STAN
+- Event formats: JSON
+- Minimum Go version: 1.24+
+- Package: github.com/cloudevents/sdk-go/v2
+
+### Usage Example (conceptual):
+```go
+import cloudevents "github.com/cloudevents/sdk-go/v2"
+
+e := cloudevents.NewEvent()
+e.SetSource("my-service/orders")
+e.SetType("com.example.order.created")
+e.SetData(cloudevents.ApplicationJSON, orderData)
+```
+
+## 7. WATERMILL (THREEDOTSLABS EVENT-DRIVEN GO LIBRARY)
+
+Watermill is a production-ready Go library for building event-driven applications,
+providing abstractions over message streams, pub/sub, CQRS, and event processing.
+
+### Core Design Philosophy:
+- Make communication with messages as easy to use as HTTP routers
+- Universal for event-driven architecture, messaging, stream processing, CQRS
+- Fast, flexible, and resilient
+
+### Fundamental Interfaces:
+- Publisher: Publish(topic string, messages ...*Message) error; Close() error
+- Subscriber: Subscribe(ctx context.Context, topic string) (<-chan *Message, error); Close() error
+- Handler function: func(*Message) ([]*Message, error)
+
+### Supported Pub/Sub Backends (12 official):
+- Message Queues: AMQP (RabbitMQ), Kafka, NATS JetStream
+- Cloud: AWS SNS/SQS, Google Cloud Pub/Sub, Firestore
+- Databases: PostgreSQL, MySQL, SQLite (Beta), Bolt
+- Other: HTTP, Redis Streams, io.Reader/Writer, GoChannel (in-memory)
+
+### CQRS Components:
+
+#### EventBus:
+- Transports events to event handlers
+- Configuration: topic generation, pre-publish hooks, marshaling, logging
+
+#### EventProcessor:
+- Routes incoming events to appropriate handlers
+- Multiple handlers can process the same event type
+- Supports middleware-style pre/post handling
+
+#### CommandBus:
+- Transports commands to command handlers
+- Similar configuration to EventBus
+
+#### CommandProcessor:
+- Routes commands to their single designated handler
+- Exactly one handler per command type (enforced)
+
+#### Handler Interfaces:
+```go
+// Event Handler (multiple handlers can handle same event)
+type OrderBeerOnRoomBooked struct {
+    commandBus *cqrs.CommandBus
+}
+func (o OrderBeerOnRoomBooked) Handle(ctx context.Context, event *RoomBooked) error {
+    orderBeerCmd := &OrderBeer{RoomId: event.RoomId, Count: rand.Int63n(10) + 1}
+    return o.commandBus.Send(ctx, orderBeerCmd)
+}
+
+// Generic handler (Go generics support):
+eventProcessor.AddHandlers(
+    cqrs.NewEventHandler("SendWelcomeEmail", sendWelcomeEmail),
+)
+```
+
+#### GroupEventHandler:
+Multiple handlers sharing a single subscriber instance, useful for maintaining
+event order across multiple event types on one topic.
+
+#### CommandEventMarshaler:
+Converts between Go structs and Watermill messages via Marshal, Unmarshal, and Name methods.
+
+### Performance Benchmarks (16-byte messages):
+- GoChannel (in-memory): 315,776 msg/sec
+- Kafka: ~50,000+ msg/sec (varies by config)
+- SQL implementations: 2,831-6,371 msg/sec
+
+### Middleware System:
+Watermill provides pluggable middleware for cross-cutting concerns:
+- Retry, throttle, timeout, circuit breaker
+- Correlation ID propagation
+- Metrics and tracing integration
+- Poison queue (dead letter) handling
+
+### Version: 1.0.0 (stable, production-ready)
+
+## 8. MESSAGE-DRIVEN VS EVENT-DRIVEN DISTINCTION
+
+### Message-Driven Architecture:
+- Messages are directed to specific recipients with clear intent
+- Each component has a unique address for receiving messages
+- Messages represent commands or requests (imperative: "do this")
+- Typically stateless; messages trigger actions without maintaining state
+- Data stored only until consumer processes it or it expires
+- Sender knows the recipient
+- Example: "ProcessPayment" command sent to PaymentService
+
+### Event-Driven Architecture:
+- Events represent facts about something that has occurred (declarative: "this happened")
+- Components announce events via well-known locations (topics)
+- Producers do not know which consumers will receive events
+- The system state can be derived from a sequence of events
+- Events are persisted as a replayable stream history
+- Events are immutable records of what happened
+- Example: "PaymentProcessed" event published to a topic
+
+### Key Differences:
+
+| Aspect              | Message-Driven          | Event-Driven              |
+|---------------------|-------------------------|---------------------------|
+| Intent              | Command (do this)       | Notification (this happened) |
+| Targeting           | Directed to recipient   | Published to topic        |
+| Coupling            | Sender knows receiver   | Producer unaware of consumers |
+| State               | Stateless messages      | Events can derive state   |
+| Persistence         | Until consumed/expired  | Permanent event log       |
+| Replay              | Generally not replayed  | Can be replayed           |
+| Pattern             | Request-response, queue | Pub/sub, streaming        |
+
+### When to Use Each:
+- Message-Driven: task-oriented workflows, reliable delivery, sequential processing,
+  RPC-like patterns. Tools: SQS, RabbitMQ.
+- Event-Driven: real-time processing, high scalability, loosely coupled systems,
+  audit trails, event sourcing. Tools: Kafka, NATS JetStream.
+
+### Hybrid Approaches:
+In practice, many systems combine both patterns. Commands (message-driven) initiate
+business operations within a bounded context, while events (event-driven) notify
+other bounded contexts of state changes.
+
+## 9. EVENT SCHEMAS AND EVOLUTION
+
+### The Core Challenge:
+Events stored in an event store or message broker will outlive the code that
+produced them. As applications evolve, event schemas change -- fields get added,
+removed, or renamed. Without proper versioning, you break consumers, corrupt data,
+or lose the ability to replay historical events.
+
+### Five Core Versioning Strategies:
+
+#### 1. Version in Event Metadata:
+- Embed version numbers directly in event headers/metadata
+- Consumers route events to appropriate handlers based on version field
+- Straightforward but requires maintaining handlers for each version
+- Naming convention: "OrderPlaced.v1", "OrderPlaced.v2"
+
+#### 2. Upcasting (Transform on Read):
+- Transform older event versions to newer formats at read time
+- Upcaster chain: each upcaster converts from version N to N+1
+- Performed on the fly during event deserialization
+- Eliminates need to maintain handlers for every version
+- Acts as pluggable middleware between deserialization and application logic
+
+#### 3. Weak Schema Approach:
+- Parse events tolerantly: handle missing fields, extra fields, type mismatches
+- Always add new fields, never remove/rename existing fields
+- Never change data types of existing fields
+- No explicit version numbers needed
+- Consumers work if they rely only on known fields
+- Simplest approach but limits evolution options
+
+#### 4. Running Multiple Versions (Dual-Write):
+- Support multiple event versions in production simultaneously
+- Publisher writes both v1 and v2 to the message queue/event stream
+- Downcasters transform newer events to older formats for legacy consumers
+- Useful during migration periods
+
+#### 5. Schema Registry Integration:
+- Centralized schema management (e.g., Confluent Schema Registry)
+- Organization-wide governance and automated compatibility checking
+- Version lookup on decode
+- Supports Avro, Protobuf, JSON Schema formats
+
+### Compatibility Types:
+
+| Change Type              | Backward Compatible | Forward Compatible |
+|--------------------------|--------------------|--------------------|
+| Add optional field       | Yes                | Yes                |
+| Add required field       | No                 | Yes                |
+| Remove optional field    | Yes                | No                 |
+| Rename field             | No                 | No                 |
+| Change field type        | No                 | No                 |
+
+### Best Practices:
+- Prefer additive changes over breaking ones
+- Adding optional fields with defaults is the safest change
+- Never remove required fields; deprecate instead (mark as unused)
+- Use semantic versioning for event types
+- Test old events through new code to prevent silent data corruption
+- Design schemas with future evolution in mind from day one
+- Use schema registries in large-scale microservices setups
+
+## 10. GO-SPECIFIC PATTERNS FOR EVENT PROCESSING PIPELINES
+
+### Goroutines as Lightweight Event Processors:
+- Starting stack size: only 2KB (vs ~1MB for OS threads)
+- Can spawn thousands or millions in a single program
+- Managed by Go runtime scheduler (M:N scheduling)
+- Ideal for event consumers where each event can be handled concurrently
+
+### Channel-Based Event Routing:
+- Unbuffered channels: synchronous handoff (producer blocks until consumer ready)
+- Buffered channels: async queue with back-pressure (blocks when buffer full)
+- Directional channels (<-chan, chan<-): enforce producer/consumer roles at compile time
+- Select statement: multiplex across multiple event sources
+
+### Context-Based Cancellation:
+Modern Go prefers context.Context over raw done channels:
+```go
+func processEvents(ctx context.Context, events <-chan Event) error {
+    for {
+        select {
+        case event, ok := <-events:
+            if !ok {
+                return nil
+            }
+            if err := handle(event); err != nil {
+                return err
+            }
+        case <-ctx.Done():
+            return ctx.Err()
+        }
+    }
+}
+```
+
+### Error Handling in Event Pipelines:
+- Use separate error channels for non-fatal errors
+- errgroup package for coordinating multiple goroutines with error propagation
+- Dead letter patterns: route failed events for later inspection/retry
+- Circuit breaker pattern: stop processing when downstream is unhealthy
+
+### Idempotency:
+- Essential for at-least-once delivery guarantees
+- Track processed event IDs (deduplication table)
+- Design handlers to produce same result regardless of replay count
+- Use idempotency keys in event metadata
+
+### Graceful Shutdown:
+```go
+ctx, cancel := context.WithCancel(context.Background())
+sigCh := make(chan os.Signal, 1)
+signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+go func() {
+    <-sigCh
+    cancel()
+}()
+// Drain in-flight events before exiting
+```
+
+### Middleware/Decorator Pattern for Handlers:
+```go
+type EventHandler func(ctx context.Context, event Event) error
+
+func WithLogging(h EventHandler) EventHandler {
+    return func(ctx context.Context, event Event) error {
+        log.Printf("handling event: %s", event.Type)
+        return h(ctx, event)
+    }
+}
+
+func WithRetry(h EventHandler, maxRetries int) EventHandler {
+    return func(ctx context.Context, event Event) error {
+        for i := 0; i <= maxRetries; i++ {
+            if err := h(ctx, event); err == nil {
+                return nil
+            }
+        }
+        return fmt.Errorf("max retries exceeded")
+    }
+}
+```
+
+## 11. KEY RELATIONSHIPS AND CONCEPTS
+
+- CQRS + Event Sourcing: CQRS naturally separates write (event store) from read
+  (projections). Event sourcing provides the event store that feeds both sides.
+- Watermill implements CQRS on top of its pub/sub abstraction, supporting multiple
+  message brokers through a uniform interface.
+- CloudEvents provides a standard envelope format that works across all message
+  brokers, making events portable between Kafka, NATS, RabbitMQ, and HTTP.
+- Go's concurrency primitives (goroutines, channels) map directly to event
+  processing pipeline stages, making Go a natural fit for EDA.
+- The Outbox Pattern bridges the gap between database transactions and message
+  broker publishing, solving the dual-write problem.
+- Event schema evolution is critical for long-lived event-sourced systems where
+  the event store contains events produced by many past versions of the code.
+
+## 12. REFERENCES
+
+- ThreeDotsLabs: "How to use basic CQRS in Go" - https://threedots.tech/post/basic-cqrs-in-go/
+- Watermill documentation - https://watermill.io/docs/cqrs/
+- Watermill GitHub - https://github.com/ThreeDotsLabs/watermill
+- Go Blog: "Pipelines and cancellation" - https://go.dev/blog/pipelines
+- CloudEvents specification v1.0 - https://github.com/cloudevents/spec/blob/v1.0/spec.md
+- CloudEvents Go SDK - https://github.com/cloudevents/sdk-go
+- go.cqrs reference implementation - https://github.com/jetbasrawi/go.cqrs
+- Awesome Go CQRS/ES - https://github.com/snamiki1212/awesome-go-cqrs-event-sourcing
+- Event-Driven Architecture in Golang (Packt) - https://github.com/PacktPublishing/Event-Driven-Architecture-in-Golang
+- OneUptime: "Event Versioning Strategies" - https://oneuptime.com/blog/post/2026-01-30-event-driven-versioning-strategies/view
+- Oskar Dudycz: "How to do event versioning" - https://event-driven.io/en/how_to_do_event_versioning/
+- GeeksforGeeks: "Message-Driven vs Event-Driven Architecture" - https://www.geeksforgeeks.org/system-design/message-driven-architecture-vs-event-driven-architecture/
+- Akka Guide: "Message Driven vs Event Driven" - https://doc.akka.io/libraries/guide/concepts/message-driven-event-driven.html

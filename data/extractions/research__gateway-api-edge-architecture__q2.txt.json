@@ -1,0 +1,413 @@
+{
+  "source": "research__gateway-api-edge-architecture__q2.txt",
+  "extracted_at": "2026-02-22T18:00:00Z",
+  "entities": [
+    {
+      "name": "Gateway API",
+      "type": "Standard",
+      "description": "Kubernetes-native API standard (currently v1.4.0) for configuring service networking including ingress, mesh, and policy attachment; successor to Ingress resources with role-oriented design and broad implementation ecosystem"
+    },
+    {
+      "name": "Envoy Gateway",
+      "type": "Technology",
+      "description": "Go-based xDS control plane with Envoy Proxy data plane that implements and extends Gateway API natively; offers rich policy attachment (ClientTrafficPolicy, BackendTrafficPolicy, SecurityPolicy, EnvoyExtensionPolicy, EnvoyPatchPolicy) but suffers memory leaks during route changes, shared-namespace resource deployment (spec violation), and 2.9x Istio CPU usage"
+    },
+    {
+      "name": "Istio",
+      "type": "Technology",
+      "description": "Service mesh and Gateway API implementation (v1.4.0 GA) by Google/Solo.io using Istiod control plane and Envoy Proxy data plane; ranked #1 in benchmarks as most reliable with zero issues detected, supports both north-south ingress and east-west mesh traffic, mTLS, AuthorizationPolicy, and ambient mode"
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "eBPF-based unified CNI, gateway, and mesh platform by Isovalent/Cisco; achieves full Gateway API v1.4.0 conformance (Gateway + Mesh) with kernel-level L3/L4 processing and per-node Envoy for L7; fastest route setup (1s for 1000 routes) but has hard config limit ~1.5MB, highest control plane CPU (7.5x Istio), 503 errors during updates, and single-core data plane bottleneck"
+    },
+    {
+      "name": "NGINX Gateway Fabric",
+      "type": "Technology",
+      "description": "F5/NGINX Gateway API implementation (v1.4.1 conformance) using NGINX as data plane with custom controller; suffers crashloop during HTTPRoute changes and 20x worse throughput than median at scale with memory scaling linearly with routes"
+    },
+    {
+      "name": "Traefik Proxy",
+      "type": "Technology",
+      "description": "Gateway API implementation (v1.4.0 GA) by Traefik Labs with integrated control and data plane, middleware-based extensibility, auto-TLS via Let's Encrypt, and dashboard UI; ranked worst in scaling benchmarks (180s setup for 1000 routes) with complete failure at large scales, cross-namespace configuration collisions, and broken namespace isolation"
+    },
+    {
+      "name": "kgateway",
+      "type": "Technology",
+      "description": "Solo.io's Envoy-based Gateway API implementation (v1.4.0 GA, formerly Gloo Gateway) with separated control and data planes and per-namespace gateway isolation; ranked #2 in benchmarks as runner-up with only minor issues, good namespace isolation, and reasonable performance"
+    },
+    {
+      "name": "Kong Gateway",
+      "type": "Technology",
+      "description": "API gateway with partial Gateway API conformance (v1.2.1) using Kong proxy data plane and plugin-based extensibility; has the largest plugin ecosystem and API management features (developer portal, analytics) but exhibits excessive status writes (1383-1403), cross-namespace collisions, and only partial conformance"
+    },
+    {
+      "name": "Envoy Proxy",
+      "type": "Technology",
+      "description": "High-performance L7 proxy and communication bus used as the data plane by Envoy Gateway, Istio, kgateway, and Cilium (for L7); provides xDS configuration API, advanced load balancing, observability, and extensibility"
+    },
+    {
+      "name": "eBPF",
+      "type": "Technology",
+      "description": "Extended Berkeley Packet Filter technology enabling kernel-level programmable packet processing; used by Cilium for L3/L4 data plane operations delivering high-performance networking without kernel module changes"
+    },
+    {
+      "name": "Istiod",
+      "type": "Technology",
+      "description": "Istio's unified control plane component that manages configuration distribution, certificate management, and service discovery for the Envoy-based data plane; converts Gateway API resources into Envoy xDS configuration"
+    },
+    {
+      "name": "Hubble",
+      "type": "Technology",
+      "description": "Cilium's observability platform providing network traffic visibility, monitoring, and troubleshooting for eBPF-based networking and Gateway API traffic flows"
+    },
+    {
+      "name": "Flagger",
+      "type": "Technology",
+      "description": "Progressive delivery tool that integrates with Gateway API for canary deployments, A/B testing, and automated rollback based on metrics analysis"
+    },
+    {
+      "name": "cert-manager",
+      "type": "Technology",
+      "description": "Kubernetes-native certificate management controller that integrates with Gateway API for automatic TLS certificate provisioning, renewal, and lifecycle management"
+    },
+    {
+      "name": "Argo Rollouts",
+      "type": "Technology",
+      "description": "Advanced deployment controller for Kubernetes that integrates with Gateway API to enable blue-green deployments, canary releases, and progressive delivery with traffic management"
+    },
+    {
+      "name": "Knative",
+      "type": "Technology",
+      "description": "Serverless platform for Kubernetes that integrates with Gateway API for routing serverless workloads and scale-to-zero networking"
+    },
+    {
+      "name": "Kuadrant",
+      "type": "Technology",
+      "description": "Multi-cluster gateway policy engine that integrates with Gateway API to provide unified rate limiting, authentication, and DNS policy across clusters"
+    },
+    {
+      "name": "OpenKruise Rollouts",
+      "type": "Technology",
+      "description": "Progressive delivery controller that integrates with Gateway API for traffic-shifting-based canary and batch release strategies in Kubernetes"
+    },
+    {
+      "name": "HTTPRoute",
+      "type": "Resource",
+      "description": "Core Gateway API resource for defining HTTP routing rules including path matching, header-based routing, traffic splitting, and request/response modification; central to all Gateway API implementations"
+    },
+    {
+      "name": "GatewayClass",
+      "type": "Resource",
+      "description": "Gateway API resource that defines a class of Gateways with a specific controller implementation; enables infrastructure providers to expose different gateway configurations"
+    },
+    {
+      "name": "Policy Attachment",
+      "type": "Pattern",
+      "description": "Gateway API design pattern for extending gateway behavior through attached policy CRDs (e.g., BackendTrafficPolicy, SecurityPolicy) without modifying core route resources; key extensibility mechanism used by Envoy Gateway and others"
+    },
+    {
+      "name": "xDS Control Plane",
+      "type": "Pattern",
+      "description": "Configuration discovery service protocol (xDS) used by Envoy-based implementations (Envoy Gateway, Istio, kgateway) where the control plane pushes configuration to Envoy data plane proxies via gRPC streams"
+    },
+    {
+      "name": "Namespace Isolation",
+      "type": "Concept",
+      "description": "Gateway API security model where gateway instances and routes are isolated per Kubernetes namespace; violated by Envoy Gateway (shared namespace), Traefik (cross-namespace collisions), and Kong (cross-namespace collisions)"
+    },
+    {
+      "name": "gateway-api-bench",
+      "type": "Technology",
+      "description": "Open-source benchmarking framework (2025) by Howard John that tests Gateway API implementations across route propagation, setup/teardown speed, control plane CPU, data plane memory, and reliability during updates"
+    },
+    {
+      "name": "mTLS",
+      "type": "Protocol",
+      "description": "Mutual TLS authentication protocol providing both client and server identity verification; natively supported by Istio's mesh integration and Cilium's service mesh capabilities"
+    },
+    {
+      "name": "Contour",
+      "type": "Technology",
+      "description": "Envoy-based ingress controller with partial Gateway API conformance (v1.2.1); provides HTTP proxying with Envoy as data plane"
+    },
+    {
+      "name": "AWS Load Balancer Controller",
+      "type": "Technology",
+      "description": "AWS-native partial Gateway API implementation (v1.3.0) that maps Gateway API resources to AWS Application Load Balancers and Network Load Balancers"
+    },
+    {
+      "name": "Linkerd",
+      "type": "Technology",
+      "description": "Lightweight Kubernetes service mesh with conformant Gateway API mesh implementation; focuses on simplicity and low resource footprint compared to Istio"
+    },
+    {
+      "name": "Progressive Delivery",
+      "type": "Pattern",
+      "description": "Deployment pattern for gradually rolling out changes using canary releases, blue-green deployments, and traffic splitting; enabled in Gateway API ecosystem through Flagger, Argo Rollouts, and OpenKruise Rollouts"
+    },
+    {
+      "name": "Route Propagation",
+      "type": "Concept",
+      "description": "The speed at which Gateway API implementations distribute new routing rules to data plane proxies; benchmark results show Kong and Traefik fastest at 2-3s for 3000 routes, while Envoy Gateway produced ~15,000 failed requests during propagation"
+    },
+    {
+      "name": "Control Plane / Data Plane Separation",
+      "type": "Pattern",
+      "description": "Architecture pattern where configuration management (control plane) is separated from traffic handling (data plane); used by Istio, kgateway, and Envoy Gateway for better isolation and scalability, while Traefik uses an integrated single-process model"
+    },
+    {
+      "name": "Let's Encrypt",
+      "type": "Technology",
+      "description": "Free automated certificate authority used by Traefik Proxy for automatic TLS certificate provisioning without manual certificate management"
+    },
+    {
+      "name": "GKE Gateway Controller",
+      "type": "Technology",
+      "description": "Google Kubernetes Engine's native Gateway API implementation (v1.4.0 partial conformance) that maps Gateway API resources to Google Cloud load balancers"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Envoy Gateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Full v1.4.0 GA conformance with native Gateway API implementation and policy extensions"
+    },
+    {
+      "source": "Istio",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Full v1.4.0 GA conformance for both Gateway and Mesh channels, replacing Istio's custom CRDs"
+    },
+    {
+      "source": "Cilium",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Full v1.4.0 conformance for both Gateway and Mesh with eBPF-accelerated networking"
+    },
+    {
+      "source": "NGINX Gateway Fabric",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Full v1.4.1 conformance for Gateway channel using NGINX as data plane"
+    },
+    {
+      "source": "Traefik Proxy",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Full v1.4.0 GA conformance for Gateway channel with middleware-based extensibility"
+    },
+    {
+      "source": "kgateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Full v1.4.0 GA conformance for Gateway channel, formerly known as Gloo Gateway"
+    },
+    {
+      "source": "Kong Gateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Partial v1.2.1 conformance via Kong Kubernetes Ingress Controller with plugin ecosystem"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Envoy Proxy",
+      "relation": "uses",
+      "description": "Uses Envoy Proxy as its data plane, managed via Go-based xDS control plane"
+    },
+    {
+      "source": "Istio",
+      "target": "Envoy Proxy",
+      "relation": "uses",
+      "description": "Uses Envoy Proxy as data plane managed by Istiod control plane for both gateway and mesh modes"
+    },
+    {
+      "source": "Cilium",
+      "target": "Envoy Proxy",
+      "relation": "uses",
+      "description": "Uses per-node Envoy Proxy for L7 features while eBPF handles L3/L4 processing"
+    },
+    {
+      "source": "kgateway",
+      "target": "Envoy Proxy",
+      "relation": "uses",
+      "description": "Uses Envoy Proxy as data plane with Solo.io custom extensions"
+    },
+    {
+      "source": "Cilium",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Uses eBPF for kernel-level L3/L4 packet processing enabling high-performance networking without userspace proxy for lower layers"
+    },
+    {
+      "source": "Cilium",
+      "target": "Hubble",
+      "relation": "provides",
+      "description": "Provides Hubble as its built-in observability platform for network traffic visibility"
+    },
+    {
+      "source": "Istio",
+      "target": "Istiod",
+      "relation": "uses",
+      "description": "Uses Istiod as unified control plane for configuration distribution, certificate management, and service discovery"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Policy Attachment",
+      "relation": "implements",
+      "description": "Implements advanced policy attachment with ClientTrafficPolicy, BackendTrafficPolicy, SecurityPolicy, EnvoyExtensionPolicy, and EnvoyPatchPolicy CRDs"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "xDS Control Plane",
+      "relation": "uses",
+      "description": "Uses go-control-plane to generate and push xDS configuration to Envoy Proxy instances"
+    },
+    {
+      "source": "Gateway API",
+      "target": "Flagger",
+      "relation": "integrates_with",
+      "description": "Integrates with Flagger for progressive delivery including canary deployments and automated rollback"
+    },
+    {
+      "source": "Gateway API",
+      "target": "cert-manager",
+      "relation": "integrates_with",
+      "description": "Integrates with cert-manager for automatic TLS certificate management and provisioning"
+    },
+    {
+      "source": "Gateway API",
+      "target": "Argo Rollouts",
+      "relation": "integrates_with",
+      "description": "Integrates with Argo Rollouts for advanced deployment patterns including blue-green and canary releases"
+    },
+    {
+      "source": "Gateway API",
+      "target": "Knative",
+      "relation": "integrates_with",
+      "description": "Integrates with Knative for serverless platform routing and scale-to-zero networking"
+    },
+    {
+      "source": "Gateway API",
+      "target": "Kuadrant",
+      "relation": "integrates_with",
+      "description": "Integrates with Kuadrant for multi-cluster gateway policies including rate limiting, auth, and DNS"
+    },
+    {
+      "source": "Gateway API",
+      "target": "OpenKruise Rollouts",
+      "relation": "integrates_with",
+      "description": "Integrates with OpenKruise Rollouts for progressive delivery with traffic shifting"
+    },
+    {
+      "source": "Gateway API",
+      "target": "HTTPRoute",
+      "relation": "provides",
+      "description": "Defines HTTPRoute as the core resource for HTTP routing rules, path matching, and traffic splitting"
+    },
+    {
+      "source": "Gateway API",
+      "target": "GatewayClass",
+      "relation": "provides",
+      "description": "Defines GatewayClass resource for associating gateway instances with specific controller implementations"
+    },
+    {
+      "source": "Istio",
+      "target": "mTLS",
+      "relation": "provides",
+      "description": "Provides automatic mTLS for service-to-service communication within the mesh"
+    },
+    {
+      "source": "Traefik Proxy",
+      "target": "Let's Encrypt",
+      "relation": "integrates_with",
+      "description": "Integrates with Let's Encrypt for automatic TLS certificate provisioning and renewal"
+    },
+    {
+      "source": "Istio",
+      "target": "kgateway",
+      "relation": "alternative_to",
+      "description": "Both are Envoy-based Gateway API implementations; Istio ranked #1 and kgateway #2 in benchmarks, with Istio offering mesh and kgateway offering simpler gateway-only deployment"
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Istio",
+      "relation": "alternative_to",
+      "description": "Both use Envoy Proxy data plane but Envoy Gateway focuses on standalone gateway while Istio provides full mesh; Istio shows better reliability and lower CPU usage"
+    },
+    {
+      "source": "Cilium",
+      "target": "Istio",
+      "relation": "alternative_to",
+      "description": "Both provide Gateway + Mesh conformance; Cilium offers unified CNI+gateway+mesh with eBPF but higher CPU, while Istio is more reliable with lower resource usage"
+    },
+    {
+      "source": "NGINX Gateway Fabric",
+      "target": "Traefik Proxy",
+      "relation": "alternative_to",
+      "description": "Both are simpler gateway-only implementations; NGINX suffers crashloops while Traefik fails at scale, both ranked lowest in benchmarks"
+    },
+    {
+      "source": "Flagger",
+      "target": "Progressive Delivery",
+      "relation": "implements",
+      "description": "Implements progressive delivery pattern with canary analysis, A/B testing, and automated rollback using Gateway API traffic splitting"
+    },
+    {
+      "source": "Argo Rollouts",
+      "target": "Progressive Delivery",
+      "relation": "implements",
+      "description": "Implements progressive delivery with blue-green and canary strategies using Gateway API for traffic management"
+    },
+    {
+      "source": "Istio",
+      "target": "Control Plane / Data Plane Separation",
+      "relation": "implements",
+      "description": "Implements separated architecture with Istiod control plane managing Envoy data plane instances per namespace"
+    },
+    {
+      "source": "kgateway",
+      "target": "Control Plane / Data Plane Separation",
+      "relation": "implements",
+      "description": "Implements separated control and data planes with per-namespace gateway isolation"
+    },
+    {
+      "source": "gateway-api-bench",
+      "target": "Gateway API",
+      "relation": "uses",
+      "description": "Benchmarking framework that tests Gateway API implementations across route propagation, CPU/memory usage, and reliability dimensions"
+    },
+    {
+      "source": "Linkerd",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Conformant mesh implementation of Gateway API focusing on lightweight service mesh with low resource footprint"
+    },
+    {
+      "source": "Contour",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Partial v1.2.1 conformance using Envoy as data plane for HTTP proxying"
+    },
+    {
+      "source": "AWS Load Balancer Controller",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Partial v1.3.0 conformance mapping Gateway API resources to AWS load balancers"
+    },
+    {
+      "source": "GKE Gateway Controller",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Partial v1.4.0 conformance mapping Gateway API resources to Google Cloud load balancers"
+    },
+    {
+      "source": "Gateway API",
+      "target": "Namespace Isolation",
+      "relation": "provides",
+      "description": "Specifies namespace isolation as a security requirement for gateway and route resources, violated by several implementations"
+    }
+  ]
+}

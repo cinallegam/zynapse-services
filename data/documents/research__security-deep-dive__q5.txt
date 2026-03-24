@@ -1,0 +1,174 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Security Deep Dive
+SUB-QUESTION: What are the cryptography fundamentals and data protection best practices (TLS, encryption at rest/transit, key management, hashing, GDPR/compliance, security monitoring/SIEM)?
+PROCESSED: 2026-03-03T18:00:00Z
+============================================================
+
+## Cryptography Fundamentals
+
+### Symmetric Encryption
+- Same key for encryption and decryption
+- AES (Advanced Encryption Standard): AES-128, AES-192, AES-256. Block cipher.
+- AES-GCM (Galois/Counter Mode): authenticated encryption (confidentiality + integrity). Preferred mode.
+- ChaCha20-Poly1305: stream cipher alternative. Fast on devices without AES hardware. Used in TLS 1.3.
+- AES-CBC: cipher block chaining. Vulnerable to padding oracle attacks. Removed from TLS 1.3.
+- Key sizes: AES-256 for most applications (NIST approved through 2030+)
+
+### Asymmetric Encryption
+- Public key (encrypt/verify) + Private key (decrypt/sign)
+- RSA: 2048-bit minimum, 4096-bit recommended. Slower. Key transport.
+- ECDSA: Elliptic Curve. Shorter keys (256-bit ≈ 3072-bit RSA). Faster.
+- Ed25519: Edwards-curve. Modern, fast, constant-time. For signatures.
+- X25519: ECDH key exchange. Used in TLS 1.3.
+
+### Hashing
+- One-way function. Fixed-size output. Collision resistant.
+- SHA-256, SHA-384, SHA-512: NIST standard. For data integrity.
+- SHA-3 (Keccak): alternative standard. Different design (sponge construction).
+- BLAKE2/BLAKE3: faster alternatives for non-cryptographic contexts.
+- MD5, SHA-1: BROKEN. Never use for security.
+
+### Password Hashing
+- NOT regular hashing — must be slow (work factor)
+- **bcrypt**: Adaptive work factor. Gold standard for decades. Max 72 bytes input.
+- **Argon2**: Winner of Password Hashing Competition (2015). Memory-hard. Three variants: Argon2id (recommended), Argon2i, Argon2d.
+- **scrypt**: Memory-hard. Used in cryptocurrency.
+- PBKDF2: HMAC-based. NIST approved. Weaker against GPU attacks. 600,000+ iterations recommended.
+- NEVER: MD5, SHA-256, SHA-1 for passwords (too fast).
+
+### Digital Signatures
+- Sign with private key, verify with public key
+- RSA-PSS: RSA probabilistic signature scheme
+- ECDSA: Elliptic curve signatures (secp256r1, secp384r1)
+- Ed25519: EdDSA signatures (fast, constant-time)
+- Used for: code signing, JWT signing, TLS certificates, Sigstore
+
+## TLS (Transport Layer Security)
+
+### TLS 1.3 (RFC 8446)
+- Current standard (2018). Significant improvements over TLS 1.2.
+- Reduced handshake: 1-RTT (vs 2-RTT in TLS 1.2). 0-RTT resumption (with replay risk).
+- Removed: RSA key transport, static DH, CBC mode, RC4, 3DES, SHA-1, compression
+- Only supports: AEAD ciphers (AES-GCM, ChaCha20-Poly1305)
+- Perfect Forward Secrecy (PFS) mandatory: (EC)DHE key exchange only
+- Key derivation: HKDF (HMAC-based Extract-and-Expand Key Derivation Function)
+- NIST SP 800-52 Rev. 2: requires TLS 1.2+ minimum, recommends TLS 1.3
+
+### TLS Certificate Management
+- Let's Encrypt: free automated certificates (ACME protocol)
+- Certificate transparency: all public certificates logged
+- OCSP stapling: server provides certificate revocation status
+- Track expirations: alert at 30/14/7 days. Automate renewal.
+- Key rotation: regularly rotate private keys
+
+### Cipher Suites (TLS 1.3)
+- TLS_AES_256_GCM_SHA384
+- TLS_AES_128_GCM_SHA256
+- TLS_CHACHA20_POLY1305_SHA256
+- Only 5 cipher suites (vs hundreds in TLS 1.2)
+
+### Post-Quantum Cryptography
+- Quantum computers threaten RSA, ECC, DH key exchange
+- NIST PQC standardization (2024): ML-KEM (Kyber), ML-DSA (Dilithium), SLH-DSA (SPHINCS+)
+- Hybrid key exchange: classical + post-quantum in parallel (available in some TLS implementations)
+- "Harvest now, decrypt later": adversaries storing encrypted data for future quantum decryption
+- Recommendation: inventory cryptographic assets, plan migration timeline
+
+## Encryption at Rest & in Transit
+
+### At Rest
+- Encrypt all sensitive data stored in databases, filesystems, backups
+- Full Disk Encryption (FDE): LUKS (Linux), BitLocker (Windows), FileVault (macOS)
+- Database: Transparent Data Encryption (TDE), column-level encryption
+- Cloud: AWS KMS, GCP KMS, Azure Key Vault for encryption key management
+- Kubernetes: etcd encryption at rest (EncryptionConfiguration)
+
+### In Transit
+- TLS 1.2+ for all external communication
+- mTLS for service-to-service (service mesh provides this)
+- Never transmit sensitive data in URLs (appear in logs)
+- Encrypt message payloads when traversing untrusted networks
+
+## Key Management
+
+### Principles
+- Keys separate from data (never hardcode keys in code)
+- Principle of least privilege for key access
+- Regular rotation (automate if possible)
+- Key hierarchy: master key → data encryption keys (envelope encryption)
+- Backup keys securely, test recovery
+
+### Hardware Security Modules (HSM)
+- Tamper-resistant hardware for key storage and crypto operations
+- FIPS 140-2 Level 3+ certification
+- Cloud HSM: AWS CloudHSM, GCP Cloud HSM, Azure Dedicated HSM
+- Key never leaves HSM — crypto operations happen inside
+
+### Key Management Services
+- AWS KMS: Managed HSM-backed keys. Envelope encryption. IAM policies.
+- GCP KMS: Cloud-based key management. Supports HSM and software keys.
+- Azure Key Vault: Keys, secrets, certificates. HSM-backed.
+- HashiCorp Vault: Multi-cloud. Transit secrets engine for encryption as a service.
+
+## Compliance & Data Protection
+
+### GDPR (General Data Protection Regulation)
+- EU regulation for personal data protection
+- Principles: lawfulness, purpose limitation, data minimization, accuracy, storage limitation, integrity/confidentiality
+- Data Subject Rights: access, rectification, erasure ("right to be forgotten"), portability, object
+- Breach notification: 72 hours to supervisory authority
+- Fines: up to €20M or 4% of global annual turnover
+- Privacy by Design: build data protection into systems from the start
+
+### PCI DSS v4.0
+- Payment Card Industry Data Security Standard
+- 12 requirements covering network security, access control, monitoring, testing
+- Encrypt cardholder data in transit and at rest
+- TLS 1.2+ required for payment data transmission
+
+### SOC 2
+- Trust Service Criteria: Security, Availability, Processing Integrity, Confidentiality, Privacy
+- Type I: point-in-time assessment. Type II: period assessment (usually 12 months).
+- Common for SaaS companies
+
+### HIPAA
+- Health Insurance Portability and Accountability Act (US)
+- Technical safeguards: access control, audit controls, integrity controls, transmission security
+- Encryption required for ePHI at rest and in transit
+
+## Security Monitoring & SIEM
+
+### SIEM (Security Information and Event Management)
+- Centralized log collection, correlation, analysis, alerting
+- Tools: Splunk, Elastic SIEM, Microsoft Sentinel, Sumo Logic, Grafana Loki + alerts
+- Ingest: application logs, audit logs, network logs, cloud provider logs
+- Use cases: threat detection, incident response, compliance reporting
+
+### Key Monitoring Points
+- Authentication: failed logins, credential stuffing patterns, MFA bypass attempts
+- Authorization: access control failures, privilege escalation attempts
+- Data access: sensitive data queries, bulk downloads, unusual patterns
+- Infrastructure: certificate expirations, TLS handshake failures, configuration changes
+- Supply chain: dependency vulnerabilities, image scan results, policy violations
+
+### Security Logging Best Practices
+- Log all authentication events (success and failure)
+- Log all authorization decisions (access granted/denied)
+- Include: timestamp, user ID, source IP, action, resource, outcome
+- Don't log: passwords, tokens, PII, credit card numbers
+- Retain logs per compliance requirements (GDPR: minimization vs SOC 2: audit trail)
+- Correlation IDs across services for distributed tracing
+
+### Incident Response
+- NIST Incident Response Framework: Preparation → Detection → Containment → Eradication → Recovery → Lessons Learned
+- Establish runbooks for common scenarios (data breach, DDoS, compromised credentials)
+- Regular tabletop exercises and GameDays
+- Post-incident reviews (blameless postmortems)
+
+### References
+- datatracker.ietf.org/doc/html/rfc8446 — TLS 1.3
+- nvlpubs.nist.gov — NIST SP 800-52 Rev. 2 (TLS guidelines)
+- nvlpubs.nist.gov — NIST PQC standards
+- gdpr.eu — GDPR official text
+- sre.google/sre-book — Incident response practices

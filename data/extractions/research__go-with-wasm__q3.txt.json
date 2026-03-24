@@ -1,0 +1,57 @@
+{
+  "source": "research__go-with-wasm__q3.txt",
+  "extracted_at": "2026-03-03T22:30:00Z",
+  "entities": [
+    {
+      "name": "wazero",
+      "type": "Technology",
+      "description": "Pure Go WASM runtime. Zero dependencies, no CGO. ~5.5MB. Compiler (JIT/AOT) and Interpreter modes. 10+ platforms."
+    },
+    {
+      "name": "wasmtime-go",
+      "type": "Technology",
+      "description": "Go bindings for Wasmtime. CGO required. Cranelift JIT. Highest performance. WASI P1+P2+Component Model. x86_64 only."
+    },
+    {
+      "name": "wasmer-go",
+      "type": "Technology",
+      "description": "Go bindings for Wasmer. CGO required. Cranelift/LLVM/Singlepass backends. Less actively maintained."
+    },
+    {
+      "name": "WasmEdge-Go",
+      "type": "Technology",
+      "description": "Go SDK for WasmEdge. CGO required. AI/ML optimizations (WASI-NN). Kubernetes container runtime integration."
+    },
+    {
+      "name": "Host Functions",
+      "type": "Pattern",
+      "description": "wazero NewHostModuleBuilder API. Define functions WASM modules can call. Controlled bridge from sandbox to host system."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "wazero",
+      "target": "wasmtime-go",
+      "relation": "alternative_to",
+      "description": "wazero (no CGO, cross-compile) vs wasmtime-go (CGO, best perf, Component Model). wazero is recommended default."
+    },
+    {
+      "source": "wazero",
+      "target": "wasmer-go",
+      "relation": "alternative_to",
+      "description": "wazero (actively maintained, no CGO) vs wasmer-go (less maintained, CGO). wazero preferred."
+    },
+    {
+      "source": "wazero",
+      "target": "WASI Preview 1",
+      "relation": "implements",
+      "description": "wazero fully supports WASI Preview 1 (wasi_snapshot_preview1) with partial P2."
+    },
+    {
+      "source": "Host Functions",
+      "target": "wazero",
+      "relation": "uses",
+      "description": "Host functions are defined via wazero's NewHostModuleBuilder for controlled WASM-to-host communication."
+    }
+  ]
+}

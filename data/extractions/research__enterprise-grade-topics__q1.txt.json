@@ -1,0 +1,88 @@
+{
+  "source": "research__enterprise-grade-topics__q1.txt",
+  "extracted_at": "2026-03-03T20:00:00Z",
+  "entities": [
+    {
+      "name": "Horizontal Scaling",
+      "type": "Concept",
+      "description": "Distribute load across multiple servers. No hard limit. Fault tolerant. Requires stateless design."
+    },
+    {
+      "name": "Vertical Scaling",
+      "type": "Concept",
+      "description": "Upgrade hardware (CPU, RAM, SSD). Simple but hits limits. Single point of failure."
+    },
+    {
+      "name": "Database Sharding",
+      "type": "Pattern",
+      "description": "Partition data: hash-based (Redis 16,384 slots), range-based, directory-based. Distributes reads and writes."
+    },
+    {
+      "name": "Cache-Aside Pattern",
+      "type": "Pattern",
+      "description": "Check cache first, fall back to DB. Most common. Redis: 100K+ ops/sec."
+    },
+    {
+      "name": "Load Balancing",
+      "type": "Concept",
+      "description": "Distribute traffic. Round-robin, least connections, weighted, IP hash. L4 (TCP) or L7 (HTTP)."
+    },
+    {
+      "name": "Layered Architecture",
+      "type": "Pattern",
+      "description": "N-tier: presentation, business, data layers. Low complexity. Limited scalability."
+    },
+    {
+      "name": "Microservices Architecture",
+      "type": "Pattern",
+      "description": "Independent services. High scalability/flexibility. High operational complexity. Polyglot."
+    },
+    {
+      "name": "Event-Driven Architecture",
+      "type": "Pattern",
+      "description": "Asynchronous event communication. High throughput. Eventual consistency. Real-time processing."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Separate read/write models. Independent optimization. High read-to-write ratio. Often paired with Event Sourcing."
+    },
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Ports & Adapters. Core isolated from externals. High testability. Technology evolution."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Horizontal Scaling",
+      "target": "Load Balancing",
+      "relation": "uses",
+      "description": "Horizontal scaling requires load balancing across instances."
+    },
+    {
+      "source": "Database Sharding",
+      "target": "Horizontal Scaling",
+      "relation": "implements",
+      "description": "Sharding implements horizontal scaling for databases."
+    },
+    {
+      "source": "Cache-Aside Pattern",
+      "target": "Redis",
+      "relation": "uses",
+      "description": "Cache-aside commonly uses Redis (100K+ ops/sec)."
+    },
+    {
+      "source": "Microservices Architecture",
+      "target": "Event-Driven Architecture",
+      "relation": "uses",
+      "description": "Microservices often use event-driven patterns for inter-service communication."
+    },
+    {
+      "source": "CQRS",
+      "target": "Event Sourcing",
+      "relation": "uses",
+      "description": "CQRS is commonly paired with Event Sourcing for audit trails."
+    }
+  ]
+}

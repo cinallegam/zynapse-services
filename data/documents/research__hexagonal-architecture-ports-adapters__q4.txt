@@ -1,0 +1,235 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Hexagonal Architecture (Ports & Adapters)
+SUB-QUESTION: Q4 - What are real-world implementations and project structures across Go, Java, TypeScript, C#, and Python?
+PROCESSED: 2026-03-03
+============================================================
+
+## Go Implementations
+
+### Flat Structure (Recommended for Mid-Size Projects)
+From Sam Smith's practical guide for Go backends:
+```
+project/
+├── user/                   # Core package — domain logic + port interfaces
+│   ├── user.go             # Domain entity
+│   ├── service.go          # Business logic (implements driving port)
+│   └── store.go            # Port interface (UserStorer)
+├── postgres/               # Driven adapter — implements UserStorer
+│   └── user_store.go
+├── http/                   # Driving adapter — REST handlers
+│   └── handler.go
+├── main.go                 # Composition root — wires adapters to ports
+└── go.mod
+```
+
+Key Go idioms:
+- Keep everything flat at root until clear domain boundaries emerge
+- Interfaces defined WHERE THEY'RE USED (in core), not where implemented
+- Implicit interfaces (duck typing) — no `implements` keyword needed
+- Integration testing preferred over excessive mocking
+- Minimal abstraction to reduce mental load
+
+### Structured Approach (Larger Projects)
+From the Go RESTful API guide:
+```
+internal/
+├── core/
+│   ├── domain/             # Business entities and models
+│   │   └── order.go
+│   ├── port/               # Interface contracts
+│   │   ├── order_repo.go   # Driven port
+│   │   └── order_service.go # Driving port
+│   ├── service/            # Business logic implementation
+│   │   └── order_service.go
+│   └── util/               # Shared utilities
+└── adapter/
+    ├── handler/
+    │   └── http/            # REST controllers (driving adapter)
+    ├── repository/          # DB adapters (driven adapter)
+    │   └── postgres/
+    ├── cache/               # Cache adapter (driven adapter)
+    │   └── redis/
+    └── token/               # Auth adapter (driven adapter)
+        └── paseto/
+```
+
+Technology stack: Gin, PostgreSQL (pgx), Redis, Squirrel, Paseto, Swaggo
+
+### Go-Specific Patterns
+- **samber/do** or **google/wire** for dependency injection at composition root
+- **sqlc** for type-safe SQL in repository adapters
+- **testcontainers-go** for integration testing driven adapters
+- Leverage Go's implicit interfaces — define small interfaces at the consumer
+- No framework annotations — pure interface satisfaction
+
+## Java Implementations
+
+### Spring Boot + Hexagonal
+```
+src/main/java/com/example/
+├── domain/                  # Core hexagon
+│   ├── model/
+│   │   ├── Order.java       # Domain entity
+│   │   └── Money.java       # Value object
+│   ├── port/
+│   │   ├── in/
+│   │   │   └── CreateOrderUseCase.java    # Driving port
+│   │   └── out/
+│   │       └── OrderRepository.java        # Driven port
+│   └── service/
+│       └── OrderService.java               # Implements driving port
+├── adapter/
+│   ├── in/
+│   │   └── web/
+│   │       └── OrderController.java        # REST driving adapter
+│   └── out/
+│       └── persistence/
+│           ├── OrderJpaEntity.java          # JPA entity (separate from domain)
+│           ├── OrderJpaRepository.java      # Spring Data interface
+│           └── OrderPersistenceAdapter.java # Implements driven port
+└── config/
+    └── BeanConfiguration.java              # Composition root (Spring @Configuration)
+```
+
+Notable Java tools:
+- **ArchUnit**: Enforce hexagonal dependency rules in tests
+- **Spring Boot**: DI container serves as composition root
+- **MapStruct**: Generate mapping code between domain and adapter models
+- **jMolecules**: Annotations making architectural intent explicit
+- **Tom Hombergs' "Get Your Hands Dirty on Clean Architecture"** — book using hexagonal in Java/Spring
+
+### Quarkus + Hexagonal
+Similar structure but using CDI (Contexts and Dependency Injection) instead of Spring DI.
+
+## TypeScript / Node.js Implementations
+
+### NestJS + Hexagonal
+```
+src/
+├── domain/                  # Core hexagon
+│   ├── model/
+│   │   └── order.ts         # Domain entity (plain TypeScript class)
+│   ├── port/
+│   │   ├── in/
+│   │   │   └── create-order.use-case.ts    # Driving port (interface)
+│   │   └── out/
+│   │       └── order.repository.ts          # Driven port (interface)
+│   └── service/
+│       └── order.service.ts                 # Implements driving port
+├── adapter/
+│   ├── in/
+│   │   └── rest/
+│   │       └── order.controller.ts          # NestJS controller (driving adapter)
+│   └── out/
+│       └── persistence/
+│           ├── order.entity.ts              # TypeORM/Prisma entity
+│           └── order.repository.adapter.ts  # Implements driven port
+└── order.module.ts                          # NestJS module (composition root)
+```
+
+Notable TypeScript tools:
+- **NestJS**: Built-in DI, modules align naturally with hexagonal
+- **Prisma/TypeORM/Drizzle**: Repository adapter implementations
+- **domain-driven-hexagon (Sairyss)**: 12k+ star reference project
+- **Zod/class-validator**: Domain validation in port layer
+- **inversify**: Alternative DI container
+
+## C# / .NET Implementations
+
+### ASP.NET Core + Hexagonal
+```
+Solution/
+├── Domain/                          # Core hexagon (.csproj)
+│   ├── Models/
+│   │   └── Order.cs
+│   ├── Ports/
+│   │   ├── In/
+│   │   │   └── ICreateOrderUseCase.cs
+│   │   └── Out/
+│   │       └── IOrderRepository.cs
+│   └── Services/
+│       └── OrderService.cs
+├── Infrastructure/                  # Driven adapters (.csproj)
+│   ├── Persistence/
+│   │   └── OrderRepository.cs       # EF Core implementation
+│   └── External/
+│       └── PaymentGatewayAdapter.cs  # External API adapter
+├── Api/                             # Driving adapters (.csproj)
+│   ├── Controllers/
+│   │   └── OrderController.cs
+│   └── Program.cs                   # Composition root
+└── Tests/
+    ├── Unit/
+    └── Integration/
+```
+
+Notable .NET tools:
+- **MediatR**: CQRS command/query dispatch (optional, some consider it unnecessary)
+- **Entity Framework Core**: Driven adapter for persistence
+- **FluentValidation**: Port-level validation
+- **Autofac/Microsoft.Extensions.DI**: Composition root DI
+- **ByteHide guide (2024)**: Comprehensive C# hexagonal guide
+
+## Python Implementations
+
+### FastAPI + Hexagonal
+```
+app/
+├── domain/                  # Core hexagon
+│   ├── model/
+│   │   └── order.py         # Domain entity (Pydantic or dataclass)
+│   ├── port/
+│   │   ├── order_input.py   # Driving port (ABC)
+│   │   └── order_output.py  # Driven port (ABC)
+│   └── service/
+│       └── order_service.py # Implements driving port
+├── adapter/
+│   ├── inbound/
+│   │   └── rest/
+│   │       └── order_router.py    # FastAPI router (driving adapter)
+│   └── outbound/
+│       └── persistence/
+│           └── sqlalchemy_repo.py # Implements driven port
+├── config/
+│   └── container.py         # Composition root (dependency-injector)
+└── main.py                  # App entry point
+```
+
+Notable Python tools:
+- **FastAPI**: Modern async framework
+- **SQLAlchemy**: ORM for repository adapters
+- **Pydantic**: Domain model validation
+- **dependency-injector**: DI framework for Python
+- **pytest**: Testing with fixture-based mock adapters
+
+## AWS Lambda + Hexagonal (Serverless)
+
+AWS provides official guidance for hexagonal architecture in Lambda:
+```
+lambda/
+├── domain/
+│   ├── recipient.py         # Domain model (no external dependencies)
+│   └── slot.py
+├── port/
+│   ├── input/
+│   │   └── recipient_input_port.py
+│   └── output/
+│       ├── recipient_output_port.py
+│       └── slot_output_port.py
+├── adapter/
+│   └── dynamodb/
+│       ├── recipient_adapter.py    # DynamoDB driven adapter
+│       └── slot_adapter.py
+├── handler.py               # Lambda handler (driving adapter + composition root)
+└── tests/
+    └── test_domain.py       # Domain tests (no infrastructure)
+```
+
+REFERENCES:
+- Go mid-size backend layout: https://samsm.ch/go-project-layout/
+- Go RESTful API hexagonal: https://dev.to/bagashiz/building-restful-api-with-hexagonal-architecture-in-go-1mij
+- Java hexagonal: Tom Hombergs, "Get Your Hands Dirty on Clean Architecture" (book)
+- domain-driven-hexagon (TypeScript): https://github.com/Sairyss/domain-driven-hexagon
+- C# hexagonal guide: https://dev.to/bytehide/hexagonal-architectural-pattern-in-c-full-guide-2024-3fhp
+- AWS hexagonal pattern: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/hexagonal-architecture.html

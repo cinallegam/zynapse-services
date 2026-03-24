@@ -1,0 +1,165 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes Control Plane Networking & Data Path Internals
+SUB-QUESTION: How does kube-proxy work across proxy modes (iptables, IPVS, nftables, eBPF replacement)?
+PROCESSED: 2026-02-22
+============================================================
+
+## KUBE-PROXY MODES AND IMPLEMENTATION
+
+### Overview
+kube-proxy runs on every node and implements the Virtual IP mechanism for Services. It watches the control plane for Service and EndpointSlice changes, then configures the node's packet processing rules to capture traffic destined for Service clusterIPs and redirect to backend Pods.
+
+### Why Proxying Instead of DNS?
+- DNS implementations don't respect record TTLs reliably
+- Applications often cache DNS results indefinitely
+- Low/zero TTLs impose high load on DNS systems
+- Virtual IPs provide immediate, reliable redirection
+
+---
+
+### 1. iptables Mode (Current Default)
+
+**Architecture:**
+```
+Packet → KUBE-SERVICES chain (sequential O(n) rule matching)
+       → Match Service IP:Port
+       → Jump to KUBE-SVC-* chain (per-Service)
+       → Match endpoint via probability-based rules (O(m))
+       → DNAT to backend Pod IP
+```
+
+**How it works:**
+- Installs iptables rules redirecting from virtual IP to per-Service rule chains
+- Per-Service rules link to per-endpoint rules
+- Per-endpoint rules perform Destination NAT to backend Pod IP
+- Backend selection: random (probability-based) or session affinity
+- Creates multiple iptables rules per Service + per endpoint
+
+**Performance:**
+- Linear O(n) search through all Service rules for each packet
+- At 10,000 Services: p50 latency ~100-200+ microseconds
+- At 30,000 Services: latency degrades significantly
+- Since v1.28: minimal-change approach (only updates changed Services/EndpointSlices)
+
+**Configuration:**
+```yaml
+iptables:
+  minSyncPeriod: 1s   # Minimum duration between iptables rule resyncs
+  syncPeriod: 30s      # Periodic full sync interval
+```
+
+---
+
+### 2. IPVS Mode (DEPRECATED as of v1.35)
+
+**Architecture:**
+- Uses kernel IPVS (IP Virtual Server) load balancer in kernel space
+- Based on netfilter hooks (same as iptables)
+- Uses hash table as underlying data structure → O(1) lookups
+- Still required iptables for some edge cases
+
+**Advantages over iptables:**
+- Hash table lookup instead of linear rule search
+- Better throughput for large clusters
+- Multiple load balancing algorithms (round-robin, least-connections, etc.)
+
+**Why deprecated:**
+- Kernel IPVS API doesn't map cleanly to Kubernetes Services API
+- Failed to correctly implement all edge cases of Kubernetes Service functionality
+- nftables mode achieves same/better performance without the downsides
+- Maintenance burden for edge case workarounds
+
+---
+
+### 3. nftables Mode (RECOMMENDED replacement)
+
+**Architecture:**
+```
+Packet → services chain (single rule)
+       → Lookup in service-ips verdict map (O(1) map lookup)
+       → Jump to per-Service endpoint chain
+       → DNAT to backend Pod IP
+```
+
+**Key Innovation — Verdict Maps:**
+```nftables
+table ip kube-proxy {
+    map service-ips {
+        type ipv4_addr . inet_proto . inet_service : verdict
+        elements = {
+            172.30.0.41 . tcp . 80 : goto service-...-p80,
+            172.30.0.42 . tcp . 443 : goto service-...-p443,
+        }
+    }
+    chain services {
+        ip daddr . meta l4proto . th dport vmap @service-ips
+    }
+}
+```
+
+**Performance vs iptables:**
+- At 5,000 Services: ~10x faster (nftables ~5-10μs vs iptables ~50-100μs p50)
+- At 10,000 Services: ~20x faster (nftables ~5-10μs vs iptables ~100-200μs p50)
+- At 30,000 Services: nftables p99 (worst-case) beats iptables p01 (best-case)
+- Constant latency regardless of cluster size
+
+**Control Plane Performance:**
+| Aspect | iptables | nftables |
+|--------|----------|----------|
+| Ruleset size | O(n) Services + endpoints | O(n) Services + endpoints |
+| Update size on change | O(n) all Services | O(n) only changed Services |
+| Global lock contention | Yes (shared iptables table) | No (per-component tables) |
+| Incremental updates | Limited (since v1.26) | Full support |
+
+**Release Timeline:**
+- v1.29: Alpha
+- v1.32: Beta
+- v1.33: Expected GA
+- Kernel requirement: 5.13+
+- NOT the default (iptables remains default for compatibility)
+
+---
+
+### 4. eBPF Replacement (kube-proxy-free)
+
+**Cilium** can entirely replace kube-proxy using eBPF programs:
+- Attaches eBPF programs directly to network interfaces and sockets
+- Performs Service-to-Pod translation at the socket level (connect-time load balancing)
+- Bypasses iptables/nftables entirely — zero overhead from netfilter
+- Enables DSR (Direct Server Return) for improved latency
+- Socket-level translation means: Pod A calls Service IP → kernel rewrites to Pod B IP at connect() time, no per-packet DNAT
+
+---
+
+### Service Type Implementation Details
+
+**ClusterIP:**
+- Virtual IP assigned from Service CIDR
+- kube-proxy rules capture packets to VIP → DNAT to backend Pod
+- Client IP preserved (no SNAT within cluster)
+
+**NodePort:**
+- Allocates a port on every node (default range: 30000-32767)
+- kube-proxy rules capture packets to NodeIP:NodePort → DNAT to backend
+- Client IP gets altered (SNAT applied)
+
+**LoadBalancer:**
+- External cloud load balancer forwards to NodePort
+- kube-proxy rules handle from NodePort onward
+- Client IP gets altered unless using externalTrafficPolicy: Local
+
+**ExternalName:**
+- No proxy rules — returns CNAME DNS record
+- Excluded from virtual IP mechanism entirely
+
+### Traffic Policies
+- `externalTrafficPolicy: Cluster` (default): Distributes to all endpoints, loses client IP
+- `externalTrafficPolicy: Local`: Only routes to local-node endpoints, preserves client IP
+- `internalTrafficPolicy: Cluster` (default): Standard cluster-wide routing
+- `internalTrafficPolicy: Local`: Prefer node-local endpoints
+
+### References
+- https://kubernetes.io/docs/reference/networking/virtual-ips/
+- https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/
+- https://www.tigera.io/blog/comparing-kube-proxy-modes-iptables-or-ipvs/

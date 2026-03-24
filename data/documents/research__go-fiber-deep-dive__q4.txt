@@ -1,0 +1,183 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Fiber – Deep Dive
+SUB-QUESTION: Q4 - Advanced features: WebSocket, file uploads, templates, static, prefork, graceful shutdown, configuration
+PROCESSED: 2026-03-03
+============================================================
+
+## WEBSOCKET SUPPORT
+
+Fiber supports WebSocket via the websocket middleware (built on gorilla/websocket):
+```go
+app.Get("/ws", websocket.New(func(c *websocket.Conn) {
+    for {
+        mt, msg, err := c.ReadMessage()
+        if err != nil { break }
+        c.WriteMessage(mt, msg)
+    }
+}))
+```
+- Full-duplex communication
+- Performance and scalability guaranteed via fasthttp
+- SSE (Server-Sent Events) also supported
+
+## FILE UPLOADS
+
+```go
+app.Post("/upload", func(c fiber.Ctx) error {
+    file, err := c.FormFile("file")
+    if err != nil { return err }
+    return c.SaveFile(file, "./uploads/"+file.Filename)
+})
+```
+- MultipartForm() for multiple files
+- BodyLimit config controls max upload size (default 4MB)
+- StreamRequestBody option for large file streaming
+
+## TEMPLATE ENGINES
+
+Fiber supports multiple template engines via Views interface:
+- html (Go's html/template)
+- amber
+- handlebars
+- mustache
+- pug
+- django
+- jet
+- ace
+
+Configuration:
+```go
+engine := html.New("./views", ".html")
+app := fiber.New(fiber.Config{
+    Views: engine,
+    ViewsLayout: "layouts/main",
+})
+```
+
+Rendering:
+```go
+c.Render("index", fiber.Map{
+    "Title": "Hello",
+    "Items": items,
+})
+```
+
+PassLocalsToViews config auto-passes c.Locals() to templates.
+
+## STATIC FILE SERVING
+
+v3 uses Static middleware (Static() method removed):
+```go
+app.Use("/static", static.New("./public"))
+```
+
+Features:
+- CompressedFileSuffixes for pre-compressed files (.gz, .br, .zst)
+- Index file customization
+- Cache-Control headers
+- SPA fallback support
+
+## PREFORK MODE
+
+Spawns multiple Go processes listening on same port:
+```go
+app.Listen(":3000", fiber.ListenConfig{
+    EnablePrefork: true,
+})
+```
+
+Key details:
+- Utilizes all CPU cores (one process per core)
+- SO_REUSEPORT for port sharing
+- app.IsChild() checks if current process is fork child
+- Prefork processes share nothing — no shared state
+- Session/cache must use external store (Redis, etc.)
+- Graceful shutdown with prefork requires special handling
+
+## GRACEFUL SHUTDOWN
+
+Multiple approaches:
+```go
+// Method 1: GracefulContext
+ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+defer cancel()
+app.Listen(":3000", fiber.ListenConfig{
+    GracefulContext: ctx,
+    ShutdownTimeout: 10 * time.Second,
+})
+
+// Method 2: Manual
+go app.Listen(":3000")
+quit := make(chan os.Signal, 1)
+signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+<-quit
+app.ShutdownWithTimeout(5 * time.Second)
+```
+
+v3 provides:
+- Shutdown() — immediate
+- ShutdownWithTimeout(d) — with deadline
+- ShutdownWithContext(ctx) — with context
+
+## CONFIGURATION (KEY OPTIONS)
+
+### Performance
+- BodyLimit: 4MB default (max request body)
+- Concurrency: 256K default (max concurrent connections)
+- ReadBufferSize/WriteBufferSize: 4KB default per connection
+- ReadTimeout/WriteTimeout/IdleTimeout: 0 (no timeout by default)
+- ReduceMemoryUsage: false (trades CPU for lower memory when true)
+- GETOnly: false (reject non-GET requests for ultra performance)
+
+### Behavior
+- StrictRouting: false (trailing slash matters when true)
+- CaseSensitive: false (route case sensitivity)
+- Immutable: false (CRITICAL: context data reuse safety)
+- UnescapePath: false (decode URL-encoded paths)
+- DisableKeepalive: false
+- DisableHeaderNormalizing: false
+- StreamRequestBody: false (streaming vs buffered body)
+
+### Security
+- TrustProxy: false (trust X-Forwarded-* headers)
+- ProxyHeader: "" (custom proxy header)
+- EnableIPValidation: false (validate IP format)
+
+### Serialization
+- JSONEncoder/JSONDecoder: encoding/json (swappable: sonic, jsoniter, go-json)
+- XMLEncoder/XMLDecoder: encoding/xml
+- CBOREncoder/CBORDecoder, MsgPackEncoder/MsgPackDecoder — alternative formats
+
+### Template
+- Views: nil (template engine instance)
+- ViewsLayout: "" (default layout template)
+- PassLocalsToViews: false
+- PassLocalsToContext: false
+
+### Server
+- ServerHeader: "" (Server response header)
+- AppName: "" (used in startup message)
+- DisableDefaultContentType: false
+- DisableDefaultDate: false
+
+## V3 SERVICES
+
+New Services interface for dependency management:
+```go
+type Service interface {
+    Start() error
+    Terminate() error
+    State() ServiceState
+}
+```
+- Register via app.RegisterService(svc)
+- Auto-started on app.Listen(), auto-terminated on shutdown
+- Appears in startup message
+- Use for databases, caches, message queues
+
+## REFERENCES
+- Fiber API Docs — https://docs.gofiber.io/next/api/fiber/
+- Fiber Recipes — https://github.com/gofiber/recipes
+- Fiber Graceful Shutdown — https://docs.gofiber.io/recipes/graceful-shutdown/
+- Fiber What's New v3 — https://docs.gofiber.io/next/whats_new/

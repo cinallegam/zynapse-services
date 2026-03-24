@@ -1,0 +1,90 @@
+{
+  "source": "research__go-fiber-deep-dive__q5.txt",
+  "extracted_at": "2026-03-03T14:00:00Z",
+  "entities": [
+    {
+      "name": "Ctx Immutability Pitfall",
+      "type": "Concept",
+      "description": "The #1 source of bugs in Fiber. Ctx values reference pooled buffers that are INVALID after handler returns. Must copy values before goroutines or store beyond handler scope."
+    },
+    {
+      "name": "Immutable Mode",
+      "type": "Concept",
+      "description": "fiber.Config{Immutable: true} makes all Ctx values safe by copying on access. ~10-20% throughput reduction in synthetic benchmarks, often negligible in real apps."
+    },
+    {
+      "name": "Gin",
+      "type": "Technology",
+      "description": "Most popular Go framework (79K+ stars, since 2014). net/http-based. ~34K req/s real-world. Custom API style. Standard Go middleware partial compatibility."
+    },
+    {
+      "name": "Echo",
+      "type": "Technology",
+      "description": "Go REST framework (30K+ stars). net/http-based. echo.Context standard. Radix tree routing. ~34K req/s. Clean error handling."
+    },
+    {
+      "name": "Chi",
+      "type": "Technology",
+      "description": "Lightweight Go router (18K+ stars). 100% net/http compatible. Minimal, composable. ~33K req/s. Standard middleware works directly."
+    },
+    {
+      "name": "Go Fiber",
+      "type": "Technology",
+      "description": "Express-inspired Go framework on fasthttp. ~36K req/s. 29 built-in middleware. Best for Express background, max throughput, API-heavy apps."
+    },
+    {
+      "name": "Zero-Allocation Performance",
+      "type": "Concept",
+      "description": "Fiber's zero memory allocation via context pooling, 3-char prefix hash routing, fixed-size arrays, zero-copy buffer access, no per-request goroutine."
+    },
+    {
+      "name": "Fiber Security Best Practices",
+      "type": "Concept",
+      "description": "CORS with specific origins, Helmet for security headers, CSRF for forms, EncryptCookie for sensitive data, rate limits via Limiter, EnableIPValidation with TrustProxy."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Fiber",
+      "target": "Ctx Immutability Pitfall",
+      "relation": "contains",
+      "description": "Ctx immutability is the critical pitfall caused by fasthttp's buffer pooling — data invalid after handler return."
+    },
+    {
+      "source": "Immutable Mode",
+      "target": "Ctx Immutability Pitfall",
+      "relation": "prevents",
+      "description": "Immutable: true copies all values on access, preventing the pitfall at ~10-20% performance cost."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Gin",
+      "relation": "extends",
+      "description": "Fiber offers ~5-8% better throughput than Gin but lacks net/http ecosystem compatibility."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Echo",
+      "relation": "extends",
+      "description": "Fiber has more built-in middleware (29) than Echo but requires fasthttp-specific ecosystem."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Chi",
+      "relation": "extends",
+      "description": "Fiber is feature-rich vs Chi's minimal approach; Chi has 100% stdlib compatibility."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Zero-Allocation Performance",
+      "relation": "implements",
+      "description": "Fiber achieves zero-allocation through context pooling, zero-copy buffers, and fixed arrays."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Security Best Practices",
+      "relation": "defines",
+      "description": "Fiber defines security best practices using its built-in middleware ecosystem."
+    }
+  ]
+}

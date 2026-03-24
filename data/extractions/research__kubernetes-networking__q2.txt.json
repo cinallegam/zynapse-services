@@ -1,0 +1,280 @@
+{
+  "source": "research__kubernetes-networking__q2.txt",
+  "extracted_at": "2026-02-22T00:00:00Z",
+  "entities": [
+    {
+      "name": "Kubernetes Service",
+      "type": "Concept",
+      "description": "An abstraction that defines a logical set of Pods and a policy to access them, providing stable networking endpoints (virtual IPs) for dynamic Pod backends."
+    },
+    {
+      "name": "ClusterIP",
+      "type": "Concept",
+      "description": "The default Service type that exposes a Service on a cluster-internal virtual IP, only reachable from within the cluster, used for internal service-to-service communication."
+    },
+    {
+      "name": "NodePort",
+      "type": "Concept",
+      "description": "A Service type that exposes the Service on each Node's IP at a static port in the range 30000-32767, enabling external access without a cloud load balancer."
+    },
+    {
+      "name": "LoadBalancer",
+      "type": "Concept",
+      "description": "A Service type that exposes the Service externally using a cloud provider's load balancer, which provisions an external IP and forwards requests through the Service's NodePort."
+    },
+    {
+      "name": "ExternalName",
+      "type": "Concept",
+      "description": "A Service type that maps a Service to a DNS CNAME record pointing to an external DNS name, with no proxying set up."
+    },
+    {
+      "name": "kube-proxy",
+      "type": "Technology",
+      "description": "A network proxy that runs on every node in a Kubernetes cluster, implementing the virtual IP mechanism for Services by watching the control plane and configuring kernel-level packet forwarding rules."
+    },
+    {
+      "name": "iptables Mode",
+      "type": "Method",
+      "description": "The default kube-proxy mode on Linux that configures packet forwarding using the kernel netfilter iptables API, creating per-endpoint rules that perform DNAT to redirect traffic from Service ClusterIPs to backend Pods."
+    },
+    {
+      "name": "IPVS Mode",
+      "type": "Method",
+      "description": "A kube-proxy mode (deprecated since Kubernetes v1.35) that uses kernel IPVS with a hash table data structure for higher throughput than iptables, but cannot implement all Kubernetes Service API edge cases correctly."
+    },
+    {
+      "name": "nftables Mode",
+      "type": "Method",
+      "description": "The recommended kube-proxy mode for modern Linux deployments that uses the kernel nftables API for packet forwarding, offering better performance than both iptables and IPVS with full Kubernetes Service API support."
+    },
+    {
+      "name": "kernelspace Mode",
+      "type": "Method",
+      "description": "A Windows-only kube-proxy mode that configures packet forwarding rules directly in the Windows kernel."
+    },
+    {
+      "name": "DNAT",
+      "type": "Concept",
+      "description": "Destination Network Address Translation, used by kube-proxy to rewrite the destination IP of packets from a Service virtual IP to the actual backend Pod IP."
+    },
+    {
+      "name": "SNAT",
+      "type": "Concept",
+      "description": "Source Network Address Translation applied by kube-proxy in NodePort and LoadBalancer Service types, altering the client IP to the node IP."
+    },
+    {
+      "name": "Session Affinity",
+      "type": "Concept",
+      "description": "A Service configuration that routes all requests from the same client IP to the same backend Pod, with a configurable timeout."
+    },
+    {
+      "name": "EndpointSlice",
+      "type": "Concept",
+      "description": "A Kubernetes API object that tracks the network endpoints (Pod IPs and ports) for a Service, watched by kube-proxy to configure forwarding rules."
+    },
+    {
+      "name": "Internal Traffic Policy",
+      "type": "Concept",
+      "description": "A Service traffic policy that controls routing of traffic originating from within the cluster, with the option to prefer node-local endpoints to reduce latency."
+    },
+    {
+      "name": "External Traffic Policy",
+      "type": "Concept",
+      "description": "A Service traffic policy that controls routing of traffic from external sources, with the option to prefer node-local endpoints."
+    },
+    {
+      "name": "Service CIDR",
+      "type": "Concept",
+      "description": "The IP address range from which the kube-apiserver assigns virtual IPs to ClusterIP Services."
+    },
+    {
+      "name": "iptables",
+      "type": "Technology",
+      "description": "A Linux kernel netfilter framework for configuring packet filtering, NAT, and forwarding rules, used by the default kube-proxy mode."
+    },
+    {
+      "name": "IPVS",
+      "type": "Technology",
+      "description": "IP Virtual Server, a Linux kernel transport-layer load balancer that uses hash tables for efficient connection tracking and higher throughput than iptables."
+    },
+    {
+      "name": "nftables",
+      "type": "Technology",
+      "description": "A modern Linux kernel packet classification framework that replaces iptables, offering better performance and a cleaner API for packet forwarding rules."
+    },
+    {
+      "name": "Cloud Controller Manager",
+      "type": "Technology",
+      "description": "A Kubernetes control plane component that provisions cloud-specific resources such as external load balancers for LoadBalancer-type Services."
+    },
+    {
+      "name": "netfilter",
+      "type": "Technology",
+      "description": "A Linux kernel framework providing packet filtering, NAT, and packet mangling, serving as the foundation for both iptables and nftables."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Kubernetes Service",
+      "target": "ClusterIP",
+      "relation": "contains",
+      "description": "ClusterIP is the default Service type within Kubernetes Services."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "NodePort",
+      "relation": "contains",
+      "description": "NodePort is a Service type that extends ClusterIP with external port exposure on every node."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "LoadBalancer",
+      "relation": "contains",
+      "description": "LoadBalancer is a Service type that extends NodePort with a cloud-provisioned external load balancer."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "ExternalName",
+      "relation": "contains",
+      "description": "ExternalName is a Service type that maps to an external DNS CNAME record without proxying."
+    },
+    {
+      "source": "NodePort",
+      "target": "ClusterIP",
+      "relation": "extends",
+      "description": "NodePort builds on top of ClusterIP by additionally exposing the Service on a static port on every node."
+    },
+    {
+      "source": "LoadBalancer",
+      "target": "NodePort",
+      "relation": "extends",
+      "description": "LoadBalancer builds on top of NodePort by provisioning an external cloud load balancer that forwards to NodePorts."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "Kubernetes Service",
+      "relation": "implements",
+      "description": "kube-proxy implements the virtual IP mechanism for all Service types except ExternalName."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "EndpointSlice",
+      "relation": "uses",
+      "description": "kube-proxy watches EndpointSlice objects to track backend Pod endpoints for each Service."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "iptables Mode",
+      "relation": "contains",
+      "description": "iptables mode is the default proxy mode used by kube-proxy on Linux."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "IPVS Mode",
+      "relation": "contains",
+      "description": "IPVS mode is a deprecated proxy mode in kube-proxy that offered higher throughput."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "nftables Mode",
+      "relation": "contains",
+      "description": "nftables mode is the recommended proxy mode for kube-proxy on modern Linux deployments."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "kernelspace Mode",
+      "relation": "contains",
+      "description": "kernelspace mode is the Windows-only proxy mode in kube-proxy."
+    },
+    {
+      "source": "iptables Mode",
+      "target": "iptables",
+      "relation": "uses",
+      "description": "The iptables proxy mode uses the kernel netfilter iptables API to create packet forwarding rules."
+    },
+    {
+      "source": "iptables Mode",
+      "target": "DNAT",
+      "relation": "uses",
+      "description": "The iptables mode creates per-endpoint rules that perform DNAT to redirect traffic to backend Pod IPs."
+    },
+    {
+      "source": "IPVS Mode",
+      "target": "IPVS",
+      "relation": "uses",
+      "description": "The IPVS proxy mode uses the kernel IPVS API with hash tables for efficient connection tracking."
+    },
+    {
+      "source": "nftables Mode",
+      "target": "nftables",
+      "relation": "uses",
+      "description": "The nftables proxy mode uses the kernel nftables API for better performance and full Service API support."
+    },
+    {
+      "source": "nftables Mode",
+      "target": "IPVS Mode",
+      "relation": "replaces",
+      "description": "The nftables mode is replacing the deprecated IPVS mode as the high-performance kube-proxy option."
+    },
+    {
+      "source": "iptables",
+      "target": "netfilter",
+      "relation": "part_of",
+      "description": "iptables is built on top of the Linux kernel netfilter framework."
+    },
+    {
+      "source": "nftables",
+      "target": "netfilter",
+      "relation": "part_of",
+      "description": "nftables is a modern replacement for iptables, also built on the Linux kernel netfilter framework."
+    },
+    {
+      "source": "NodePort",
+      "target": "SNAT",
+      "relation": "uses",
+      "description": "NodePort Services apply SNAT to alter the client source IP to the node IP."
+    },
+    {
+      "source": "LoadBalancer",
+      "target": "SNAT",
+      "relation": "uses",
+      "description": "LoadBalancer Services apply SNAT to alter the client source IP."
+    },
+    {
+      "source": "LoadBalancer",
+      "target": "Cloud Controller Manager",
+      "relation": "depends_on",
+      "description": "LoadBalancer Services depend on the cloud controller manager to provision external load balancers and assign external IPs."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "Session Affinity",
+      "relation": "enables",
+      "description": "Services can be configured with session affinity to route requests from the same client IP to the same backend Pod."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "Internal Traffic Policy",
+      "relation": "enables",
+      "description": "Services support internal traffic policy to control routing of cluster-originating traffic."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "External Traffic Policy",
+      "relation": "enables",
+      "description": "Services support external traffic policy to control routing of externally-originating traffic."
+    },
+    {
+      "source": "ClusterIP",
+      "target": "Service CIDR",
+      "relation": "depends_on",
+      "description": "ClusterIP virtual IPs are allocated from the configured Service CIDR range by the kube-apiserver."
+    },
+    {
+      "source": "Kubernetes Service",
+      "target": "EndpointSlice",
+      "relation": "creates",
+      "description": "Each Kubernetes Service has associated EndpointSlice objects that track its backend Pod endpoints."
+    }
+  ]
+}

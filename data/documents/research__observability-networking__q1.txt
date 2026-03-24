@@ -1,0 +1,194 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability Networking (Production Skill)
+SUB-QUESTION: What is the OpenTelemetry architecture and how do its signals (metrics, traces, logs) work together?
+PROCESSED: 2026-02-23
+============================================================
+
+## OPENTELEMETRY ARCHITECTURE
+
+### Overview
+OpenTelemetry (OTel) is a CNCF graduated, vendor-neutral observability framework providing a single set of APIs, SDKs, and tools for generating, collecting, and exporting telemetry data. It is the second most active CNCF project after Kubernetes.
+
+### Core Design: API vs SDK Separation
+
+**API (for library authors):**
+- Public interfaces used for instrumentation
+- Third-party libraries import ONLY the API
+- Instrumentation authors MUST NOT reference SDK packages
+- Lightweight, stable, no runtime dependencies
+
+**SDK (for application owners):**
+- Implementation of the API provided by the OTel project
+- Configured by application operators (not library authors)
+- Handles sampling, processing, batching, and exporting
+- Contains resource detection, span processors, metric readers
+
+This separation ensures libraries can instrument themselves without forcing specific SDK implementations on consumers.
+
+---
+
+### Four Signal Types
+
+**1. Traces (Stable):**
+- Capture distributed transactions as directed acyclic graphs (DAGs) of spans
+- Each span: name, trace ID, span ID, parent span ID, start/end time, attributes, events, links, status
+- Span kinds: CLIENT, SERVER, PRODUCER, CONSUMER, INTERNAL
+- Context propagation links spans across service boundaries
+
+**2. Metrics (Stable):**
+- Record measurements with aggregations and attributes
+- Instrument types:
+  - Counter: Monotonically increasing (request count)
+  - UpDownCounter: Can increase or decrease (active connections)
+  - Histogram: Distribution of values (request latency)
+  - Gauge: Point-in-time value (CPU temperature)
+  - Observable variants: Callback-based for async measurement
+- Temporality: Cumulative (since start) or Delta (since last report)
+- Aggregation: Sum, LastValue, ExplicitBucketHistogram, ExponentialBucketHistogram
+
+**3. Logs (Stable):**
+- Formal data model for events and log records
+- Bridge API: Connects existing logging frameworks (Log4j, SLF4J, slog) to OTel
+- NOT meant to replace existing loggers — bridges them
+- Log records include: timestamp, severity, body, attributes, trace context
+- Correlated with traces via trace_id and span_id fields
+
+**4. Baggage (Stable):**
+- Propagates name-value pairs across service boundaries
+- NOT an observability signal itself — a context mechanism
+- Used for indexing observability events with attributes from prior services
+- Example: Propagate user_id or tenant_id for downstream metric/log enrichment
+
+---
+
+### Component Architecture
+
+**Instrumentation:**
+- Auto-instrumentation: Automatic for common libraries (HTTP, gRPC, DB clients)
+  - Zero-code setup, immediate visibility
+  - Agents inject instrumentation at runtime (Java agent, Python auto-instrumentor)
+  - Captures HTTP requests, DB queries, external API calls
+- Manual instrumentation: Custom spans and metrics via API
+  - Fine-grained control over what's captured
+  - Required for business logic, custom communication channels
+- Library instrumentation: Libraries natively instrument with OTel API
+  - Naming: `opentelemetry-instrumentation-{library}`
+
+**Exporters:**
+- Transform telemetry into backend-specific formats
+- OTLP exporter (recommended): Native OTel format
+- Prometheus exporter: For Prometheus scraping
+- Zipkin/Jaeger exporters: Legacy tracing formats
+- Console exporter: For debugging
+- Multiple exporters can run simultaneously
+
+**Collector:**
+- Standalone binary for receiving, processing, and exporting telemetry
+- Two deployment modes:
+  - Agent: DaemonSet on each node (low latency, local processing)
+  - Gateway: Centralized deployment (aggregation, routing)
+- Pipeline architecture: Receivers → Processors → Exporters
+- Supports all three signals (traces, metrics, logs)
+- Performs aggregation, sampling, enrichment, transformation, routing
+
+---
+
+### Resource Model
+
+**Resource:**
+- Captures information about the entity producing telemetry
+- Hierarchical: Cluster → Namespace → Pod → Container → Process
+- Key attribute: `service.name` (most important, gives logical identity)
+- Other common: `service.version`, `deployment.environment`, `host.name`, `k8s.pod.name`
+
+**Instrumentation Scope:**
+- Groups telemetry by the instrumenting library/module
+- Includes: name, version, schema URL
+- Allows backends to differentiate telemetry from different instrumentation sources
+
+---
+
+### Context Propagation
+
+**Context:**
+- Underlying mechanism for storing state across distributed transactions
+- All signals share the same Context mechanism
+- Contains: current Span, Baggage entries
+
+**Propagators:**
+- Serialize/deserialize context values into transport carriers
+- W3C Trace Context (`traceparent`, `tracestate`) — default and recommended
+- B3 format (Zipkin legacy)
+- Jaeger format (legacy)
+- Custom propagators possible
+
+**TextMapPropagator:**
+- Standard interface for text-based carriers (HTTP headers, message metadata)
+- Inject: Write context to outgoing request
+- Extract: Read context from incoming request
+
+**Automatic propagation:**
+- Auto-instrumentation handles HTTP/gRPC propagation transparently
+- Manual propagation needed for custom transports (queues, websockets)
+
+---
+
+### Correlation Between Signals
+
+**Trace-Log Correlation:**
+- Log records include `trace_id` and `span_id` fields
+- Jump from log line to trace and vice versa
+- Enabled automatically when trace context exists during log emission
+
+**Trace-Metric Correlation:**
+- Exemplars: Metrics include sample trace IDs pointing to example traces
+- Allows drilling from a metric spike to specific request traces
+- Configured via exemplar filter (AlwaysOn, TraceBased, NeverSample)
+
+**Resource Correlation:**
+- All signals share the same Resource (service.name, k8s.pod.name, etc.)
+- Enables joining metrics, traces, and logs from the same entity
+
+---
+
+### OTLP Protocol (v1.9.0, Stable)
+
+**Transport:**
+- gRPC (default): Port 4317, bidirectional streaming
+- HTTP/protobuf: Port 4318, request-response
+- HTTP/JSON: For environments without protobuf support
+
+**Data Model:**
+- Protocol Buffers schema for all three signals
+- Resource → InstrumentationScope → Signal data
+- Efficient binary encoding, backward compatible
+
+**Supported by:**
+- All major backends: Grafana (Tempo, Mimir, Loki), Datadog, New Relic, Dynatrace, Honeycomb, Lightstep, Elastic, SigNoz, etc.
+- Cloud providers: AWS, GCP (native OTLP support in Cloud Monitoring), Azure
+
+---
+
+### Specification Status (2025)
+
+| Signal | API | SDK | OTLP | Semantic Conventions |
+|--------|-----|-----|------|---------------------|
+| Traces | Stable | Stable | Stable | Mixed (many stable) |
+| Metrics | Stable | Stable | Stable | Mixed |
+| Logs | Stable (Bridge) | Stable | Stable | Mixed |
+| Baggage | Stable | Stable | N/A | N/A |
+| Profiles | Development | Development | Development | N/A |
+
+**Lifecycle:** Draft → Experimental → Stable → Deprecated → Removed
+Stable components are backward compatible under long-term support.
+
+**Language SDKs:** Available for Java, Kotlin, Python, Go, JavaScript/TypeScript, .NET, Ruby, PHP, Rust, C++, Swift, Erlang (12+ languages).
+
+### References
+- https://opentelemetry.io/docs/specs/otel/overview/
+- https://opentelemetry.io/docs/specs/status/
+- https://opentelemetry.io/docs/collector/
+- https://opentelemetry.io/docs/concepts/instrumentation/
+- https://opentelemetry.io/docs/concepts/context-propagation/
+- https://opentelemetry.io/docs/concepts/semantic-conventions/

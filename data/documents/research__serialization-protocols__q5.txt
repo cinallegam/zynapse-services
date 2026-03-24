@@ -1,0 +1,190 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Serialization & Protocols
+SUB-QUESTION: Q5 - What are the performance benchmarks, best practices, and selection criteria for choosing serialization formats and protocols?
+PROCESSED: 2026-03-04
+============================================================
+
+## Performance Benchmarks (2025-2026)
+
+### Serialization Format Benchmarks
+
+#### Protobuf vs JSON (10,000 operations)
+| Operation | JSON | Protobuf | Improvement |
+|-----------|------|----------|-------------|
+| Serialization | 245ms | 89ms | 64% faster |
+| Deserialization | 312ms | 102ms | 67% faster |
+| Message Size | 187 bytes | 82 bytes | 56% smaller |
+
+At scale: Protocol Buffers messages approximately 56% smaller than JSON. "For a single message, 105 bytes saved doesn't sound like much. But multiply that by millions of API calls per day, and you're looking at real bandwidth savings."
+
+#### FlatBuffers vs Protobuf (1 million iterations)
+| Operation | FlatBuffers | Protobuf LITE | Ratio |
+|-----------|-------------|---------------|-------|
+| Decode | 0.08s | 302s | ~3,775x faster |
+| Encode | 3.2s | 185s | ~58x faster |
+| Wire Size | 344 bytes | 228 bytes | 1.5x larger |
+| Compressed | 220 bytes | 174 bytes | 1.3x larger |
+
+FlatBuffers wins massively on speed (zero-copy), Protobuf wins on wire size.
+
+#### Avro vs Protobuf (JMH Benchmarks)
+- **Serialization**: Protobuf faster
+- **Deserialization**: Protobuf faster
+- **Compression**: Avro better (smaller compressed payloads for large datasets)
+- **Schema Evolution**: Avro more flexible (writer/reader schema model)
+- **Verdict**: Protobuf for low-latency services, Avro for big data/streaming
+
+#### Binary Format Compression Ratios
+All competitive: Cap'n Proto packed ≈ Protobuf ≈ CBOR ≈ BSON ≈ Thrift compact
+
+#### JSON Serialization Optimization (2026)
+- **Orjson** (Rust-powered Python JSON serializer): 800+ MB/s serialization, 10-20x faster than stdlib json
+- **simdjson**: Uses SIMD instructions for JSON parsing, >2GB/s parsing speed
+- **sonic** (Go): High-performance JSON library using JIT compilation
+
+### Protocol/RPC Benchmarks
+
+#### gRPC vs REST (2026)
+- **Bandwidth**: gRPC 38% lower bandwidth consumption (Zuplo API Gateway benchmark)
+- **Latency**: gRPC 2-5x lower latency than REST/JSON equivalent
+- **Payload**: Protobuf reduces payload size by 30-40% compared to JSON
+- **IoT**: gRPC reduced end-to-end latency by up to 50% in high-throughput IoT (Kong Inc.)
+
+#### MQTT vs HTTP (IoT)
+- **Battery Life**: MQTT 25-30% better battery life than HTTP for frequent telemetry
+- **Bandwidth**: MQTT header 2 bytes minimum vs HTTP 500+ bytes
+- **Concurrent Clients**: MQTT brokers handle 10M+ connections (EMQX)
+- **Latency**: MQTT sub-millisecond vs HTTP ~100ms+ per request
+
+#### NATS Performance
+- **Latency**: Sub-millisecond
+- **Throughput**: Millions of messages/second
+- **Footprint**: Single Go binary ~20MB
+
+### Empirical Findings (Academic Research, 2024)
+From "Streaming Technologies and Serialization Protocols: Empirical Performance Analysis":
+- **Best throughput**: Thrift (protocol-based), MessagePack (binary)
+- **Best compression**: Cap'n Proto packed, Protobuf, CBOR, BSON, Thrift
+- **Best for text-based**: JSON (lighter than YAML/Avro JSON mode)
+- **Complex datasets**: Protocol-based (Cap'n Proto, Protobuf) best for compressible, complex data
+
+## Selection Criteria
+
+### By Use Case
+
+| Use Case | Serialization | Protocol | RPC Framework |
+|----------|--------------|----------|---------------|
+| Microservices (internal) | Protobuf | HTTP/2 | gRPC / Connect |
+| Client-facing API | JSON | HTTP/1.1-2 | REST / GraphQL |
+| Browser real-time | JSON/Binary | WebSocket | - |
+| IoT sensors | CBOR/Protobuf | MQTT | - |
+| Big data pipeline | Avro | TCP | - |
+| Event streaming | Avro/Protobuf | Kafka | - |
+| Gaming / real-time | FlatBuffers | UDP/WebSocket | - |
+| Ultra-low latency IPC | Cap'n Proto | TCP/Unix | - |
+| Enterprise messaging | JSON/Protobuf | AMQP | - |
+| Cloud-native messaging | Protobuf/JSON | NATS | - |
+| Full-stack TypeScript | JSON | HTTP | tRPC |
+| Simple Go services | Protobuf | HTTP/1.1 | Twirp |
+
+### By Constraint
+
+| Constraint | Recommended |
+|-----------|-------------|
+| Must work in browsers | JSON, Connect, WebSocket, SSE |
+| Bandwidth constrained | Protobuf, CBOR, Cap'n Proto |
+| CPU constrained | FlatBuffers, Cap'n Proto (zero-copy) |
+| Need schema evolution | Avro (best), Protobuf (good) |
+| Need streaming | gRPC, WebSocket, MQTT, NATS |
+| Need human readability | JSON, YAML |
+| Polyglot environment | Protobuf/gRPC, Thrift |
+| TypeScript-only stack | tRPC, JSON |
+| Maximum throughput | gRPC + Protobuf, Thrift |
+| Simplest setup | JSON-RPC, REST |
+
+### Decision Framework
+
+1. **Who are the consumers?**
+   - Browsers → JSON/REST/GraphQL/Connect
+   - Internal services → Protobuf/gRPC
+   - IoT devices → CBOR/MQTT
+   - Data pipelines → Avro/Kafka
+
+2. **What are the performance requirements?**
+   - Ultra-low latency → FlatBuffers/Cap'n Proto
+   - High throughput → gRPC/Protobuf/Thrift
+   - Acceptable latency → JSON/REST
+
+3. **What's the team's expertise?**
+   - Go team → gRPC/Connect/Twirp
+   - TypeScript team → tRPC
+   - Java/Big Data team → Avro/Thrift
+   - Diverse team → Protobuf/gRPC (most universal)
+
+4. **How will schemas evolve?**
+   - Frequent changes → Avro (best evolution)
+   - Stable interfaces → Protobuf
+   - No schema → JSON/MessagePack
+
+5. **What infrastructure exists?**
+   - Kubernetes → gRPC + NATS
+   - AWS IoT → CBOR + MQTT
+   - Kafka → Avro + Schema Registry
+   - CDN/Edge → HTTP/3 + FlatBuffers
+
+## Best Practices
+
+### Serialization
+1. **Choose schema-based formats** for service boundaries (Protobuf, Avro, Thrift)
+2. **Use schema-less formats** for internal caching/storage where flexibility matters (MessagePack, CBOR)
+3. **Never use JSON for high-volume internal communication** — binary formats are 3-10x more efficient
+4. **Benchmark with YOUR data** — synthetic benchmarks don't reflect real-world workloads
+5. **Consider the full lifecycle** — encoding speed, wire size, decoding speed, and memory allocation all matter
+6. **Use compression wisely** — gzip/zstd on top of binary formats has diminishing returns; raw binary often sufficient
+
+### Protocol Selection
+1. **Match protocol to communication pattern** — request/response (HTTP), pub/sub (MQTT/NATS), streaming (gRPC/WebSocket)
+2. **Use HTTP/2 or HTTP/3 for new APIs** — multiplexing and header compression are free wins
+3. **Use MQTT for IoT** — designed for constrained devices, proven at massive scale
+4. **Use NATS for cloud-native** — lightweight, Kubernetes-native, excellent for service mesh patterns
+5. **Don't over-engineer** — if REST/JSON meets your needs, don't add complexity for marginal gains
+6. **Plan for protocol evolution** — today's internal API may need browser access tomorrow (Connect helps here)
+
+### RPC Framework Selection
+1. **Default to gRPC** for internal microservices — industry standard, best tooling
+2. **Use Connect** for new Go projects wanting browser compatibility
+3. **Use Twirp** when you want Protobuf contracts without gRPC complexity
+4. **Use tRPC** for full-stack TypeScript (Next.js, React)
+5. **Avoid Thrift for new projects** unless you're in the Facebook/Meta ecosystem
+6. **JSON-RPC only for prototypes** or very simple internal tools
+
+### Performance Optimization
+1. **Pool and reuse** gRPC connections (create once at startup)
+2. **Use streaming** instead of polling for real-time data
+3. **Batch operations** — dataloaders for GraphQL, BatchGet RPCs for gRPC
+4. **Implement backpressure** — especially for streaming protocols
+5. **Monitor per-endpoint latency** — not just averages, track p99 and p999
+6. **Compress wisely** — use protocol-native compression, avoid double-compressing binary formats
+
+## Industry Adoption (2025-2026)
+
+- **70%** of financial institutions use gRPC for high-frequency trading AI
+- **44%** of top-100 e-commerce sites use GraphQL for ML-powered recommendations
+- **89%** of teams use API gateways to support protocol migration
+- **29%** of websites use HTTP/3 (and growing)
+- **MQTT 5.0** adoption accelerating in IoT
+- **NATS** becoming default messaging for Kubernetes-native applications
+- **Avro** dominant in Kafka ecosystem (80%+ of Kafka deployments)
+
+REFERENCES:
+- gRPC vs REST Modern API Design (2026): https://dasroot.net/posts/2026/01/grpc-vs-rest-modern-api-design-decisions/
+- gRPC vs REST Benchmarks 2025: https://markaicode.com/grpc-vs-rest-benchmarks-2025/
+- Protobuf vs JSON Complete Comparison: https://jsontotable.org/blog/protobuf/protobuf-vs-json
+- Protobuf vs Avro Comparison: https://jsontotable.org/blog/protobuf/protobuf-vs-avro
+- gRPC 2.0 Binary vs JSON Benchmarks: https://markaicode.com/grpc-2-protobuf-json-benchmarks-microservices/
+- Orjson Python Serializer 2026: https://johal.in/orjson-python-serialize-ultra-fast-json-extension-2026/
+- FlatBuffers Benchmarks: https://flatbuffers.dev/benchmarks/
+- Data Serialization Formats (lik.ai): https://lik.ai/blog/data-serialization-formats/
+- Streaming Technologies Empirical Analysis: https://arxiv.org/html/2407.13494v2
+- SoftwareMill Avro vs Protobuf: https://softwaremill.com/data-serialization-tools-comparison-avro-vs-protobuf/

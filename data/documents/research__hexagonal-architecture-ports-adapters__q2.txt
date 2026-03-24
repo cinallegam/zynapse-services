@@ -1,0 +1,135 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Hexagonal Architecture (Ports & Adapters)
+SUB-QUESTION: Q2 - What are Ports and Adapters — types, design rules, and how they enforce dependency inversion?
+PROCESSED: 2026-03-03
+============================================================
+
+## Ports — Detailed Design
+
+### Definition
+Ports are technology-agnostic interfaces that define how external actors communicate with the application. They represent contracts — the "what" of interaction without the "how."
+
+### Port Types
+
+#### API Ports (Driving/Primary Ports)
+- Also called: Driving Ports, Primary Ports, Input Ports, Provided Interfaces
+- Define operations the application PROVIDES to the outside world
+- Located on the "left side" of the hexagon
+- Examples:
+  - `OrderService` interface (create, cancel, list orders)
+  - `PaymentInputPort` (process payment, refund)
+  - `UserManagement` (register, authenticate, update profile)
+- Implemented BY the application core (the application IS the port)
+- Called BY driving adapters (controllers, CLI, test harnesses)
+
+#### SPI Ports (Driven/Secondary Ports)
+- Also called: Driven Ports, Secondary Ports, Output Ports, Required Interfaces
+- Define operations the application REQUIRES from external systems
+- Located on the "right side" of the hexagon
+- Examples:
+  - `OrderRepository` interface (save, find, delete)
+  - `PaymentGateway` interface (charge, refund)
+  - `EmailSender` interface (send)
+  - `EventPublisher` interface (publish)
+- Defined BY the application core as interfaces
+- Implemented BY driven adapters (database adapters, API clients, mock implementations)
+
+### Port Design Rules
+1. Ports use domain language, not technical language ("saveOrder" not "insertRow")
+2. Each port represents a purposeful conversation (a cohesive set of related operations)
+3. Ports are technology-agnostic — no SQL, HTTP, or framework types in port signatures
+4. A port's data types are domain types (value objects, entities, DTOs)
+5. Typically 2-4 ports per bounded context/module
+
+## Adapters — Detailed Design
+
+### Definition
+Adapters are the glue between the application and the outside world. They translate between technology-specific protocols and the domain's port interfaces.
+
+### Driving (Primary) Adapters
+- Convert external requests into domain-language calls
+- "Wrap" the application, calling its API ports
+- Examples:
+  - **REST Controller**: converts HTTP request → domain command → calls input port
+  - **GraphQL Resolver**: converts GraphQL query → domain query → calls input port
+  - **CLI Handler**: converts command-line args → domain command → calls input port
+  - **gRPC Service**: converts protobuf → domain types → calls input port
+  - **Message Consumer**: converts MQ message → domain event → calls input port
+  - **Test Harness**: directly calls input ports with test data
+
+### Driven (Secondary) Adapters
+- Implement the interfaces (ports) required by the application
+- Called BY the application through port interfaces
+- Examples:
+  - **PostgreSQL Repository**: implements `OrderRepository` using SQL
+  - **Redis Cache**: implements `CachePort` using Redis client
+  - **Stripe Adapter**: implements `PaymentGateway` using Stripe SDK
+  - **SMTP Adapter**: implements `EmailSender` using SMTP
+  - **In-Memory Repository**: implements `OrderRepository` for testing
+  - **Mock/Stub**: implements any port for unit testing
+
+### Adapter Design Rules
+1. Adapters depend on ports (inward dependency), never the reverse
+2. One adapter per external system per port
+3. Adapters handle all technology-specific concerns (serialization, connection pooling, retries)
+4. Adapters perform data mapping between external formats and domain types
+5. Multiple adapters can serve the same port (e.g., PostgresRepo + InMemoryRepo for OrderRepository)
+6. Adapters are pluggable — swappable without changing application code
+
+## Dependency Inversion Mechanism
+
+### The Core Pattern
+```
+[Driving Adapter] → [Input Port (interface)] ← [Application Core implements it]
+[Application Core] → [Output Port (interface)] ← [Driven Adapter implements it]
+```
+
+### Key Insight: Asymmetry in Dependency Direction
+
+**Driving side:**
+- Driving adapter DEPENDS ON the input port (calls it)
+- Application core IMPLEMENTS the input port
+- Dependency: Adapter → Port ← Core (adapter depends on core)
+
+**Driven side:**
+- Application core DEPENDS ON the output port (calls it)
+- Driven adapter IMPLEMENTS the output port
+- Dependency: Core → Port ← Adapter (core depends on abstraction, adapter provides implementation)
+
+This is the Dependency Inversion Principle (DIP) at work:
+- High-level module (application) depends on abstraction (port)
+- Low-level module (adapter) depends on abstraction (port)
+- Neither depends directly on the other
+
+### Wiring (Composition Root)
+At startup, the composition root connects everything:
+```
+adapter := NewPostgresOrderRepo(db)        // driven adapter implements port
+service := NewOrderService(adapter)         // core receives port implementation
+handler := NewHTTPHandler(service)          // driving adapter receives core
+```
+
+## Data Mapping Strategies
+
+### Two-Way Mapping (Recommended for most cases)
+- Adapters have their own model classes (e.g., `OrderRow` for DB, `OrderRequest` for HTTP)
+- Map bidirectionally: `OrderRow ↔ Order` (domain), `OrderRequest ↔ CreateOrderCommand`
+- Pros: clean separation, each layer uses appropriate types
+- Cons: more mapping code
+
+### One-Way Mapping
+- Shared interfaces implemented by both core and adapter models
+- Reduces mapping overhead but couples models through shared interface
+- Suitable when models are very similar
+
+### No Mapping (Direct Model)
+- Same model used across layers (with annotations for both DB and HTTP)
+- Only appropriate for very simple applications
+- Violates separation of concerns for complex domains
+
+REFERENCES:
+- AWS Prescriptive Guidance: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/hexagonal-architecture.html
+- HappyCoders: https://www.happycoders.eu/software-craftsmanship/hexagonal-architecture/
+- Scalastic: https://scalastic.io/en/hexagonal-architecture/
+- Code Soapbox: https://codesoapbox.dev/ports-adapters-aka-hexagonal-architecture-explained/

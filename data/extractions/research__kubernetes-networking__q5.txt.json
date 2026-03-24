@@ -1,0 +1,308 @@
+{
+  "source": "research__kubernetes-networking__q5.txt",
+  "extracted_at": "2026-02-22T00:00:00Z",
+  "entities": [
+    {
+      "name": "NetworkPolicy",
+      "type": "Concept",
+      "description": "A Kubernetes resource that controls traffic flow at OSI Layer 3-4 (IP/port level), specifying how Pods communicate with other network entities. Requires a CNI plugin that supports enforcement."
+    },
+    {
+      "name": "podSelector",
+      "type": "Concept",
+      "description": "A NetworkPolicy field that targets specific Pods in the same namespace using label matching (matchLabels or matchExpressions). An empty selector {} selects all Pods in the namespace."
+    },
+    {
+      "name": "namespaceSelector",
+      "type": "Concept",
+      "description": "A NetworkPolicy field that targets all Pods in namespaces matching specified namespace labels, enabling cross-namespace traffic control."
+    },
+    {
+      "name": "ipBlock",
+      "type": "Concept",
+      "description": "A NetworkPolicy selector that targets specific IP CIDR ranges, typically used for cluster-external IPs. Supports an 'except' field for exclusion ranges."
+    },
+    {
+      "name": "Ingress Rules",
+      "type": "Concept",
+      "description": "NetworkPolicy rules that control inbound traffic to selected Pods, defined under the 'ingress' field with 'from' sources and destination ports using OR logic between items."
+    },
+    {
+      "name": "Egress Rules",
+      "type": "Concept",
+      "description": "NetworkPolicy rules that control outbound traffic from selected Pods, defined under the 'egress' field with 'to' destinations and ports using OR logic between items."
+    },
+    {
+      "name": "Pod Isolation",
+      "type": "Concept",
+      "description": "The mechanism by which Pods become isolated for ingress or egress when a NetworkPolicy selecting them includes that direction in policyTypes. By default, Pods are non-isolated with all traffic allowed."
+    },
+    {
+      "name": "Default Deny Policy",
+      "type": "Pattern",
+      "description": "A security best practice pattern where a NetworkPolicy with an empty podSelector and no ingress/egress rules is applied to a namespace, blocking all traffic by default and requiring explicit allow rules."
+    },
+    {
+      "name": "Micro-segmentation",
+      "type": "Pattern",
+      "description": "A network security pattern that implements fine-grained NetworkPolicies for individual services, restricting communication paths to the minimum necessary."
+    },
+    {
+      "name": "Zero Trust Networking",
+      "type": "Concept",
+      "description": "A security model where no traffic is trusted by default, implemented in Kubernetes through default-deny NetworkPolicies combined with explicit allow rules following the principle of least privilege."
+    },
+    {
+      "name": "Policy Combination",
+      "type": "Concept",
+      "description": "The additive nature of Kubernetes NetworkPolicies where the union of all matching rules determines allowed traffic. There are no deny rules, only the absence of allow."
+    },
+    {
+      "name": "L3-L4 Policies",
+      "type": "Concept",
+      "description": "Standard Kubernetes NetworkPolicies that operate at OSI Layers 3-4, filtering traffic by IP address, port, and protocol (TCP, UDP, SCTP) but unable to inspect application-layer content."
+    },
+    {
+      "name": "L7 Policies",
+      "type": "Concept",
+      "description": "Application-layer network policies that can inspect content such as HTTP paths, headers, and methods. Not supported by standard Kubernetes NetworkPolicy but available through Cilium's CiliumNetworkPolicy."
+    },
+    {
+      "name": "policyTypes",
+      "type": "Concept",
+      "description": "A NetworkPolicy spec field that declares which traffic directions (Ingress, Egress, or both) the policy controls. Determines whether a Pod becomes isolated for that direction."
+    },
+    {
+      "name": "Calico",
+      "type": "Technology",
+      "description": "A CNI plugin that supports Kubernetes NetworkPolicy enforcement, enabling network security controls for pod-to-pod communication."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "A CNI plugin that supports both standard Kubernetes NetworkPolicy enforcement at L3-L4 and extended L7 application-layer policies using eBPF."
+    },
+    {
+      "name": "Cilium Hubble",
+      "type": "Technology",
+      "description": "An observability tool built on Cilium that provides visibility into network traffic flows and NetworkPolicy effectiveness for monitoring and auditing."
+    },
+    {
+      "name": "RBAC",
+      "type": "Concept",
+      "description": "Role-Based Access Control in Kubernetes, a security mechanism that should be combined with NetworkPolicies for holistic cluster security, controlling who can create or modify policies."
+    },
+    {
+      "name": "Pod Security Standards",
+      "type": "Concept",
+      "description": "Kubernetes security standards that define policies for Pod configurations and should be combined with NetworkPolicies as part of a holistic security strategy."
+    },
+    {
+      "name": "CNI Plugin",
+      "type": "Concept",
+      "description": "Container Network Interface plugin responsible for implementing and enforcing NetworkPolicies. Without a supporting CNI plugin, creating a NetworkPolicy has no effect."
+    },
+    {
+      "name": "Principle of Least Privilege",
+      "type": "Pattern",
+      "description": "A security best practice for NetworkPolicies where only the minimum required communication paths are allowed, reducing the attack surface."
+    },
+    {
+      "name": "Kubernetes Namespace",
+      "type": "Concept",
+      "description": "A logical isolation boundary in Kubernetes used by NetworkPolicies for scoping. Policies are namespace-scoped and podSelector targets Pods within the policy's namespace."
+    },
+    {
+      "name": "Label Matching",
+      "type": "Concept",
+      "description": "The mechanism used by NetworkPolicy selectors (matchLabels, matchExpressions) to identify target Pods and namespaces. Labels provide stable selectors even as Pods restart or move."
+    },
+    {
+      "name": "Retina",
+      "type": "Technology",
+      "description": "A network observability tool that can be used alongside NetworkPolicies to monitor traffic flows and verify policy effectiveness in Kubernetes clusters."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "NetworkPolicy",
+      "target": "Pod Isolation",
+      "relation": "enables",
+      "description": "NetworkPolicy enables Pod isolation by making Pods isolated for ingress and/or egress when selected by a policy."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "podSelector",
+      "relation": "uses",
+      "description": "NetworkPolicy uses podSelector as a required field to determine which Pods the policy applies to."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "namespaceSelector",
+      "relation": "uses",
+      "description": "NetworkPolicy uses namespaceSelector to target Pods in matching namespaces for ingress/egress rules."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "ipBlock",
+      "relation": "uses",
+      "description": "NetworkPolicy uses ipBlock to target specific IP CIDR ranges, typically for cluster-external traffic."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "Ingress Rules",
+      "relation": "contains",
+      "description": "NetworkPolicy contains ingress rules that define allowed inbound traffic sources and ports."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "Egress Rules",
+      "relation": "contains",
+      "description": "NetworkPolicy contains egress rules that define allowed outbound traffic destinations and ports."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "policyTypes",
+      "relation": "contains",
+      "description": "NetworkPolicy contains a policyTypes field that declares which directions (Ingress/Egress) the policy controls."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "L3-L4 Policies",
+      "relation": "implements",
+      "description": "Standard Kubernetes NetworkPolicy implements L3-L4 filtering by IP address, port, and protocol."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "CNI Plugin",
+      "relation": "depends_on",
+      "description": "NetworkPolicy depends on a CNI plugin for enforcement; without a supporting CNI, policies have no effect."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "Policy Combination",
+      "relation": "uses",
+      "description": "NetworkPolicy uses additive policy combination where the union of all matching rules determines allowed traffic."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "Label Matching",
+      "relation": "uses",
+      "description": "NetworkPolicy uses label matching (matchLabels, matchExpressions) for selecting Pods and namespaces."
+    },
+    {
+      "source": "NetworkPolicy",
+      "target": "Kubernetes Namespace",
+      "relation": "part_of",
+      "description": "NetworkPolicy is scoped to a Kubernetes namespace and its podSelector targets Pods within that namespace."
+    },
+    {
+      "source": "Default Deny Policy",
+      "target": "NetworkPolicy",
+      "relation": "extends",
+      "description": "Default deny policy is a specific NetworkPolicy pattern with an empty podSelector and no allow rules, blocking all traffic by default."
+    },
+    {
+      "source": "Default Deny Policy",
+      "target": "Zero Trust Networking",
+      "relation": "implements",
+      "description": "Default deny policies implement zero trust networking by ensuring no traffic is allowed unless explicitly permitted."
+    },
+    {
+      "source": "Micro-segmentation",
+      "target": "NetworkPolicy",
+      "relation": "uses",
+      "description": "Micro-segmentation uses fine-grained NetworkPolicies to restrict communication paths for individual services."
+    },
+    {
+      "source": "Micro-segmentation",
+      "target": "Principle of Least Privilege",
+      "relation": "implements",
+      "description": "Micro-segmentation implements the principle of least privilege by allowing only minimum required communication paths."
+    },
+    {
+      "source": "Calico",
+      "target": "NetworkPolicy",
+      "relation": "implements",
+      "description": "Calico implements Kubernetes NetworkPolicy enforcement as a CNI plugin."
+    },
+    {
+      "source": "Cilium",
+      "target": "NetworkPolicy",
+      "relation": "implements",
+      "description": "Cilium implements standard Kubernetes NetworkPolicy enforcement at L3-L4 using eBPF."
+    },
+    {
+      "source": "Cilium",
+      "target": "L7 Policies",
+      "relation": "implements",
+      "description": "Cilium extends beyond standard NetworkPolicy to implement L7 application-layer policies for HTTP, gRPC, and DNS."
+    },
+    {
+      "source": "L7 Policies",
+      "target": "L3-L4 Policies",
+      "relation": "extends",
+      "description": "L7 policies extend L3-L4 policies by adding application-layer inspection capabilities such as HTTP path and header matching."
+    },
+    {
+      "source": "Cilium Hubble",
+      "target": "Cilium",
+      "relation": "part_of",
+      "description": "Cilium Hubble is an observability component built on Cilium for monitoring network traffic and policy effectiveness."
+    },
+    {
+      "source": "Cilium Hubble",
+      "target": "NetworkPolicy",
+      "relation": "enables",
+      "description": "Cilium Hubble enables visibility and auditing of NetworkPolicy enforcement by monitoring traffic flows."
+    },
+    {
+      "source": "Retina",
+      "target": "NetworkPolicy",
+      "relation": "enables",
+      "description": "Retina enables monitoring and verification of NetworkPolicy effectiveness through network observability."
+    },
+    {
+      "source": "Zero Trust Networking",
+      "target": "Principle of Least Privilege",
+      "relation": "uses",
+      "description": "Zero trust networking uses the principle of least privilege to restrict all traffic to only explicitly allowed communication paths."
+    },
+    {
+      "source": "RBAC",
+      "target": "NetworkPolicy",
+      "relation": "enables",
+      "description": "RBAC enables secure management of NetworkPolicies by controlling who can create, modify, or delete policy resources."
+    },
+    {
+      "source": "Pod Security Standards",
+      "target": "NetworkPolicy",
+      "relation": "enables",
+      "description": "Pod Security Standards complement NetworkPolicies as part of a holistic Kubernetes security strategy."
+    },
+    {
+      "source": "podSelector",
+      "target": "Label Matching",
+      "relation": "uses",
+      "description": "podSelector uses label matching to identify target Pods via matchLabels or matchExpressions."
+    },
+    {
+      "source": "namespaceSelector",
+      "target": "Label Matching",
+      "relation": "uses",
+      "description": "namespaceSelector uses label matching on namespace labels to identify target namespaces."
+    },
+    {
+      "source": "Calico",
+      "target": "CNI Plugin",
+      "relation": "implements",
+      "description": "Calico implements the CNI Plugin interface to provide networking and NetworkPolicy enforcement."
+    },
+    {
+      "source": "Cilium",
+      "target": "CNI Plugin",
+      "relation": "implements",
+      "description": "Cilium implements the CNI Plugin interface to provide eBPF-based networking and NetworkPolicy enforcement."
+    }
+  ]
+}

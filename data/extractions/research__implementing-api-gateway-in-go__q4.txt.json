@@ -1,0 +1,67 @@
+{
+  "source": "research__implementing-api-gateway-in-go__q4.txt",
+  "extracted_at": "2026-03-03T21:00:00Z",
+  "entities": [
+    {
+      "name": "KrakenD",
+      "type": "Technology",
+      "description": "Go stateless API gateway. JSON config, no DB. 70,000+ rps. Built on Lura. Request aggregation."
+    },
+    {
+      "name": "Tyk",
+      "type": "Technology",
+      "description": "Go full API management. GUI dashboard. Go/Python/JS plugins. Redis+MongoDB. MPL 2.0."
+    },
+    {
+      "name": "Traefik",
+      "type": "Technology",
+      "description": "Go cloud-native ingress. Auto-discovery (K8s, Docker). Auto Let's Encrypt. IngressRoute CRDs. MIT."
+    },
+    {
+      "name": "Lura",
+      "type": "Technology",
+      "description": "Go framework for building API gateways. KrakenD CE built on it. Reusable building blocks."
+    },
+    {
+      "name": "Caddy",
+      "type": "Technology",
+      "description": "Go web server. Automatic HTTPS. Reverse proxy. Caddyfile or JSON config. Extensible."
+    },
+    {
+      "name": "Apache APISIX",
+      "type": "Technology",
+      "description": "Dynamic API gateway. Lua/NGINX. etcd-backed. 60K+ rps. Multi-protocol. Real-time config."
+    },
+    {
+      "name": "Kong",
+      "type": "Technology",
+      "description": "Enterprise API gateway. Lua/NGINX. PostgreSQL/Cassandra. 200+ plugins. Largest ecosystem."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "KrakenD",
+      "target": "Lura",
+      "relation": "uses",
+      "description": "KrakenD CE is built on the Lura gateway framework."
+    },
+    {
+      "source": "Traefik",
+      "target": "Kubernetes",
+      "relation": "uses",
+      "description": "Traefik integrates natively with K8s via IngressRoute CRDs."
+    },
+    {
+      "source": "KrakenD",
+      "target": "Tyk",
+      "relation": "alternative_to",
+      "description": "KrakenD: stateless/fast vs Tyk: full API management with GUI."
+    },
+    {
+      "source": "Kong",
+      "target": "Apache APISIX",
+      "relation": "alternative_to",
+      "description": "Both NGINX/Lua-based. APISIX: etcd/dynamic. Kong: PostgreSQL/enterprise."
+    }
+  ]
+}

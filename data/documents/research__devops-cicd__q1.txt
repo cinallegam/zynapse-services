@@ -1,0 +1,122 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: DevOps & CI/CD
+SUB-QUESTION: What are the core DevOps principles, culture, and practices (CALMS framework, Three Ways, DORA metrics, shift-left, DevSecOps, SRE relationship)?
+PROCESSED: 2026-03-03T19:00:00Z
+============================================================
+
+## Core DevOps Principles
+
+### CALMS Framework
+Originally shared by Jez Humble in "The DevOps Handbook". Assessment framework for organizational DevOps maturity.
+
+**Culture**
+- DevOps is fundamentally a culture change — collaboration between dev and ops
+- Product-oriented teams replacing function-based silos
+- "You built it, you run it" philosophy
+- Blameless incident post-mortems focus on process improvement
+- Cross-department buy-in at all organizational levels
+
+**Automation**
+- Eliminate repetitive manual work for consistent, reliable systems
+- Automate build, test, deploy, and provisioning
+- "Configuration as code" for infrastructure
+- Identical environments across development stages
+- Automated tests catch bugs and security flaws early
+
+**Lean**
+- Continuous improvement, experimentation, learning from failure
+- Regular retrospectives for process refinement
+- A/B testing approaches
+- Fast failure detection and rapid recovery
+- Anti-fragile system design
+- Failure as learning opportunity, not punishable offense
+
+**Measurement**
+- Data-driven insights to validate improvements and guide decisions
+- Track: deployment frequency, lead time, failure rate, recovery time
+- Expand to: feature usage, customer journeys, SLAs
+- Data supports roadmap decisions and stakeholder buy-in
+
+**Sharing**
+- Distribute responsibility, knowledge, and success across teams
+- Developers assist with on-call rotation
+- Rotating support roles for production experience
+- Peer-reviewed code and assessments
+- Knowledge transfer flows bidirectionally
+
+### Three Ways of DevOps
+From "The Phoenix Project" and "The DevOps Handbook" by Gene Kim et al.
+
+**First Way: Flow (Systems Thinking)**
+- View work as one continuous system (unsiloed)
+- Accelerate flow from development to operations to customer
+- Reduce batch sizes, reduce work in progress
+- Never pass known defects downstream
+- Optimize the whole system, not local silos
+
+**Second Way: Feedback (Amplify Feedback Loops)**
+- Push quality closer to source (shift-left)
+- Create fast, frequent feedback at all stages
+- Understand and respond to customer needs
+- Shorten and amplify feedback loops
+- Foundation of DevSecOps — address security during development
+
+**Third Way: Continual Learning and Experimentation**
+- Culture of continuous learning and experimentation
+- Leaders set tone for safety to learn and make mistakes
+- Institutionalize continuous improvement for daily work
+- Allocate time for improvement of daily work
+- Create rituals that reward team risk-taking
+
+### DORA Metrics
+DevOps Research and Assessment — founded by Nicole Forsgren, Jez Humble, Gene Kim. Acquired by Google in 2019.
+
+**Five Core Metrics (updated 2025):**
+
+Throughput:
+1. **Deployment Frequency**: How often code is deployed to production. Elite: on-demand (multiple per day).
+2. **Change Lead Time**: Time from commit to production deployment. Elite: less than one hour.
+
+Stability:
+3. **Change Fail Rate**: Ratio of deployments requiring immediate intervention/rollback. Elite: 0-5%.
+4. **Failed Deployment Recovery Time**: Time to recover from a failed deployment. Elite: less than one hour.
+5. **Deployment Rework Rate** (new in 2025): Ratio of unplanned deployments resulting from production incidents.
+
+**Key Findings:**
+- Top performers excel across ALL metrics — speed and stability are NOT trade-offs
+- AI adoption (2025 focus) improves throughput but increases delivery instability
+- Capabilities that improve delivery performance also improve developer satisfaction and reduce burnout
+
+**Performance Levels:**
+- Elite: Multiple deploys/day, <1hr lead time, 0-5% fail rate, <1hr recovery
+- High: Weekly-monthly deploys, 1 day-1 week lead, 10-15% fail, <1 day recovery
+- Medium: Monthly-quarterly, 1 week-1 month lead, 16-30% fail, <1 week recovery
+- Low: Fewer than quarterly, >6 months lead, >30% fail, >6 months recovery
+
+### Shift-Left
+- Move testing, security, quality checks earlier in the development lifecycle
+- Catch issues when they're cheapest and easiest to fix
+- Integrate SAST, SCA, linting into pre-commit and CI
+- Left = earlier in pipeline; Right = production
+
+### DevSecOps
+- Extension of DevOps embedding security at every stage
+- Security is everyone's responsibility, not a separate team's gate
+- Automated security scanning in CI/CD pipeline
+- Threat modeling in design phase
+- Security as code: policies, compliance checks automated
+
+### SRE (Site Reliability Engineering) Relationship
+- Google's implementation of DevOps principles
+- SRE uses software engineering to solve operations problems
+- SLI/SLO/SLA framework for reliability
+- Error budgets balance reliability with velocity
+- On-call, incident response, postmortems, toil reduction
+- SRE is to DevOps as a class is to an interface (Google's analogy)
+
+### References
+- atlassian.com/devops/frameworks/calms-framework — CALMS Framework
+- dora.dev/guides/dora-metrics/ — DORA Metrics
+- sonatype.com — Three Ways of DevOps
+- Gene Kim — "The Phoenix Project", "The DevOps Handbook"

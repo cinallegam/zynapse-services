@@ -1,0 +1,248 @@
+{
+  "source": "research__hexagonal-architecture-ports-adapters__q2.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Port",
+      "type": "Concept",
+      "description": "Technology-agnostic interface that defines how external actors communicate with the application; represents contracts specifying the 'what' of interaction without the 'how'"
+    },
+    {
+      "name": "Adapter",
+      "type": "Concept",
+      "description": "Glue component between the application and the outside world that translates between technology-specific protocols and the domain's port interfaces"
+    },
+    {
+      "name": "API Port",
+      "type": "Pattern",
+      "description": "Driving/primary port located on the left side of the hexagon that defines operations the application provides to the outside world; also called Input Port or Provided Interface"
+    },
+    {
+      "name": "SPI Port",
+      "type": "Pattern",
+      "description": "Driven/secondary port located on the right side of the hexagon that defines operations the application requires from external systems; also called Output Port or Required Interface"
+    },
+    {
+      "name": "Driving Adapter",
+      "type": "Pattern",
+      "description": "Primary adapter that converts external requests into domain-language calls by wrapping the application and calling its API ports (e.g., REST controllers, CLI handlers, gRPC services)"
+    },
+    {
+      "name": "Driven Adapter",
+      "type": "Pattern",
+      "description": "Secondary adapter that implements the port interfaces required by the application; called by the application through port interfaces (e.g., database repositories, API clients, mock implementations)"
+    },
+    {
+      "name": "Dependency Inversion Principle",
+      "type": "Concept",
+      "description": "Design principle where high-level modules depend on abstractions (ports) rather than low-level modules, and low-level modules also depend on the same abstractions; neither depends directly on the other"
+    },
+    {
+      "name": "Composition Root",
+      "type": "Pattern",
+      "description": "Startup location where all adapters are wired together with the application core; connects driven adapters to ports and driving adapters to the core"
+    },
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Architectural pattern organizing software around ports and adapters to enforce dependency inversion, isolating the application core from external technology concerns"
+    },
+    {
+      "name": "Application Core",
+      "type": "Concept",
+      "description": "Central component of hexagonal architecture that implements input ports and depends on output ports; contains domain logic free from technology-specific concerns"
+    },
+    {
+      "name": "Two-Way Mapping",
+      "type": "Method",
+      "description": "Recommended data mapping strategy where adapters maintain their own model classes and map bidirectionally between adapter models and domain models (e.g., OrderRow to Order)"
+    },
+    {
+      "name": "One-Way Mapping",
+      "type": "Method",
+      "description": "Data mapping strategy using shared interfaces implemented by both core and adapter models; reduces mapping overhead but couples models through a shared interface"
+    },
+    {
+      "name": "No Mapping",
+      "type": "Method",
+      "description": "Data mapping strategy where the same model is used across layers with annotations for both DB and HTTP; only appropriate for very simple applications as it violates separation of concerns"
+    },
+    {
+      "name": "REST Controller",
+      "type": "Pattern",
+      "description": "Driving adapter that converts HTTP requests into domain commands and calls input ports on the application core"
+    },
+    {
+      "name": "GraphQL Resolver",
+      "type": "Pattern",
+      "description": "Driving adapter that converts GraphQL queries into domain queries and calls input ports on the application core"
+    },
+    {
+      "name": "gRPC Service",
+      "type": "Pattern",
+      "description": "Driving adapter that converts protobuf messages into domain types and calls input ports on the application core"
+    },
+    {
+      "name": "Repository Adapter",
+      "type": "Pattern",
+      "description": "Driven adapter implementing a repository port for data persistence (e.g., PostgreSQL Repository implementing OrderRepository, In-Memory Repository for testing)"
+    },
+    {
+      "name": "Domain Language",
+      "type": "Concept",
+      "description": "Business-oriented vocabulary used in port signatures (e.g., 'saveOrder' instead of 'insertRow'); ports must use domain language rather than technical language"
+    },
+    {
+      "name": "Port Design Rules",
+      "type": "Concept",
+      "description": "Set of five rules governing port design: use domain language, represent purposeful conversations, be technology-agnostic, use domain data types, and maintain 2-4 ports per bounded context"
+    },
+    {
+      "name": "Adapter Design Rules",
+      "type": "Concept",
+      "description": "Set of six rules governing adapter design: depend inward on ports, one adapter per external system per port, handle technology concerns, perform data mapping, allow multiple adapters per port, and be pluggable"
+    },
+    {
+      "name": "Inward Dependency Rule",
+      "type": "Concept",
+      "description": "Fundamental constraint that adapters depend on ports (inward direction toward the core), never the reverse; ensures the application core remains independent of external technologies"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "defines",
+      "target": "Port"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "defines",
+      "target": "Adapter"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "contains",
+      "target": "Application Core"
+    },
+    {
+      "source": "Port",
+      "relation": "enables",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "API Port",
+      "relation": "extends",
+      "target": "Port"
+    },
+    {
+      "source": "SPI Port",
+      "relation": "extends",
+      "target": "Port"
+    },
+    {
+      "source": "Application Core",
+      "relation": "implements",
+      "target": "API Port"
+    },
+    {
+      "source": "Application Core",
+      "relation": "depends_on",
+      "target": "SPI Port"
+    },
+    {
+      "source": "Driving Adapter",
+      "relation": "depends_on",
+      "target": "API Port"
+    },
+    {
+      "source": "Driven Adapter",
+      "relation": "implements",
+      "target": "SPI Port"
+    },
+    {
+      "source": "Driving Adapter",
+      "relation": "extends",
+      "target": "Adapter"
+    },
+    {
+      "source": "Driven Adapter",
+      "relation": "extends",
+      "target": "Adapter"
+    },
+    {
+      "source": "REST Controller",
+      "relation": "extends",
+      "target": "Driving Adapter"
+    },
+    {
+      "source": "GraphQL Resolver",
+      "relation": "extends",
+      "target": "Driving Adapter"
+    },
+    {
+      "source": "gRPC Service",
+      "relation": "extends",
+      "target": "Driving Adapter"
+    },
+    {
+      "source": "Repository Adapter",
+      "relation": "extends",
+      "target": "Driven Adapter"
+    },
+    {
+      "source": "Composition Root",
+      "relation": "creates",
+      "target": "Driven Adapter"
+    },
+    {
+      "source": "Composition Root",
+      "relation": "creates",
+      "target": "Driving Adapter"
+    },
+    {
+      "source": "Adapter",
+      "relation": "uses",
+      "target": "Two-Way Mapping"
+    },
+    {
+      "source": "Adapter",
+      "relation": "uses",
+      "target": "One-Way Mapping"
+    },
+    {
+      "source": "Adapter",
+      "relation": "uses",
+      "target": "No Mapping"
+    },
+    {
+      "source": "Port",
+      "relation": "uses",
+      "target": "Domain Language"
+    },
+    {
+      "source": "Inward Dependency Rule",
+      "relation": "enables",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "Adapter Design Rules",
+      "relation": "defines",
+      "target": "Inward Dependency Rule"
+    },
+    {
+      "source": "Port Design Rules",
+      "relation": "defines",
+      "target": "Port"
+    },
+    {
+      "source": "Adapter Design Rules",
+      "relation": "defines",
+      "target": "Adapter"
+    },
+    {
+      "source": "Hexagonal Architecture",
+      "relation": "enables",
+      "target": "Dependency Inversion Principle"
+    }
+  ]
+}

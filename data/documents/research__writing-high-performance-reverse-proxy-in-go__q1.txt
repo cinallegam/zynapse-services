@@ -1,0 +1,165 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Writing high-performance reverse proxy in Go
+SUB-QUESTION: How does Go's net/http/httputil.ReverseProxy work internally, and what are its performance characteristics (Go 1.20+ Rewrite API, Director, ModifyResponse, connection pooling)?
+PROCESSED: 2026-03-03T23:00:00Z
+============================================================
+
+## httputil.ReverseProxy Internals
+
+### Core Architecture
+- ReverseProxy is an http.Handler that proxies incoming requests to another server
+- Uses http.RoundTripper (Transport) to perform backend requests
+- Default transport: http.DefaultTransport (with connection pooling and keep-alive)
+- Implements ServeHTTP for the http.Handler interface
+- Forwards 1xx responses if transport supports ClientTrace.Got1xxResponse
+
+### Key Struct Fields
+
+#### Rewrite (Recommended, Go 1.20+)
+```go
+Rewrite func(*ProxyRequest)
+```
+- Modifies request before sending to backend
+- Receives ProxyRequest with In (read-only incoming) and Out (modifiable outgoing)
+- Hop-by-hop headers removed BEFORE calling Rewrite
+- Unparsable query parameters removed before calling
+- Addresses security issues in deprecated Director
+- Helper methods: SetURL(target), SetXForwarded()
+
+#### Director (Deprecated)
+```go
+Director func(*http.Request)
+```
+- Security issues: hop-by-hop headers removed AFTER Director returns
+- Malicious clients can designate headers as hop-by-hop via Connection header
+- X-Forwarded-* headers preserved from client (IP spoofing risk)
+- At most one of Rewrite or Director may be set
+
+#### Transport
+```go
+Transport http.RoundTripper
+```
+- Performs the actual proxy requests
+- Defaults to http.DefaultTransport if nil
+- Key tuning point for performance
+
+#### BufferPool
+```go
+BufferPool BufferPool
+```
+- Optional buffer pool for io.CopyBuffer when copying response bodies
+- Interface with Get() []byte and Put([]byte) methods
+- Reduces GC pressure from temporary buffer allocations
+
+#### ModifyResponse
+```go
+ModifyResponse func(*http.Response) error
+```
+- Modifies backend response before forwarding to client
+- Called after hop-by-hop headers removed
+- Error triggers ErrorHandler
+
+#### ErrorHandler
+```go
+ErrorHandler func(http.ResponseWriter, *http.Request, error)
+```
+- Handles backend errors and ModifyResponse errors
+- Default: log error + 502 Bad Gateway
+
+#### FlushInterval
+```go
+FlushInterval time.Duration
+```
+- Flush interval for streaming response body to client
+- Zero: no periodic flushing
+- Negative: flush immediately after each write (for SSE, streaming)
+- Ignored for streaming responses or ContentLength == -1
+
+### ProxyRequest Type (Go 1.20+)
+```go
+type ProxyRequest struct {
+    In  *http.Request   // Incoming request (read-only)
+    Out *http.Request   // Outgoing request (modifiable)
+}
+```
+
+#### SetURL(target *url.URL)
+- Routes request to scheme, host, and base path of target
+- Rewrites outbound Host header to match target
+- To preserve inbound Host: `r.Out.Host = r.In.Host`
+
+#### SetXForwarded()
+- Sets X-Forwarded-For, X-Forwarded-Host, X-Forwarded-Proto
+- Appends client IP if X-Forwarded-For exists
+
+### Connection Pooling (http.Transport)
+
+#### Default Transport Limits (Too Conservative)
+- MaxIdleConns: 100
+- MaxIdleConnsPerHost: 2 (!)
+- IdleConnTimeout: 90s
+- These defaults are insufficient for high-traffic reverse proxy use
+
+#### Optimized Transport Settings
+```go
+thisTransporter := http.DefaultTransport
+optimalConcurrentConnection := 32
+thisTransporter.(*http.Transport).MaxIdleConns = optimalConcurrentConnection * 2        // 64
+thisTransporter.(*http.Transport).MaxIdleConnsPerHost = optimalConcurrentConnection      // 32
+thisTransporter.(*http.Transport).IdleConnTimeout = 30 * time.Second
+thisTransporter.(*http.Transport).MaxConnsPerHost = optimalConcurrentConnection * 2      // 64
+thisTransporter.(*http.Transport).DisableCompression = true
+```
+
+#### Key Parameters
+- **MaxIdleConns**: Total idle connections globally (default 100)
+- **MaxIdleConnsPerHost**: Idle connections per backend (default 2 — CRITICAL bottleneck)
+- **IdleConnTimeout**: How long idle connections stay in pool (default 90s)
+- **MaxConnsPerHost**: Hard limit on concurrent connections per backend (default 0 = unlimited)
+- **DisableCompression**: true reduces CPU overhead (proxy doesn't decompress/recompress)
+
+#### Results
+- Optimized settings achieved ~90-92% bandwidth utilization vs ~85% with defaults
+- The MaxIdleConnsPerHost=2 default is the primary bottleneck — raises to 32+ needed
+
+### Hop-by-Hop Header Handling (RFC 9110 § 7.6.1)
+Headers removed by ReverseProxy:
+- Connection, Proxy-Connection, Keep-Alive
+- Proxy-Authenticate, Proxy-Authorization
+- TE, Trailer, Transfer-Encoding, Upgrade
+
+### Usage Patterns
+
+#### Basic Rewrite Pattern (Recommended)
+```go
+backendURL, _ := url.Parse("http://backend:8080")
+proxy := &httputil.ReverseProxy{
+    Rewrite: func(r *httputil.ProxyRequest) {
+        r.SetXForwarded()
+        r.SetURL(backendURL)
+    },
+}
+```
+
+#### With Custom Transport
+```go
+proxy := &httputil.ReverseProxy{
+    Rewrite: func(r *httputil.ProxyRequest) {
+        r.SetURL(backendURL)
+        r.SetXForwarded()
+    },
+    Transport: &http.Transport{
+        MaxIdleConns:        100,
+        MaxIdleConnsPerHost: 50,
+        IdleConnTimeout:     30 * time.Second,
+        DisableCompression:  true,
+    },
+    BufferPool: newBufferPool(),
+}
+```
+
+## References
+- pkg.go.dev/net/http/httputil — Official ReverseProxy documentation
+- dev.to/tobychui — Hack the Golang httputil ReverseProxy settings for more requests
+- go.dev/src/net/http/httputil/reverseproxy.go — Source code

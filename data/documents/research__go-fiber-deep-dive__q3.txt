@@ -1,0 +1,98 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Fiber – Deep Dive
+SUB-QUESTION: Q3 - Built-in and community middleware: CORS, rate limiter, logger, recover, cache, session, JWT, etc.
+PROCESSED: 2026-03-03
+============================================================
+
+## BUILT-IN MIDDLEWARE (29 OFFICIAL)
+
+### Security
+1. BasicAuth — HTTP basic authentication with 401 responses; v3 requires hashed passwords
+2. CORS — Cross-origin resource sharing; v3 uses slices instead of comma-separated strings; supports AllowPrivateNetwork
+3. CSRF — Cross-site request forgery protection via token validation
+4. Helmet — Security headers (X-Content-Type-Options, X-Frame-Options, CSP, etc.)
+5. KeyAuth — API key authentication via header, query, cookie, or form
+6. EncryptCookie — Encrypts cookie values for secure storage
+
+### Request Processing
+7. Compress — Response compression: gzip, deflate, brotli, zstd
+8. EarlyData — TLS 1.3 "0-RTT" support for faster connections
+9. ETag — Cache validation via entity tags, reducing bandwidth
+10. Limiter — Rate limiting with configurable window, max requests, key extraction
+11. Timeout — Execution deadlines on handlers (returns 408 on timeout)
+12. Idempotency — Prevents duplicate request processing for fault-tolerant APIs
+
+### Logging & Monitoring
+13. Logger — HTTP request/response logging with customizable format
+14. Pprof — Exposes Go profiling data at /debug/pprof/ endpoints
+15. RequestID — Generates/propagates unique request identifiers
+16. ResponseTime — Measures and reports request handling duration via header
+17. ExpVar — Exposes runtime variables in JSON format
+
+### Response
+18. Cache — Response caching with configurable TTL; v3 emits Cache-Control headers by default, 5-min default expiration
+19. Favicon — Drops or caches repeated favicon requests
+20. Static — Serves static files (images, CSS, JS) from filesystem
+21. Redirect — URL redirect rules engine
+22. Rewrite — Path rewriting rules
+
+### Session & State
+23. Session — Session management with configurable storage backends; v3 uses IdleTimeout instead of Expiration
+24. EnvVar — Exposes environment variables over HTTP
+
+### Proxy & Routing
+25. Proxy — Forwards requests to upstream servers
+26. Skip — Conditional middleware bypass based on predicates
+27. Adaptor — Converts between Fiber and net/http handlers
+
+### Recovery & Health
+28. Recover — Catches panics and forwards to ErrorHandler; MUST be explicitly added
+29. HealthCheck — Liveness, readiness, and startup probe endpoints
+
+## V3 MIDDLEWARE CHANGES
+
+### Type-Safe Context Keys
+- Middleware stores data using type-safe keys instead of string-based c.Locals()
+- Each middleware provides dedicated FromContext() functions
+- Example: requestid.FromContext(c) instead of c.Locals("requestid")
+
+### Key Changes per Middleware
+- BasicAuth: Requires hashed passwords, stricter header validation
+- Cache: Cache-Control headers by default, 5-min expiration (was 1 min)
+- CORS: AllowOrigins now []string (was comma-separated string)
+- Session: IdleTimeout replaces Expiration; function-based extractors
+
+## COMMUNITY / EXTERNAL MIDDLEWARE
+
+### Authentication
+- jwt (⭐284) — JSON Web Token authentication middleware
+- casbin — Authorization middleware using Casbin
+- opafiber — Open Policy Agent middleware
+
+### Storage
+- storage — Unified storage interface with drivers for:
+  - Redis, Memcache, MongoDB, PostgreSQL, MySQL/MariaDB
+  - SQLite3, BadgerDB, Bbolt, DynamoDB, ArangoDB
+  - Azure Blob, Couchbase, Etcd, Minio, Pebble, S3
+
+### Monitoring & Tracing
+- fiberzap — Logging with Uber's zap
+- fiberzerolog — Logging with zerolog
+- otelfiber — OpenTelemetry tracing
+- fiberprom — Prometheus metrics
+- fibersentry — Sentry error tracking
+
+### Documentation
+- swagger — Auto-generated Swagger documentation
+- contrib/fiberswagger — Swagger UI integration
+
+### Utilities
+- fiberi18n — Internationalization
+- fiber-htmlengine — HTML template engine
+- websocket — WebSocket support via gorilla/websocket
+
+## REFERENCES
+- Fiber Middleware Category — https://docs.gofiber.io/category/-middleware/
+- awesome-fiber — https://github.com/gofiber/awesome-fiber
+- Fiber GitHub — https://github.com/gofiber/fiber

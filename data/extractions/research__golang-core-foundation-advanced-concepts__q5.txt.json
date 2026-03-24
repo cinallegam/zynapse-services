@@ -1,0 +1,137 @@
+{
+  "source": "research__golang-core-foundation-advanced-concepts__q5.txt",
+  "extracted_at": "2026-03-03T12:01:00Z",
+  "entities": [
+    {
+      "name": "Go Proverbs",
+      "type": "Concept",
+      "description": "Design principles by Rob Pike: 'Clear is better than clever', 'Errors are values', 'Don't panic', 'Make the zero value useful'."
+    },
+    {
+      "name": "Table-Driven Tests",
+      "type": "Pattern",
+      "description": "Idiomatic Go testing: struct slices with t.Run subtests for systematic multi-case coverage in single test function."
+    },
+    {
+      "name": "pprof",
+      "type": "Technology",
+      "description": "Profiling tool: CPU, memory, goroutine, block profiles. runtime/pprof (programmatic) or net/http/pprof (HTTP endpoints)."
+    },
+    {
+      "name": "Race Detector",
+      "type": "Technology",
+      "description": "Built-in data race detector (go test -race). Uses ThreadSanitizer. Essential for concurrent code validation."
+    },
+    {
+      "name": "golangci-lint",
+      "type": "Technology",
+      "description": "Meta-linter with 100+ checks. Parallel execution, caching. .golangci.yml config. Includes staticcheck, errcheck, gosec."
+    },
+    {
+      "name": "go vet",
+      "type": "Technology",
+      "description": "Built-in static analysis: printf mismatches, unreachable code, shadowed variables, lock copies."
+    },
+    {
+      "name": "staticcheck",
+      "type": "Technology",
+      "description": "Advanced Hoare-style static analysis. Deprecated APIs, inefficiencies, common bugs."
+    },
+    {
+      "name": "testify",
+      "type": "Technology",
+      "description": "Most popular Go testing library (v1.8.3): assert, require, mock, suite packages."
+    },
+    {
+      "name": "govulncheck",
+      "type": "Technology",
+      "description": "Official Go vulnerability scanner. Only reports vulnerabilities in code actually called."
+    },
+    {
+      "name": "Functional Options",
+      "type": "Pattern",
+      "description": "Constructor pattern: variadic Option functions for configurable types with defaults. NewServer(WithPort(8080))."
+    },
+    {
+      "name": "Accept Interfaces Return Structs",
+      "type": "Pattern",
+      "description": "Parameters as interfaces for flexibility; return concrete structs for discoverability."
+    },
+    {
+      "name": "internal Package",
+      "type": "Concept",
+      "description": "Compiler-enforced privacy: only parent module can import internal/ packages. Key to Go project structure."
+    },
+    {
+      "name": "gofmt",
+      "type": "Technology",
+      "description": "Canonical Go formatter. Mandatory in Go culture. 'Gofmt's style is no one's favorite, yet gofmt is everyone's favorite.'"
+    },
+    {
+      "name": "delve",
+      "type": "Technology",
+      "description": "Go-aware debugger (dlv) supporting goroutines, channels, interfaces. Primary Go debugger."
+    },
+    {
+      "name": "go trace",
+      "type": "Technology",
+      "description": "Execution tracer visualizing goroutine scheduling, GC events, system calls, and network blocking."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Table-Driven Tests",
+      "target": "testify",
+      "relation": "uses",
+      "description": "Table-driven tests commonly use testify for assertions."
+    },
+    {
+      "source": "golangci-lint",
+      "target": "staticcheck",
+      "relation": "contains",
+      "description": "golangci-lint includes staticcheck among its 100+ linters."
+    },
+    {
+      "source": "golangci-lint",
+      "target": "go vet",
+      "relation": "contains",
+      "description": "golangci-lint includes go vet checks."
+    },
+    {
+      "source": "pprof",
+      "target": "Tri-Color Garbage Collector",
+      "relation": "enables",
+      "description": "pprof heap profiles reveal GC pressure and allocation patterns."
+    },
+    {
+      "source": "Race Detector",
+      "target": "Goroutine",
+      "relation": "enables",
+      "description": "Race detector finds unsynchronized concurrent memory access between goroutines."
+    },
+    {
+      "source": "Functional Options",
+      "target": "Struct",
+      "relation": "implements",
+      "description": "Functional Options configure struct types via variadic option functions."
+    },
+    {
+      "source": "Accept Interfaces Return Structs",
+      "target": "Interface",
+      "relation": "uses",
+      "description": "AIRS pattern takes interface params for flexibility."
+    },
+    {
+      "source": "go trace",
+      "target": "GMP Scheduler",
+      "relation": "enables",
+      "description": "go trace visualizes goroutine scheduling decisions by the GMP scheduler."
+    },
+    {
+      "source": "govulncheck",
+      "target": "Go Modules",
+      "relation": "uses",
+      "description": "govulncheck scans Go module dependencies for vulnerabilities."
+    }
+  ]
+}

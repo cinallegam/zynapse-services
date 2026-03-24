@@ -1,0 +1,173 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Service Mesh & Zero Trust (Layer 7)
+SUB-QUESTION: How do service mesh data planes work at L7?
+PROCESSED: 2026-02-22
+============================================================
+
+## SERVICE MESH L7 DATA PLANES
+
+### Envoy Proxy Architecture
+
+Envoy (CNCF graduated) is the dominant L7 proxy used by most service meshes (Istio, Cilium, Consul Connect, Kuma, AWS App Mesh). It's a high-performance C++ proxy designed for cloud-native architectures.
+
+**Core Architecture:**
+```
+Downstream Client → Listener → Filter Chain → Router → Cluster → Upstream Endpoint
+```
+
+**Key Components:**
+1. **Listeners**: Network sockets accepting incoming connections. Each listener has a filter chain.
+2. **Filter Chains**: Ordered list of network (L3/L4) and HTTP (L7) filters that process each connection/request.
+3. **Routes**: Pattern matching on HTTP headers, paths, methods to direct requests to clusters.
+4. **Clusters**: Named groups of upstream endpoints (backend services) with load balancing configuration.
+5. **Endpoints**: Individual backend service instances (IP:port) within a cluster.
+
+**Filter Chain Processing:**
+```
+Connection → [Network Filters] → [HTTP Connection Manager] → [HTTP Filters] → Router → Upstream
+                                        ↓
+                                 [Access Log]
+                                 [Rate Limit]
+                                 [RBAC/AuthZ]
+                                 [CORS]
+                                 [Fault Injection]
+                                 [Header Manipulation]
+                                 [Lua/Wasm Extension]
+```
+
+---
+
+### xDS API (Discovery Services)
+
+xDS is the protocol family through which Envoy receives dynamic configuration from a control plane. The eventually consistent model means Envoy doesn't need restarts for configuration changes.
+
+**xDS Discovery Services:**
+| API | Purpose | Discovers |
+|-----|---------|-----------|
+| LDS (Listener) | Where to listen | Ports, addresses, filter chains |
+| RDS (Route) | How to route | URL paths → cluster mappings |
+| CDS (Cluster) | Backend groups | Load balancing, health checks, circuit breaker settings |
+| EDS (Endpoint) | Backend instances | IP:port of each service instance |
+| SDS (Secret) | TLS certificates | mTLS certs, CA bundles |
+| ECDS (Extension) | Wasm/Lua filters | Dynamic filter extensions |
+
+**xDS Protocol Flow:**
+1. Envoy connects to control plane (Istiod, Cilium agent, etc.) via gRPC
+2. Sends DiscoveryRequest with resource names and version info
+3. Control plane sends DiscoveryResponse with resources
+4. Envoy applies configuration and ACKs
+5. Control plane pushes updates when configuration changes
+6. Delta xDS (incremental): only sends changed resources
+
+**ADS (Aggregated Discovery Service):**
+Single gRPC stream multiplexing all xDS types. Ensures ordering guarantees (e.g., CDS before EDS). Used by Istio for consistent configuration delivery.
+
+---
+
+### L7 Traffic Management Features
+
+**HTTP Routing:**
+- Path-based routing: `/api/v1/*` → service-a, `/api/v2/*` → service-b
+- Header-based routing: `x-version: canary` → canary cluster
+- Method-based routing: GET vs POST to different backends
+- Query parameter matching
+- Regex matching on paths and headers
+- Weighted routing for traffic splitting (e.g., 90/10 canary)
+
+**Traffic Splitting / Canary Deployments:**
+```yaml
+route:
+  - match: { prefix: "/" }
+    route:
+      weighted_clusters:
+        clusters:
+          - name: service-v1
+            weight: 90
+          - name: service-v2
+            weight: 10
+```
+
+**Retry Policy:**
+- Configurable retry count, timeout per retry, overall timeout
+- Retry on: 5xx errors, connection reset, gateway error, retriable status codes
+- Retry budgets to prevent retry storms
+- Hedging: send backup request before timeout
+
+**Circuit Breaking:**
+- Max connections: Limits concurrent connections to upstream
+- Max pending requests: Queue limit for pending requests
+- Max requests: Max concurrent requests
+- Max retries: Max concurrent retries
+- Triggers open circuit on threshold breach, fast-fails requests
+- Half-open state: periodic probe to test recovery
+
+**Outlier Detection (Ejection):**
+- Tracks error rates per endpoint
+- Ejects unhealthy endpoints from load balancing pool
+- Configurable consecutive errors, interval, base ejection time
+- Automatic re-inclusion after cooldown
+
+**Fault Injection:**
+- Delay injection: adds configurable latency (test timeout handling)
+- Abort injection: returns configurable error code (test error handling)
+- Percentage-based: inject faults for N% of requests
+- Used for chaos engineering and resilience testing
+
+**Rate Limiting:**
+- Local rate limiting: per-Envoy instance token bucket
+- Global rate limiting: centralized rate limit service (gRPC)
+- Per-route, per-header, per-client rate limits
+- Configurable rate limit actions and descriptors
+
+**Timeouts:**
+- Request timeout: overall request processing time
+- Idle timeout: no data on connection
+- Connection timeout: time to establish upstream connection
+- Stream idle timeout: per-stream in HTTP/2
+
+**Load Balancing Algorithms:**
+- Round robin (weighted)
+- Least request
+- Random
+- Ring hash (consistent)
+- Maglev
+- Original destination
+- Zone-aware load balancing
+
+---
+
+### Protocol Support
+
+Envoy natively supports:
+- HTTP/1.1, HTTP/2, HTTP/3 (QUIC)
+- gRPC (HTTP/2 based)
+- WebSocket
+- TCP proxy
+- UDP proxy
+- MongoDB, Redis, MySQL, Kafka protocol filters
+- Thrift
+- Dubbo
+- Generic TCP/UDP with custom filters
+
+---
+
+### Extensibility
+
+**Wasm (WebAssembly) Extensions:**
+- Custom filters compiled to Wasm modules
+- Loaded dynamically via ECDS
+- Language-agnostic (Rust, C++, Go, AssemblyScript)
+- Sandboxed execution for safety
+- Proxy-Wasm ABI standard
+
+**Lua Filters:**
+- Inline Lua scripts for request/response modification
+- Simpler than Wasm for lightweight transformations
+- Runs in the Envoy process
+
+### References
+- https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/operations/dynamic_configuration
+- https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol
+- https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/circuit_breaking
+- https://www.solo.io/topics/omni/envoy-proxy

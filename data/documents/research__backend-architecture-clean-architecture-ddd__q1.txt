@@ -1,0 +1,76 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Backend Architecture Design Clean Architecture & DDD
+SUB-QUESTION: Q1 - What are the core principles, layers, and dependency rules of Clean Architecture?
+PROCESSED: 2026-03-03
+============================================================
+
+## Clean Architecture — Core Principles, Layers, and Dependency Rule
+
+### Origin and Context
+Clean Architecture was created by Robert C. Martin (Uncle Bob) in 2012, building upon earlier design paradigms including Hexagonal Architecture (Alistair Cockburn, 2005), Onion Architecture (Jeffrey Palermo, 2008), and Screaming Architecture. All share the same fundamental objective: separation of concerns through layered architecture with dependencies pointing inward.
+
+### The Dependency Rule (The Most Important Rule)
+"Source code dependencies can only point inwards." Nothing in an inner circle can reference anything declared in an outer circle — no functions, classes, variables, or data formats. This single rule is the foundation of the entire architecture. It means:
+- Outer layers can depend on inner layers, never vice versa
+- Inner layers have zero knowledge of outer layers
+- Data crossing boundaries should be simple structures (DTOs, basic objects, function arguments) — never entities or database rows
+- Data moves in the form most convenient for the receiving inner layer
+
+### The Four Concentric Layers
+
+#### 1. Entities (Innermost Circle)
+- Enterprise-wide business rules
+- Encapsulate the most general, high-level policies
+- Could be used across multiple applications
+- Least likely to change due to external factors
+- Can be objects with methods or data structures with functions
+- Example: a Customer entity with business rules about credit limits
+
+#### 2. Use Cases (Application Business Rules)
+- Application-specific business rules
+- Orchestrate data flow to and from entities
+- Direct entities to apply enterprise-wide rules
+- Changes to application operations affect this layer
+- Encapsulate and implement all use cases of the system
+- Should NOT be affected by external changes (DB, UI, frameworks)
+
+#### 3. Interface Adapters
+- Convert data between formats convenient for use cases/entities and formats needed by external systems
+- Contains: Controllers, Presenters, Views, Gateways
+- MVC architecture lives in this layer
+- All database-related code (SQL queries, ORM configuration)
+- Converts data from external format to internal format and vice versa
+
+#### 4. Frameworks & Drivers (Outermost Circle)
+- Composed of frameworks and tools (databases, web frameworks, UI)
+- Contains minimal custom code — primarily "glue code"
+- This is where all the details go: the web, the database, etc.
+- The outermost layer is generally where you don't write much code
+
+### Properties of a Clean Architecture System
+1. **Framework Independence** — Architecture doesn't depend on any library or framework
+2. **Testability** — Business rules can be tested without UI, database, web server, or any external element
+3. **UI Independence** — UI can change without changing the rest of the system
+4. **Database Independence** — Business rules are not bound to the database; can swap SQL for Mongo, etc.
+5. **External Agency Independence** — Business rules don't know anything about the outside world
+
+### Data Flow Across Boundaries
+- Control flow may go from outer to inner and back
+- But source code dependencies always point inward
+- This apparent contradiction is resolved by the Dependency Inversion Principle (DIP)
+- Inner layers define interfaces; outer layers implement them
+- Example: Use Case calls a Repository interface; Infrastructure implements it
+
+### Relationship to SOLID Principles
+Clean Architecture is essentially the SOLID principles applied at the architectural level:
+- S (SRP) → Each layer has a single reason to change
+- O (OCP) → System can be extended without modifying existing code
+- L (LSP) → Substitutable implementations via interfaces
+- I (ISP) → Clients depend only on interfaces they use
+- D (DIP) → The entire dependency rule is DIP at scale
+
+REFERENCES:
+- Robert C. Martin, "The Clean Architecture" (2012): https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html
+- "Clean Architecture: A Craftsman's Guide to Software Structure and Design" (2017, book)
+- Bitloops Reference Guide: https://bitloops.com/docs/bitloops-language/learning/software-architecture/clean-architecture

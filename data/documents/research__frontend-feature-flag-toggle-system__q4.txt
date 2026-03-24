@@ -1,0 +1,147 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Frontend Feature Flag Toggle System for Dynamic Enable/Disable of UI Features
+SUB-QUESTION: Q4 - Architectural patterns for dynamic flag evaluation — real-time updates, caching, targeting rules
+PROCESSED: 2026-03-02
+============================================================
+
+## SDK ARCHITECTURE APPROACHES
+
+### Approach 1: Direct API Endpoints Bridge
+- SDK acts as a conduit/bridge between app and remote flag service
+- Evaluation occurs remotely on the service
+- PROS: Simple to develop; centralized evaluation logic
+- CONS: Network latency on every evaluation; service outages disrupt flags; high traffic overhead
+- USE CASE: Simple setups, low-traffic applications
+
+### Approach 2: API Endpoints with Caching
+- SDKs fetch flag configs and cache responses locally
+- Still evaluates remotely but reduces repeated network calls
+- PROS: Decreased network traffic; inherits bridge simplicity
+- CONS: Initial requests still slow; dynamic context evaluations bypass cache; staleness risk
+- USE CASE: Moderate traffic, mostly static flags
+
+### Approach 3: Local Evaluation (Recommended for Frontend)
+- Flag configuration saved locally in SDK
+- Evaluation done locally — not affected by network performance
+- Configurations sync via periodic fetches, WebSockets, or Server-Sent Events
+- PROS: Network failures don't impair evaluation; fast local processing; CDN-cacheable configs
+- CONS: Large flag datasets increase initialization time; maintaining consistent eval logic across languages is complex
+- USE CASE: High-traffic frontend apps, mobile, performance-critical
+
+## REAL-TIME UPDATE MECHANISMS
+
+### Server-Sent Events (SSE)
+- Unidirectional server-to-client streaming
+- Lightweight, HTTP-based
+- Auto-reconnection built into browser EventSource API
+- Ideal for flag updates (server pushes changes, client receives)
+- USED BY: LaunchDarkly (primary streaming mechanism), Flagsmith
+
+### WebSockets
+- Bidirectional full-duplex communication
+- More complex than SSE, requires connection management
+- Suitable when client also needs to send data
+- Higher overhead than SSE for simple flag update scenarios
+- USED BY: Some custom implementations
+
+### Polling
+- Client periodically requests latest flag configuration
+- Simplest to implement
+- Configurable interval (30s, 60s, etc.)
+- Higher latency for changes; more bandwidth usage
+- Fallback when SSE/WebSocket not suitable (mobile, firewall restrictions)
+- USED BY: Most SDKs as fallback mechanism
+
+### Hybrid Approach
+- Primary: SSE/WebSocket for real-time streaming
+- Fallback: Polling when streaming unavailable
+- Initial: Bootstrap from cached/server-rendered values
+- Most production systems use this layered approach
+
+## CLIENT-SIDE CACHING
+
+### In-Memory Cache
+- SDK initializes and fetches latest flag configs from service
+- Stored in in-memory cache that doesn't expire
+- Near-instant flag evaluation
+- Refreshed via streaming updates or polling
+
+### Local Storage / IndexedDB Persistence
+- Persist flag configs to survive page reloads
+- Bootstrap from local storage on cold start
+- Update from server in background
+- Provides offline capability
+
+### Stale-While-Revalidate Pattern
+- Serve cached flags immediately on load
+- Fetch fresh config in background
+- Update flags when fresh data arrives
+- Minimizes perceived latency
+
+### CDN-Based Configuration Delivery
+- Flag configurations serialized as JSON
+- Served via CDN (CloudFront, Fastly, etc.)
+- Near-zero latency globally
+- GrowthBook pioneered this approach
+- Cache invalidation on flag changes
+
+## TARGETING RULES ENGINE
+
+### Targeting Dimensions
+- User attributes: ID, email, role, subscription tier, location
+- Device attributes: platform, OS, browser, app version
+- Custom attributes: any key-value pair
+- Percentage: random consistent bucket (0-100)
+- Time-based: schedule feature availability windows
+
+### Rule Evaluation
+- Rules evaluated top-to-bottom with first match wins
+- Each rule: condition(s) + result (flag value/variant)
+- Operators: equals, notEquals, contains, startsWith, endsWith, in, notIn, gt, lt, regex
+- AND/OR logic for complex conditions
+- Default fallback when no rules match
+
+### Consistent Hashing for User Bucketing
+- Hash(userId + flagKey) → deterministic bucket (0-100)
+- Same user always gets same experience for same flag
+- Algorithms: MurmurHash3, FNV-1a, xxHash
+- Ensures statistical validity for experiments
+- No server-side state needed
+
+### Segment-Based Targeting
+- Pre-defined user segments (e.g., "beta-users", "enterprise-customers")
+- Flags reference segments rather than individual rules
+- Segments reusable across multiple flags
+- Reduces duplication and maintenance burden
+
+## 11 PRINCIPLES FOR SCALING (Unleash)
+
+1. ENABLE RUNTIME CONTROL: Dynamic evaluation without app restarts
+2. MAKE FLAGS SHORT-LIVED: Treat as temporary tools, not permanent config
+3. PRIORITIZE AVAILABILITY OVER CONSISTENCY: SDK works offline with cached data (CAP theorem)
+4. ENSURE UNIQUE FLAG NAMES: Globally unique across entire system
+5. CHOOSE OPEN BY DEFAULT: Transparency for engineering, product, and support
+6. PROTECT PII — EVALUATE SERVER-SIDE: Sensitive data never leaves application boundary
+7. EVALUATE CLOSE TO USER: Local evaluation for latency, offline support, bandwidth
+8. SCALE HORIZONTALLY: Decouple read and write APIs for independent scaling
+9. LIMIT PAYLOAD SIZE: Small configs; group users logically, not by individual IDs
+10. PRIORITIZE CONSISTENT USER EXPERIENCE: Hashing for deterministic bucketing
+11. OPTIMIZE DEVELOPER EXPERIENCE: Testable SDKs, visibility tools, real-time monitoring
+
+## PRIVACY CONSIDERATIONS
+
+CRITICAL: Sensitive contextual data (user IDs, emails, locations) must remain within applications.
+
+PATTERNS:
+- Server-side evaluation: App evaluates flags using internal context, service provides config only
+- Client-side evaluation server: Dedicated server evaluates flags, returns only results (not full configs)
+- Context never sent to third-party flag service
+- Compliant with GDPR, CCPA, etc.
+
+## REFERENCES
+- Unleash, "11 Principles for Building and Scaling Feature Flag Systems" — https://docs.getunleash.io/guides/feature-flag-best-practices
+- OpenFeature, "Different Approaches for Server-Side SDK Architectures" — https://openfeature.dev/blog/feature-flags-sdks-architectures/
+- Flagsmith, "Real-Time Feature Toggle Management" — https://www.flagsmith.com/real-time-feature-flags
+- Datadog, "What are Feature Flags?" — https://www.datadoghq.com/knowledge-center/feature-flags/
+- MDPI, "Dynamic Frontend Architecture for Runtime Component Versioning" — https://www.mdpi.com/2674-113X/4/4/32

@@ -1,0 +1,131 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Database & Data Engineering
+SUB-QUESTION: Q2 - What are the key data engineering patterns and architectures (ETL/ELT, data lakes, lakehouses, data mesh, medallion architecture, streaming vs batch)?
+PROCESSED: 2026-03-04
+============================================================
+
+## Overview
+
+Data engineering architecture has converged around the lakehouse paradigm in 2025-2026, combining data lake scalability with warehouse reliability. The medallion architecture (Bronze→Silver→Gold) provides the standard data organization pattern, while data mesh decentralizes ownership. According to Gartner (2024), by 2026, over 70% of organizations will treat data pipelines as products with SLAs.
+
+## Core Architecture Patterns
+
+### Data Lakehouse
+- **Definition**: Architecture combining data lake scalability/openness with data warehouse transactional reliability and governance
+- **Key Innovation**: "A successful lakehouse now looks less like a monolith and more like a layered system"
+- **Five-Layer Reference Architecture**:
+  1. **Storage Layer**: Cloud object storage (S3, ADLS, GCS) — low-cost, durable, decoupled from compute
+  2. **Table Format Layer**: Metadata-driven formats (Iceberg, Delta Lake, Hudi, Paimon) — ACID transactions, schema evolution, time travel
+  3. **Ingestion Layer**: Batch tools (Fivetran, Airbyte) + streaming platforms (Kafka, Flink) — freshness + reliability
+  4. **Catalog & Governance Layer**: Registries (Polaris, Nessie, Unity Catalog) — access control, discovery
+  5. **Federation & Consumption Layer**: Query engines (Dremio, Trino, Spark) + BI tools
+
+### Open Table Formats
+The key innovation: "stop tracking directories of files, and start tracking individual files in metadata"
+
+| Format | Strength | Best For |
+|--------|----------|----------|
+| **Apache Iceberg** | Engine-agnostic, hierarchical metadata | Enterprise open lakehouses |
+| **Delta Lake** | Spark-native, append-only transaction logs | Databricks-centric workflows |
+| **Apache Hudi** | Real-time upserts, incremental processing | Streaming and CDC workloads |
+| **Apache Paimon** | Streaming-first LSM-tree design | Unified batch-stream processing |
+
+Capabilities enabled: faster query planning via manifests, atomic snapshot commits, schema evolution, fine-grained row-level operations, time travel.
+
+### Medallion Architecture (Bronze→Silver→Gold)
+- **Definition**: Data design pattern to logically organize data in a lakehouse, progressively improving structure and quality
+- **Bronze Layer**: Raw ingested data. Batch tools (Fivetran, Airbyte) or streaming platforms land data. Minimal transformation. Historical archive.
+- **Silver Layer**: Cleaned and validated data. ELT methodology — "just-enough" transformations and data cleansing. Conformed data types, deduplication, quality checks.
+- **Gold Layer**: Business-ready data. De-normalized, read-optimized models with fewer joins. Aggregations, metrics, feature stores. Consumed by BI tools and ML models.
+- **Relationship to ELT**: In medallion + lakehouse, ELT is the standard — load to Bronze first, transform in Silver/Gold where compute is elastic and metadata is rich.
+
+### Data Mesh
+- **Definition**: Decentralized data architecture where domain teams own their "data products"
+- **Four Principles**:
+  1. **Domain-oriented ownership**: Each domain is accountable for its own data products
+  2. **Data as a product**: Complete with pipelines, governance, observability, and SLAs
+  3. **Self-serve data platform**: Infrastructure enabling domains to publish and consume data
+  4. **Federated computational governance**: Centralized policies, decentralized execution
+- **Requires**: Design patterns for domain isolation, federated governance, and self-serve infrastructure
+- **Relationship to medallion**: Medallion layers can exist within each domain's data product
+
+### Data Warehouse (Traditional)
+- **Architecture**: Centralized, schema-on-write, optimized for SQL analytics
+- **Products**: Snowflake, BigQuery, Redshift, Azure Synapse, Teradata
+- **Strengths**: Mature, excellent for structured data, strong governance, SQL-native
+- **Limitations**: Expensive at scale, poor for unstructured data, vendor lock-in
+
+### Data Lake (Traditional)
+- **Architecture**: Centralized storage for raw data in any format, schema-on-read
+- **Products**: S3 + Hive, ADLS, GCS, HDFS
+- **Strengths**: Cheap storage, any data format, ML/AI workloads
+- **Limitations**: "Data swamp" without governance, no ACID transactions (pre-lakehouse)
+
+## ETL vs ELT
+
+### ETL (Extract, Transform, Load)
+- **Pattern**: Extract from sources → Transform in staging area → Load to target
+- **Characteristics**: Data transformed before storage, reduces storage needs, traditional approach
+- **When to use**: Data quality must be validated before loading, on-premise data warehouses
+
+### ELT (Extract, Load, Transform)
+- **Pattern**: Extract from sources → Load raw to storage → Transform in place
+- **Characteristics**: Load first to minimize upstream coupling, transform where compute is elastic
+- **Modern standard**: dbt, SQL Mesh, lakehouse engines built for ELT workflows
+- **When to use**: Cloud data warehouses/lakehouses, agile analytics, medallion architecture
+
+## Batch vs Streaming
+
+### Batch Processing
+- **Pattern**: Process data in scheduled intervals (hourly, daily, weekly)
+- **Tools**: Spark, dbt, Airflow-orchestrated jobs
+- **Strengths**: Simpler, cheaper, well-understood, good for stable reporting
+- **Use Cases**: Financial reporting, daily aggregations, monthly analytics
+
+### Streaming Processing
+- **Pattern**: Process data as it arrives, near-real-time
+- **Tools**: Kafka, Flink, Spark Streaming, RisingWave, Redpanda
+- **Strengths**: Low latency, real-time insights, event-driven architectures
+- **Use Cases**: Fraud detection, personalization, live dashboards, IoT telemetry
+- **Trend**: "Streaming-by-default" — platforms now write directly into transactional tables
+
+### Hybrid (Kappa/Lambda)
+- **Lambda**: Separate batch and streaming paths, merge results
+- **Kappa**: Single streaming path for all processing (simpler but requires stream reprocessing)
+- **Trend**: Lakehouse formats (Iceberg, Delta, Hudi) are unifying batch and streaming on single storage
+
+## Emerging Patterns (2025-2026)
+
+### Streaming-by-Default
+Confluent, Redpanda, RisingWave write directly into transactional tables, eliminating batch/streaming divide.
+
+### Zero-ETL
+Aurora→Redshift, Synapse Link — automated replication eliminating traditional batch ETL. Reduces latency between data creation and analysis.
+
+### Graph Analytics on Lakehouse
+PuppyGraph enables graph queries directly on lakehouse data without data duplication.
+
+### Edge Data Processing
+Spice AI extends lakehouses to edge devices using DataFusion for local inference.
+
+### Agentic AI Data Platforms
+Dremio's intelligent lakehouse uses autonomous reflections and semantic layers for AI queries.
+
+### Data Pipeline as Product
+Gartner predicts 70%+ of organizations will treat pipelines as products with SLAs by 2026.
+
+## Lakehouse Optimization
+
+- **Compaction**: Rewrite small files into 100MB-1GB units
+- **Snapshot Expiration**: Prune old snapshots while retaining time-travel
+- **Partition Evolution**: Change partitioning without rewriting history
+- **Query Acceleration**: Materialized reflections, statistics-driven pruning
+
+REFERENCES:
+- Ultimate Guide to Data Lakehouse 2025-2026: https://dev.to/alexmercedcoder/the-2025-2026-ultimate-guide-to-the-data-lakehouse-and-the-data-lakehouse-ecosystem-dig
+- Databricks Medallion Architecture: https://www.databricks.com/glossary/medallion-architecture
+- 8 Data Engineering Design Patterns 2026: https://www.ismtech.net/it-topics-trends/8-data-engineering-design-patterns-you-must-know-in-2026/
+- Data Architecture Trends 2025: https://datacrossroads.nl/2025/07/09/data-architecture-and-modeling-trends-in-2025/
+- Modern Data Engineering with Databricks: https://dzone.com/articles/etl-elt-real-time-data-databricks-lakehouse
+- Data Engineering Trends 2025: https://data-guide.github.io/data-engineering-trends/

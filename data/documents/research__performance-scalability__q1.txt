@@ -1,0 +1,126 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Performance & Scalability
+SUB-QUESTION: What are the core concepts of performance engineering — latency, throughput, concurrency, laws?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## LATENCY
+
+Latency is the time taken for a single operation to complete (request to response). Measured in milliseconds.
+
+### Percentile Metrics:
+- p50 (median) — 50% of requests complete within this time
+- p90 — 90th percentile
+- p95 — 95th percentile
+- p99 — 99th percentile, captures tail latency (slow outliers)
+- p99.9 — ultra-tail, critical for SLA compliance
+
+### Why Percentiles Matter:
+If 99 requests take 10ms and 1 request takes 1000ms, the average is 20ms but users experience 1000ms 1% of the time. Averages are misleading — p99 reveals the real user experience.
+
+### Tail Latency:
+Tail latency (p99, p99.9) disproportionately affects user experience in distributed systems because a single slow component delays the entire request. At scale, the probability of hitting at least one slow component increases exponentially.
+
+### Latency Sources:
+- Network latency (RTT, DNS resolution, TLS handshake)
+- Processing latency (CPU computation, business logic)
+- Queueing latency (waiting for resources)
+- I/O latency (disk, database queries)
+- Serialization/deserialization overhead
+- Garbage collection pauses
+
+## THROUGHPUT
+
+Throughput is how much work a system can handle per unit of time, regardless of individual request speed.
+
+### Common Metrics:
+- Requests per second (RPS / QPS)
+- Transactions per second (TPS)
+- Messages per second (for queues/streams)
+- Bytes per second (for data transfer)
+
+### Relationship with Latency:
+Higher throughput often comes at the cost of higher latency due to resource contention and queueing. Little's Law formalizes this: L = λ × W (concurrent requests = arrival rate × average latency).
+
+## BANDWIDTH
+
+Maximum data transfer rate of a system. Throughput is the actual data transferred; bandwidth is the theoretical maximum.
+
+## CONCURRENCY AND PARALLELISM
+
+### Concurrency:
+Managing multiple tasks that make progress over overlapping time periods. Tasks may not run simultaneously but interleave execution. Key for I/O-bound workloads.
+
+### Parallelism:
+Multiple tasks executing simultaneously on multiple CPU cores. Key for CPU-bound workloads.
+
+### Concurrency Models:
+- Thread-per-request — one OS thread per connection (Java traditional)
+- Event loop — single thread, non-blocking I/O (Node.js, Nginx)
+- Goroutines — lightweight green threads (Go), M:N scheduling
+- Actor model — isolated actors communicating via messages (Erlang, Akka)
+- Coroutines — cooperative multitasking (Kotlin, Python asyncio)
+- Virtual threads — lightweight threads on JVM (Java 21 Project Loom)
+
+### Concurrency Primitives:
+- Mutex/Lock — mutual exclusion
+- Semaphore — counting resource access
+- Channel — communication between goroutines (Go)
+- Atomic operations — lock-free concurrent access
+- Read-write locks — concurrent reads, exclusive writes
+
+## AMDAHL'S LAW
+
+Defines the maximum speedup achievable by parallelization:
+Speedup = 1 / (S + (1-S)/N)
+Where S = serial fraction, N = number of processors.
+
+### Key Insight:
+If 10% of work is serial, maximum speedup is 10x regardless of how many processors you add. Optimizing for tail latency makes Amdahl's Law more consequential — serialized portions create bottlenecks affecting worst-case latency.
+
+### Implications for System Design:
+- Identify and minimize serial bottlenecks
+- Shared resources (locks, single-writer databases) limit parallelism
+- At 10% serialization, optimal core size shifts to 25 BCEs vs 7
+
+## LITTLE'S LAW
+
+L = λ × W
+- L = number of concurrent requests (in-flight)
+- λ = arrival rate (throughput)
+- W = average time in system (latency)
+
+### Applications:
+- Capacity planning: if target throughput = 10,000 RPS and average latency = 100ms, need L = 1,000 concurrent connections
+- Queue sizing: items_in_queue = arrival_rate × processing_time
+- Connection pool sizing: pool_size = throughput × avg_response_time
+- Thread pool sizing: threads = target_throughput × latency
+
+## UNIVERSAL SCALABILITY LAW (USL)
+
+Extension of Amdahl's Law that adds coherence penalty (cost of keeping shared state consistent):
+C(N) = N / (1 + σ(N-1) + κN(N-1))
+Where σ = contention, κ = coherence.
+
+### Key Insight:
+Beyond a certain point, adding nodes actually DECREASES performance due to coordination overhead. Helps predict scalability limits.
+
+## KEY PERFORMANCE PATTERNS
+
+### Request Coalescing:
+Batch multiple identical requests into one (e.g., singleflight in Go).
+
+### Connection Pooling:
+Reuse database/HTTP connections instead of creating new ones per request.
+
+### Backpressure:
+Mechanism to slow down producers when consumers can't keep up (bounded queues, rate limiting).
+
+### Circuit Breaker:
+Stop calling a failing service to prevent cascade failures (Hystrix pattern, gobreaker).
+
+## REFERENCES
+- Aerospike: P99 Latency — https://aerospike.com/blog/what-is-p99-latency/
+- ACM: Amdahl's Law for Tail Latency — https://cacm.acm.org/research/amdahls-law-for-tail-latency/
+- ScyllaDB: P99 CONF 2025 — https://www.scylladb.com/2025/10/28/p99-conf-2025-recap/

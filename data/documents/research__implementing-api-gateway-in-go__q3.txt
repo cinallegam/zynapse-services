@@ -1,0 +1,193 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Implementing API Gateway in Go
+SUB-QUESTION: What are the cross-cutting concerns an API gateway must handle (rate limiting, authentication/JWT validation, request/response transformation, circuit breaking, load balancing, caching)?
+PROCESSED: 2026-03-03T21:00:00Z
+============================================================
+
+## Rate Limiting
+
+### Algorithms
+- **Token Bucket**: Tokens refill at steady rate. Burst allowed up to bucket size. Most common.
+- **Sliding Window**: Count requests in sliding time window. Smoother than fixed window.
+- **Fixed Window**: Count per time window. Simple but burst at boundaries.
+- **Leaky Bucket**: Requests processed at constant rate. Queue overflow drops.
+
+### Go Implementation
+- **golang.org/x/time/rate**: Standard extended library. Token bucket. rate.NewLimiter(r, b).
+  - r = rate per second, b = burst size
+  - limiter.Allow() for non-blocking check
+  - limiter.Wait(ctx) for blocking
+- **sethvargo/go-limiter**: Configurable, distributed-capable rate limiter with HTTP middleware.
+- **Per-client rate limiting**: Map of IP → limiter with sync.Mutex for thread safety.
+- **Per-tenant rate limiting**: Map of tenant_id → limiter for multi-tenant gateways.
+- Response: 429 Too Many Requests with Retry-After header.
+
+### Distributed Rate Limiting
+- Redis-based: INCR + EXPIRE for sliding window. Shared state across gateway instances.
+- go-redis/redis_rate: Redis-based rate limiter for Go.
+
+## Authentication & JWT Validation
+
+### JWT Middleware Pattern
+```go
+func JWTAuth(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        token := extractBearerToken(r)
+        claims, err := validateJWT(token)
+        if err != nil {
+            http.Error(w, "Unauthorized", 401)
+            return
+        }
+        ctx := context.WithValue(r.Context(), "claims", claims)
+        next.ServeHTTP(w, r.WithContext(ctx))
+    })
+}
+```
+
+### Go JWT Libraries
+- **golang-jwt/jwt** (v5): Most popular. Fork of dgrijalva/jwt-go. Claims parsing, signing, validation.
+- **lestrrat-go/jwx**: Full JOSE implementation (JWK, JWS, JWE, JWT). JWKS endpoint support.
+- **coreos/go-oidc**: OpenID Connect client. Token verification with JWKS auto-refresh.
+
+### Key Validation Steps
+1. Extract token from Authorization: Bearer header
+2. Parse and verify signature (RS256/ES256 with public key or JWKS)
+3. Validate claims: exp (expiry), iss (issuer), aud (audience)
+4. Optionally check scope/permissions
+5. Set claims in request context for downstream use
+
+### API Key Authentication
+- Check X-Api-Key header
+- Validate against store (DB, config, Vault)
+- Simpler than JWT, less flexible
+
+## Circuit Breaking
+
+### Pattern
+- Monitor failure rate of backend calls
+- **Closed** (normal): requests pass through, failures counted
+- **Open** (tripped): requests immediately fail with 503
+- **Half-Open** (testing): allow limited requests to test recovery
+- Prevents cascading failures to unhealthy backends
+
+### Go Libraries
+- **sony/gobreaker**: Most popular. Configurable thresholds, timeout, ready-to-trip function.
+- **afex/hystrix-go**: Netflix Hystrix port. Dashboard, metrics. Less maintained.
+- **mercari/go-circuitbreaker**: Lightweight alternative.
+
+### gobreaker Usage Pattern
+```go
+cb := gobreaker.NewCircuitBreaker(gobreaker.Settings{
+    Name:        "user-service",
+    MaxRequests: 5,           // half-open max
+    Interval:    60 * time.Second,
+    Timeout:     30 * time.Second,
+    ReadyToTrip: func(counts gobreaker.Counts) bool {
+        return counts.ConsecutiveFailures > 5
+    },
+})
+
+// Wrap proxy call
+body, err := cb.Execute(func() (interface{}, error) {
+    proxy.ServeHTTP(w, r)
+    return nil, nil
+})
+```
+
+## Load Balancing
+
+### Strategies for Gateway
+- **Round-Robin**: Rotate through backends sequentially. Simple, equal distribution.
+- **Weighted Round-Robin**: Weight by server capacity.
+- **Least Connections**: Route to backend with fewest active connections.
+- **Random**: Random selection. Surprisingly effective at scale.
+- **Consistent Hashing**: Same key → same backend. Good for caching affinity.
+- **Health-Aware**: Only route to healthy backends.
+
+### Go Implementation Pattern
+```go
+type LoadBalancer interface {
+    Next() *url.URL
+}
+
+type RoundRobin struct {
+    backends []*url.URL
+    current  uint64
+}
+
+func (rr *RoundRobin) Next() *url.URL {
+    n := atomic.AddUint64(&rr.current, 1)
+    return rr.backends[n % uint64(len(rr.backends))]
+}
+```
+
+### Health Checks
+- Active: periodically ping /health endpoint
+- Passive: track response codes/latency, mark unhealthy after threshold
+- Remove unhealthy backends from rotation
+- Re-add after recovery (with warmup)
+
+## Request/Response Transformation
+
+### Request Transformation
+- Path rewriting: strip gateway prefix (/api/v1/users → /users)
+- Header injection: X-Request-ID, X-Forwarded-For, X-Tenant-ID
+- Query parameter mapping
+- Body transformation (rarely at gateway level)
+- Protocol translation: REST → gRPC (via gRPC-Gateway)
+
+### Response Transformation
+- Header modification in ModifyResponse
+- Response body aggregation from multiple services
+- Error response normalization (consistent error format)
+- IMPORTANT: update Content-Length when modifying body
+
+## Caching
+
+### Gateway-Level Caching
+- Cache GET responses by URL + headers
+- Use HTTP cache headers: Cache-Control, ETag, If-None-Match
+- In-memory cache: go-cache, groupcache, ristretto (Dgraph)
+- Redis/Memcached for distributed cache across gateway instances
+
+### Caching Strategies
+- Cache-aside: check cache before proxying
+- Response caching: cache backend response, serve from cache on subsequent requests
+- Invalidation: TTL-based, event-based (listen for change events)
+- Cache key: method + path + relevant query params + tenant_id
+
+## CORS Handling
+
+### Go CORS Middleware
+- rs/cors: Popular CORS middleware for Go
+- chi/middleware/cors: Built into chi
+- Handle preflight OPTIONS requests
+- Set Access-Control-Allow-Origin, Allow-Methods, Allow-Headers
+- Important: CORS must be early in middleware chain (before auth)
+
+## Request Validation
+
+### At Gateway Level
+- Validate content-type header
+- Check required headers
+- Request size limits (MaxBytesReader)
+- Schema validation (optional, usually in backend)
+
+## Timeout Management
+
+### Go Context Timeout
+```go
+func TimeoutMiddleware(timeout time.Duration) func(http.Handler) http.Handler {
+    return func(next http.Handler) http.Handler {
+        return http.TimeoutHandler(next, timeout, "request timeout")
+    }
+}
+```
+
+## References
+- leapcell.io — Building lightweight Go API gateway
+- dev.to — Adding API rate limiting to Go
+- blog.logrocket.com — Rate limiting Go application
+- github.com/sony/gobreaker — Circuit breaker for Go
+- github.com/golang-jwt/jwt — JWT library for Go

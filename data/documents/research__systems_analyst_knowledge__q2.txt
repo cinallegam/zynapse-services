@@ -1,0 +1,115 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: The knowledge that a systems analyst needs to have
+SUB-QUESTION: Q2 - What business analysis and domain knowledge does a systems analyst need?
+PROCESSED: 2026-02-24
+============================================================
+
+## Business Analysis Knowledge
+
+### BABOK Framework (Business Analysis Body of Knowledge)
+The IIBA's BABOK Guide defines the foundation for business analysis professionals. It identifies six knowledge areas:
+
+1. **Business Analysis Planning and Monitoring** — Defining the BA approach, planning activities, determining how to engage stakeholders, and monitoring/reporting on BA work.
+
+2. **Elicitation and Collaboration** — Preparing for, conducting, and confirming results of elicitation activities. Techniques include interviews, workshops, brainstorming, document analysis, surveys, observation, and prototyping.
+
+3. **Requirements Life Cycle Management** — Tracing, maintaining, prioritizing, assessing changes to, and approving requirements throughout their lifecycle. Includes requirements traceability matrices and change control.
+
+4. **Strategy Analysis** — Analyzing the current state, defining the future state, assessing risks, and defining the change strategy. Includes business capability analysis, SWOT analysis, and gap analysis.
+
+5. **Requirements Analysis and Design Definition** — Specifying and modeling requirements and designs, verifying and validating information, identifying solution options, and estimating potential value.
+
+6. **Solution Evaluation** — Measuring solution performance, analyzing performance measures, assessing solution limitations, and recommending improvements.
+
+### BABOK Underlying Competencies
+- Analytical Thinking and Problem Solving
+- Behavioural Characteristics (ethics, personal accountability, trustworthiness)
+- Business Knowledge (industry, organization, solution, methodology)
+- Communication Skills (verbal, non-verbal, written)
+- Interaction Skills (facilitation, leadership, negotiation)
+- Tools and Technology
+
+### Requirements Gathering Techniques
+Systems analysts must master multiple elicitation techniques:
+
+**Direct Techniques:**
+- **Stakeholder Interviews** — One-on-one or group sessions to understand needs, pain points, and expectations.
+- **Workshops/JAD Sessions** — Joint Application Development sessions bringing together business users and IT teams.
+- **Observation** — Watching users perform current processes to identify gaps and improvement opportunities.
+- **Surveys/Questionnaires** — Collecting input from large groups of stakeholders.
+
+**Analytical Techniques:**
+- **Document Analysis** — Reviewing existing documentation, reports, and system manuals.
+- **Interface Analysis** — Studying how systems interact with each other and with users.
+- **Reverse Engineering** — Analyzing existing systems to understand undocumented requirements.
+- **Prototyping** — Creating mockups and proof-of-concepts to validate requirements.
+
+**Output Artifacts:**
+- Business Requirements Document (BRD)
+- Functional Requirements Specification (FRS)
+- Non-Functional Requirements (performance, security, usability, scalability)
+- Use Case Documents
+- User Stories (in Agile context)
+- Acceptance Criteria
+
+### Business Process Analysis
+- **Process Mapping** — Documenting current-state (AS-IS) and future-state (TO-BE) business processes.
+- **BPMN (Business Process Model and Notation)** — Industry standard notation for process modeling.
+- **Value Stream Mapping** — Identifying value-add vs. non-value-add activities.
+- **Root Cause Analysis** — Fishbone diagrams, 5 Whys technique for identifying underlying issues.
+- **Gap Analysis** — Comparing current state to desired future state to identify changes needed.
+
+### Domain Knowledge
+Systems analysts benefit from industry-specific knowledge:
+
+**Financial Services:**
+- Banking operations, payment systems, regulatory requirements (Basel III, SOX)
+- Trading systems, risk management, compliance reporting
+
+**Healthcare:**
+- Clinical workflows, EHR/EMR systems
+- HL7/FHIR standards, HIPAA compliance
+- Patient data management, billing systems
+
+**Manufacturing:**
+- ERP systems (SAP, Oracle), supply chain management
+- MES (Manufacturing Execution Systems), quality management
+- IoT integration for smart manufacturing
+
+**Retail/E-commerce:**
+- POS systems, inventory management
+- Customer relationship management (CRM)
+- Omnichannel experience design
+
+**Government:**
+- Public sector procurement processes
+- Citizen services digital transformation
+- Regulatory compliance and data sovereignty
+
+### Strategic Analysis Frameworks
+- **SWOT Analysis** — Strengths, Weaknesses, Opportunities, Threats assessment.
+- **PEST/PESTLE Analysis** — Political, Economic, Social, Technological, Legal, Environmental factors.
+- **Porter's Five Forces** — Competitive analysis framework.
+- **Balanced Scorecard** — Strategic performance measurement across financial, customer, process, and learning perspectives.
+- **Business Model Canvas** — Visualizing business model components and their relationships.
+
+### Stakeholder Management
+- **Stakeholder Identification** — Mapping all affected parties (sponsor, users, developers, ops, external partners).
+- **Stakeholder Analysis** — RACI matrix (Responsible, Accountable, Consulted, Informed).
+- **Power/Interest Grid** — Prioritizing stakeholder engagement based on influence and interest levels.
+- **Conflict Resolution** — Mediating between competing stakeholder priorities.
+- **Expectation Management** — Setting realistic timelines and deliverables.
+
+### Change Management
+- **ADKAR Model** — Awareness, Desire, Knowledge, Ability, Reinforcement.
+- **Kotter's 8-Step Process** — Structured approach to organizational change.
+- **Impact Assessment** — Evaluating how system changes affect people, processes, and technology.
+- **Training & Adoption Planning** — Ensuring users can effectively use new systems.
+
+## References
+- IIBA: BABOK Guide to Business Analysis Body of Knowledge
+- KnowledgeHut: Business Analysis Body of Knowledge (BABOK) Complete Guide
+- The Knowledge Academy: Business Systems Analyst Roles, Skills, and Earnings
+- BA Career Mentor: Domain Knowledge for Business Analysts
+- CCSLA Learning Academy: How to Become a Business Systems Analyst in 2025

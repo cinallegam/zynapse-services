@@ -1,0 +1,145 @@
+{
+  "source": "research__go-fiber-deep-dive__q2.txt",
+  "extracted_at": "2026-03-03T14:00:00Z",
+  "entities": [
+    {
+      "name": "Fiber Routing",
+      "type": "Concept",
+      "description": "HTTP method routing: Get, Post, Put, Delete, Patch, Head, Options. app.Add() for multiple methods. Routes match in declaration order."
+    },
+    {
+      "name": "Route Constraints",
+      "type": "Concept",
+      "description": "Inline parameter validation: int, bool, guid, float, alpha, minLen, maxLen, min, max, range, datetime, regex. Chainable with semicolons. Custom via interface."
+    },
+    {
+      "name": "Fiber Route Groups",
+      "type": "Concept",
+      "description": "Organize routes under shared prefixes with middleware: app.Group('/api', middleware). Sub-groups and route naming supported."
+    },
+    {
+      "name": "Fiber Ctx API",
+      "type": "Concept",
+      "description": "Comprehensive request parsing (Params, Query, Body, BodyParser, FormFile, Cookies, Headers) and response generation (JSON, XML, SendString, Render, Redirect, SendFile)."
+    },
+    {
+      "name": "Fiber Middleware Chain",
+      "type": "Concept",
+      "description": "Registered via app.Use(). Middleware and handlers share func(fiber.Ctx) error signature. c.Next() passes control. Executed in registration order."
+    },
+    {
+      "name": "Fiber ErrorHandler",
+      "type": "Concept",
+      "description": "Centralized error handling. Handlers return errors. fiber.NewError(statusCode, msg) for custom errors. Predefined: ErrBadRequest, ErrUnauthorized, etc."
+    },
+    {
+      "name": "Fiber Hooks",
+      "type": "Concept",
+      "description": "Lifecycle hooks: OnRoute, OnName, OnGroup, OnListen, OnPreShutdown, OnPostShutdown, OnFork, OnMount for extensibility."
+    },
+    {
+      "name": "Unified Bind API",
+      "type": "Concept",
+      "description": "v3 c.Bind() consolidates BodyParser, QueryParser, ParamsParser. Unified binding from params, query, body, headers."
+    },
+    {
+      "name": "c.AutoFormat",
+      "type": "Function",
+      "description": "v3 response method for content negotiation — automatically formats response based on Accept header."
+    },
+    {
+      "name": "c.SendStreamWriter",
+      "type": "Function",
+      "description": "v3 method for streaming response bodies to clients."
+    },
+    {
+      "name": "c.Drop",
+      "type": "Function",
+      "description": "v3 method to silently terminate connection without sending response."
+    },
+    {
+      "name": "c.Locals",
+      "type": "Function",
+      "description": "Request-scoped key/value storage for passing data between middleware and handlers."
+    },
+    {
+      "name": "Handler Flexibility",
+      "type": "Concept",
+      "description": "Fiber v3 supports 17 handler signatures: native Fiber, Express-style (Req/Res), net/http HandlerFunc, raw fasthttp, and RouteChain helper."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Routing",
+      "relation": "contains",
+      "description": "Fiber provides comprehensive routing with named params, greedy captures, optional segments, and constraints."
+    },
+    {
+      "source": "Fiber Routing",
+      "target": "Route Constraints",
+      "relation": "contains",
+      "description": "Routes support inline parameter validation that returns 404 on constraint failure."
+    },
+    {
+      "source": "Fiber Routing",
+      "target": "Fiber Route Groups",
+      "relation": "contains",
+      "description": "Route groups organize routes under shared prefixes with scoped middleware."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Ctx API",
+      "relation": "contains",
+      "description": "Ctx API provides comprehensive request parsing and response generation methods."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Middleware Chain",
+      "relation": "contains",
+      "description": "Middleware chain uses unified handler signature with sequential c.Next() execution."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Fiber ErrorHandler",
+      "relation": "uses",
+      "description": "Handler errors propagate to centralized ErrorHandler for consistent response formatting."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Hooks",
+      "relation": "contains",
+      "description": "Hooks provide extensibility at 9 lifecycle points from route registration to shutdown."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "Unified Bind API",
+      "relation": "contains",
+      "description": "v3 introduces unified c.Bind() for consolidated request data parsing."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "Handler Flexibility",
+      "relation": "contains",
+      "description": "v3 supports 17 handler signatures including net/http and Express-style callbacks."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "c.AutoFormat",
+      "relation": "contains",
+      "description": "v3 adds content negotiation response formatting via c.AutoFormat()."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "c.SendStreamWriter",
+      "relation": "contains",
+      "description": "v3 enables streaming response bodies via c.SendStreamWriter()."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "c.Drop",
+      "relation": "contains",
+      "description": "v3 allows silent connection termination via c.Drop()."
+    }
+  ]
+}

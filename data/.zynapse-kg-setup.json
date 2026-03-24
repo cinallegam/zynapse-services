@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "primary_tool": "claude-code",
+  "gemini_enabled": true,
+  "voice_enabled": true,
+  "execution_mode": "single",
+  "setup_date": "2026-02-22T14:33:40Z"
+}

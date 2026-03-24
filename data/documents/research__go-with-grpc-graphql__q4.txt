@@ -1,0 +1,373 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with gRPC & GraphQL
+SUB-QUESTION: Q4 - What are the production patterns for Go gRPC/GraphQL? (error handling, auth, middleware, testing, observability)
+PROCESSED: 2026-03-04
+============================================================
+
+## Error Handling
+
+### gRPC Error Handling in Go
+gRPC uses status codes with optional error details:
+
+```go
+import "google.golang.org/grpc/status"
+import "google.golang.org/grpc/codes"
+
+// Return structured error
+return nil, status.Errorf(codes.NotFound, "user %s not found", id)
+
+// Rich error details
+st := status.New(codes.InvalidArgument, "invalid request")
+st, _ = st.WithDetails(&errdetails.BadRequest{
+    FieldViolations: []*errdetails.BadRequest_FieldViolation{
+        {Field: "email", Description: "invalid email format"},
+    },
+})
+return nil, st.Err()
+```
+
+### gRPC Status Codes Mapping
+| gRPC Code | HTTP Equivalent | Use Case |
+|-----------|----------------|----------|
+| OK | 200 | Success |
+| InvalidArgument | 400 | Validation failure |
+| Unauthenticated | 401 | Missing/invalid credentials |
+| PermissionDenied | 403 | Insufficient permissions |
+| NotFound | 404 | Resource doesn't exist |
+| AlreadyExists | 409 | Duplicate resource |
+| FailedPrecondition | 412 | State conflict |
+| Internal | 500 | Unexpected server error |
+| Unavailable | 503 | Service temporarily unavailable |
+| DeadlineExceeded | 504 | Timeout |
+
+### GraphQL Error Handling with gqlgen
+```go
+import "github.com/vektah/gqlparser/v2/gqlerror"
+
+// Simple error
+return nil, fmt.Errorf("not found")
+
+// Structured error with extensions
+return nil, &gqlerror.Error{
+    Message: "Insufficient permissions",
+    Extensions: map[string]interface{}{
+        "code": "FORBIDDEN",
+        "field": "deleteUser",
+    },
+}
+```
+
+### gRPC-to-GraphQL Error Mapping
+```go
+func mapGRPCError(err error) error {
+    st, ok := status.FromError(err)
+    if !ok { return err }
+
+    extensions := map[string]interface{}{
+        "grpc_code": st.Code().String(),
+    }
+
+    switch st.Code() {
+    case codes.NotFound:
+        extensions["code"] = "NOT_FOUND"
+    case codes.PermissionDenied:
+        extensions["code"] = "FORBIDDEN"
+    case codes.InvalidArgument:
+        extensions["code"] = "BAD_USER_INPUT"
+    case codes.Unauthenticated:
+        extensions["code"] = "UNAUTHENTICATED"
+    default:
+        extensions["code"] = "INTERNAL_ERROR"
+    }
+
+    return &gqlerror.Error{
+        Message:    st.Message(),
+        Extensions: extensions,
+    }
+}
+```
+
+## Authentication & Authorization
+
+### gRPC Auth Interceptor
+Using go-grpc-middleware auth package:
+```go
+import "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/auth"
+
+func authFunc(ctx context.Context) (context.Context, error) {
+    token, err := auth.AuthFromMD(ctx, "bearer")
+    if err != nil {
+        return nil, status.Error(codes.Unauthenticated, "missing token")
+    }
+    claims, err := validateJWT(token)
+    if err != nil {
+        return nil, status.Error(codes.Unauthenticated, "invalid token")
+    }
+    return context.WithValue(ctx, userClaimsKey, claims), nil
+}
+
+// Register
+grpc.NewServer(
+    grpc.ChainUnaryInterceptor(
+        auth.UnaryServerInterceptor(authFunc),
+    ),
+)
+```
+
+### GraphQL Auth Middleware
+```go
+func AuthMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        token := r.Header.Get("Authorization")
+        if token != "" {
+            claims, err := validateJWT(strings.TrimPrefix(token, "Bearer "))
+            if err == nil {
+                ctx := context.WithValue(r.Context(), userClaimsKey, claims)
+                r = r.WithContext(ctx)
+            }
+        }
+        next.ServeHTTP(w, r)
+    })
+}
+```
+
+### GraphQL Directive-Based Authorization
+```graphql
+directive @hasRole(role: Role!) on FIELD_DEFINITION
+
+enum Role { ADMIN USER }
+
+type Mutation {
+    deleteUser(id: ID!): Boolean! @hasRole(role: ADMIN)
+}
+```
+```go
+// In gqlgen config
+directives:
+  hasRole:
+    implementation: github.com/myapp/graph.HasRole
+```
+
+### Propagating Auth from GraphQL to gRPC
+```go
+func (r *queryResolver) User(ctx context.Context, id string) (*model.User, error) {
+    // Extract claims from GraphQL context
+    claims := auth.ClaimsFromContext(ctx)
+    // Forward as gRPC metadata
+    md := metadata.Pairs(
+        "authorization", "Bearer "+claims.Token,
+        "x-user-id", claims.UserID,
+    )
+    grpcCtx := metadata.NewOutgoingContext(ctx, md)
+    return r.UserClient.GetUser(grpcCtx, &userpb.GetUserRequest{Id: id})
+}
+```
+
+## Observability with OpenTelemetry
+
+### gRPC Instrumentation
+```go
+import "go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
+
+// Server
+grpcServer := grpc.NewServer(
+    grpc.StatsHandler(otelgrpc.NewServerHandler()),
+)
+
+// Client
+conn, _ := grpc.Dial(target,
+    grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+)
+```
+
+Alternative interceptor-based approach:
+```go
+grpc.NewServer(
+    grpc.UnaryInterceptor(otelgrpc.UnaryServerInterceptor()),
+    grpc.StreamInterceptor(otelgrpc.StreamServerInterceptor()),
+)
+```
+
+### GraphQL Instrumentation
+```go
+import "go.opentelemetry.io/contrib/instrumentation/github.com/99designs/gqlgen/otelgqlgen"
+
+srv := handler.NewDefaultServer(schema)
+srv.Use(otelgqlgen.Middleware())
+```
+
+### Custom Span Attributes
+```go
+span := trace.SpanFromContext(ctx)
+span.SetAttributes(
+    attribute.String("user.id", userID),
+    attribute.String("graphql.operation", "GetUser"),
+)
+span.RecordError(err)
+span.SetStatus(otelcodes.Error, err.Error())
+```
+
+### End-to-End Trace Flow
+```
+HTTP Request → GraphQL Handler (HTTP span)
+  → Resolver (GraphQL span)
+    → gRPC Client Call (gRPC client span)
+      → gRPC Server Handler (gRPC server span)
+        → Database Query (DB span)
+```
+All spans share the same trace ID, enabling full request tracing.
+
+### Metrics
+Key metrics to collect:
+- gRPC: request count, latency histogram, error rate per method
+- GraphQL: query count, resolver latency, error rate per field, complexity scores
+- Both: active connections, request size, response size
+
+### Logging
+```go
+import "github.com/grpc-ecosystem/go-grpc-middleware/v2/interceptors/logging"
+
+// Structured logging with trace correlation
+opts := []logging.Option{
+    logging.WithLogOnEvents(logging.StartCall, logging.FinishCall),
+}
+grpc.NewServer(
+    grpc.ChainUnaryInterceptor(
+        logging.UnaryServerInterceptor(logger, opts...),
+    ),
+)
+```
+
+## Testing
+
+### gRPC Testing in Go
+
+**Unit Testing with bufconn:**
+```go
+import "google.golang.org/grpc/test/bufconn"
+
+func bufDialer() func(context.Context, string) (net.Conn, error) {
+    lis := bufconn.Listen(1024 * 1024)
+    srv := grpc.NewServer()
+    pb.RegisterUserServiceServer(srv, &userServer{})
+    go srv.Serve(lis)
+    return func(ctx context.Context, s string) (net.Conn, error) {
+        return lis.DialContext(ctx)
+    }
+}
+
+func TestGetUser(t *testing.T) {
+    conn, _ := grpc.DialContext(ctx, "",
+        grpc.WithContextDialer(bufDialer()),
+        grpc.WithTransportCredentials(insecure.NewCredentials()),
+    )
+    client := pb.NewUserServiceClient(conn)
+    resp, err := client.GetUser(ctx, &pb.GetUserRequest{Id: "1"})
+    assert.NoError(t, err)
+    assert.Equal(t, "Alice", resp.Name)
+}
+```
+
+**Integration Testing with testcontainers:**
+```go
+func TestUserServiceWithDB(t *testing.T) {
+    ctx := context.Background()
+    pgContainer, _ := postgres.RunContainer(ctx)
+    defer pgContainer.Terminate(ctx)
+    // Wire up real DB → service → gRPC server → test client
+}
+```
+
+### GraphQL Testing with gqlgen
+
+**Unit Testing Resolvers:**
+```go
+func TestTodosResolver(t *testing.T) {
+    resolver := &graph.Resolver{DB: mockDB}
+    resp, err := resolver.Query().Todos(context.Background())
+    assert.NoError(t, err)
+    assert.Len(t, resp, 3)
+}
+```
+
+**Integration Testing with HTTP:**
+```go
+func TestGraphQLQuery(t *testing.T) {
+    srv := handler.NewDefaultServer(generated.NewExecutableSchema(cfg))
+    ts := httptest.NewServer(srv)
+    defer ts.Close()
+
+    query := `{"query": "{ todos { id text } }"}`
+    resp, _ := http.Post(ts.URL, "application/json", strings.NewReader(query))
+    // Assert response
+}
+```
+
+**Schema Testing:**
+Validate that schema changes don't break existing clients using schema diffing tools.
+
+### Connect-Go Testing
+Connect-Go uses standard `net/http/httptest` since handlers are plain HTTP:
+```go
+func TestGreetService(t *testing.T) {
+    mux := http.NewServeMux()
+    mux.Handle(greetconnect.NewGreetServiceHandler(&GreetServer{}))
+    ts := httptest.NewUnstartedServer(mux)
+    ts.EnableHTTP2 = true
+    ts.StartTLS()
+    defer ts.Close()
+
+    client := greetconnect.NewGreetServiceClient(ts.Client(), ts.URL)
+    resp, err := client.Greet(ctx, connect.NewRequest(&greetv1.GreetRequest{Name: "World"}))
+    assert.Equal(t, "Hello, World!", resp.Msg.Greeting)
+}
+```
+
+## Middleware Patterns
+
+### gRPC Interceptor Chain (Production Example)
+```go
+grpc.NewServer(
+    grpc.ChainUnaryInterceptor(
+        otelgrpc.UnaryServerInterceptor(),       // 1. Tracing
+        prometheus.UnaryServerInterceptor,         // 2. Metrics
+        logging.UnaryServerInterceptor(logger),    // 3. Logging
+        ratelimit.UnaryServerInterceptor(limiter), // 4. Rate limiting
+        auth.UnaryServerInterceptor(authFunc),     // 5. Authentication
+        recovery.UnaryServerInterceptor(),         // 6. Panic recovery
+        validator.UnaryServerInterceptor(),        // 7. Request validation
+    ),
+)
+```
+
+### GraphQL Middleware Stack
+```go
+// HTTP middleware chain
+handler := graphqlHandler
+handler = otelhttp.NewHandler(handler, "graphql")    // Tracing
+handler = authMiddleware(handler)                      // Authentication
+handler = loaders.Middleware(db, handler)              // Dataloaders
+handler = cors.Handler(handler)                        // CORS
+handler = requestIDMiddleware(handler)                 // Request ID
+```
+
+### gqlgen Server Extensions
+```go
+srv := handler.NewDefaultServer(schema)
+srv.Use(otelgqlgen.Middleware())                       // OpenTelemetry
+srv.Use(extension.FixedComplexityLimit(300))           // Complexity limit
+srv.Use(extension.Introspection{})                     // Introspection
+srv.AroundOperations(func(ctx context.Context, next graphql.OperationHandler) graphql.ResponseHandler {
+    // Custom operation middleware
+    return next(ctx)
+})
+```
+
+REFERENCES:
+- OpenTelemetry gRPC Go: https://uptrace.dev/guides/opentelemetry-go-grpc
+- OTel gRPC interceptors: https://oneuptime.com/blog/post/2026-02-06-instrument-go-grpc-services-opentelemetry-interceptors/view
+- go-grpc-middleware: https://github.com/grpc-ecosystem/go-grpc-middleware
+- gRPC Health Checking: https://grpc.io/docs/guides/health-checking/
+- gRPC Graceful Shutdown: https://grpc.io/docs/guides/server-graceful-stop/
+- otelgqlgen: https://pkg.go.dev/go.opentelemetry.io/contrib/instrumentation/github.com/99designs/gqlgen/otelgqlgen

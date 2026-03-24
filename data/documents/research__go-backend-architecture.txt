@@ -1,0 +1,244 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Production-Grade Go Backend Architecture
+PROCESSED: 2026-03-05
+============================================================
+
+## OVERVIEW
+
+Production-grade Go backend architecture in 2025-2026 is shaped by the convergence of Clean Architecture principles, Go's unique language features (implicit interfaces, goroutines, composition over inheritance), and hard-won industry lessons about when to use monoliths vs microservices. The Go community has developed a distinctive approach that prioritizes simplicity, explicit code, and pragmatic design over framework-driven patterns.
+
+Three architectural patterns dominate: Clean Architecture (Uncle Bob's concentric layers with the Dependency Rule), Hexagonal Architecture (Ports & Adapters by Alistair Cockburn), and Domain-Driven Design tactical patterns. Go's implicit interface satisfaction makes it uniquely suited to these patterns — interfaces naturally serve as ports, consumer-defined interfaces prevent coupling, and the composition root in main.go wires everything together. ThreeDotsLabs' Wild Workouts project and Ben Johnson's Standard Package Layout provide the most widely referenced Go implementations.
+
+The industry consensus has shifted significantly toward modular monoliths as the default starting point, with microservices extracted only when organizational scale demands it. Companies like Amazon Prime Video (90% cost reduction), Shopify (30TB/min on modular monolith), and Segment have demonstrated that premature microservice adoption creates more problems than it solves. For Go teams, the recommended path is: start with a well-structured modular monolith using Clean Architecture, defer the monolith-vs-microservices decision by depending on interfaces, and extract services only when team size exceeds 10-15 developers or scaling needs diverge significantly.
+
+## KEY CONCEPTS
+
+- **Clean Architecture**: Uncle Bob's concentric layers — Entities (business rules), Use Cases (application logic), Interface Adapters, Frameworks/Drivers. The Dependency Rule: source code dependencies can only point inwards. Inner layers define interfaces, outer layers implement them.
+
+- **Hexagonal Architecture (Ports & Adapters)**: Alistair Cockburn's pattern isolating domain from external concerns. Primary (driving) ports/adapters for incoming requests (HTTP, gRPC). Secondary (driven) ports/adapters for outgoing operations (DB, email). Go interfaces naturally serve as ports.
+
+- **Dependency Inversion Principle**: High-level modules depend on abstractions (interfaces), not concrete implementations. In Go, the domain layer defines repository interfaces; the infrastructure layer provides PostgreSQL/Redis implementations.
+
+- **Composition Root**: The main.go function wires all dependencies — creates concrete implementations and injects them into constructors. This is where the entire dependency graph is assembled.
+
+- **Consumer-Defined Interfaces**: Go convention of defining interfaces where they are consumed, not where they are implemented. This naturally creates ports without import cycles.
+
+- **Modular Monolith**: Single deployable unit with well-defined internal module boundaries. Go's `internal/` directory (compiler-enforced) prevents cross-boundary imports. Recommended default architecture for teams < 15 developers.
+
+- **CQRS (Command Query Responsibility Segregation)**: Separating write operations (commands) from read operations (queries) within the application layer. ThreeDotsLabs demonstrates this in Go with command/ and query/ subdirectories.
+
+- **Domain-Driven Design (DDD)**: Tactical patterns populating the inner layers — Entities (structs with identity), Value Objects (immutable, no identity), Aggregates (consistency boundaries), Repositories (persistence abstraction), Factories (complex construction), Domain Services.
+
+- **Dependency Injection**: Go approaches range from manual constructor injection (idiomatic, compile-time safe) to Google Wire (code generation), samber/do (generics-based runtime), and uber/fx (reflection-based with lifecycle management).
+
+- **Feature-Based Organization**: Organizing code by domain feature (user/, order/, payment/) rather than technical layer (handlers/, services/, repositories/). Go community consensus favors this approach.
+
+## KEY RELATIONSHIPS
+
+- Clean Architecture ENFORCES Dependency Rule — source code dependencies only point inward
+- Hexagonal Architecture USES Go interfaces as natural ports (implicit satisfaction)
+- Composition Root (main.go) WIRES all dependencies via constructor injection
+- Consumer-Defined Interfaces PREVENT import cycles between layers
+- DDD Tactical Patterns POPULATE inner layers of Clean/Hexagonal Architecture
+- CQRS SEPARATES commands from queries within the application layer
+- Modular Monolith USES Go internal/ directory for compiler-enforced boundaries
+- ThreeDotsLabs Wild Workouts DEMONSTRATES DDD + Clean Architecture + CQRS in Go
+- Ben Johnson Standard Layout ALIGNS_WITH Hexagonal Architecture principles
+- Feature-Based Organization PREFERRED_OVER Layer-Based in Go community
+- Go-Kit IMPLEMENTS transport/endpoint/service layering for microservices
+- gRPC PREFERRED_FOR internal microservice communication (binary protobuf, HTTP/2)
+- Manual DI PREFERRED_FOR small-to-medium Go projects (idiomatic, no magic)
+- Google Wire GENERATES dependency wiring code at compile time (zero runtime overhead)
+- samber/do USES Go generics for type-safe runtime DI without reflection
+- uber/fx PROVIDES lifecycle management (OnStart/OnStop) via reflection-based DI
+- pgxpool OUTPERFORMS database/sql for PostgreSQL-specific workloads
+- sqlc PREVENTS SQL injection by generating parameterized queries at compile time
+- GOGC + GOMEMLIMIT CONTROLS garbage collector behavior for containerized Go apps
+- Profile-Guided Optimization (PGO) IMPROVES performance 2-7% using production profiles
+
+## DETAILED FINDINGS
+
+### 1. Clean Architecture & Hexagonal Architecture in Go
+
+**Clean Architecture Layers**: Entities (pure business rules, Go structs with methods), Use Cases (application services orchestrating entities), Interface Adapters (HTTP handlers, gRPC servers, DB implementations), Frameworks/Drivers (web framework, database driver glue code).
+
+**Hexagonal Architecture Ports**: Primary (driving) ports define what the app offers (service interfaces). Secondary (driven) ports define what the app needs (repository interfaces, gateway interfaces). Adapters implement the port contracts.
+
+**Go Interfaces as Natural Ports**: Implicit interface satisfaction eliminates ceremony. A type satisfies an interface by having the right methods — no `implements` keyword. This means domain packages define interfaces without knowing about implementation packages, naturally preventing coupling.
+
+**ThreeDotsLabs Wild Workouts**: Four-layer structure per bounded context: domain/ (pure business logic), app/ (command/query handlers), ports/ (HTTP/gRPC handlers), adapters/ (DB/external implementations). Dependencies flow inward only. Available at github.com/ThreeDotsLabs/wild-workouts-go-ddd-example.
+
+**Ben Johnson's Four Rules**: (1) Root package for domain types and interfaces. (2) Subpackages grouped by dependency (postgres/, http/). (3) Shared mock subpackage for testing. (4) Main ties everything together as composition root.
+
+**Kat Zien (GopherCon 2018)**: Compared flat/layered/modular/hexagonal approaches. Recommends hexagonal for larger apps. 2023 update: advocates starting simple — "as simple as possible, but no simpler." Don't default to complex structures.
+
+### 2. Dependency Injection in Go
+
+**Manual Constructor Injection** (Go-idiomatic): Pass dependencies as constructor parameters. Centralize wiring in main.go. Compile-time safe, no external deps, easy debugging. Best for < 20-30 constructors.
+
+**Google Wire** (Compile-time codegen): Define Providers (constructors), ProviderSets (groups), Injectors (what you want). Run `wire` to generate wire_gen.go. Zero runtime overhead. Community fork: goforj/wire.
+
+**samber/do** (Runtime, generics): Go 1.18+ generics-based container. Type-safe without reflection. Features: lazy/eager/transient loading, scoping, health checks, container visualization, HTTP middleware for Fiber/Chi/Echo. No external dependencies.
+
+**uber/fx** (Runtime, reflection): Full application framework built on uber/dig. Lifecycle management (OnStart/OnStop hooks in dependency order). Modularity via fx.Module. Value groups, parameter structs. Battle-tested at Uber. Higher learning curve.
+
+**golobby/container** (Lightweight IoC): Singleton/transient bindings, named bindings, struct tag injection. Simple but no lifecycle management.
+
+**Decision**: Start with manual DI. Use Wire when boilerplate becomes unmanageable. Use samber/do for modern generics-based DI with scoping. Use uber/fx for very large applications needing lifecycle orchestration.
+
+### 3. Modular Monolith vs Microservices
+
+**Modular Monolith Benefits**: Single deployment, 1-2 ops engineers vs 2-4 platform engineers, shared transactions, no network latency between modules, easier refactoring, migration path to microservices.
+
+**When to Split**: Team > 10-15 developers, deployment coordination bottleneck, divergent scaling needs, compliance isolation, high-change modules needing independent deployment.
+
+**Case Studies**: Shopify (2.8M LOC, 30TB/min, stayed monolith), Segment (microservices → monolith "Centrifuge"), Amazon Prime Video (90% cost reduction back to monolith), InVision (microservices reversal).
+
+**ThreeDotsLabs Key Insight**: Whether app is monolith or microservice can be an implementation detail with Clean Architecture. Same domain/application layer code works for both — inject function calls for monolith, HTTP/gRPC clients for microservices.
+
+**Go-Specific Patterns**: internal/ directory for compiler-enforced module boundaries. Event bus for loose coupling between modules. Go channels for lightweight in-process messaging.
+
+**gRPC for Microservices**: Binary protobuf serialization, HTTP/2 multiplexing, bidirectional streaming, Go interceptors for cross-cutting concerns. Use gRPC internally, REST externally (or grpc-gateway).
+
+**Database Strategy**: Start with shared database + schema-per-module. Split to database-per-service only when services need true independence. Avoid premature splitting.
+
+### 4. Project Structure & Layout
+
+**Official Go Guidance (go.dev)**: Use internal/ for private packages, cmd/ for binaries. Keep it simple. No mandatory structure.
+
+**golang-standards/project-layout** (49k stars): Widely referenced but NOT endorsed by Go team. Russ Cox: "It is unfortunate that this is being put forth as 'golang-standards' when it really is not." Useful as reference menu, not mandatory checklist.
+
+**Feature-Based Organization** (Recommended):
+```
+internal/
+  user/
+    handler.go, service.go, repository.go, model.go
+  order/
+    handler.go, service.go, repository.go, model.go
+```
+High cohesion, easy to extract into services later.
+
+**Production Directory Tree**:
+```
+cmd/api/main.go, cmd/worker/main.go
+internal/config/, internal/middleware/, internal/server/
+internal/user/ (handler, service, repo, model)
+internal/order/ (handler, service, repo, model)
+internal/common/errors/, internal/common/pagination/
+db/migrations/, api/openapi.yaml, deployments/k8s/
+```
+
+**Go Workspaces (go.work)**: Multi-module monorepo with independent go.mod per service/library. Enables local development without publishing.
+
+### 5. Scalability, Security & Performance
+
+**Connection Pooling**: database/sql defaults are dangerous (unlimited connections). Set MaxOpenConns, MaxIdleConns, ConnMaxLifetime explicitly. pgxpool for PostgreSQL with binary protocol, LISTEN/NOTIFY support. Total connections = MaxConns × pod_count.
+
+**Graceful Shutdown**: signal.NotifyContext for SIGTERM/SIGINT → http.Server.Shutdown(ctx) with timeout → cleanup resources. Kubernetes: add 2-5s delay before shutdown, fail readiness immediately.
+
+**Rate Limiting**: golang.org/x/time/rate (token bucket algorithm). Tollbooth for HTTP middleware. Per-client limiting needs map of IP→*rate.Limiter. Distributed enforcement via Redis.
+
+**Authentication**: JWT (golang-jwt/jwt v5, short-lived access + long-lived refresh tokens, HttpOnly cookies). OAuth2 (golang.org/x/oauth2). Sessions (gorilla/sessions with Redis store). Hash passwords with bcrypt cost ≥ 12.
+
+**Authorization**: RBAC/ABAC via Casbin (model-policy architecture, 50+ storage adapters, microsecond evaluation). Enforce at API level, not just UI. Externalize policies from code.
+
+**TLS**: Minimum TLS 1.3. autocert for Let's Encrypt. Set ReadTimeout/WriteTimeout/IdleTimeout. Never InsecureSkipVerify in production.
+
+**SQL Injection Prevention**: Parameterized queries (database/sql). sqlc generates type-safe Go from SQL at compile time — injection structurally impossible.
+
+**CORS/CSRF**: rs/cors or go-chi/cors. gorilla/csrf for CSRF tokens. Go 1.25 adds http.CrossOriginProtection natively.
+
+**Benchmarks (TechEmpower Round 23)**: Go (Fiber/fasthttp) at 20.1x baseline. Rust (Actix-web) at 19.1x. Goroutines: 2-8KB stack vs 1-8MB OS threads. GC pauses < 500μs since Go 1.8+.
+
+**Profiling**: pprof (CPU, heap, goroutine, mutex). go tool trace for goroutine scheduling analysis. PGO (Go 1.21+) for 2-7% improvement from production profiles.
+
+**GC Tuning**: GOGC (default 100, controls frequency). GOMEMLIMIT (Go 1.19+, soft memory limit for containers). Uber uses GOGC=off + GOMEMLIMIT for maximum CPU efficiency. Always profile first.
+
+**Health Checks**: /healthz (liveness, simple process check) and /readyz (readiness, check DB/cache). Liveness should NOT check external dependencies.
+
+## TOOLS & TECHNOLOGIES
+
+**Web Frameworks**: GoFiber, Chi, Gin, Echo, net/http (stdlib), fasthttp
+**Architecture Examples**: ThreeDotsLabs wild-workouts, Ben Johnson's gobeyond.dev
+**DI Frameworks**: Google Wire, samber/do, uber/fx, golobby/container
+**Database**: pgx/pgxpool, database/sql, sqlc, GORM, Ent, sqlboiler
+**gRPC**: google.golang.org/grpc, protobuf, grpc-gateway
+**Authentication**: golang-jwt/jwt, golang.org/x/oauth2, gorilla/sessions
+**Authorization**: Casbin (RBAC/ABAC/ReBAC)
+**Rate Limiting**: golang.org/x/time/rate, tollbooth
+**TLS**: crypto/tls, golang.org/x/crypto/acme/autocert
+**Input Validation**: go-playground/validator
+**CORS/CSRF**: rs/cors, go-chi/cors, gorilla/csrf, jub0bs/fcors
+**Profiling**: runtime/pprof, net/http/pprof, go tool trace, Parca, Pyroscope
+**Microservices**: go-kit, gRPC, Istio, Linkerd
+**Testing**: testing (stdlib), testify, testcontainers-go, mockgen
+**Migrations**: golang-migrate/migrate, pressly/goose
+**Config**: viper, koanf, envconfig
+**Linting**: golangci-lint, go-cleanarch
+
+## TRADE-OFFS & COMPARISONS
+
+| Decision | Option A | Option B | Key Trade-off |
+|----------|----------|----------|---------------|
+| Architecture | Modular Monolith | Microservices | Simplicity/cost vs independent deployment |
+| Organization | Feature-Based | Layer-Based | Cohesion/extraction vs familiar MVC pattern |
+| DI Approach | Manual Constructor | Framework (Wire/Fx/do) | Simplicity/compile-time vs reduced boilerplate |
+| DI Framework | Wire (compile-time) | uber/fx (runtime) | Zero overhead vs lifecycle management |
+| DI Framework | samber/do (generics) | uber/fx (reflection) | Type safety vs maturity/features |
+| DB Access | sqlc (generated) | GORM (ORM) | Type safety/performance vs convenience |
+| DB Pool | pgxpool | database/sql | PostgreSQL features vs driver portability |
+| Inter-Service | gRPC (binary) | REST (JSON) | Performance/streaming vs browser/tooling support |
+| Project Layout | Official minimal | golang-standards/project-layout | Simplicity vs comprehensive template |
+| Monorepo | Go Workspaces (multi-module) | Single go.mod | Independent versioning vs simplicity |
+| Database | Shared (schema-per-module) | Database-per-service | ACID transactions vs independence |
+| Auth | JWT (stateless) | Sessions (server-side) | Scalability vs easy revocation |
+| Service Mesh | Istio (full-featured) | Linkerd (lightweight) | Advanced features vs operational simplicity |
+| GC Strategy | GOGC tuning | GOGC=off + GOMEMLIMIT | Simplicity vs maximum efficiency |
+
+## BEST PRACTICES
+
+1. **Start with a modular monolith**: Use Clean Architecture with feature-based packages. Extract services only when team/scaling demands it.
+2. **Depend on interfaces, not implementations**: Define interfaces at the consumer site (inner layer). Implement in outer layers.
+3. **Use feature-based package organization**: internal/user/, internal/order/ — each with handler, service, repository, model. High cohesion, easy to extract.
+4. **Keep the domain layer pure**: Zero external dependencies. Only standard library types. Business rules in entity methods.
+5. **Wire dependencies in main.go**: Start with manual constructor injection. Graduate to Wire/samber/do only when complexity demands.
+6. **Use sqlc for database access**: Compile-time type safety, parameterized queries prevent injection, catches SQL errors at build time.
+7. **Implement graceful shutdown from day one**: Signal handling → server shutdown with timeout → resource cleanup. Critical for Kubernetes.
+8. **Set connection pool limits explicitly**: database/sql defaults are dangerous. Match MaxOpenConns to database capacity ÷ pod count.
+9. **Use GOMEMLIMIT in containers**: Set to ~80% of container memory limit. Consider GOGC=off + GOMEMLIMIT for CPU-sensitive services.
+10. **Profile before optimizing**: Use pprof to identify actual bottlenecks. Don't tune GC without profiling data.
+11. **Separate liveness from readiness probes**: /healthz (process alive, no dependency checks) vs /readyz (dependencies healthy).
+12. **Use gRPC internally, REST externally**: gRPC for inter-service performance. REST/grpc-gateway for public APIs and browser clients.
+
+## REFERENCES
+
+### Architecture & Patterns
+- Robert C. Martin, "The Clean Architecture": https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html
+- ThreeDotsLabs, "Introducing Clean Architecture": https://threedots.tech/post/introducing-clean-architecture/
+- ThreeDotsLabs, Wild Workouts DDD Example: https://github.com/ThreeDotsLabs/wild-workouts-go-ddd-example
+- Ben Johnson, "Standard Package Layout": https://www.gobeyond.dev/standard-package-layout/
+- Kat Zien, "How Do You Structure Your Go Apps": https://github.com/katzien/go-structure-examples
+- Go Official Module Layout: https://go.dev/doc/modules/layout
+
+### Dependency Injection
+- Go Blog, "Wire": https://go.dev/blog/wire
+- Google Wire: https://github.com/google/wire
+- samber/do: https://github.com/samber/do
+- uber/fx: https://github.com/uber-go/fx
+- golobby/container: https://github.com/golobby/container
+
+### Monolith vs Microservices
+- ThreeDotsLabs, "Microservices or Monolith — It's a Detail": https://threedots.tech/post/microservices-or-monolith-its-detail/
+- Shopify Engineering, "Deconstructing the Monolith": https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity
+- Martin Fowler, "How to Break a Monolith": https://martinfowler.com/articles/break-monolith-into-microservices.html
+
+### Performance & Profiling
+- TechEmpower Benchmarks: https://www.techempower.com/benchmarks/
+- Go GC Guide: https://go.dev/doc/gc-guide
+- Go Diagnostics: https://go.dev/doc/diagnostics
+
+### Security
+- Go SQL Injection Prevention: https://go.dev/doc/database/sql-injection
+- Casbin Authorization: https://casbin.org/
+- gorilla/csrf: https://github.com/gorilla/csrf

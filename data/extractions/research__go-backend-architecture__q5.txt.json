@@ -1,0 +1,338 @@
+{
+  "source": "research__go-backend-architecture__q5.txt",
+  "extracted_at": "2026-03-05T00:00:00Z",
+  "entities": [
+    {
+      "name": "Connection Pooling",
+      "type": "Pattern",
+      "description": "Design pattern for managing reusable database connections. Go's database/sql provides built-in pooling with SetMaxOpenConns, SetMaxIdleConns, SetConnMaxLifetime, SetConnMaxIdleTime. Defaults are dangerous in production (unlimited open, 2 idle)."
+    },
+    {
+      "name": "database/sql",
+      "type": "Package",
+      "description": "Go standard library package providing generic SQL database interface with built-in connection pooling. Supports parameterized queries that prevent SQL injection by sending query template and parameters separately."
+    },
+    {
+      "name": "pgxpool",
+      "type": "Package",
+      "description": "PostgreSQL-specific connection pool (github.com/jackc/pgx/v5/pgxpool) with superior performance to database/sql for PostgreSQL. Supports COPY protocol, LISTEN/NOTIFY, binary format, custom types. Recommended: MaxConns=25, MinConns=5, MaxConnLifetime=1h."
+    },
+    {
+      "name": "PgBouncer",
+      "type": "Technology",
+      "description": "External connection pooler for PostgreSQL, used for very high connection counts or multi-tenant scenarios where application-level pooling is insufficient."
+    },
+    {
+      "name": "Graceful Shutdown",
+      "type": "Pattern",
+      "description": "Pattern for cleanly stopping a Go server: capture SIGTERM/SIGINT via os/signal.NotifyContext, call http.Server.Shutdown(ctx) to drain in-flight requests, then clean up resources. Use 15-30 second timeout."
+    },
+    {
+      "name": "signal.NotifyContext",
+      "type": "Function",
+      "description": "Go standard library function (os/signal) that creates a context cancelled when specified OS signals (SIGTERM, SIGINT) are received. Core of graceful shutdown implementation."
+    },
+    {
+      "name": "Token Bucket Algorithm",
+      "type": "Method",
+      "description": "Rate limiting algorithm with a bucket of size b (burst) refilled at rate r tokens/second. Implemented by golang.org/x/time/rate with Wait (blocking), Allow (non-blocking), and Reserve methods."
+    },
+    {
+      "name": "golang.org/x/time/rate",
+      "type": "Package",
+      "description": "Go extended library implementing token bucket rate limiting. Thread-safe. Per-client limiting requires map of IP/user to *rate.Limiter with periodic cleanup."
+    },
+    {
+      "name": "Tollbooth",
+      "type": "Technology",
+      "description": "Higher-level HTTP rate limiting middleware built on golang.org/x/time/rate. Features per-IP limiting, custom key extraction, standard RateLimit headers. In-memory only (single-instance)."
+    },
+    {
+      "name": "JWT Authentication",
+      "type": "Pattern",
+      "description": "Stateless authentication using JSON Web Tokens containing claims (user ID, roles, expiration) signed with HMAC or RSA. Access tokens (5-15 min) + refresh tokens (days/weeks). Store in HttpOnly Secure SameSite cookies."
+    },
+    {
+      "name": "golang-jwt/jwt",
+      "type": "Package",
+      "description": "Popular Go library (v5) for creating and validating JSON Web Tokens. Supports HMAC and RSA signing. Used for stateless API authentication."
+    },
+    {
+      "name": "OAuth2",
+      "type": "Protocol",
+      "description": "Authorization framework implemented in Go via golang.org/x/oauth2. Supports Authorization Code, Client Credentials grant types. Use PKCE for public clients (SPAs, mobile)."
+    },
+    {
+      "name": "RBAC",
+      "type": "Pattern",
+      "description": "Role-Based Access Control: users assigned roles (admin, editor, viewer) mapping to permissions. Simple to implement but suffers from role explosion in complex systems with fine-grained permissions."
+    },
+    {
+      "name": "ABAC",
+      "type": "Pattern",
+      "description": "Attribute-Based Access Control: authorization decisions based on attributes of subject, object, action, and environment. More flexible than RBAC but more complex to implement and reason about."
+    },
+    {
+      "name": "Casbin",
+      "type": "Technology",
+      "description": "Open-source authorization library supporting ACL, RBAC, ABAC, ReBAC. Model-policy architecture with PERM metamodel. Switching models requires only config change. Microsecond-level in-memory evaluation. 50+ storage adapters."
+    },
+    {
+      "name": "TLS Configuration",
+      "type": "Concept",
+      "description": "Production TLS for Go: minimum TLS 1.2, prefer TLS 1.3. Use crypto/tls package. Prefer X25519 and CurveP256 curves. Never set InsecureSkipVerify in production. Enable HTTP/2 automatically over TLS."
+    },
+    {
+      "name": "autocert",
+      "type": "Package",
+      "description": "Go package (golang.org/x/crypto/acme/autocert) providing automatic TLS certificate management with Let's Encrypt. Supports certificate rotation without downtime via tls.Config.GetCertificate callback."
+    },
+    {
+      "name": "SQL Injection Prevention",
+      "type": "Concept",
+      "description": "Primary defense: parameterized queries (prepared statements) where query template and parameters are sent separately. Never use fmt.Sprintf or string concatenation for SQL with user input."
+    },
+    {
+      "name": "sqlc",
+      "type": "Technology",
+      "description": "Generates type-safe Go code from SQL queries at compile time. All generated queries use parameterized statements making SQL injection structurally impossible. Catches SQL syntax errors at build time. Supports PostgreSQL, MySQL, SQLite."
+    },
+    {
+      "name": "go-playground/validator",
+      "type": "Package",
+      "description": "Go struct tag validation library supporting required, min, max, email, url, and custom validators. Used for input validation at handler boundary."
+    },
+    {
+      "name": "CORS",
+      "type": "Concept",
+      "description": "Cross-Origin Resource Sharing configuration for Go APIs. Never use wildcard origin in production. Libraries: rs/cors, go-chi/cors, jub0bs/fcors. Set preflight MaxAge to reduce OPTIONS overhead."
+    },
+    {
+      "name": "CSRF Protection",
+      "type": "Concept",
+      "description": "Cross-Site Request Forgery prevention. gorilla/csrf provides double-submit cookie pattern. Go 1.25+ introduced http.CrossOriginProtection using Sec-Fetch-Site and Origin headers. Combine with SameSite cookies."
+    },
+    {
+      "name": "gorilla/csrf",
+      "type": "Package",
+      "description": "HTTP middleware providing CSRF tokens via double-submit cookie pattern. Generates per-session tokens, validates on POST/PUT/DELETE. Requires HTTPS in production (csrf.Secure(true))."
+    },
+    {
+      "name": "http.CrossOriginProtection",
+      "type": "Function",
+      "description": "Standard library middleware introduced in Go 1.25 using Sec-Fetch-Site and Origin headers to reject non-safe cross-origin requests. Reduces need for third-party CSRF libraries."
+    },
+    {
+      "name": "pprof",
+      "type": "Technology",
+      "description": "Go built-in profiling tool (runtime/pprof, net/http/pprof). Profile types: CPU, heap, goroutine, mutex, block. Generates flame graphs and call graphs. CPU profiling ~5% overhead, safe for short production bursts."
+    },
+    {
+      "name": "go tool trace",
+      "type": "Technology",
+      "description": "Go execution tracer capturing goroutine creation, blocking, scheduling, GC events, syscalls. Browser-based visualization. Reveals why goroutines aren't running (contention, blocking, insufficient CPU)."
+    },
+    {
+      "name": "Profile-Guided Optimization",
+      "type": "Method",
+      "description": "PGO available since Go 1.21. Collect CPU profile from production, feed to compiler via -pgo flag. Yields 2-7% performance improvement through hot path inlining and devirtualization."
+    },
+    {
+      "name": "sync.Pool",
+      "type": "Type",
+      "description": "Go standard library type for pooling frequently allocated/deallocated objects (buffers, temporary structs) to reduce GC pressure and heap allocations."
+    },
+    {
+      "name": "Escape Analysis",
+      "type": "Concept",
+      "description": "Go compiler analysis determining whether variables escape to heap. View with -gcflags=\"-m\". Stack variables have zero GC cost. Common escape triggers: returning pointers, storing in interfaces, closure capture."
+    },
+    {
+      "name": "GOGC",
+      "type": "Concept",
+      "description": "Go GC frequency control. Default GOGC=100 (heap doubles before GC). GOGC=50 for latency-sensitive APIs (more GC, lower memory). GOGC=200 for batch processing (less GC, higher memory). GOGC=off disables percentage-based triggering."
+    },
+    {
+      "name": "GOMEMLIMIT",
+      "type": "Concept",
+      "description": "Soft memory limit introduced in Go 1.19. Runtime tries to keep heap under this value. Critical for containerized environments. Set to ~80% of container memory limit. Combined with GOGC=off for maximum CPU efficiency (used by Uber fleet-wide)."
+    },
+    {
+      "name": "Horizontal Scaling",
+      "type": "Pattern",
+      "description": "Scaling Go backends by adding instances. Requires stateless design (externalize state to Redis/DB), load balancing (K8s Services, Ingress), auto-scaling (HPA, KEDA), and database scaling (read replicas, caching)."
+    },
+    {
+      "name": "Kubernetes Health Checks",
+      "type": "Pattern",
+      "description": "Three probe types: Liveness (/healthz, process alive, no dependency checks), Readiness (/readyz, checks DB/cache, controls traffic routing), Startup (for slow initialization). Use failureThreshold>1 to avoid flapping."
+    },
+    {
+      "name": "KEDA",
+      "type": "Technology",
+      "description": "Kubernetes Event-Driven Autoscaling: scales pods based on queue depth, message count, or external metrics. Extends HPA with event-driven scaling triggers."
+    },
+    {
+      "name": "TechEmpower Benchmarks",
+      "type": "Standard",
+      "description": "Framework performance benchmarks (Round 23, Feb 2025) measuring JSON serialization, DB queries, plaintext throughput. Go (Fiber/fasthttp) achieves 20.1x baseline. Rust 19.1x with ~30% runtime speed advantage."
+    },
+    {
+      "name": "Goroutine Model",
+      "type": "Concept",
+      "description": "Go's lightweight concurrency model: goroutines use 2-8 KB initial stack vs OS threads at 1-8 MB, enabling millions of concurrent connections. Sub-millisecond GC pauses since Go 1.8+."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "database/sql",
+      "target": "Connection Pooling",
+      "relation": "implements"
+    },
+    {
+      "source": "pgxpool",
+      "target": "Connection Pooling",
+      "relation": "implements"
+    },
+    {
+      "source": "PgBouncer",
+      "target": "Connection Pooling",
+      "relation": "enables"
+    },
+    {
+      "source": "Graceful Shutdown",
+      "target": "signal.NotifyContext",
+      "relation": "uses"
+    },
+    {
+      "source": "Graceful Shutdown",
+      "target": "Kubernetes Health Checks",
+      "relation": "depends_on"
+    },
+    {
+      "source": "golang.org/x/time/rate",
+      "target": "Token Bucket Algorithm",
+      "relation": "implements"
+    },
+    {
+      "source": "Tollbooth",
+      "target": "golang.org/x/time/rate",
+      "relation": "depends_on"
+    },
+    {
+      "source": "JWT Authentication",
+      "target": "golang-jwt/jwt",
+      "relation": "uses"
+    },
+    {
+      "source": "JWT Authentication",
+      "target": "OAuth2",
+      "relation": "extends"
+    },
+    {
+      "source": "Casbin",
+      "target": "RBAC",
+      "relation": "implements"
+    },
+    {
+      "source": "Casbin",
+      "target": "ABAC",
+      "relation": "implements"
+    },
+    {
+      "source": "TLS Configuration",
+      "target": "autocert",
+      "relation": "uses"
+    },
+    {
+      "source": "TLS Configuration",
+      "target": "CSRF Protection",
+      "relation": "enables"
+    },
+    {
+      "source": "sqlc",
+      "target": "SQL Injection Prevention",
+      "relation": "implements"
+    },
+    {
+      "source": "database/sql",
+      "target": "SQL Injection Prevention",
+      "relation": "enables"
+    },
+    {
+      "source": "go-playground/validator",
+      "target": "SQL Injection Prevention",
+      "relation": "enables"
+    },
+    {
+      "source": "gorilla/csrf",
+      "target": "CSRF Protection",
+      "relation": "implements"
+    },
+    {
+      "source": "http.CrossOriginProtection",
+      "target": "CSRF Protection",
+      "relation": "implements"
+    },
+    {
+      "source": "pprof",
+      "target": "Profile-Guided Optimization",
+      "relation": "enables"
+    },
+    {
+      "source": "pprof",
+      "target": "Escape Analysis",
+      "relation": "enables"
+    },
+    {
+      "source": "sync.Pool",
+      "target": "GOGC",
+      "relation": "enables"
+    },
+    {
+      "source": "GOMEMLIMIT",
+      "target": "GOGC",
+      "relation": "extends"
+    },
+    {
+      "source": "Horizontal Scaling",
+      "target": "Connection Pooling",
+      "relation": "depends_on"
+    },
+    {
+      "source": "Horizontal Scaling",
+      "target": "Kubernetes Health Checks",
+      "relation": "depends_on"
+    },
+    {
+      "source": "Horizontal Scaling",
+      "target": "KEDA",
+      "relation": "uses"
+    },
+    {
+      "source": "Goroutine Model",
+      "target": "Horizontal Scaling",
+      "relation": "enables"
+    },
+    {
+      "source": "go tool trace",
+      "target": "Goroutine Model",
+      "relation": "enables"
+    },
+    {
+      "source": "RBAC",
+      "target": "ABAC",
+      "relation": "extends"
+    },
+    {
+      "source": "Escape Analysis",
+      "target": "sync.Pool",
+      "relation": "enables"
+    },
+    {
+      "source": "TechEmpower Benchmarks",
+      "target": "Goroutine Model",
+      "relation": "uses"
+    }
+  ]
+}

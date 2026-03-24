@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "kg-studio": {
+      "type": "url",
+      "url": "http://127.0.0.1:3100/sse"
+    },
+    "skills": {
+      "command": "python3",
+      "args": [
+        "/Users/cinallegam/Downloads/kg-studio/mcp-skills/server.py"
+      ]
+    },
+    "voice": {
+      "command": "python3",
+      "args": [
+        "/Users/cinallegam/Downloads/kg-studio/mcp-voice/server.py"
+      ]
+    }
+  }
+}

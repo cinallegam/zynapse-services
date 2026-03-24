@@ -1,0 +1,514 @@
+{
+  "source": "research__go-echo-deep-dive.txt",
+  "extracted_at": "2026-03-03T15:00:00Z",
+  "entities": [
+    {
+      "name": "Go Echo",
+      "type": "Technology",
+      "description": "High-performance, extensible, minimalist Go web framework by LabStack. 30K+ GitHub stars. Built on net/http with radix tree routing, 25 built-in middleware, clean error-returning handlers."
+    },
+    {
+      "name": "Radix Tree Router",
+      "type": "Concept",
+      "description": "Echo's router uses a radix tree (compressed trie) per HTTP method. Zero dynamic memory allocation via sync.Pool. Route priority: static > param > match-any. O(log n) lookup."
+    },
+    {
+      "name": "Echo Context",
+      "type": "Concept",
+      "description": "v4: Interface wrapping http.Request/ResponseWriter with convenience methods. v5: Concrete *echo.Context struct. Safe per request (no immutability pitfall). Provides Param(), Bind(), JSON(), Set()/Get()."
+    },
+    {
+      "name": "Echo Error Handling",
+      "type": "Concept",
+      "description": "Handlers return error for centralized processing via HTTPErrorHandler. echo.NewHTTPError(code, msg) for HTTP-specific errors. Clean returns over panic-based recovery."
+    },
+    {
+      "name": "Echo Request Binding",
+      "type": "Concept",
+      "description": "Struct tag binding from query, param, header, json, xml, form sources. Binding order: path → query → body. Fluent binder for typed binding. 20+ data types supported."
+    },
+    {
+      "name": "Echo Middleware Architecture",
+      "type": "Concept",
+      "description": "25 built-in middleware with Skipper pattern for conditional execution. Pre-middleware runs before routing. All configs implement ToMiddleware(). Standard net/http middleware compatible."
+    },
+    {
+      "name": "net/http",
+      "type": "Technology",
+      "description": "Go's standard HTTP package. Echo's foundation providing full HTTP/2, standard middleware compatibility, goroutine-per-request, and native context.Context."
+    },
+    {
+      "name": "Echo v5",
+      "type": "Technology",
+      "description": "Major Echo release requiring Go 1.22+. Context interface→struct, Logger→slog, generic params (PathParam[T]()), Router interface, HTTPError.Message→string."
+    },
+    {
+      "name": "Echo Route Groups",
+      "type": "Concept",
+      "description": "Sub-routers with shared prefix and middleware inheritance. Nested groups supported. Essential for API versioning: e.Group('/api/v1', middleware)."
+    },
+    {
+      "name": "Echo HTTPErrorHandler",
+      "type": "Concept",
+      "description": "Centralized error handler for all returned errors. Custom implementation for structured JSON responses. v5: factory with exposeError parameter."
+    },
+    {
+      "name": "Echo Skipper Pattern",
+      "type": "Pattern",
+      "description": "func(c *echo.Context) bool function supported by all middleware for conditional execution. Allows fine-grained middleware control per request."
+    },
+    {
+      "name": "Echo Fluent Binder",
+      "type": "Concept",
+      "description": "Method-chaining interface for explicit typed binding: QueryParamsBinder, PathValuesBinder, FormFieldBinder. 20+ types, BindError()/BindErrors() for validation."
+    },
+    {
+      "name": "Echo Auto TLS",
+      "type": "Concept",
+      "description": "StartAutoTLS(address) provides zero-configuration HTTPS with Let's Encrypt automatic certificate installation and renewal."
+    },
+    {
+      "name": "Echo HTTP/2",
+      "type": "Concept",
+      "description": "Full HTTP/2 support via standard net/http. StartTLS for HTTPS/HTTP2, StartH2CServer for HTTP/2 Cleartext. Push support via standard library."
+    },
+    {
+      "name": "Echo Graceful Shutdown",
+      "type": "Concept",
+      "description": "Uses standard http.Server#Shutdown() with configurable context timeout. Requires Go 1.16+. v5 adds StartConfig with GracefulContext."
+    },
+    {
+      "name": "Echo Proxy Middleware",
+      "type": "Concept",
+      "description": "Reverse proxy with load balancing: RoundRobin and Random balancers. Retry mechanism with configurable filter. For microservice routing."
+    },
+    {
+      "name": "Echo Recover Middleware",
+      "type": "Concept",
+      "description": "Recovers from panics in handler chain. Captures 4KB stack trace by default. Returns PanicStackError. Must be explicitly added — Echo doesn't auto-recover."
+    },
+    {
+      "name": "CORS Middleware",
+      "type": "Concept",
+      "description": "Echo CORS: configurable origins, methods, headers, credentials. Security: avoid AllowCredentials=true with AllowOrigins='*'."
+    },
+    {
+      "name": "CSRF Middleware",
+      "type": "Concept",
+      "description": "Echo CSRF: Sec-Fetch-Site header validation, token length 32, default lookup 'header:X-CSRF-Token', trusted origins configuration."
+    },
+    {
+      "name": "Echo Secure Middleware",
+      "type": "Concept",
+      "description": "Security headers: X-XSS-Protection (1; mode=block), X-Content-Type-Options (nosniff), X-Frame-Options (SAMEORIGIN)."
+    },
+    {
+      "name": "Echo BasicAuth Middleware",
+      "type": "Concept",
+      "description": "HTTP basic authentication. Validator MUST use crypto/subtle.ConstantTimeCompare to prevent timing attacks."
+    },
+    {
+      "name": "Echo JWT Middleware",
+      "type": "Concept",
+      "description": "JWT authentication. External package echo-jwt in v5. Returns 401 for invalid tokens, 400 for missing tokens."
+    },
+    {
+      "name": "Echo KeyAuth Middleware",
+      "type": "Concept",
+      "description": "API key authentication via header, query, form, or cookie. Default lookup: 'header:Authorization:Bearer'. Constant-time comparison required."
+    },
+    {
+      "name": "Echo RateLimiter Middleware",
+      "type": "Concept",
+      "description": "Rate limiting with configurable store. NewRateLimiterMemoryStore(rate) with burst and expiration. IP-based identification by default."
+    },
+    {
+      "name": "Echo Logger Middleware",
+      "type": "Concept",
+      "description": "HTTP request/response logging with customizable format. v5 adds RequestLogger with enhanced customization."
+    },
+    {
+      "name": "Echo RequestID Middleware",
+      "type": "Concept",
+      "description": "Generates/reads X-Request-ID header. Sets request ID in response. Essential for distributed tracing correlation."
+    },
+    {
+      "name": "Echo Gzip Middleware",
+      "type": "Concept",
+      "description": "HTTP response compression using gzip. Configurable compression level and minimum length threshold."
+    },
+    {
+      "name": "Echo BodyLimit Middleware",
+      "type": "Concept",
+      "description": "Restricts request body size. Returns 413 if exceeded. Essential for preventing resource exhaustion."
+    },
+    {
+      "name": "Echo Session Middleware",
+      "type": "Concept",
+      "description": "Session management with configurable storage backends for Echo applications."
+    },
+    {
+      "name": "Echo ContextTimeout Middleware",
+      "type": "Concept",
+      "description": "Returns 503 when context deadline exceeded. Configurable timeout duration and error handler."
+    },
+    {
+      "name": "Echo Decompress Middleware",
+      "type": "Concept",
+      "description": "Decompresses gzip request bodies. 100MB default limit to prevent zip bomb attacks."
+    },
+    {
+      "name": "Echo Static Middleware",
+      "type": "Concept",
+      "description": "Serves static files from directory. Default index: index.html. File serving via c.File(), c.Attachment(), c.Inline()."
+    },
+    {
+      "name": "Echo Prometheus Middleware",
+      "type": "Concept",
+      "description": "Prometheus metrics middleware for Echo monitoring and observability."
+    },
+    {
+      "name": "Echo Jaeger Middleware",
+      "type": "Concept",
+      "description": "Jaeger distributed tracing middleware for Echo applications."
+    },
+    {
+      "name": "Echo Template Rendering",
+      "type": "Concept",
+      "description": "Custom template rendering via Renderer interface. Works with any Go template engine: html/template, pongo2, etc."
+    },
+    {
+      "name": "echo-jwt",
+      "type": "Technology",
+      "description": "External JWT middleware package for Echo, separated from core in v5."
+    },
+    {
+      "name": "echo-swagger",
+      "type": "Technology",
+      "description": "Swagger/OpenAPI documentation integration middleware for Echo."
+    },
+    {
+      "name": "echotest",
+      "type": "Technology",
+      "description": "v5 dedicated testing utilities package for Echo applications."
+    },
+    {
+      "name": "Echo Casbin Middleware",
+      "type": "Concept",
+      "description": "Policy-based authorization middleware using Casbin engine for Echo."
+    },
+    {
+      "name": "Echo Generic Params",
+      "type": "Concept",
+      "description": "v5 type-safe parameter extraction: PathParam[T](), QueryParam[T](), FormValue[T](). Supports bool, integers, floats, time, custom unmarshalers."
+    },
+    {
+      "name": "Echo ConcurrentRouter",
+      "type": "Concept",
+      "description": "v5 NewConcurrentRouter() for thread-safe routing. New Router interface with DefaultRouter implementation."
+    },
+    {
+      "name": "slog",
+      "type": "Technology",
+      "description": "Go 1.21+ standard structured logging package. Replaces Echo's custom Logger interface in v5."
+    },
+    {
+      "name": "Let's Encrypt",
+      "type": "Technology",
+      "description": "Free TLS certificate authority used by Echo's StartAutoTLS for automatic HTTPS."
+    },
+    {
+      "name": "Gin",
+      "type": "Technology",
+      "description": "Most popular Go web framework (79K+ stars). net/http-based with custom context and panic recovery. ~34K req/s."
+    },
+    {
+      "name": "Go Fiber",
+      "type": "Technology",
+      "description": "Express-inspired Go framework on fasthttp. ~36K req/s. Mutable context pitfall. 29 built-in middleware."
+    },
+    {
+      "name": "Chi",
+      "type": "Technology",
+      "description": "Lightweight Go router with 100% net/http compatibility. Minimal, composable. ~33K req/s."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Echo",
+      "target": "net/http",
+      "relation": "depends_on",
+      "description": "Echo is built on Go's standard net/http, providing full HTTP/2 and standard middleware compatibility."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Radix Tree Router",
+      "relation": "uses",
+      "description": "Echo uses a radix tree per HTTP method for O(log n) route matching with zero dynamic allocation."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Context",
+      "relation": "contains",
+      "description": "Echo Context provides request/response access, binding, and response methods."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Error Handling",
+      "relation": "contains",
+      "description": "Echo advocates centralized error handling via returned errors and HTTPErrorHandler."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Request Binding",
+      "relation": "contains",
+      "description": "Echo provides struct tag binding and fluent binder for type-safe request parsing."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Middleware Architecture",
+      "relation": "contains",
+      "description": "Echo includes 25 built-in middleware with Skipper pattern and standard compatibility."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Route Groups",
+      "relation": "contains",
+      "description": "Route groups provide sub-routers with prefix and middleware inheritance for API versioning."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo HTTP/2",
+      "relation": "contains",
+      "description": "Echo provides full HTTP/2 via net/http with StartTLS and StartH2CServer."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Auto TLS",
+      "relation": "contains",
+      "description": "StartAutoTLS provides zero-config HTTPS with Let's Encrypt certificates."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Graceful Shutdown",
+      "relation": "contains",
+      "description": "Graceful shutdown via standard http.Server#Shutdown() with context timeout."
+    },
+    {
+      "source": "Echo Auto TLS",
+      "target": "Let's Encrypt",
+      "relation": "uses",
+      "description": "Auto TLS uses Let's Encrypt for automatic certificate provisioning and renewal."
+    },
+    {
+      "source": "Echo v5",
+      "target": "Go Echo",
+      "relation": "extends",
+      "description": "v5 is a major release with Context struct, slog, generic params, Router interface."
+    },
+    {
+      "source": "Echo v5",
+      "target": "Echo Generic Params",
+      "relation": "contains",
+      "description": "v5 adds type-safe PathParam[T](), QueryParam[T](), FormValue[T]() functions."
+    },
+    {
+      "source": "Echo v5",
+      "target": "slog",
+      "relation": "uses",
+      "description": "v5 replaced custom Logger interface with Go standard log/slog."
+    },
+    {
+      "source": "Echo v5",
+      "target": "Echo ConcurrentRouter",
+      "relation": "contains",
+      "description": "v5 introduces NewConcurrentRouter() for thread-safe routing."
+    },
+    {
+      "source": "Echo v5",
+      "target": "echotest",
+      "relation": "contains",
+      "description": "v5 adds dedicated echotest package for testing Echo applications."
+    },
+    {
+      "source": "Echo Error Handling",
+      "target": "Echo HTTPErrorHandler",
+      "relation": "uses",
+      "description": "Returned errors flow to centralized HTTPErrorHandler for consistent processing."
+    },
+    {
+      "source": "Echo Request Binding",
+      "target": "Echo Fluent Binder",
+      "relation": "contains",
+      "description": "Fluent binder provides method-chaining for explicit typed binding from specific sources."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Skipper Pattern",
+      "relation": "uses",
+      "description": "All middleware support Skipper function for conditional execution."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "CORS Middleware",
+      "relation": "contains",
+      "description": "CORS handles cross-origin resource sharing with configurable origins and methods."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "CSRF Middleware",
+      "relation": "contains",
+      "description": "CSRF provides request forgery protection via token validation."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Secure Middleware",
+      "relation": "contains",
+      "description": "Secure sets security headers on all responses."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Recover Middleware",
+      "relation": "contains",
+      "description": "Recover catches panics — must be explicitly added first in chain."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo BasicAuth Middleware",
+      "relation": "contains",
+      "description": "BasicAuth provides HTTP basic authentication with timing attack protection."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo JWT Middleware",
+      "relation": "contains",
+      "description": "JWT provides token-based authentication (external package in v5)."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo KeyAuth Middleware",
+      "relation": "contains",
+      "description": "KeyAuth provides API key authentication via multiple sources."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo RateLimiter Middleware",
+      "relation": "contains",
+      "description": "RateLimiter provides request rate limiting with configurable store."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Logger Middleware",
+      "relation": "contains",
+      "description": "Logger provides HTTP request/response logging."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo RequestID Middleware",
+      "relation": "contains",
+      "description": "RequestID generates unique identifiers for distributed tracing."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Gzip Middleware",
+      "relation": "contains",
+      "description": "Gzip provides response compression."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo BodyLimit Middleware",
+      "relation": "contains",
+      "description": "BodyLimit restricts request body size."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Proxy Middleware",
+      "relation": "contains",
+      "description": "Proxy provides reverse proxy with round-robin and random load balancing."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Session Middleware",
+      "relation": "contains",
+      "description": "Session provides session management with pluggable backends."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Prometheus Middleware",
+      "relation": "contains",
+      "description": "Prometheus exports metrics for monitoring."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Jaeger Middleware",
+      "relation": "contains",
+      "description": "Jaeger provides distributed tracing."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo ContextTimeout Middleware",
+      "relation": "contains",
+      "description": "ContextTimeout returns 503 when request deadline exceeded."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Decompress Middleware",
+      "relation": "contains",
+      "description": "Decompress handles gzip request body decompression with zip bomb protection."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Static Middleware",
+      "relation": "contains",
+      "description": "Static serves files from filesystem directories."
+    },
+    {
+      "source": "Echo Middleware Architecture",
+      "target": "Echo Casbin Middleware",
+      "relation": "contains",
+      "description": "Casbin provides policy-based authorization."
+    },
+    {
+      "source": "echo-jwt",
+      "target": "Go Echo",
+      "relation": "extends",
+      "description": "echo-jwt provides JWT authentication as external package (separated from core in v5)."
+    },
+    {
+      "source": "echo-swagger",
+      "target": "Go Echo",
+      "relation": "extends",
+      "description": "echo-swagger provides Swagger/OpenAPI documentation integration."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Template Rendering",
+      "relation": "contains",
+      "description": "Template rendering via Renderer interface with any Go template engine."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Gin",
+      "relation": "extends",
+      "description": "Echo competes with Gin, offering cleaner error handling and better docs but smaller community."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "Echo uses net/http (standard) vs Fiber's fasthttp, trading ~5% throughput for full HTTP/2 and context safety."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Chi",
+      "relation": "extends",
+      "description": "Echo is a full framework vs Chi's minimal router, providing more built-in features."
+    },
+    {
+      "source": "Radix Tree Router",
+      "target": "sync.Pool",
+      "relation": "uses",
+      "description": "Router achieves zero dynamic allocation through sync.Pool memory reuse."
+    }
+  ]
+}

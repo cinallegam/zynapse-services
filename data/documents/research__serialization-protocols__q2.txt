@@ -1,0 +1,128 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Serialization & Protocols
+SUB-QUESTION: Q2 - What are the key network and communication protocols (HTTP/2, HTTP/3/QUIC, WebSocket, MQTT, AMQP, NATS) and how do they compare?
+PROCESSED: 2026-03-04
+============================================================
+
+## Overview
+
+Modern network protocols serve different communication patterns: request-response (HTTP), bidirectional streaming (WebSocket, gRPC), publish-subscribe (MQTT, NATS, AMQP), and server push (SSE). The choice depends on latency requirements, directionality, device constraints, and scale.
+
+## HTTP Evolution
+
+### HTTP/1.1
+- **Transport**: TCP, one request per connection (or pipelining with head-of-line blocking)
+- **Features**: Text-based headers, keep-alive connections, chunked transfer encoding
+- **Limitations**: Head-of-line blocking, no multiplexing, verbose headers
+- **Status**: Still dominant baseline for web traffic
+
+### HTTP/2
+- **Transport**: TCP with binary framing layer
+- **Key Features**: Multiplexing (multiple streams over single TCP connection), header compression (HPACK), server push, stream prioritization, binary framing
+- **Performance**: Eliminates head-of-line blocking at HTTP level (still present at TCP level), reduces latency through multiplexing
+- **Use Cases**: Modern web applications, gRPC transport layer, API communication
+- **Adoption**: Widely supported in all modern browsers and servers
+
+### HTTP/3 (QUIC)
+- **Transport**: UDP-based QUIC protocol (eliminates TCP head-of-line blocking entirely)
+- **Key Features**: 0-RTT connection establishment, independent stream multiplexing (no head-of-line blocking), connection migration (survives network changes), built-in TLS 1.3
+- **Performance**: Significantly faster connection establishment, better performance on lossy networks, reduced latency
+- **Adoption**: As of 2024, most web browsers support HTTP/3; 29% of websites use it
+- **Use Cases**: Mobile applications (connection migration), high-latency networks, CDN delivery
+
+## Real-Time Communication Protocols
+
+### WebSocket
+- **Transport**: Persistent, full-duplex TCP connection (upgraded from HTTP)
+- **Direction**: Bidirectional
+- **Features**: Low overhead after handshake, supports text and binary frames, works in browsers natively
+- **Performance**: Very low latency for bidirectional messaging once connection established
+- **Use Cases**: Chat applications, live updates, collaborative editing, gaming, financial trading dashboards
+- **Limitations**: No built-in reconnection (application-level), no message ordering guarantees, stateful connections complicate load balancing
+
+### Server-Sent Events (SSE)
+- **Transport**: HTTP with `text/event-stream` MIME type
+- **Direction**: Unidirectional (server → client only)
+- **Features**: Native browser support, built-in reconnection with `Last-Event-ID`, automatic retry
+- **Performance**: Lightweight, leverages existing HTTP infrastructure
+- **Use Cases**: Live news feeds, real-time dashboards, notifications, stock tickers
+- **Limitations**: Unidirectional only, text-based (no binary), limited to ~6 connections per domain in HTTP/1.1
+
+### WebTransport
+- **Transport**: HTTP/3 with QUIC
+- **Direction**: Bidirectional with multiplexing
+- **Features**: Multiple independent streams, unreliable datagrams, lower handshake overhead than WebSocket
+- **Status**: Experimental as of 2025, limited browser/server support
+- **Use Cases**: Future-facing high-performance web applications, gaming, live media
+- **Advantages**: No head-of-line blocking (unlike WebSocket over TCP), multiplexed streams
+
+## Messaging Protocols
+
+### MQTT (Message Queuing Telemetry Transport)
+- **Transport**: TCP (also MQTT over WebSocket for browser support, emerging MQTT over QUIC)
+- **Direction**: Bidirectional (publish-subscribe model)
+- **Features**: Three QoS levels (0: at-most-once, 1: at-least-once, 2: exactly-once), retained messages, last will and testament, topic-based routing, small header (2 bytes minimum)
+- **Performance**: Extremely lightweight — 25-30% better battery life than HTTP for IoT devices. Can handle 10M+ concurrent clients (EMQX). Sub-millisecond latency.
+- **Use Cases**: IoT sensors, telemetry, mobile apps with intermittent connectivity, smart home, industrial automation
+- **Versions**: MQTT 3.1.1 (widely deployed), MQTT 5.0 (2019, adds shared subscriptions, topic aliases, flow control)
+- **Brokers**: EMQX, Mosquitto, HiveMQ, NanoMQ, VerneMQ
+- **Emerging**: MQTT over QUIC (EMQX, NanoMQ pioneers) for next-gen IoT
+
+### AMQP (Advanced Message Queuing Protocol)
+- **Transport**: TCP
+- **Direction**: Bidirectional (exchange-based routing)
+- **Features**: Exchanges (direct, topic, fanout, headers), queues, bindings, message acknowledgments, transactions, message TTL, dead-letter queues
+- **Performance**: Higher overhead than MQTT but provides stronger guarantees. Excellent for complex routing patterns.
+- **Use Cases**: Enterprise messaging, financial systems, order processing, complex workflow orchestration
+- **Implementations**: RabbitMQ (most popular), Apache Qpid, Azure Service Bus
+- **Strengths**: Sophisticated routing, transactions, reliable delivery, enterprise-grade security
+
+### NATS
+- **Transport**: TCP (custom protocol)
+- **Direction**: Bidirectional (pub/sub, request-reply, queue groups)
+- **Features**: At-most-once core delivery (fire-and-forget), JetStream for persistence (at-least-once, exactly-once), 48 client libraries, full mesh clustering, multi-tenancy via accounts, subject-based authorization
+- **Performance**: Sub-millisecond latency, extremely high throughput, lightweight (single Go binary ~20MB)
+- **Use Cases**: Cloud-native microservices, edge computing, Kubernetes-native messaging, command and control, IoT data collection
+- **Comparison to others**:
+  - vs Kafka: NATS lighter, lower latency; Kafka better for log-based event streaming
+  - vs RabbitMQ: NATS simpler, faster; RabbitMQ more flexible routing
+  - vs gRPC: NATS is messaging (1:N), gRPC is RPC (1:1); complementary
+  - vs Redis Pub/Sub: NATS has clustering, persistence (JetStream), security built-in
+
+## Protocol Comparison Matrix
+
+| Protocol | Transport | Direction | Latency | Browser | Use Case |
+|----------|-----------|-----------|---------|---------|----------|
+| HTTP/1.1 | TCP | Request-response | Medium | Yes | General web |
+| HTTP/2 | TCP | Multiplexed | Low | Yes | APIs, gRPC |
+| HTTP/3 | QUIC/UDP | Multiplexed | Very low | Yes | Mobile, CDN |
+| WebSocket | TCP | Bidirectional | Very low | Yes | Real-time web |
+| SSE | HTTP | Server→Client | Low | Yes | Notifications |
+| WebTransport | QUIC | Bidirectional | Very low | Limited | Future web |
+| MQTT | TCP | Pub/Sub | Very low | Via WS | IoT, telemetry |
+| AMQP | TCP | Exchange-based | Low | No | Enterprise |
+| NATS | TCP | Pub/Sub + RPC | Sub-ms | No | Cloud-native |
+
+## Selection Guide
+
+| Scenario | Recommended Protocol |
+|----------|---------------------|
+| Browser real-time bidirectional | WebSocket |
+| Server push / notifications | SSE |
+| IoT sensors / constrained devices | MQTT |
+| Enterprise message routing | AMQP (RabbitMQ) |
+| Cloud-native microservices messaging | NATS |
+| High-performance APIs | HTTP/2 (gRPC) |
+| Mobile-first applications | HTTP/3 (QUIC) |
+| Future web real-time | WebTransport |
+| Event streaming / log | Kafka (not covered here) |
+
+REFERENCES:
+- WebSocket Alternatives (Ably): https://ably.com/topic/websocket-alternatives
+- Beyond HTTP: Modern Protocols: https://bastakiss.com/blog/web-17/beyond-http-exploring-modern-protocols-for-real-time-communication-572
+- NATS Comparison: https://docs.nats.io/nats-concepts/overview/compare-nats
+- MQTT vs WebSocket vs HTTP/2 for IoT: https://systembash.com/mqtt-vs-websockets-vs-http2-the-best-iot-messaging-protocol/
+- MQTT vs HTTP for IoT: https://www.iotforall.com/mqtt-vs-http-for-iot-detailed-protocol-comparison
+- SSE vs WebSocket vs MQTT vs AMQP vs gRPC: https://www.aklivity.io/post/sse-vs-websocket-vs-mqtt-vs-amqp-vs-grpc
+- Comparing WebSocket Alternatives (PubNub): https://www.pubnub.com/blog/websockets-alternatives-for-realtime-communication/

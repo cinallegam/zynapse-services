@@ -1,0 +1,375 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: High-performance HTTP APIs in Golang
+SUB-QUESTION: How does Go's goroutine scheduler work and how does it affect HTTP API performance?
+PROCESSED: 2026-03-05
+============================================================
+
+# Go's Goroutine Scheduler and HTTP API Performance
+
+## 1. The GMP Model (Goroutines, Machine Threads, Processors)
+
+Go implements an M:N scheduler that multiplexes M goroutines onto N OS threads, running on
+at most GOMAXPROCS logical processors. The scheduler is built on three core abstractions
+known as the GMP model.
+
+### G - Goroutine
+A goroutine is a lightweight, user-space unit of execution managed entirely by the Go
+runtime scheduler. Each goroutine starts with a tiny stack of approximately 2 KB (compared
+to 1-8 MB for OS threads), which can grow and shrink dynamically as needed. Goroutines
+carry their own stack pointer, program counter, and a pointer to the g structure containing
+scheduling metadata. Creation cost is roughly 1-20 microseconds, compared to 20-50
+microseconds for OS threads. This extreme cheapness is what enables the goroutine-per-
+connection model that Go HTTP servers rely on.
+
+### M - Machine (OS Thread)
+An M represents an actual OS thread. The Go runtime creates Ms as needed to execute
+goroutines. When an M becomes blocked on a synchronous system call, the runtime detaches
+it from its associated P and assigns a new (or idle) M to that P so that other goroutines
+can continue executing. The number of Ms is not bounded by GOMAXPROCS; the runtime creates
+additional Ms when blocking system calls require it, up to a default limit of 10,000 threads.
+
+### P - Processor (Logical Processor)
+A P is a logical processor -- a heap-allocated runtime structure that represents the right
+to execute Go code. Each P owns a Local Run Queue (LRQ) of goroutines awaiting execution,
+with a maximum capacity of 256 goroutines. P also owns per-P caches (mcache for memory
+allocation), timers, and other scheduling state. The number of Ps equals GOMAXPROCS
+(default: number of CPU cores since Go 1.5). A goroutine runs only when it is assigned
+to a P that is bound to an M.
+
+### How They Interact
+- When a goroutine is created with the `go` keyword, it is placed on the creating P's LRQ.
+- The P assigns goroutines from its LRQ to its bound M for execution.
+- If the LRQ is full (256 goroutines), half the goroutines are moved to the Global Run
+  Queue (GRQ), which acts as overflow storage.
+- When a goroutine blocks on a system call, the M detaches from the P. Another M picks up
+  the P to continue executing queued goroutines.
+- When a goroutine performs network I/O, it does NOT block the M. Instead, the goroutine
+  is parked by the netpoller and the M continues running other goroutines from the P's queue.
+
+## 2. GOMAXPROCS Configuration and Tuning
+
+GOMAXPROCS sets the maximum number of Ps (logical processors) that can execute user-level
+Go code simultaneously. It is the primary knob controlling parallelism in the scheduler.
+
+### Default Behavior
+- Since Go 1.5, GOMAXPROCS defaults to runtime.NumCPU() (the number of available CPU cores).
+- This means Go programs automatically scale across all available cores.
+
+### The Container Problem (Critical for Production HTTP APIs)
+In containerized environments (Docker, Kubernetes), runtime.NumCPU() reports the HOST
+machine's CPU count, not the container's CPU limit. For example, on a 32-vCPU host with
+a container limited to 2 CPUs, GOMAXPROCS defaults to 32.
+
+The consequence is severe: the Go runtime creates far more OS threads than the container
+can effectively use. The Linux kernel enforces CPU limits using CFS (Completely Fair
+Scheduler) with a default 100ms throttling period. When threads consume the container's
+CPU budget within a period, ALL threads are paused until the next period, causing severe
+tail latency spikes. This means a p99 latency spike of up to 100ms from throttling alone.
+
+### Go 1.25: Container-Aware GOMAXPROCS (February 2026)
+Go 1.25 introduces automatic container-aware GOMAXPROCS defaults:
+- If running inside a container with a CPU limit and GOMAXPROCS is not explicitly set,
+  GOMAXPROCS defaults to min(CPU_limit, total_cores).
+- Fractional CPU limits are rounded UP (e.g., 2.5 CPUs -> GOMAXPROCS=3) to enable full
+  CPU limit utilization.
+- The runtime periodically checks for dynamic CPU limit changes (e.g., from Kubernetes
+  VPA) and adjusts GOMAXPROCS automatically.
+- Container detection uses Linux cgroups v2.
+- No code changes required -- updating go.mod to `go 1.25` enables this automatically.
+
+### Pre-1.25 Workarounds
+- The go.uber.org/automaxprocs library reads container CPU quotas from cgroups and sets
+  GOMAXPROCS accordingly at program startup.
+- Manual tuning via GOMAXPROCS environment variable or runtime.GOMAXPROCS() function call.
+
+### Important Distinction: GOMAXPROCS vs CPU Limit
+- GOMAXPROCS controls parallelism: the maximum goroutines running simultaneously.
+- CPU limit controls throughput: the maximum CPU time per scheduling period.
+- A CPU limit of 8 means 800ms of CPU time per 100ms wall time, which could be filled
+  by 16 threads running 50ms each. They are complementary, not equivalent.
+
+### Tuning Guidelines for HTTP Servers
+- For CPU-bound workloads: GOMAXPROCS should match available CPU cores/quota.
+- For I/O-bound HTTP servers: The default is usually optimal since goroutines blocked on
+  I/O don't consume P slots.
+- Over-provisioning GOMAXPROCS in containers causes throttling and tail latency.
+- Under-provisioning wastes available CPU capacity and reduces throughput.
+
+## 3. Work-Stealing Algorithm
+
+Go has used a work-stealing scheduler since Go 1.1 (contributed by Dmitry Vyukov). The
+algorithm ensures balanced goroutine distribution across all processors, which is critical
+for HTTP servers handling many concurrent requests evenly.
+
+### Run Queues
+- **Local Run Queue (LRQ):** Each P has its own LRQ implemented as a lock-free ring buffer,
+  with capacity of 256 goroutines. New goroutines are placed in the creating P's LRQ first.
+  The lock-free design enables efficient single-producer, multi-consumer access.
+- **Global Run Queue (GRQ):** A shared queue protected by a mutex. When a P's LRQ is full,
+  half of the goroutines are moved to the GRQ.
+
+### Scheduling Search Order
+When a P finishes executing a goroutine and needs more work, it searches in this priority:
+1. Check the Global Run Queue -- but only every 1 out of 61 scheduling ticks (to prevent
+   GRQ starvation while keeping the common fast path through the lock-free local queue).
+2. Check the P's own local run queue.
+3. Try to steal work from other Ps -- select a random victim P and steal half of its
+   runnable goroutines.
+4. Check the Global Run Queue again.
+5. Poll the network poller (netpoller) for ready goroutines.
+
+### Stealing Mechanics
+- When stealing, a P takes exactly half of the victim P's local run queue, not all of it,
+  maintaining balance.
+- The victim P is chosen at random to avoid hot-spotting and pathological patterns.
+- The randomized selection prevents convoys where multiple idle Ps all steal from the same
+  busy P.
+
+### Spinning Threads
+- The scheduler keeps a small number of "spinning" Ms (threads) actively looking for work.
+- This reduces latency for newly runnable goroutines at the cost of some CPU usage.
+- At most GOMAXPROCS spinning threads exist at any time.
+
+### Impact on HTTP Server Performance
+Work stealing ensures that incoming HTTP requests are distributed evenly across CPU cores.
+Without it, a P that accepts many connections could become overloaded while other Ps sit
+idle. The 1/61 GRQ check ratio is tuned to balance fast local access against global fairness.
+
+## 4. Cooperative vs. Preemptive Scheduling
+
+### Cooperative Preemption (Before Go 1.14)
+Prior to Go 1.14, Go used purely cooperative scheduling. Goroutines could only be
+preempted at specific safe points:
+- Function calls (compiler inserts preemption check at function prologues)
+- Channel operations
+- System calls
+- Garbage collection safe points
+- Synchronization primitives (mutex, atomic operations)
+
+**Problem**: A goroutine in a tight computational loop with no function calls (e.g.,
+`for { i++ }`) could monopolize its P indefinitely, starving other goroutines. The runtime's
+sysmon thread would detect goroutines running for more than 10ms and set a preemption flag,
+but the goroutine would only yield when it hit a function prologue that checked the flag.
+This was a critical problem for latency-sensitive HTTP servers where one compute-heavy
+handler could delay all other requests queued on the same P.
+
+### Asynchronous Preemption (Go 1.14+)
+Go 1.14 introduced non-cooperative (asynchronous) preemption using OS signals:
+
+**Mechanism**:
+1. The sysmon background thread detects any goroutine running for more than 10ms.
+2. sysmon sends a SIGURG signal to the OS thread (M) executing that long-running goroutine.
+3. The signal handler interrupts execution at the next safe point (which the compiler
+   ensures are frequent enough) and forces a scheduling yield.
+4. The goroutine's register state is saved and it is placed back on the run queue.
+
+**Why SIGURG**: This signal was chosen because it is rarely used by applications, is benign
+if unhandled, and does not interfere with debuggers or other signal-based tools.
+
+**Impact on HTTP API Performance**:
+- Eliminates the "infinite loop starvation" problem. No single request handler can block
+  the scheduler.
+- Tail latency is significantly improved because long-running computations cannot block
+  other requests.
+- GC stop-the-world pauses benefit as well, since all goroutines can be stopped promptly
+  without waiting for voluntary preemption points.
+- The 10ms detection granularity means very short bursts of compute are not interrupted,
+  avoiding unnecessary context switch overhead.
+- Go 1.24 (February 2025) further refined this mechanism with additional optimizations
+  to reduce latency from preemption.
+
+## 5. The Integrated Network Poller (netpoller)
+
+The netpoller is the bridge between Go's user-space scheduler and the operating system's
+I/O event notification mechanisms. It is the key subsystem that makes Go HTTP servers
+capable of handling tens of thousands of concurrent connections efficiently.
+
+### Architecture
+- The netpoller uses platform-specific polling mechanisms:
+  - Linux: epoll (runtime/netpoll_epoll.go)
+  - macOS/BSD: kqueue (runtime/netpoll_kqueue.go)
+  - Windows: IOCP / IoCompletionPort (runtime/netpoll_windows.go)
+- All network file descriptors in Go are set to non-blocking mode via syscall.SetNonblock.
+- The netpoller runs as a dedicated background component within the runtime.
+
+### How It Works for HTTP Servers (Step by Step)
+1. **Connection Accept:** When net.Listen or net.Accept creates a socket, the file
+   descriptor is set to non-blocking mode and registered with the netpoller. Internally,
+   net.Listen calls net.ListenTCP, which constructs a netFD struct wrapping the socket.
+2. **Read/Write Attempt:** When a goroutine calls conn.Read() or conn.Write(), the runtime
+   attempts the I/O operation immediately (non-blocking).
+3. **Would-Block Handling:** If the operation returns EAGAIN/EWOULDBLOCK (data not ready),
+   the goroutine is "parked" -- removed from the P's run queue and associated with the file
+   descriptor in the netpoller's internal pollDesc data structure.
+4. **Thread Reuse:** The M and P are now free to run other goroutines. No OS thread is
+   wasted waiting for I/O.
+5. **Event Notification:** The netpoller calls epoll_wait (Linux) or kevent (macOS) to
+   wait for ready file descriptors. When the OS signals that an FD is ready, the netpoller
+   looks up the parked goroutine associated with that FD.
+6. **Goroutine Resumption:** The first ready goroutine from the netpoller is handed
+   directly to the scheduler for immediate execution. Any remaining ready goroutines are
+   placed on the global run queue.
+7. **I/O Completion:** The resumed goroutine retries the I/O operation, which now succeeds.
+
+### Integration Points with the Scheduler
+- The scheduler checks the netpoller when looking for work (step 5 in the work-stealing
+  priority list above).
+- The sysmon background thread also periodically calls netpoll to ensure timely wakeup
+  of network-blocked goroutines, even if all Ps are busy executing compute-heavy work.
+- During GC STW phases, the netpoller is also consulted.
+- Goroutines unblocked by the netpoller re-enter the scheduling system like any other
+  runnable goroutine and participate in the normal work-stealing distribution.
+
+### Key Design Advantage: Synchronous API, Async Execution
+Developers write straightforward blocking-style code (conn.Read, conn.Write, http.Get)
+while the runtime handles all async I/O multiplexing transparently. This is a major
+productivity and correctness advantage over explicit async/await or callback models used
+in other languages. The code reads sequentially, but executes asynchronously under the hood.
+
+### Performance Characteristics
+- A server can have 100,000+ goroutines waiting for network I/O with only a handful of
+  OS threads actively running.
+- Parked goroutines consume minimal resources: roughly the goroutine struct and its stack
+  (~2-8 KB), with no OS thread or CPU consumption.
+- At 100K connections, stack memory alone is ~200MB-800MB, plus connection buffers.
+- Context switching between goroutines is much cheaper than OS thread switches (no kernel
+  mode transition, no TLB flush) -- roughly 200ns vs 1000ns.
+
+## 6. Scheduling Latency and Tail Latency in HTTP APIs
+
+### What Is Scheduling Latency
+Scheduling latency is the time a runnable goroutine waits in a run queue before being
+assigned to an M for execution. The Go runtime exposes this via the
+`/sched/latencies:seconds` runtime metric.
+
+### Impact on HTTP API Tail Latency
+CockroachDB's production analysis revealed critical insights:
+- There is approximately a 22x amplification factor between scheduling p99 latency and
+  foreground HTTP request p99 latency. This occurs because HTTP requests typically span
+  multiple goroutine transitions (accept, read, handler, write, response), and each
+  transition incurs scheduling latency.
+- When requests involve N goroutine scheduling events, the effective p99 of the request
+  is influenced by much higher percentiles (p99.9+) of individual scheduling latency.
+- CockroachDB found that a scheduling p99 latency of ~1ms works acceptably for standard
+  workloads.
+
+### Contributing Factors to High Scheduling Latency
+- **GC Assist:** Under memory-intensive workloads at high QPS, GC assist can cause severe
+  tail latency.
+- **Goroutine Explosion:** Too many runnable goroutines competing for limited Ps increases
+  queue depth and scheduling wait time.
+- **Lock Contention:** Goroutines blocked on mutexes that become runnable simultaneously
+  can cause scheduling storms.
+- **GOMAXPROCS Misconfiguration:** Too many Ps in a container causes throttling; too few
+  limits parallelism.
+
+### Mitigation Strategies
+- Use worker pools (ants, gammazero/workerpool) to bound goroutine count.
+- Implement rate limiting and backpressure to prevent goroutine explosion.
+- Tune GOMAXPROCS correctly for containerized environments.
+- Monitor scheduling latency via runtime/metrics or runtime/trace.
+- Consider using GOMEMLIMIT (Go 1.19+) to control GC behavior and reduce GC-induced
+  scheduling latency.
+
+## 7. How net/http Uses the Scheduler
+
+### The Goroutine-Per-Connection Model
+Go's standard net/http server spawns a new goroutine for every accepted TCP connection:
+
+```go
+// Simplified from net/http server.go
+func (srv *Server) Serve(l net.Listener) error {
+    for {
+        rw, err := l.Accept()
+        c := srv.newConn(rw)
+        go c.serve(connCtx)  // New goroutine per connection
+    }
+}
+```
+
+Within each connection goroutine, the server reads HTTP requests in a loop (supporting
+HTTP/1.1 keep-alive), and the user's handler executes within the same goroutine.
+
+### Scalability Profile
+- 10,000 concurrent connections = ~20-80 MB of stack memory (vs 10-80 GB for OS threads)
+- Go HTTP servers can typically handle 50,000-100,000+ concurrent connections on modern
+  hardware
+- With optimized frameworks (e.g., fasthttp), throughput can exceed 100,000 req/s per core
+- The primary bottleneck at scale shifts from scheduling to memory allocation, GC pauses,
+  and network buffer management
+
+## 8. Context Switching Costs: Goroutines vs OS Threads
+
+| Metric                    | OS Thread      | Goroutine       | Ratio  |
+|---------------------------|----------------|-----------------|--------|
+| Context switch latency    | ~1,000 ns      | ~200 ns         | 5x     |
+| Creation time             | 20-50 us       | 1-20 us         | 5-10x  |
+| Initial stack size        | 1-8 MB         | 2-8 KB          | 500x   |
+| Kernel involvement        | Yes (syscall)  | No (user-space) | N/A    |
+
+Why goroutine switching is cheaper:
+- User-space only: The Go scheduler swaps the goroutine's stack pointer and g pointer,
+  saving roughly 3-5 registers.
+- No kernel transition: OS thread switches require system call, kernel mode entry/exit.
+- No TLB flush: Goroutines on the same M share address space.
+- Minimal register state: Goroutines save/restore only callee-saved registers.
+
+## Key Relationships and Takeaways
+
+1. **GMP + Netpoller = Efficient Connection Handling**: The combination of M:N scheduling
+   and integrated network polling allows Go HTTP servers to handle tens of thousands of
+   concurrent connections with minimal memory and CPU overhead.
+
+2. **Scheduling Latency Is the Hidden Bottleneck**: In production HTTP APIs, goroutine
+   scheduling latency (not just handler execution time) is a primary driver of p99 tail
+   latency, with a ~22x amplification factor.
+
+3. **GOMAXPROCS Misconfiguration in Containers**: One of the most common production
+   performance issues. Go 1.25 resolves this automatically; for older versions, use
+   automaxprocs.
+
+4. **Asynchronous Preemption (Go 1.14+)**: Eliminates the class of bugs where tight loops
+   starve other goroutines or block GC, improving scheduling fairness and GC latency.
+
+5. **Work Stealing Ensures Even Distribution**: The 1/61 GRQ check ratio and random victim
+   selection balance fast local access against global fairness across CPU cores.
+
+6. **The goroutine-per-connection model scales excellently for I/O-bound HTTP APIs** but
+   requires worker pools or concurrency limiting for CPU-bound handlers or extremely high
+   goroutine counts.
+
+## References
+
+- Go Official Blog, "Container-aware GOMAXPROCS" (2026)
+  https://go.dev/blog/container-aware-gomaxprocs
+- Go Performance Guide, "How Go Handles Networking - Networking Internals"
+  https://goperf.dev/02-networking/networking-internals/
+- Ardan Labs, "Scheduling In Go: Part II - Go Scheduler" (2018)
+  https://www.ardanlabs.com/blog/2018/08/scheduling-in-go-part2.html
+- Morsing's Blog, "The Go Netpoller"
+  https://morsmachine.dk/netpoller
+- ByteSizeGo, "The Go Scheduler: How I Learned to Love Concurrency in 2025"
+  https://www.bytesizego.com/blog/go-scheduler-deep-dive-2025
+- rakyll.org, "Go's work-stealing scheduler"
+  https://rakyll.org/scheduler/
+- Medium (A Journey With Go), "Go: Work-Stealing in Go Scheduler"
+  https://medium.com/a-journey-with-go/go-work-stealing-in-go-scheduler-d439231be64d
+- hidetatz, "Preemption in Go"
+  https://hidetatz.github.io/goroutine_preemption/
+- DZone, "Go Runtime Preempts Goroutines for Efficient Concurrency"
+  https://dzone.com/articles/go-runtime-goroutine-preemption
+- DZone, "Understanding epoll, kqueue, and netpoll in Go"
+  https://dzone.com/articles/go-servers-understanding-epoll-kqueue-netpoll
+- Go Runtime Source: runtime/netpoll.go
+  https://go.dev/src/runtime/netpoll.go
+- Go Runtime Source: runtime/preempt.go
+  https://go.dev/src/runtime/preempt.go
+- Metoro, "Optimizing Go Performance with GOMAXPROCS"
+  https://metoro.io/blog/go-production-performance-gotcha-gomaxprocs
+- VictoriaMetrics, "Container CPU Requests & Limits Explained with GOMAXPROCS Tuning"
+  https://victoriametrics.com/blog/kubernetes-cpu-go-gomaxprocs/
+- Medium, "GOMAXPROCS vs Containers: What Changed in Go 1.25?"
+  https://medium.com/@moksh.9/gomaxprocs-vs-containers-what-changed-in-go-1-25-a14b4dd69c68
+- Volito, "How Go's Standard Net Package Handles Thousands of Connections"
+  https://volito.digital/how-gos-standard-net-package-handles-thousands-of-connections-under-high-load-using-non-blocking-i-o-via-epoll-on-linux-or-kqueue-on-bsd-macos/

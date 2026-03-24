@@ -1,0 +1,310 @@
+{
+  "source": "research__observability-reliability__q4.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Chaos Engineering",
+      "type": "Method",
+      "description": "A disciplined approach to identifying potential failures before they become outages by experimenting on systems. Originated at Netflix with Chaos Monkey in 2011. Core principles include hypothesizing around steady-state behavior, varying real-world events, running experiments in production, automating for continuous execution, and minimizing blast radius."
+    },
+    {
+      "name": "Netflix",
+      "type": "Organization",
+      "description": "Technology company that originated Chaos Engineering with Chaos Monkey in 2011, pioneering the practice of intentionally injecting failures to improve system resilience."
+    },
+    {
+      "name": "Chaos Monkey",
+      "type": "Technology",
+      "description": "Netflix's original chaos engineering tool created in 2011 that randomly terminates instances in production to ensure services can tolerate instance failures."
+    },
+    {
+      "name": "Gremlin",
+      "type": "Technology",
+      "description": "Commercial enterprise chaos engineering platform offering managed experiments with granular blast radius control, reliability management dashboards, SLO-based gating that auto-halts if SLIs degrade, pre-built failure templates, RBAC, audit logging, and continuous resilience validation (expanding 2025)."
+    },
+    {
+      "name": "LitmusChaos",
+      "type": "Technology",
+      "description": "Open-source CNCF Incubating Kubernetes-native chaos engineering platform. Features ChaosHub for pre-built experiment libraries, declarative chaos experiments via CRDs, Litmus probes for steady-state hypothesis verification, and GitOps-friendly experiment management. Supports pod, node, network, and DNS chaos."
+    },
+    {
+      "name": "Chaos Mesh",
+      "type": "Technology",
+      "description": "Open-source CNCF Incubating Kubernetes-native chaos engineering platform. Provides a web UI (Chaos Dashboard) for experiment management, supports time chaos, I/O chaos, kernel chaos, and offers fine-grained scheduling and workflow orchestration."
+    },
+    {
+      "name": "AWS Fault Injection Service",
+      "type": "Technology",
+      "description": "Managed chaos engineering service for AWS resources. Provides pre-built scenarios for EC2, ECS, EKS, and RDS with CloudWatch integration for automated stop conditions and safe experiment execution with rollback capabilities."
+    },
+    {
+      "name": "Infrastructure Chaos",
+      "type": "Pattern",
+      "description": "Chaos experiment type targeting infrastructure components — killing nodes, filling disks, exhausting CPU/memory to validate system resilience at the hardware and resource level."
+    },
+    {
+      "name": "Network Chaos",
+      "type": "Pattern",
+      "description": "Chaos experiment type targeting network conditions — latency injection, packet loss, DNS failure, and network partitioning to validate system behavior under degraded networking."
+    },
+    {
+      "name": "Application Chaos",
+      "type": "Pattern",
+      "description": "Chaos experiment type targeting application-level failures — exception injection, dependency failure, and configuration corruption to validate application resilience."
+    },
+    {
+      "name": "State Chaos",
+      "type": "Pattern",
+      "description": "Chaos experiment type targeting data and state integrity — corrupt data, clock skew, and certificate expiry to validate system behavior under state-related failures."
+    },
+    {
+      "name": "Chaos Engineering Maturity Model",
+      "type": "Pattern",
+      "description": "Four-level progression for chaos engineering adoption: 1) Ad-hoc (manual game days, occasional testing), 2) Repeatable (scripted experiments, regular schedule), 3) Automated (CI/CD integrated, continuous chaos), 4) Advanced (production chaos, automated rollback, SLO-gated)."
+    },
+    {
+      "name": "Blast Radius",
+      "type": "Concept",
+      "description": "The scope of impact of a chaos experiment. A key chaos engineering principle is to minimize blast radius — start small and expand gradually to limit potential damage."
+    },
+    {
+      "name": "Incident Management",
+      "type": "Method",
+      "description": "Structured process for handling service disruptions through a defined lifecycle: Detection, Triage, Mobilization, Investigation, Mitigation, Resolution, and Post-mortem. Modern (2026) approaches emphasize Slack-native platforms that eliminate coordination overhead."
+    },
+    {
+      "name": "Incident Lifecycle",
+      "type": "Pattern",
+      "description": "Seven-phase process for managing incidents: 1) Detection (alerting, monitoring, user reports), 2) Triage (severity assessment), 3) Mobilization (page on-call, assemble responders), 4) Investigation (diagnose root cause), 5) Mitigation (rollback, failover, hotfix), 6) Resolution (permanent fix), 7) Post-mortem (blameless review, action items)."
+    },
+    {
+      "name": "Severity Levels",
+      "type": "Pattern",
+      "description": "Common framework for classifying incident severity: SEV1/P1 (complete service outage, all users affected), SEV2/P2 (major degradation, significant user impact), SEV3/P3 (minor degradation, limited impact), SEV4/P4 (cosmetic issue, no user impact)."
+    },
+    {
+      "name": "Incident Commander",
+      "type": "Concept",
+      "description": "Key incident response role (IC) that owns coordination and communication during an incident. Part of the incident role structure alongside Technical Lead, Communications Lead, and Scribe."
+    },
+    {
+      "name": "Blameless Post-mortem",
+      "type": "Method",
+      "description": "Post-incident review process focused on learning without assigning blame. The final phase of the incident lifecycle, producing action items to prevent recurrence. Modern AI tools can auto-draft post-mortems to 80% completion."
+    },
+    {
+      "name": "incident.io",
+      "type": "Technology",
+      "description": "Slack-native incident management platform priced at $15-19/user/month (Pro plan). Part of the modern incident management toolchain emphasizing auto-created channels, automated timelines, and AI-drafted post-mortems."
+    },
+    {
+      "name": "PagerDuty",
+      "type": "Technology",
+      "description": "Established incident management and on-call platform, typically $34K-40K/year for 50 users. Provides alerting, escalation, and incident coordination capabilities."
+    },
+    {
+      "name": "Opsgenie",
+      "type": "Technology",
+      "description": "Atlassian's incident management platform with end-of-support scheduled for April 2027. Provides alerting and on-call management capabilities."
+    },
+    {
+      "name": "FireHydrant",
+      "type": "Technology",
+      "description": "Incident management platform focused on incident response and retrospectives, providing structured processes for handling and learning from incidents."
+    },
+    {
+      "name": "Rootly",
+      "type": "Technology",
+      "description": "Slack-native incident management platform that integrates incident response workflows directly into team communication channels."
+    },
+    {
+      "name": "On-Call Management",
+      "type": "Method",
+      "description": "Practice of managing engineer availability for incident response. Includes rotation schedules (weekly, bi-weekly), escalation policies (L1-L2-L3), alert routing based on service ownership, burnout tracking, and shift override capabilities."
+    },
+    {
+      "name": "Alert Fatigue",
+      "type": "Concept",
+      "description": "Top burnout contributor (per Atlassian) caused by alert overexposure. Mitigated by alert deduplication and grouping, severity-based routing, alert tuning to reduce false positives, and ensuring every alert has an actionable runbook."
+    },
+    {
+      "name": "Escalation Policy",
+      "type": "Pattern",
+      "description": "Defined escalation path for on-call management: L1 to L2 to L3 with configurable delays. Ensures incidents are routed to appropriate expertise levels when initial responders cannot resolve."
+    },
+    {
+      "name": "Capacity Planning",
+      "type": "Method",
+      "description": "Practice of ensuring systems have adequate resources to handle current and future load. Encompasses demand forecasting, resource modeling (CPU, memory, storage, network), load testing, autoscaling configuration, and cost optimization."
+    },
+    {
+      "name": "Demand Forecasting",
+      "type": "Concept",
+      "description": "Capacity planning activity that analyzes traffic patterns and growth projections to predict future resource requirements."
+    },
+    {
+      "name": "Autoscaling",
+      "type": "Concept",
+      "description": "Automatic adjustment of compute resources based on demand. Kubernetes implementations include HPA (Horizontal Pod Autoscaler), VPA (Vertical Pod Autoscaler), Cluster Autoscaler, and Karpenter."
+    },
+    {
+      "name": "Karpenter",
+      "type": "Technology",
+      "description": "Kubernetes node provisioning tool that automatically launches right-sized compute resources in response to unschedulable pods, used as part of autoscaling configuration in capacity planning."
+    },
+    {
+      "name": "Grafana k6",
+      "type": "Technology",
+      "description": "Load testing tool used in capacity planning to validate system behavior under expected and peak traffic loads."
+    },
+    {
+      "name": "Locust",
+      "type": "Technology",
+      "description": "Open-source load testing tool used in capacity planning, allowing definition of user behavior in Python code for realistic traffic simulation."
+    },
+    {
+      "name": "Gatling",
+      "type": "Technology",
+      "description": "Load testing tool used in capacity planning for high-performance HTTP load simulation and performance measurement."
+    },
+    {
+      "name": "Capacity Planning Metrics",
+      "type": "Pattern",
+      "description": "Four key metrics for capacity planning: Headroom (available capacity above current usage, target 30-50%), Saturation (how full a resource is per USE method), Elasticity (how quickly capacity scales up/down), Efficiency (resource utilization vs. provisioned)."
+    },
+    {
+      "name": "Progressive Delivery",
+      "type": "Pattern",
+      "description": "Release engineering approach that gradually exposes new versions to users. Includes canary deployments (small % of traffic to new version), blue-green deployments (switch between two environments), feature flags (toggle without deployment), and rolling updates (gradual rollout)."
+    },
+    {
+      "name": "Canary Deployment",
+      "type": "Pattern",
+      "description": "Progressive delivery strategy that routes a small percentage of traffic to the new version before full rollout, allowing detection of issues with minimal user impact."
+    },
+    {
+      "name": "Blue-Green Deployment",
+      "type": "Pattern",
+      "description": "Progressive delivery strategy that maintains two identical production environments, switching traffic between them for zero-downtime deployments with instant rollback capability."
+    },
+    {
+      "name": "Feature Flags",
+      "type": "Pattern",
+      "description": "Progressive delivery mechanism that enables toggling features on or off without deploying new code, allowing controlled feature rollout and instant feature rollback."
+    },
+    {
+      "name": "Rolling Update",
+      "type": "Pattern",
+      "description": "Progressive delivery strategy that gradually replaces instances running the old version with instances running the new version across the fleet."
+    },
+    {
+      "name": "Deployment Safety",
+      "type": "Pattern",
+      "description": "Practices ensuring safe releases: automated rollback on SLO violations, pre/post deployment health checks, deployment windows and freeze periods, and GitOps for declarative deployments using ArgoCD or Flux."
+    },
+    {
+      "name": "ArgoCD",
+      "type": "Technology",
+      "description": "GitOps continuous delivery tool for Kubernetes that enables declarative deployments, used as part of deployment safety practices."
+    },
+    {
+      "name": "Flux",
+      "type": "Technology",
+      "description": "GitOps toolkit for Kubernetes that enables declarative deployments, used alongside ArgoCD as part of deployment safety practices."
+    },
+    {
+      "name": "Game Day",
+      "type": "Method",
+      "description": "Scheduled chaos exercises with defined scope that practice incident response procedures, test backup and restore processes, validate runbooks and documentation, and conduct cross-team coordination exercises."
+    },
+    {
+      "name": "Disaster Recovery",
+      "type": "Method",
+      "description": "Practices and procedures for recovering from catastrophic failures, measured by RTO (Recovery Time Objective) and RPO (Recovery Point Objective), with quarterly recovery testing recommended."
+    },
+    {
+      "name": "RTO",
+      "type": "Concept",
+      "description": "Recovery Time Objective — the maximum acceptable downtime after a disaster. A key disaster recovery metric that defines how quickly services must be restored."
+    },
+    {
+      "name": "RPO",
+      "type": "Concept",
+      "description": "Recovery Point Objective — the maximum acceptable data loss measured in time. A key disaster recovery metric that defines how much data can be lost in a disaster scenario."
+    },
+    {
+      "name": "MTTR",
+      "type": "Concept",
+      "description": "Mean Time To Resolve — key incident management metric. Modern unified tooling achieves up to 80% MTTR reduction, team assembly time from 12-15 min to <3 min, and post-mortem time from 90 min to <10 min."
+    },
+    {
+      "name": "CNCF",
+      "type": "Organization",
+      "description": "Cloud Native Computing Foundation — hosts incubating projects LitmusChaos and Chaos Mesh for Kubernetes-native chaos engineering."
+    },
+    {
+      "name": "Atlassian",
+      "type": "Organization",
+      "description": "Software company that owns Opsgenie (incident management, end-of-support April 2027). Research from Atlassian identifies alert overexposure as a top burnout contributor."
+    },
+    {
+      "name": "SLO-Based Gating",
+      "type": "Pattern",
+      "description": "Practice of automatically halting chaos experiments or deployments when Service Level Indicators degrade. Used by Gremlin for chaos experiment safety and by deployment safety practices for automated rollback."
+    }
+  ],
+  "relationships": [
+    {"source": "Netflix", "target": "Chaos Monkey", "relation": "creates"},
+    {"source": "Chaos Monkey", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "Chaos Engineering", "target": "Blast Radius", "relation": "defines"},
+    {"source": "Chaos Engineering", "target": "Infrastructure Chaos", "relation": "contains"},
+    {"source": "Chaos Engineering", "target": "Network Chaos", "relation": "contains"},
+    {"source": "Chaos Engineering", "target": "Application Chaos", "relation": "contains"},
+    {"source": "Chaos Engineering", "target": "State Chaos", "relation": "contains"},
+    {"source": "Gremlin", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "Gremlin", "target": "SLO-Based Gating", "relation": "uses"},
+    {"source": "LitmusChaos", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "CNCF", "target": "LitmusChaos", "relation": "contains"},
+    {"source": "CNCF", "target": "Chaos Mesh", "relation": "contains"},
+    {"source": "Chaos Mesh", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "AWS Fault Injection Service", "target": "Chaos Engineering", "relation": "implements"},
+    {"source": "Chaos Engineering Maturity Model", "target": "Chaos Engineering", "relation": "defines"},
+    {"source": "Chaos Engineering", "target": "Game Day", "relation": "enables"},
+    {"source": "Incident Management", "target": "Incident Lifecycle", "relation": "defines"},
+    {"source": "Incident Lifecycle", "target": "Blameless Post-mortem", "relation": "contains"},
+    {"source": "Incident Management", "target": "Severity Levels", "relation": "uses"},
+    {"source": "Incident Management", "target": "Incident Commander", "relation": "defines"},
+    {"source": "Incident Management", "target": "MTTR", "relation": "uses"},
+    {"source": "incident.io", "target": "Incident Management", "relation": "implements"},
+    {"source": "PagerDuty", "target": "Incident Management", "relation": "implements"},
+    {"source": "Opsgenie", "target": "Incident Management", "relation": "implements"},
+    {"source": "Atlassian", "target": "Opsgenie", "relation": "contains"},
+    {"source": "FireHydrant", "target": "Incident Management", "relation": "implements"},
+    {"source": "Rootly", "target": "Incident Management", "relation": "implements"},
+    {"source": "On-Call Management", "target": "Escalation Policy", "relation": "uses"},
+    {"source": "On-Call Management", "target": "Alert Fatigue", "relation": "prevents"},
+    {"source": "On-Call Management", "target": "Incident Management", "relation": "enables"},
+    {"source": "Capacity Planning", "target": "Demand Forecasting", "relation": "uses"},
+    {"source": "Capacity Planning", "target": "Autoscaling", "relation": "uses"},
+    {"source": "Capacity Planning", "target": "Capacity Planning Metrics", "relation": "defines"},
+    {"source": "Capacity Planning", "target": "Grafana k6", "relation": "uses"},
+    {"source": "Capacity Planning", "target": "Locust", "relation": "uses"},
+    {"source": "Capacity Planning", "target": "Gatling", "relation": "uses"},
+    {"source": "Autoscaling", "target": "Karpenter", "relation": "uses"},
+    {"source": "Progressive Delivery", "target": "Canary Deployment", "relation": "contains"},
+    {"source": "Progressive Delivery", "target": "Blue-Green Deployment", "relation": "contains"},
+    {"source": "Progressive Delivery", "target": "Feature Flags", "relation": "contains"},
+    {"source": "Progressive Delivery", "target": "Rolling Update", "relation": "contains"},
+    {"source": "Deployment Safety", "target": "SLO-Based Gating", "relation": "uses"},
+    {"source": "Deployment Safety", "target": "ArgoCD", "relation": "uses"},
+    {"source": "Deployment Safety", "target": "Flux", "relation": "uses"},
+    {"source": "Deployment Safety", "target": "Progressive Delivery", "relation": "enables"},
+    {"source": "Game Day", "target": "Disaster Recovery", "relation": "enables"},
+    {"source": "Disaster Recovery", "target": "RTO", "relation": "defines"},
+    {"source": "Disaster Recovery", "target": "RPO", "relation": "defines"},
+    {"source": "Chaos Engineering", "target": "Disaster Recovery", "relation": "enables"},
+    {"source": "Incident Management", "target": "On-Call Management", "relation": "depends_on"},
+    {"source": "Chaos Engineering Maturity Model", "target": "SLO-Based Gating", "relation": "uses"},
+    {"source": "Alert Fatigue", "target": "Incident Management", "relation": "prevents"}
+  ]
+}

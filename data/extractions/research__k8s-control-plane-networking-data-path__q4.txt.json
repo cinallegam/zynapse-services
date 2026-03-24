@@ -1,0 +1,260 @@
+{
+  "source": "research__k8s-control-plane-networking-data-path__q4.txt",
+  "extracted_at": "2026-02-22T22:35:00Z",
+  "entities": [
+    {
+      "name": "Kubernetes Service",
+      "type": "Concept",
+      "description": "An abstraction that defines a logical set of Pods and a policy by which to access them, providing stable networking via a virtual IP (ClusterIP) and DNS name."
+    },
+    {
+      "name": "ClusterIP",
+      "type": "Concept",
+      "description": "The default Kubernetes Service type that allocates a virtual IP from the Service CIDR, accessible only within the cluster. kube-proxy programs DNAT rules to translate ClusterIP:Port to PodIP:TargetPort."
+    },
+    {
+      "name": "ClusterIP Dual-Band Allocation",
+      "type": "Method",
+      "description": "Strategy that divides the Service CIDR into a lower band for static (user-specified) IPs and an upper band for dynamic (auto-assigned) IPs, with an offset calculated as min(max(16, cidrSize/16), 256) to prevent collisions."
+    },
+    {
+      "name": "CoreDNS",
+      "type": "Technology",
+      "description": "The default DNS server in Kubernetes, running as a Deployment in kube-system namespace. It watches the Kubernetes API for Service/Endpoint changes and automatically creates/updates A, AAAA, SRV, PTR, and CNAME DNS records."
+    },
+    {
+      "name": "EndpointSlice",
+      "type": "Concept",
+      "description": "A Kubernetes API resource (discovery.k8s.io/v1) that breaks service endpoints into smaller chunks (default max 100 per slice), replacing the monolithic Endpoints object to improve scalability and reduce watch event sizes."
+    },
+    {
+      "name": "Endpoints",
+      "type": "Concept",
+      "description": "The original Kubernetes resource that stored ALL endpoints for a Service in a single object. Replaced by EndpointSlices because a single Pod change caused the entire object to be updated, generating large watch events at scale."
+    },
+    {
+      "name": "Headless Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service with clusterIP set to None. Instead of a virtual IP, DNS returns all Pod IPs directly, enabling client-side load balancing. Used by StatefulSets for stable per-Pod DNS names."
+    },
+    {
+      "name": "DNS ndots Setting",
+      "type": "Concept",
+      "description": "A resolv.conf parameter (default: 5 in Kubernetes) that controls when search domains are appended. Names with fewer than 5 dots trigger search domain expansion first, causing external names like 'google.com' to generate 4 extra DNS queries before the actual external lookup."
+    },
+    {
+      "name": "Topology-Aware Routing",
+      "type": "Pattern",
+      "description": "A Kubernetes routing feature (formerly Topology Aware Hints) that prefers routing traffic to endpoints in the same availability zone, reducing cross-zone traffic and latency. Enabled via service.kubernetes.io/topology-mode: Auto annotation."
+    },
+    {
+      "name": "Session Affinity",
+      "type": "Concept",
+      "description": "A Kubernetes Service configuration (sessionAffinity: ClientIP) that routes the same client to the same backend Pod using conntrack or cookie-based tracking, with a configurable timeout defaulting to 10800 seconds (3 hours)."
+    },
+    {
+      "name": "kube-proxy",
+      "type": "Technology",
+      "description": "A Kubernetes node component that programs network rules (iptables, IPVS, or nftables) for each Service-to-endpoint mapping, implementing Layer 4 load balancing and DNAT for Service traffic."
+    },
+    {
+      "name": "iptables Mode",
+      "type": "Method",
+      "description": "A kube-proxy mode that uses iptables probability chains for load balancing, randomly distributing traffic across endpoints using calculated probability values (e.g., 0.333, 0.500 for 3 endpoints)."
+    },
+    {
+      "name": "IPVS Mode",
+      "type": "Method",
+      "description": "A kube-proxy mode that uses Linux IPVS (IP Virtual Server) for load balancing, supporting algorithms like round-robin and least-connections for more sophisticated traffic distribution than iptables."
+    },
+    {
+      "name": "nftables Mode",
+      "type": "Method",
+      "description": "A kube-proxy mode that uses nftables verdict maps with random selection for Service load balancing, replacing iptables chains with a more modern Linux packet filtering framework."
+    },
+    {
+      "name": "NodePort Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service type that extends ClusterIP by allocating a port on every node (range 30000-32767). Traffic arriving at NodeIP:NodePort is DNATed to PodIP:TargetPort, with optional SNAT masquerade unless externalTrafficPolicy is Local."
+    },
+    {
+      "name": "LoadBalancer Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service type that extends NodePort by provisioning an external cloud load balancer via the cloud controller manager. The external LB sends traffic to NodePort on cluster nodes, where kube-proxy handles further routing."
+    },
+    {
+      "name": "ExternalName Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service type that creates no proxy rules or ClusterIP. CoreDNS returns a CNAME record pointing to an external DNS name, enabling in-cluster DNS aliases for external services."
+    },
+    {
+      "name": "conntrack",
+      "type": "Technology",
+      "description": "Linux connection tracking subsystem used by Kubernetes to track DNAT translations for Service traffic, ensuring return packets are correctly reverse-translated back to the original ClusterIP for the client."
+    },
+    {
+      "name": "DNAT",
+      "type": "Concept",
+      "description": "Destination Network Address Translation used by kube-proxy to rewrite the destination IP of packets from a Service ClusterIP to an actual backend Pod IP, enabling transparent Service routing."
+    },
+    {
+      "name": "Service CIDR",
+      "type": "Concept",
+      "description": "The IP address range from which Kubernetes allocates ClusterIPs for Services. Divided into static and dynamic bands by the dual-band allocation strategy to prevent IP collisions."
+    },
+    {
+      "name": "DNS Search Path",
+      "type": "Concept",
+      "description": "The search domain list configured in Pod resolv.conf (e.g., default.svc.cluster.local, svc.cluster.local, cluster.local) that enables short-name DNS resolution within the cluster."
+    },
+    {
+      "name": "SRV Record",
+      "type": "Concept",
+      "description": "A DNS record type created by CoreDNS in format _port._proto.svc.ns.svc.cluster.local that resolves to both the port number and ClusterIP, enabling port discovery for services."
+    },
+    {
+      "name": "externalTrafficPolicy",
+      "type": "Concept",
+      "description": "A Service configuration that controls whether SNAT masquerade is applied to external traffic. Setting it to Local preserves client source IP but limits traffic to nodes with local endpoints."
+    },
+    {
+      "name": "Cloud Controller Manager",
+      "type": "Technology",
+      "description": "A Kubernetes control plane component that interfaces with cloud provider APIs to provision external infrastructure like load balancers for LoadBalancer-type Services."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Kubernetes Service",
+      "target": "ClusterIP",
+      "relation": "uses",
+      "description": "Services use ClusterIP as their default type to provide a virtual IP for internal cluster traffic routing."
+    },
+    {
+      "source": "ClusterIP",
+      "target": "ClusterIP Dual-Band Allocation",
+      "relation": "uses",
+      "description": "ClusterIP addresses are assigned using the dual-band allocation strategy that separates static and dynamic IP ranges."
+    },
+    {
+      "source": "ClusterIP Dual-Band Allocation",
+      "target": "Service CIDR",
+      "relation": "part_of",
+      "description": "The dual-band allocation strategy divides the Service CIDR into lower (static) and upper (dynamic) bands."
+    },
+    {
+      "source": "CoreDNS",
+      "target": "Kubernetes Service",
+      "relation": "enables",
+      "description": "CoreDNS enables service discovery by watching the API server and automatically creating DNS records for all Services."
+    },
+    {
+      "source": "CoreDNS",
+      "target": "SRV Record",
+      "relation": "creates",
+      "description": "CoreDNS creates SRV records for services to enable port discovery alongside address resolution."
+    },
+    {
+      "source": "CoreDNS",
+      "target": "ExternalName Service",
+      "relation": "implements",
+      "description": "CoreDNS implements ExternalName Services by returning a CNAME record pointing to the specified external DNS name."
+    },
+    {
+      "source": "Headless Service",
+      "target": "Kubernetes Service",
+      "relation": "extends",
+      "description": "Headless Services extend the Service concept by setting clusterIP to None, causing DNS to return all Pod IPs directly."
+    },
+    {
+      "source": "EndpointSlice",
+      "target": "Endpoints",
+      "relation": "replaces",
+      "description": "EndpointSlices replaced the monolithic Endpoints resource by breaking endpoints into smaller chunks (max 100) to reduce watch event sizes at scale."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "DNAT",
+      "relation": "uses",
+      "description": "kube-proxy uses DNAT to rewrite packet destinations from Service ClusterIPs to actual backend Pod IPs."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "iptables Mode",
+      "relation": "implements",
+      "description": "kube-proxy implements iptables mode using probability chains for random endpoint selection."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "IPVS Mode",
+      "relation": "implements",
+      "description": "kube-proxy implements IPVS mode for load balancing with algorithms like round-robin and least-connections."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "nftables Mode",
+      "relation": "implements",
+      "description": "kube-proxy implements nftables mode using verdict maps with random selection for Service load balancing."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "EndpointSlice",
+      "relation": "uses",
+      "description": "kube-proxy watches EndpointSlices to build its Service-to-endpoint mapping rules for traffic routing."
+    },
+    {
+      "source": "conntrack",
+      "target": "DNAT",
+      "relation": "enables",
+      "description": "conntrack tracks DNAT translations so return traffic from backend Pods is correctly reverse-translated back to the Service ClusterIP."
+    },
+    {
+      "source": "Session Affinity",
+      "target": "conntrack",
+      "relation": "uses",
+      "description": "Session affinity uses conntrack or cookie-based tracking to route the same client consistently to the same backend Pod."
+    },
+    {
+      "source": "Topology-Aware Routing",
+      "target": "EndpointSlice",
+      "relation": "depends_on",
+      "description": "Topology-aware routing depends on EndpointSlice zone information to determine which endpoints are in the same availability zone."
+    },
+    {
+      "source": "NodePort Service",
+      "target": "ClusterIP",
+      "relation": "extends",
+      "description": "NodePort extends ClusterIP by additionally allocating a port (30000-32767) on every cluster node for external access."
+    },
+    {
+      "source": "LoadBalancer Service",
+      "target": "NodePort Service",
+      "relation": "extends",
+      "description": "LoadBalancer extends NodePort by additionally provisioning an external cloud load balancer that sends traffic to the NodePort."
+    },
+    {
+      "source": "LoadBalancer Service",
+      "target": "Cloud Controller Manager",
+      "relation": "depends_on",
+      "description": "LoadBalancer Services depend on the cloud controller manager to provision and configure the external cloud load balancer."
+    },
+    {
+      "source": "DNS ndots Setting",
+      "target": "DNS Search Path",
+      "relation": "enables",
+      "description": "The ndots:5 setting controls when the DNS search path is triggered, causing names with fewer than 5 dots to be expanded with search domains first."
+    },
+    {
+      "source": "NodePort Service",
+      "target": "externalTrafficPolicy",
+      "relation": "uses",
+      "description": "NodePort Services use externalTrafficPolicy to control whether SNAT masquerade is applied, with Local preserving client source IPs."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "Kubernetes Service",
+      "relation": "implements",
+      "description": "kube-proxy implements Service networking by programming DNAT rules on each node to intercept and route traffic destined for Service ClusterIPs."
+    }
+  ]
+}

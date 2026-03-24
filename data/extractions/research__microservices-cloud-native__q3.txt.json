@@ -1,0 +1,95 @@
+{
+  "source": "research__microservices-cloud-native__q3.txt",
+  "extracted_at": "2026-03-03T17:00:00Z",
+  "entities": [
+    {
+      "name": "Saga Pattern",
+      "type": "Pattern",
+      "description": "Sequence of local transactions with compensating actions. Choreography (events) or orchestration (coordinator). Replaces 2PC."
+    },
+    {
+      "name": "Event Sourcing",
+      "type": "Pattern",
+      "description": "Persist entities as immutable event sequence. Reconstruct by replay. 100% audit trail. Temporal queries."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Separate read/write models. Write optimized for consistency, read for query performance with denormalized views."
+    },
+    {
+      "name": "Transactional Outbox",
+      "type": "Pattern",
+      "description": "Write events to outbox table in same transaction as data. Message relay publishes to broker. Ensures atomicity."
+    },
+    {
+      "name": "Change Data Capture",
+      "type": "Pattern",
+      "description": "Capture DB changes from transaction log as events. Debezium is leading platform. Reads WAL/binlog."
+    },
+    {
+      "name": "Debezium",
+      "type": "Technology",
+      "description": "Leading CDC platform. Connectors for MySQL, PostgreSQL, MongoDB, SQL Server. Log-based CDC."
+    },
+    {
+      "name": "EventStoreDB",
+      "type": "Technology",
+      "description": "Purpose-built event store database for event sourcing implementations."
+    },
+    {
+      "name": "Axon Framework",
+      "type": "Technology",
+      "description": "Java framework for CQRS and Event Sourcing. Saga management. Axon Server for event store."
+    },
+    {
+      "name": "CAP Theorem",
+      "type": "Concept",
+      "description": "Distributed system can only guarantee 2 of 3: Consistency, Availability, Partition tolerance. Microservices choose AP (eventual consistency)."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Event Sourcing",
+      "target": "CQRS",
+      "relation": "enables",
+      "description": "Event Sourcing requires CQRS for efficient reads alongside append-only event log."
+    },
+    {
+      "source": "Saga Pattern",
+      "target": "Transactional Outbox",
+      "relation": "uses",
+      "description": "Saga uses Transactional Outbox for atomic data+event writes."
+    },
+    {
+      "source": "Change Data Capture",
+      "target": "Transactional Outbox",
+      "relation": "extends",
+      "description": "CDC is alternative to polling outbox via database log tailing."
+    },
+    {
+      "source": "Debezium",
+      "target": "Change Data Capture",
+      "relation": "implements",
+      "description": "Debezium implements CDC with connectors for major databases."
+    },
+    {
+      "source": "EventStoreDB",
+      "target": "Event Sourcing",
+      "relation": "implements",
+      "description": "EventStoreDB is purpose-built database for event sourcing."
+    },
+    {
+      "source": "Axon Framework",
+      "target": "CQRS",
+      "relation": "implements",
+      "description": "Axon Framework implements CQRS and Event Sourcing in Java."
+    },
+    {
+      "source": "CAP Theorem",
+      "target": "Eventual Consistency",
+      "relation": "defines",
+      "description": "CAP theorem explains why microservices choose eventual consistency (AP over CP)."
+    }
+  ]
+}

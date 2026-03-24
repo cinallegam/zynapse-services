@@ -1,0 +1,278 @@
+{
+  "source": "research__k8s-control-plane-networking-data-path__q2.txt",
+  "extracted_at": "2026-02-22T22:35:00Z",
+  "entities": [
+    {
+      "name": "kube-proxy",
+      "type": "Technology",
+      "description": "Node-level component that implements the Kubernetes Virtual IP mechanism for Services by watching the control plane for Service and EndpointSlice changes and configuring packet processing rules."
+    },
+    {
+      "name": "iptables Proxy Mode",
+      "type": "Method",
+      "description": "The current default kube-proxy mode that installs iptables rules to redirect traffic from Service virtual IPs to backend Pods using sequential O(n) rule matching and probability-based endpoint selection."
+    },
+    {
+      "name": "IPVS Proxy Mode",
+      "type": "Method",
+      "description": "A kube-proxy mode using the kernel IP Virtual Server load balancer with O(1) hash table lookups. Deprecated as of Kubernetes v1.35 due to API mismatch with Kubernetes Services and maintenance burden."
+    },
+    {
+      "name": "nftables Proxy Mode",
+      "type": "Method",
+      "description": "The recommended replacement kube-proxy mode that uses nftables verdict maps for O(1) Service lookups, achieving ~10-20x faster packet processing than iptables mode with constant latency regardless of cluster size."
+    },
+    {
+      "name": "eBPF kube-proxy Replacement",
+      "type": "Method",
+      "description": "An approach where Cilium eBPF programs entirely replace kube-proxy by attaching directly to network interfaces and sockets, bypassing iptables/nftables and performing connect-time load balancing at the socket level."
+    },
+    {
+      "name": "Verdict Map",
+      "type": "Concept",
+      "description": "An nftables data structure that maps a composite key (IP address, protocol, port) to a verdict (jump target), enabling O(1) lookups to route packets to per-Service chains instead of sequential rule matching."
+    },
+    {
+      "name": "DNAT",
+      "type": "Concept",
+      "description": "Destination Network Address Translation, the mechanism used by kube-proxy to rewrite the destination IP of packets from a Service virtual IP to an actual backend Pod IP."
+    },
+    {
+      "name": "SNAT",
+      "type": "Concept",
+      "description": "Source Network Address Translation, applied to packets in NodePort and LoadBalancer Service types, which alters the client source IP address during forwarding."
+    },
+    {
+      "name": "ClusterIP Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service type that assigns a virtual IP from the Service CIDR, with kube-proxy rules capturing packets to the VIP and performing DNAT to backend Pods while preserving client IP within the cluster."
+    },
+    {
+      "name": "NodePort Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service type that allocates a port (default range 30000-32767) on every node, with kube-proxy rules capturing packets to NodeIP:NodePort and performing DNAT to backends with SNAT applied."
+    },
+    {
+      "name": "LoadBalancer Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service type where an external cloud load balancer forwards traffic to NodePorts, with kube-proxy handling routing from NodePort onward. Client IP is altered unless externalTrafficPolicy is set to Local."
+    },
+    {
+      "name": "ExternalName Service",
+      "type": "Concept",
+      "description": "A Kubernetes Service type that creates no proxy rules and instead returns a CNAME DNS record, entirely excluded from the virtual IP mechanism."
+    },
+    {
+      "name": "externalTrafficPolicy",
+      "type": "Concept",
+      "description": "A Service-level policy controlling how external traffic is routed: 'Cluster' distributes to all endpoints but loses client IP, while 'Local' routes only to node-local endpoints and preserves client IP."
+    },
+    {
+      "name": "internalTrafficPolicy",
+      "type": "Concept",
+      "description": "A Service-level policy controlling how internal (in-cluster) traffic is routed: 'Cluster' for standard cluster-wide routing, or 'Local' to prefer node-local endpoints."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "A CNI and networking solution that can entirely replace kube-proxy by using eBPF programs attached to network interfaces and sockets, enabling socket-level Service-to-Pod translation and Direct Server Return."
+    },
+    {
+      "name": "Direct Server Return",
+      "type": "Concept",
+      "description": "A networking optimization enabled by Cilium's eBPF replacement where response traffic from a backend Pod bypasses the original ingress node, reducing latency and network hops."
+    },
+    {
+      "name": "Connect-Time Load Balancing",
+      "type": "Method",
+      "description": "An eBPF-based approach where Service IP to Pod IP translation happens at the socket connect() system call rather than per-packet DNAT, eliminating per-packet overhead."
+    },
+    {
+      "name": "EndpointSlice",
+      "type": "Concept",
+      "description": "A Kubernetes API resource that kube-proxy watches for changes, representing subsets of the endpoints for a Service, used to configure node-level packet routing rules."
+    },
+    {
+      "name": "netfilter",
+      "type": "Technology",
+      "description": "The Linux kernel packet filtering framework that underpins both iptables and IPVS modes of kube-proxy, providing hooks for packet interception and manipulation."
+    },
+    {
+      "name": "IPVS",
+      "type": "Technology",
+      "description": "IP Virtual Server, a Linux kernel-level Layer 4 load balancer that uses hash tables for O(1) lookups and supports multiple algorithms including round-robin and least-connections."
+    },
+    {
+      "name": "nftables",
+      "type": "Technology",
+      "description": "A Linux kernel packet classification framework that replaces iptables, offering verdict maps for O(1) lookups, per-component tables to avoid global lock contention, and full incremental update support."
+    },
+    {
+      "name": "Virtual IP",
+      "type": "Concept",
+      "description": "The abstraction used by Kubernetes Services where a stable IP address is assigned to a Service and kube-proxy handles redirecting traffic from this VIP to actual backend Pod IPs, chosen over DNS for reliability."
+    },
+    {
+      "name": "Service CIDR",
+      "type": "Concept",
+      "description": "The IP address range from which ClusterIP Service virtual IPs are allocated within a Kubernetes cluster."
+    },
+    {
+      "name": "Session Affinity",
+      "type": "Concept",
+      "description": "A kube-proxy endpoint selection strategy that routes repeated requests from the same client to the same backend Pod, as an alternative to random probability-based selection."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "kube-proxy",
+      "target": "Virtual IP",
+      "relation": "implements",
+      "description": "kube-proxy implements the Virtual IP mechanism for Kubernetes Services on each node."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "EndpointSlice",
+      "relation": "uses",
+      "description": "kube-proxy watches EndpointSlice resources from the control plane to configure packet routing rules."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "iptables Proxy Mode",
+      "relation": "contains",
+      "description": "iptables mode is the current default proxy mode within kube-proxy."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "IPVS Proxy Mode",
+      "relation": "contains",
+      "description": "IPVS mode is a deprecated proxy mode within kube-proxy as of v1.35."
+    },
+    {
+      "source": "kube-proxy",
+      "target": "nftables Proxy Mode",
+      "relation": "contains",
+      "description": "nftables mode is the recommended replacement proxy mode within kube-proxy."
+    },
+    {
+      "source": "iptables Proxy Mode",
+      "target": "netfilter",
+      "relation": "uses",
+      "description": "iptables mode uses the Linux netfilter framework for packet interception and rule matching."
+    },
+    {
+      "source": "iptables Proxy Mode",
+      "target": "DNAT",
+      "relation": "uses",
+      "description": "iptables mode performs DNAT to translate Service virtual IPs to backend Pod IPs."
+    },
+    {
+      "source": "IPVS Proxy Mode",
+      "target": "IPVS",
+      "relation": "uses",
+      "description": "IPVS proxy mode uses the kernel IP Virtual Server for hash-table-based O(1) load balancing."
+    },
+    {
+      "source": "IPVS Proxy Mode",
+      "target": "netfilter",
+      "relation": "uses",
+      "description": "IPVS mode is based on netfilter hooks, the same framework as iptables."
+    },
+    {
+      "source": "nftables Proxy Mode",
+      "target": "nftables",
+      "relation": "uses",
+      "description": "nftables proxy mode uses the nftables kernel framework for packet classification and routing."
+    },
+    {
+      "source": "nftables Proxy Mode",
+      "target": "Verdict Map",
+      "relation": "uses",
+      "description": "nftables mode uses verdict maps for O(1) lookups to route packets to per-Service chains."
+    },
+    {
+      "source": "nftables Proxy Mode",
+      "target": "iptables Proxy Mode",
+      "relation": "replaces",
+      "description": "nftables mode is the recommended replacement for iptables mode, offering 10-20x better packet processing performance."
+    },
+    {
+      "source": "nftables Proxy Mode",
+      "target": "IPVS Proxy Mode",
+      "relation": "replaces",
+      "description": "nftables mode achieves same or better performance than IPVS without the API mismatch downsides, leading to IPVS deprecation."
+    },
+    {
+      "source": "eBPF kube-proxy Replacement",
+      "target": "kube-proxy",
+      "relation": "replaces",
+      "description": "Cilium's eBPF approach entirely replaces kube-proxy by handling Service-to-Pod translation at the socket level."
+    },
+    {
+      "source": "Cilium",
+      "target": "eBPF kube-proxy Replacement",
+      "relation": "implements",
+      "description": "Cilium implements the eBPF-based kube-proxy replacement by attaching eBPF programs to network interfaces and sockets."
+    },
+    {
+      "source": "eBPF kube-proxy Replacement",
+      "target": "Connect-Time Load Balancing",
+      "relation": "uses",
+      "description": "The eBPF replacement performs Service IP to Pod IP translation at socket connect() time rather than per-packet DNAT."
+    },
+    {
+      "source": "eBPF kube-proxy Replacement",
+      "target": "Direct Server Return",
+      "relation": "enables",
+      "description": "The eBPF replacement enables Direct Server Return for improved response latency by bypassing the original ingress node."
+    },
+    {
+      "source": "ClusterIP Service",
+      "target": "Virtual IP",
+      "relation": "uses",
+      "description": "ClusterIP Services are assigned a virtual IP from the Service CIDR for stable in-cluster addressing."
+    },
+    {
+      "source": "ClusterIP Service",
+      "target": "Service CIDR",
+      "relation": "uses",
+      "description": "ClusterIP virtual IPs are allocated from the cluster's Service CIDR address range."
+    },
+    {
+      "source": "NodePort Service",
+      "target": "SNAT",
+      "relation": "uses",
+      "description": "NodePort Services apply SNAT which alters the client source IP address during forwarding."
+    },
+    {
+      "source": "LoadBalancer Service",
+      "target": "NodePort Service",
+      "relation": "depends_on",
+      "description": "LoadBalancer Services forward external traffic to NodePorts, with kube-proxy handling routing from NodePort onward."
+    },
+    {
+      "source": "LoadBalancer Service",
+      "target": "externalTrafficPolicy",
+      "relation": "uses",
+      "description": "LoadBalancer Services use externalTrafficPolicy to control whether client IP is preserved (Local) or lost (Cluster)."
+    },
+    {
+      "source": "NodePort Service",
+      "target": "externalTrafficPolicy",
+      "relation": "uses",
+      "description": "NodePort Services use externalTrafficPolicy to control traffic routing and client IP preservation behavior."
+    },
+    {
+      "source": "iptables Proxy Mode",
+      "target": "Session Affinity",
+      "relation": "uses",
+      "description": "iptables mode supports session affinity as an alternative to random probability-based backend selection."
+    },
+    {
+      "source": "nftables Proxy Mode",
+      "target": "DNAT",
+      "relation": "uses",
+      "description": "nftables mode performs DNAT to translate Service virtual IPs to backend Pod IPs after verdict map lookup."
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes networking
+SUB-QUESTION: How do Ingress and Gateway API work for external traffic routing in Kubernetes?
+PROCESSED: 2026-02-22T00:00:00Z
+============================================================
+
+## Ingress
+
+### Overview
+- Kubernetes Ingress is an API object that manages external access to services in a cluster
+- Primarily provides HTTP/HTTPS routing
+- Requires an Ingress Controller (e.g., NGINX, Traefik, HAProxy) to fulfill the Ingress resource
+
+### Capabilities
+- Host-based and path-based routing
+- TLS termination
+- Basic load balancing
+- Name-based virtual hosting
+
+### Limitations
+- Only supports HTTP/HTTPS natively
+- No native traffic splitting or weight-based routing
+- Limited cross-namespace delegation
+- Advanced features depend on controller-specific annotations (non-portable)
+- Lack of standardization across implementations
+
+### Deprecation Status (2025-2026)
+- The Ingress API is frozen - no new features will be added
+- Kubernetes SIG Network announced the retirement of Ingress NGINX project
+- Best-effort maintenance until March 2026
+- After March 2026: no further releases or security updates
+- Gateway API is the intended successor
+
+## Gateway API
+
+### Overview
+- A more expressive, extensible, and role-oriented API for traffic management
+- Developed by Kubernetes SIG-NETWORK
+- Supports HTTP, HTTPS, gRPC, TCP, UDP, and WebSockets
+- Native specification with consistent features across implementations
+
+### Core Resource Types
+
+#### GatewayClass
+- Blueprint/template defining how gateways should behave
+- Managed by infrastructure providers
+- Analogous to StorageClass for storage
+- Defines the controller that implements gateways of this class
+
+#### Gateway
+- The actual network entry point
+- Specifies listeners (HTTP, HTTPS, TCP, etc.)
+- Operates based on a GatewayClass definition
+- Managed by cluster operators
+- A single Gateway can handle traffic for multiple applications
+
+#### HTTPRoute
+- Defines routing rules for HTTP traffic
+- Maps requests to backend services based on:
+  - URL paths
+  - Headers
+  - Hostnames
+  - Query parameters
+- Supports weighted traffic splitting (canary/blue-green deployments)
+- Managed by application developers
+
+#### TCPRoute
+- Defines routing for raw TCP traffic
+- Enables non-HTTP workloads
+
+#### GRPCRoute
+- Native gRPC routing support
+- Method-level routing for gRPC services
+
+### Role-Oriented Design
+The Gateway API implements separation of concerns:
+1. **Infrastructure Providers**: Define and manage GatewayClass resources
+2. **Cluster Operators**: Create Gateway instances and manage configurations
+3. **Application Developers**: Define Routes for their specific services
+
+This enables multi-tenancy where different teams work independently.
+
+### Key Advantages Over Ingress
+| Aspect | Gateway API | Ingress |
+|--------|-------------|---------|
+| Protocol Support | gRPC, HTTP/2, WebSockets, TCP/UDP | HTTP/HTTPS only |
+| Standardization | Native specification | Controller-dependent annotations |
+| Extensibility | Custom protocols and routing rules | Limited to HTTP |
+| Traffic Management | Weighted splitting, mirroring | Basic path/host matching |
+| Multi-tenancy | First-class support with role separation | Limited |
+| Cross-namespace | Native support via ReferenceGrant | Not supported |
+
+### Implementations
+- Istio
+- Envoy Gateway
+- Kong Gateway
+- Contour
+- Traefik
+- HAProxy (Unified Gateway, 2026)
+- Kubernetes does NOT provide a default implementation
+
+### Migration Path
+- HAProxy Unified Gateway supports both Ingress and Gateway API in a single instance
+- Gradual migration recommended: run both side by side, migrate routes incrementally
+- Gateway API is GA (Generally Available) as of Kubernetes 1.26+
+
+REFERENCES:
+- https://www.cncf.io/blog/2025/05/02/understanding-kubernetes-gateway-api-a-modern-approach-to-traffic-management/
+- https://konghq.com/blog/engineering/gateway-api-vs-ingress
+- https://thenewstack.io/gateway-api-or-ingress-a-developers-guide-to-kubernetes-routing/

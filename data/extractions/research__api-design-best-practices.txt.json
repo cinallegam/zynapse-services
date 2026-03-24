@@ -1,0 +1,447 @@
+{
+  "source": "research__api-design-best-practices.txt",
+  "extracted_at": "2026-03-03T16:00:00Z",
+  "entities": [
+    {
+      "name": "REST",
+      "type": "Concept",
+      "description": "Representational State Transfer — architectural style for distributed systems. APIs organized around resources identified by URIs, manipulated via HTTP methods, returning appropriate status codes."
+    },
+    {
+      "name": "Richardson Maturity Model",
+      "type": "Concept",
+      "description": "Four-level classification of REST maturity: Level 0 (POX), Level 1 (Resources), Level 2 (HTTP Verbs + Status Codes), Level 3 (HATEOAS). Most APIs implement Level 2."
+    },
+    {
+      "name": "Resource-Oriented Design",
+      "type": "Pattern",
+      "description": "APIs organized around resources using plural nouns (/users), collection/item hierarchy (/users/123), max 2 levels nesting. URIs identify resources; HTTP methods define actions."
+    },
+    {
+      "name": "HATEOAS",
+      "type": "Concept",
+      "description": "Hypermedia as the Engine of Application State — Level 3 of RMM. Responses include links for navigation. Self-describing API. Rarely implemented in practice."
+    },
+    {
+      "name": "HTTP Methods",
+      "type": "Concept",
+      "description": "GET (safe/idempotent), POST (create), PUT (replace/idempotent), PATCH (partial update), DELETE (idempotent), HEAD, OPTIONS. Methods define actions on resources."
+    },
+    {
+      "name": "HTTP Status Codes",
+      "type": "Concept",
+      "description": "2xx success (200 OK, 201 Created, 204 No Content), 4xx client errors (400, 401, 403, 404, 409, 422, 429), 5xx server errors (500, 502, 503)."
+    },
+    {
+      "name": "RFC 9457 Problem Details",
+      "type": "Standard",
+      "description": "Standard error format for HTTP APIs (obsoletes RFC 7807). Fields: type URI, title, status, detail, instance. Media type: application/problem+json. Extension members supported."
+    },
+    {
+      "name": "Offset-Based Pagination",
+      "type": "Pattern",
+      "description": "Pagination via limit/offset (GET /items?limit=20&offset=100). Simple, works with SQL. Degrades at high offsets, inconsistent when data changes between pages."
+    },
+    {
+      "name": "Cursor-Based Pagination",
+      "type": "Pattern",
+      "description": "Pagination via opaque cursor token (GET /items?limit=20&after=eyJ...). Consistent even with data changes, performant (uses index). Cannot jump to arbitrary page."
+    },
+    {
+      "name": "API Versioning",
+      "type": "Concept",
+      "description": "Strategies: URL path (/v1/, most common), header (X-API-Version), media type (Accept: vnd.api.v1+json), query param. URL path recommended for simplicity."
+    },
+    {
+      "name": "Idempotency",
+      "type": "Concept",
+      "description": "Same request produces same result on repetition. GET/PUT/DELETE naturally idempotent. POST requires Idempotency-Key header for safe retries. Keys expire after 24-48 hours."
+    },
+    {
+      "name": "Idempotency Key",
+      "type": "Pattern",
+      "description": "Client sends unique key (UUID) in Idempotency-Key header. Server stores result mapped to key. Retry returns cached result. Used by Stripe, PayPal for payments."
+    },
+    {
+      "name": "Rate Limiting",
+      "type": "Concept",
+      "description": "Controls API request rate per client/window. Headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After. Returns 429 Too Many Requests."
+    },
+    {
+      "name": "Token Bucket Algorithm",
+      "type": "Concept",
+      "description": "Rate limiting algorithm: tokens refill at fixed rate, requests consume tokens. Allows controlled bursts up to bucket capacity. Low memory overhead."
+    },
+    {
+      "name": "Exponential Backoff",
+      "type": "Pattern",
+      "description": "Retry strategy: wait 1s, 2s, 4s, 8s... with random jitter. Prevents thundering herd. Decorrelated jitter preferred. Used for 429, 503, 500 responses."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Tracks failure rate, opens circuit after threshold (stops requests), half-open for testing, closes on success. Prevents cascading failures."
+    },
+    {
+      "name": "OWASP API Security Top 10",
+      "type": "Standard",
+      "description": "Top API vulnerabilities (2023): BOLA (#1), Broken Auth (#2), Property-Level Auth (#3), Resource Consumption (#4), Function-Level Auth (#5), Business Flows (#6), SSRF (#7), Misconfiguration (#8), Inventory (#9), Unsafe Consumption (#10)."
+    },
+    {
+      "name": "BOLA",
+      "type": "Concept",
+      "description": "Broken Object-Level Authorization — #1 OWASP API risk. APIs fail to check if user has access to specific object. Prevention: auth check on every endpoint."
+    },
+    {
+      "name": "OAuth 2.0",
+      "type": "Protocol",
+      "description": "Industry standard for delegated authorization. Grant types: Authorization Code (web), Client Credentials (M2M), PKCE (SPA/mobile). Scopes for granular permissions."
+    },
+    {
+      "name": "JWT",
+      "type": "Standard",
+      "description": "JSON Web Tokens — self-contained tokens with claims (sub, exp, iss, aud). Signed (JWS), optionally encrypted (JWE). Stateless. Short TTL (15min). Revocation is hard."
+    },
+    {
+      "name": "API Keys",
+      "type": "Concept",
+      "description": "Simple string for authentication sent in header (X-API-Key). For server-to-server only. NOT for user authentication. Must be rotatable and stored hashed."
+    },
+    {
+      "name": "RBAC",
+      "type": "Concept",
+      "description": "Role-Based Access Control — users assigned roles (admin, editor, viewer) with permissions. Simple, well-understood. Limitation: coarse-grained."
+    },
+    {
+      "name": "ABAC",
+      "type": "Concept",
+      "description": "Attribute-Based Access Control — policies based on user, resource, environment, action attributes. Fine-grained, flexible. More complex to implement and audit."
+    },
+    {
+      "name": "CORS",
+      "type": "Concept",
+      "description": "Cross-Origin Resource Sharing — controls which origins can access API. Never wildcard with credentials. Headers: Access-Control-Allow-Origin, Methods, Headers, Credentials."
+    },
+    {
+      "name": "HTTP Caching",
+      "type": "Concept",
+      "description": "Cache-Control directives (max-age, no-cache, no-store, public/private). Combined with ETags for conditional requests (If-None-Match → 304 Not Modified)."
+    },
+    {
+      "name": "ETag",
+      "type": "Concept",
+      "description": "Entity Tag — unique identifier for resource version. Strong ('abc123' byte-identical) or weak (W/'abc123' semantically equivalent). Enables conditional requests."
+    },
+    {
+      "name": "Cache-Control",
+      "type": "Concept",
+      "description": "HTTP header directing caching behavior: max-age (TTL), no-cache (revalidate), no-store (never cache), public/private, s-maxage (CDN override), immutable."
+    },
+    {
+      "name": "OpenAPI Specification",
+      "type": "Standard",
+      "description": "Standard API description format (v3.1.0, aligned with JSON Schema). Describes endpoints, params, schemas, auth. YAML/JSON. Formerly Swagger Specification."
+    },
+    {
+      "name": "API-First Design",
+      "type": "Pattern",
+      "description": "Design API contract (OpenAPI spec) before implementation. Single source of truth. Enables parallel development, contract testing, SDK generation, always-current docs."
+    },
+    {
+      "name": "Contract Testing",
+      "type": "Concept",
+      "description": "Verifies API implementation matches OpenAPI spec. Pipeline: lint → test env → contract tests → functional tests. Tools: Dredd, Schemathesis, Pact, Prism."
+    },
+    {
+      "name": "RED Method",
+      "type": "Pattern",
+      "description": "API monitoring framework: Rate (req/s), Errors (error rate), Duration (latency percentiles p50/p95/p99). Key metrics for API health."
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "Vendor-neutral observability framework for metrics, logs, traces. Industry standard for distributed tracing and API monitoring."
+    },
+    {
+      "name": "JSON Merge Patch",
+      "type": "Standard",
+      "description": "RFC 7396 — PATCH format with same structure as resource, only changed fields included. null = delete field. Simpler than JSON Patch."
+    },
+    {
+      "name": "JSON Patch",
+      "type": "Standard",
+      "description": "RFC 6902 — PATCH format as array of operations: add, remove, replace, move, copy, test. More expressive than merge patch."
+    },
+    {
+      "name": "Content Negotiation",
+      "type": "Concept",
+      "description": "Accept header specifies desired response format (JSON, XML). Content-Type specifies request body format. Default to JSON. 406/415 for unsupported formats."
+    },
+    {
+      "name": "Swagger UI",
+      "type": "Technology",
+      "description": "Interactive API documentation generated from OpenAPI spec. Try-it-out functionality for API exploration."
+    },
+    {
+      "name": "Dredd",
+      "type": "Technology",
+      "description": "API contract testing tool that tests implementation against OpenAPI specification."
+    },
+    {
+      "name": "Schemathesis",
+      "type": "Technology",
+      "description": "Property-based API testing tool that generates test cases from OpenAPI specification."
+    },
+    {
+      "name": "Pact",
+      "type": "Technology",
+      "description": "Consumer-driven contract testing tool for APIs. Verifies provider meets consumer expectations."
+    },
+    {
+      "name": "Prism",
+      "type": "Technology",
+      "description": "Mock server generated from OpenAPI spec. Enables parallel frontend development before backend is ready."
+    },
+    {
+      "name": "PKCE",
+      "type": "Concept",
+      "description": "Proof Key for Code Exchange — OAuth 2.0 extension for SPAs and mobile apps. Prevents authorization code interception attacks."
+    },
+    {
+      "name": "API Filtering",
+      "type": "Concept",
+      "description": "Query parameter filtering: simple (state=active), range (price_min=10), multiple values (status=active,pending), LHS brackets (price[gte]=10, Stripe-style)."
+    },
+    {
+      "name": "API Sorting",
+      "type": "Concept",
+      "description": "Sort via query params: sort=created_at&order=desc or sort=status,-created_at (- prefix for descending). Must be stable/deterministic with unique tiebreaker."
+    },
+    {
+      "name": "Partial Responses",
+      "type": "Concept",
+      "description": "Field selection via query parameter: GET /users/123?fields=id,name,email. Reduces payload size. Google API pattern: fields=items(id,name)."
+    },
+    {
+      "name": "Bulk Operations",
+      "type": "Pattern",
+      "description": "Batch create/update/delete via array body or batch endpoint. Return individual results per item. Support partial success with 207 Multi-Status. Set max batch size."
+    },
+    {
+      "name": "TLS",
+      "type": "Protocol",
+      "description": "Transport Layer Security — minimum TLS 1.2, prefer 1.3. ALWAYS required for API security. HSTS header for enforcement."
+    },
+    {
+      "name": "Security Headers",
+      "type": "Concept",
+      "description": "HTTP security headers: Strict-Transport-Security, X-Content-Type-Options (nosniff), X-Frame-Options (DENY), Content-Security-Policy."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "REST",
+      "target": "Richardson Maturity Model",
+      "relation": "defines",
+      "description": "RMM classifies REST APIs into 4 maturity levels from POX to HATEOAS."
+    },
+    {
+      "source": "REST",
+      "target": "Resource-Oriented Design",
+      "relation": "uses",
+      "description": "REST organizes APIs around resources identified by URIs with HTTP methods as actions."
+    },
+    {
+      "source": "REST",
+      "target": "HTTP Methods",
+      "relation": "uses",
+      "description": "REST uses standard HTTP methods (GET, POST, PUT, PATCH, DELETE) for resource operations."
+    },
+    {
+      "source": "REST",
+      "target": "HTTP Status Codes",
+      "relation": "uses",
+      "description": "REST returns appropriate HTTP status codes to indicate operation results."
+    },
+    {
+      "source": "Richardson Maturity Model",
+      "target": "HATEOAS",
+      "relation": "contains",
+      "description": "HATEOAS is Level 3 of the Richardson Maturity Model — full REST with hypermedia."
+    },
+    {
+      "source": "RFC 9457 Problem Details",
+      "target": "HTTP Status Codes",
+      "relation": "uses",
+      "description": "Problem Details includes status field matching the HTTP response status code."
+    },
+    {
+      "source": "RFC 9457 Problem Details",
+      "target": "Content Negotiation",
+      "relation": "uses",
+      "description": "Problem Details uses application/problem+json content type."
+    },
+    {
+      "source": "Cursor-Based Pagination",
+      "target": "Offset-Based Pagination",
+      "relation": "extends",
+      "description": "Cursor-based provides consistency and performance advantages over offset-based for large datasets."
+    },
+    {
+      "source": "Idempotency",
+      "target": "Idempotency Key",
+      "relation": "uses",
+      "description": "Non-idempotent POST operations use Idempotency-Key header for safe retries."
+    },
+    {
+      "source": "Idempotency",
+      "target": "HTTP Methods",
+      "relation": "depends_on",
+      "description": "GET/PUT/DELETE are naturally idempotent; POST requires explicit idempotency mechanism."
+    },
+    {
+      "source": "Rate Limiting",
+      "target": "Token Bucket Algorithm",
+      "relation": "uses",
+      "description": "Token bucket is a common rate limiting algorithm allowing controlled bursts."
+    },
+    {
+      "source": "Rate Limiting",
+      "target": "HTTP Status Codes",
+      "relation": "uses",
+      "description": "Rate limiting returns 429 Too Many Requests with Retry-After header."
+    },
+    {
+      "source": "Exponential Backoff",
+      "target": "Rate Limiting",
+      "relation": "enables",
+      "description": "Exponential backoff with jitter is the recommended retry strategy after rate limiting."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "Exponential Backoff",
+      "relation": "extends",
+      "description": "Circuit breaker adds failure rate tracking and circuit states on top of retry logic."
+    },
+    {
+      "source": "OWASP API Security Top 10",
+      "target": "BOLA",
+      "relation": "contains",
+      "description": "BOLA is the #1 OWASP API security risk — broken object-level authorization."
+    },
+    {
+      "source": "OAuth 2.0",
+      "target": "PKCE",
+      "relation": "uses",
+      "description": "PKCE is an OAuth 2.0 extension for SPA/mobile preventing code interception attacks."
+    },
+    {
+      "source": "OAuth 2.0",
+      "target": "JWT",
+      "relation": "uses",
+      "description": "OAuth 2.0 commonly uses JWT format for access tokens."
+    },
+    {
+      "source": "RBAC",
+      "target": "ABAC",
+      "relation": "extends",
+      "description": "ABAC provides fine-grained attribute-based control extending beyond RBAC's role-based model."
+    },
+    {
+      "source": "HTTP Caching",
+      "target": "ETag",
+      "relation": "uses",
+      "description": "ETags enable conditional requests (If-None-Match) returning 304 Not Modified."
+    },
+    {
+      "source": "HTTP Caching",
+      "target": "Cache-Control",
+      "relation": "uses",
+      "description": "Cache-Control directives control caching behavior (max-age, no-store, public/private)."
+    },
+    {
+      "source": "OpenAPI Specification",
+      "target": "API-First Design",
+      "relation": "enables",
+      "description": "OpenAPI spec is the single source of truth in API-first design workflow."
+    },
+    {
+      "source": "API-First Design",
+      "target": "Contract Testing",
+      "relation": "enables",
+      "description": "API-first design generates the spec that contract tests verify against."
+    },
+    {
+      "source": "Contract Testing",
+      "target": "Dredd",
+      "relation": "uses",
+      "description": "Dredd tests API implementation against OpenAPI specification."
+    },
+    {
+      "source": "Contract Testing",
+      "target": "Schemathesis",
+      "relation": "uses",
+      "description": "Schemathesis generates property-based tests from OpenAPI spec."
+    },
+    {
+      "source": "Contract Testing",
+      "target": "Pact",
+      "relation": "uses",
+      "description": "Pact provides consumer-driven contract testing for APIs."
+    },
+    {
+      "source": "OpenAPI Specification",
+      "target": "Swagger UI",
+      "relation": "enables",
+      "description": "Swagger UI generates interactive documentation from OpenAPI spec."
+    },
+    {
+      "source": "OpenAPI Specification",
+      "target": "Prism",
+      "relation": "enables",
+      "description": "Prism generates mock servers from OpenAPI spec for parallel development."
+    },
+    {
+      "source": "RED Method",
+      "target": "OpenTelemetry",
+      "relation": "uses",
+      "description": "OpenTelemetry provides the instrumentation for collecting RED metrics."
+    },
+    {
+      "source": "HTTP Methods",
+      "target": "JSON Merge Patch",
+      "relation": "uses",
+      "description": "PATCH method uses JSON Merge Patch (RFC 7396) for partial updates with same resource structure."
+    },
+    {
+      "source": "HTTP Methods",
+      "target": "JSON Patch",
+      "relation": "uses",
+      "description": "PATCH method uses JSON Patch (RFC 6902) for operation-based partial updates."
+    },
+    {
+      "source": "OWASP API Security Top 10",
+      "target": "OAuth 2.0",
+      "relation": "uses",
+      "description": "OWASP recommends OAuth 2.0 / OpenID Connect to mitigate Broken Authentication risk."
+    },
+    {
+      "source": "OWASP API Security Top 10",
+      "target": "Rate Limiting",
+      "relation": "uses",
+      "description": "Rate limiting mitigates OWASP #4: Unrestricted Resource Consumption."
+    },
+    {
+      "source": "TLS",
+      "target": "REST",
+      "relation": "enables",
+      "description": "TLS 1.2+ is mandatory for API security — always use HTTPS."
+    },
+    {
+      "source": "CORS",
+      "target": "Security Headers",
+      "relation": "part_of",
+      "description": "CORS headers are part of the security headers that protect API endpoints."
+    }
+  ]
+}

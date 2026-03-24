@@ -1,0 +1,174 @@
+{
+  "source": "research__microservices-cloud-native__q4.txt",
+  "extracted_at": "2026-03-03T17:00:00Z",
+  "entities": [
+    {
+      "name": "Distributed Tracing",
+      "type": "Concept",
+      "description": "Records request path across services. Spans form traces (DAGs). Context propagation via W3C Trace Context."
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "Vendor-neutral observability. APIs, SDKs, OTLP, Collector. De facto standard 2025. CNCF incubating."
+    },
+    {
+      "name": "SLI",
+      "type": "Concept",
+      "description": "Service Level Indicator. Quantitative metric from user perspective: p99 latency, error rate, throughput."
+    },
+    {
+      "name": "SLO",
+      "type": "Concept",
+      "description": "Service Level Objective. Target for SLI. Error budget = 1 - SLO (99.9% = 43.8 min/month)."
+    },
+    {
+      "name": "Error Budget",
+      "type": "Concept",
+      "description": "1 - SLO = allowed unreliability. Exhausted → freeze features. Available → ship faster. Google SRE concept."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Monitor calls, open on failure threshold. Closed → Open → Half-Open. Prevents cascading failures."
+    },
+    {
+      "name": "Bulkhead Pattern",
+      "type": "Pattern",
+      "description": "Isolate resources per downstream service. Thread/connection pool isolation. Named after ship bulkheads."
+    },
+    {
+      "name": "Chaos Engineering",
+      "type": "Concept",
+      "description": "Deliberately inject failures for resilience confidence. Netflix Chaos Monkey (2011). Hypothesis, real-world events, production."
+    },
+    {
+      "name": "Chaos Monkey",
+      "type": "Technology",
+      "description": "Netflix tool randomly killing instances. Part of Simian Army. Pioneered chaos engineering (2011)."
+    },
+    {
+      "name": "Litmus",
+      "type": "Technology",
+      "description": "Kubernetes-native chaos engineering. CNCF incubating."
+    },
+    {
+      "name": "Chaos Mesh",
+      "type": "Technology",
+      "description": "Kubernetes chaos engineering with dashboard. CNCF incubating."
+    },
+    {
+      "name": "Toxiproxy",
+      "type": "Technology",
+      "description": "Shopify TCP proxy for simulating network conditions. Latency, disconnects, bandwidth limiting."
+    },
+    {
+      "name": "resilience4j",
+      "type": "Technology",
+      "description": "Java library for circuit breaker, retry, bulkhead, rate limiter. Lightweight alternative to Hystrix."
+    },
+    {
+      "name": "RED Method",
+      "type": "Pattern",
+      "description": "Rate, Errors, Duration — key API/service monitoring metrics. For request-driven services."
+    },
+    {
+      "name": "USE Method",
+      "type": "Pattern",
+      "description": "Utilization, Saturation, Errors — infrastructure/resource monitoring. For hardware resources."
+    },
+    {
+      "name": "Grafana Loki",
+      "type": "Technology",
+      "description": "Log aggregation system. Labels-based indexing (not full-text). Pairs with Grafana."
+    },
+    {
+      "name": "Grafana Tempo",
+      "type": "Technology",
+      "description": "Distributed tracing backend. Pairs with Grafana for visualization."
+    },
+    {
+      "name": "ELK Stack",
+      "type": "Technology",
+      "description": "Elasticsearch + Logstash + Kibana. Centralized logging and search platform."
+    },
+    {
+      "name": "W3C Trace Context",
+      "type": "Standard",
+      "description": "Standard HTTP headers for distributed trace context propagation across services."
+    },
+    {
+      "name": "Health Checks",
+      "type": "Concept",
+      "description": "Liveness (alive?), readiness (accept traffic?), startup (initialized?) probes. Essential for Kubernetes orchestration."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "OpenTelemetry",
+      "target": "Distributed Tracing",
+      "relation": "enables",
+      "description": "OpenTelemetry provides APIs/SDKs for distributed tracing."
+    },
+    {
+      "source": "SLO",
+      "target": "SLI",
+      "relation": "uses",
+      "description": "SLOs are targets set for SLI metrics."
+    },
+    {
+      "source": "Error Budget",
+      "target": "SLO",
+      "relation": "uses",
+      "description": "Error budget is derived from SLO (1 - SLO)."
+    },
+    {
+      "source": "Chaos Engineering",
+      "target": "Circuit Breaker",
+      "relation": "uses",
+      "description": "Chaos engineering validates circuit breaker behavior."
+    },
+    {
+      "source": "Chaos Monkey",
+      "target": "Chaos Engineering",
+      "relation": "implements",
+      "description": "Chaos Monkey pioneered chaos engineering at Netflix."
+    },
+    {
+      "source": "Litmus",
+      "target": "Chaos Engineering",
+      "relation": "implements",
+      "description": "Litmus provides Kubernetes-native chaos engineering."
+    },
+    {
+      "source": "resilience4j",
+      "target": "Circuit Breaker",
+      "relation": "implements",
+      "description": "resilience4j implements circuit breaker and other resilience patterns in Java."
+    },
+    {
+      "source": "Grafana Loki",
+      "target": "Three Pillars of Observability",
+      "relation": "implements",
+      "description": "Loki handles log aggregation pillar."
+    },
+    {
+      "source": "Grafana Tempo",
+      "target": "Distributed Tracing",
+      "relation": "implements",
+      "description": "Tempo is a distributed tracing backend."
+    },
+    {
+      "source": "W3C Trace Context",
+      "target": "Distributed Tracing",
+      "relation": "enables",
+      "description": "W3C Trace Context standardizes trace propagation headers."
+    },
+    {
+      "source": "Health Checks",
+      "target": "Kubernetes",
+      "relation": "enables",
+      "description": "Health check probes enable Kubernetes to manage service lifecycle."
+    }
+  ]
+}

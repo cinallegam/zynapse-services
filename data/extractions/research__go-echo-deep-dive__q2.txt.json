@@ -1,0 +1,90 @@
+{
+  "source": "research__go-echo-deep-dive__q2.txt",
+  "extracted_at": "2026-03-03T15:00:00Z",
+  "entities": [
+    {
+      "name": "Echo Routing",
+      "type": "Concept",
+      "description": "HTTP method routing: GET, POST, PUT, DELETE, etc. Named params (:id), wildcard (*), Any() for all methods. Priority: static > param > match-any."
+    },
+    {
+      "name": "Echo Route Groups",
+      "type": "Concept",
+      "description": "Sub-routers with prefix, middleware inheritance, nesting. e.Group('/api', middleware). Essential for API versioning."
+    },
+    {
+      "name": "Echo Request Binding",
+      "type": "Concept",
+      "description": "Struct tags (query, param, header, json, xml, form), fluent binder, direct source binding. Order: path → query → body."
+    },
+    {
+      "name": "Echo Fluent Binder",
+      "type": "Concept",
+      "description": "Method-chaining for explicit typed binding: QueryParamsBinder, PathValuesBinder, FormFieldBinder. 20+ types, BindError()/BindErrors()."
+    },
+    {
+      "name": "Echo Error Handling",
+      "type": "Concept",
+      "description": "Centralized via returned errors and HTTPErrorHandler. echo.NewHTTPError(code, msg). v5: Message string, factory DefaultHTTPErrorHandler(exposeError)."
+    },
+    {
+      "name": "Echo HTTPErrorHandler",
+      "type": "Concept",
+      "description": "Custom handler for all returned errors. JSON error responses. v5: func(c *Context, err error) with swapped params."
+    },
+    {
+      "name": "Echo Generic Params",
+      "type": "Concept",
+      "description": "v5 typed extraction: PathParam[int](c, 'id'), QueryParam[T](), FormValue[T](). PathParamOr[T]() with defaults."
+    },
+    {
+      "name": "Echo URI Generation",
+      "type": "Concept",
+      "description": "Named routes with URI generation: e.URI(handler, params...) and Router.Reverse(name, params...) for refactoring safety."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Echo",
+      "target": "Echo Routing",
+      "relation": "contains",
+      "description": "Echo provides routing with params, wildcards, groups, and named routes."
+    },
+    {
+      "source": "Echo Routing",
+      "target": "Echo Route Groups",
+      "relation": "contains",
+      "description": "Groups organize routes under prefixes with middleware inheritance."
+    },
+    {
+      "source": "Echo Routing",
+      "target": "Echo URI Generation",
+      "relation": "contains",
+      "description": "Named routes enable URI generation for refactoring safety."
+    },
+    {
+      "source": "Go Echo",
+      "target": "Echo Request Binding",
+      "relation": "contains",
+      "description": "Binding supports struct tags and fluent binder for type-safe parsing."
+    },
+    {
+      "source": "Echo Request Binding",
+      "target": "Echo Fluent Binder",
+      "relation": "contains",
+      "description": "Fluent binder provides method-chaining for explicit typed binding."
+    },
+    {
+      "source": "Echo Error Handling",
+      "target": "Echo HTTPErrorHandler",
+      "relation": "uses",
+      "description": "Returned errors flow to HTTPErrorHandler for centralized processing."
+    },
+    {
+      "source": "Echo v5",
+      "target": "Echo Generic Params",
+      "relation": "contains",
+      "description": "v5 adds generic type-safe parameter extraction functions."
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Implementing API Gateway in Go
+SUB-QUESTION: What are existing open-source API gateways written in Go (KrakenD, Tyk, Kong, Traefik, APISIX) and their architectures?
+PROCESSED: 2026-03-03T21:00:00Z
+============================================================
+
+## Go-Based Open-Source API Gateways
+
+### KrakenD
+- **Language**: Go
+- **Architecture**: Stateless, configuration-driven. No database required.
+- **Config**: JSON-based. No database dependencies.
+- **Performance**: 70,000+ rps on standard hardware. Best stateless throughput.
+- **Key Feature**: Request aggregation — combine multiple backend responses into one.
+- **Plugin System**: Limited built-in plugins compared to APISIX/Kong.
+- **Protocol**: HTTP/REST focused, API aggregation.
+- **License**: Open-source (Community Edition), Enterprise Edition.
+- **K8s**: Deployable but not Kubernetes-native.
+- **Best for**: Lightweight, high-performance gateway, request aggregation.
+- **Trade-off**: Minimalist — sacrifices flexibility for speed and simplicity.
+- **Repo**: github.com/krakend/krakend-ce
+
+### Tyk
+- **Language**: Go
+- **Architecture**: Full API lifecycle management suite with GUI dashboard.
+- **Config**: GUI-based API management. Redis + MongoDB backend.
+- **Performance**: Enterprise-grade.
+- **Key Feature**: Complete API management platform (design, publish, monitor, monetize).
+- **Plugin System**: Go, Python, JavaScript, gRPC plugins.
+- **Protocol**: HTTP, gRPC, GraphQL, TCP.
+- **License**: Open-source (MPL 2.0), Enterprise.
+- **K8s**: Hybrid deployment (cloud, on-prem, K8s). Tyk Operator for K8s.
+- **Best for**: Full API management with dashboard, developer portal.
+- **Trade-off**: Heavier footprint. Redis+MongoDB dependencies.
+- **Repo**: github.com/TykTechnologies/tyk
+
+### Traefik
+- **Language**: Go
+- **Architecture**: Cloud-native ingress controller for K8s and Docker.
+- **Config**: File-based, labels, Kubernetes CRDs. No database.
+- **Performance**: Lightweight, optimized for dynamic environments.
+- **Key Feature**: Auto-discovery of services in K8s/Docker/Consul. Auto Let's Encrypt TLS.
+- **Plugin System**: Limited extensibility (Yaegi Go interpreter for plugins).
+- **Protocol**: HTTP/HTTPS, TCP, UDP. Middleware chains.
+- **License**: MIT (Traefik Proxy), Enterprise (Traefik Hub).
+- **K8s**: Fully cloud-native. IngressRoute CRD. Native K8s integration.
+- **Best for**: Kubernetes/Docker ingress, automatic service discovery.
+- **Trade-off**: Less suitable for complex multi-protocol API management.
+- **Repo**: github.com/traefik/traefik
+
+### Apache APISIX
+- **Language**: Lua on NGINX + etcd (not Go)
+- **Architecture**: Dynamic, real-time configuration. NGINX + LuaJIT core.
+- **Config**: etcd-backed. Changes without restarts.
+- **Performance**: High-performance (NGINX-based). Best for mTLS workloads.
+- **Key Feature**: Dynamic real-time configuration. Multi-protocol support.
+- **Plugin System**: Lua, Wasm, RPC-based plugins. Rich plugin ecosystem.
+- **Protocol**: HTTP, gRPC, WebSocket, TCP, UDP, MQTT.
+- **License**: Apache 2.0.
+- **K8s**: K8s service discovery integration. APISIX Ingress Controller.
+- **Best for**: Real-time config changes, multi-protocol, high performance.
+- **Trade-off**: Requires etcd infrastructure. Not written in Go.
+- **Repo**: github.com/apache/apisix
+
+### Kong
+- **Language**: Lua on OpenResty (NGINX + LuaJIT) (not Go)
+- **Architecture**: Enterprise platform. Database-backed (PostgreSQL or Cassandra).
+- **Config**: Database-backed. Admin API for dynamic changes.
+- **Performance**: Enterprise-grade throughput.
+- **Key Feature**: Largest plugin ecosystem (200+ plugins). Enterprise features.
+- **Plugin System**: Lua, Go, Python, JavaScript, Wasm.
+- **Protocol**: HTTP, gRPC, GraphQL.
+- **License**: Apache 2.0 (Kong Gateway OSS), Enterprise Edition.
+- **K8s**: Kong Ingress Controller. Kubernetes-native CRDs.
+- **Best for**: Enterprise API management, largest ecosystem.
+- **Trade-off**: Database dependency. Heavier operational overhead.
+- **Repo**: github.com/Kong/kong
+
+## Other Notable Go Gateways
+
+### Caddy
+- **Language**: Go
+- **Architecture**: Web server with automatic HTTPS (Let's Encrypt). Reverse proxy.
+- **Config**: Caddyfile or JSON API.
+- **Key Feature**: Automatic HTTPS. Simple config. Extensible with Go modules.
+- **Best for**: Simple reverse proxy with auto-TLS.
+- **Repo**: github.com/caddyserver/caddy
+
+### Lura (formerly KrakenD Framework)
+- **Language**: Go
+- **Architecture**: Go framework for building API gateways (library, not a product).
+- **Key Feature**: Build custom gateways using Go. KrakenD CE is built on Lura.
+- **Best for**: Building custom Go API gateways with aggregation.
+- **Repo**: github.com/luraproject/lura
+
+### Gloo Edge (Solo.io)
+- **Language**: Go
+- **Architecture**: Built on Envoy proxy. Kubernetes-native.
+- **Key Feature**: Function-level routing, Envoy integration, service mesh companion.
+- **Best for**: Envoy-based gateway with K8s integration.
+- **Repo**: github.com/solo-io/gloo
+
+## Comparison Matrix
+
+| Gateway | Language | Database | Performance | Plugins | K8s Native | Best For |
+|---------|----------|----------|-------------|---------|------------|----------|
+| KrakenD | Go | None | 70K+ rps | Limited | No | Aggregation, speed |
+| Tyk | Go | Redis+Mongo | Enterprise | Go/Python/JS | Operator | Full API mgmt |
+| Traefik | Go | None | Lightweight | Limited | Yes (CRDs) | K8s/Docker ingress |
+| APISIX | Lua/NGINX | etcd | Highest | Lua/Wasm | Controller | Dynamic config |
+| Kong | Lua/NGINX | PG/Cassandra | Enterprise | 200+ | Controller | Enterprise, plugins |
+| Caddy | Go | None | Good | Go modules | No | Auto-HTTPS proxy |
+
+## Performance Benchmarks (2025)
+| Gateway | Throughput (rps) | P99 Latency |
+|---------|-----------------|-------------|
+| KrakenD | 70,000+ | <5ms |
+| APISIX | 60,000+ | <3ms |
+| Traefik | 40,000+ | <10ms |
+| Tyk | 30,000+ | <15ms |
+| Kong | 25,000+ | <20ms |
+(Benchmarks vary by configuration, hardware, and test methodology)
+
+## Architectural Lessons for Custom Go Gateway
+- KrakenD's stateless design proves you don't need a database
+- Traefik's CRD approach shows K8s-native config is powerful
+- Tyk's plugin system (Go plugins via plugin.Open) demonstrates extensibility
+- Lura framework provides reusable building blocks for custom gateways
+- All Go gateways leverage goroutines for high concurrency
+
+## References
+- api7.ai — API Gateway Comparison (APISIX, Kong, Traefik, KrakenD, Tyk)
+- eddieniese.substack.com — Comparison of open-source API gateways
+- moesif.com — How to choose the right API gateway
+- daily.dev — Top 6 open-source API gateway frameworks

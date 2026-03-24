@@ -1,0 +1,128 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Database & Data Engineering
+SUB-QUESTION: Q1 - What are the major database paradigms (relational, NoSQL, NewSQL, time-series, graph, vector) and their architectures, trade-offs, and use cases in 2025-2026?
+PROCESSED: 2026-03-04
+============================================================
+
+## Overview
+
+The database landscape in 2025-2026 is defined by polyglot persistence — organizations select specific database technologies based on workload characteristics rather than committing to a single paradigm. PostgreSQL has become the most widely used database (55% usage in 2025 surveys), while specialized databases (vector, graph, time-series) continue rapid growth.
+
+## Database Paradigms
+
+### Relational Databases (SQL/RDBMS)
+- **Architecture**: Table-based with rows and columns, strict schemas, ACID transactions, SQL query language
+- **Key Products**: PostgreSQL (dominant, 55% usage), MySQL, SQL Server, Oracle, SQLite
+- **PostgreSQL v18 (2025)**: Added asynchronous I/O and skip scan support
+- **Strengths**: Data integrity, complex joins, ACID guarantees, mature ecosystem, SQL standardization
+- **Limitations**: Vertical scaling primarily, rigid schemas, object-relational impedance mismatch
+- **Use Cases**: Financial systems, e-commerce, CRM, any system requiring strong consistency and complex queries
+- **Market**: PostgreSQL surpassed MySQL in developer adoption in 2025
+
+### NoSQL Databases
+Four main categories:
+
+#### Key-Value Stores
+- **Architecture**: Simple key→value mappings, hash-based distribution
+- **Key Products**: Redis, DynamoDB, Memcached, etcd
+- **Market Share**: 37.85% of NoSQL market (2025)
+- **Use Cases**: Caching, session storage, rate limiting, real-time leaderboards
+- **Trade-off**: Extremely fast reads/writes but no complex queries
+
+#### Document Databases
+- **Architecture**: JSON/BSON document storage with flexible schemas, nested data
+- **Key Products**: MongoDB, Firestore, CouchDB, DocumentDB (Linux Foundation)
+- **Strengths**: Schema flexibility, natural fit for objects/APIs, horizontal scaling
+- **Use Cases**: Content management, catalogs, user profiles, mobile backends
+- **Notable**: MongoDB sued FerretDB over trademark in 2025; Microsoft donated DocumentDB to Linux Foundation
+
+#### Wide-Column Stores
+- **Architecture**: Column families with rows, optimized for distributed writes
+- **Key Products**: Apache Cassandra, ScyllaDB, HBase, Google Bigtable
+- **Strengths**: Massive write throughput, multi-region replication, time-series workloads
+- **Use Cases**: IoT data, messaging, activity logs, recommendation systems
+- **Notable**: IBM acquired DataStax (Cassandra) for ~$3B in 2025
+
+#### Graph Databases
+- **Architecture**: Nodes, edges, and properties with native graph traversal
+- **Key Products**: Neo4j, Amazon Neptune, ArangoDB, PuppyGraph
+- **Market**: Forecast CAGR of 29.05%
+- **Strengths**: Relationship queries, path finding, pattern matching, knowledge graphs
+- **Use Cases**: Fraud detection, social networks, supply chain mapping, recommendation engines
+- **Innovation**: PuppyGraph enables graph queries directly on lakehouse data without duplication
+
+### NewSQL Databases
+- **Architecture**: Distributed SQL with ACID transactions, automatic sharding, multi-region replication
+- **Key Products**: CockroachDB, TiDB, YugabyteDB, Google Spanner, Aurora DSQL
+- **Strengths**: Horizontal scalability WITH SQL and ACID guarantees
+- **Limitations**: Feature gaps vs traditional RDBMS (Aurora DSQL lacks triggers, foreign keys), latency overhead from distributed consensus
+- **Use Cases**: Global applications needing SQL + horizontal scale, multi-region deployments
+
+### Time-Series Databases
+- **Architecture**: Optimized for timestamped data with time-based partitioning, compression, and retention policies
+- **Key Products**: InfluxDB, TimescaleDB, QuestDB, Amazon Timestream
+- **Strengths**: High write throughput, time-range queries, built-in downsampling, retention policies
+- **Use Cases**: IoT telemetry, monitoring, financial tick data, DevOps observability
+- **Notable**: TimeScale rebranded to TigerData in 2025 ($110M Series C)
+
+### Vector Databases
+- **Architecture**: Optimized for high-dimensional embedding vectors with approximate nearest neighbor (ANN) search
+- **Key Products**: Pinecone, Milvus, Weaviate, Qdrant, Chroma, pgvector (PostgreSQL extension)
+- **Strengths**: Similarity search, semantic retrieval, AI/ML integration, RAG pipelines
+- **Use Cases**: AI embeddings, semantic search, recommendation, image/audio retrieval
+- **Trend**: Standard in 2026 for AI applications; pgvector enables PostgreSQL to handle vector workloads
+
+### OLAP / Analytical Databases
+- **Architecture**: Columnar storage optimized for aggregation queries, 10-100x faster than row-based for analytics
+- **Key Products**: ClickHouse ($350M Series C), DuckDB, Apache Druid, Apache Pinot, StarRocks, Snowflake, BigQuery, Redshift
+- **ClickHouse**: Vectorized execution, aggressive compression, web analytics and observability
+- **DuckDB**: In-process analytical database, no server, reads Parquet/CSV directly, embedded analytics
+- **Druid**: Streaming ingestion from Kafka, high-concurrency, time-range filtering
+- **Pinot**: Ultra-low latency (<100ms) at massive scale, built at LinkedIn
+- **StarRocks**: MySQL wire protocol compatible, vectorized execution, cost-based optimizer
+- **Use Cases**: Business intelligence, real-time analytics, log analytics, user-facing analytics dashboards
+
+## Major 2025 Industry Events
+
+### M&A Activity
+| Company | Acquirer | Amount |
+|---------|----------|--------|
+| Neon (Postgres) | Databricks | $1B |
+| CrunchyData (Postgres) | Snowflake | $250M |
+| Confluent (Streaming) | IBM | ~$11B |
+| DataStax (Cassandra) | IBM | ~$3B |
+| Informatica (ETL) | Salesforce | $8B |
+| Fivetran + dbt Labs | Merger | All-stock deal |
+
+### Notable Closures
+Fauna, PostgresML, Hydra (DuckDB wrapper), MyScaleDB, Voltron Data all ceased operations
+
+### File Format Competition
+Five new columnar formats challenging Parquet: FastLanes, F3, Vortex (Linux Foundation), AnyBlox, Amudai
+
+### MCP Adoption
+Every major DBMS vendor released MCP (Model Context Protocol) servers in 2025, enabling LLM interaction with databases
+
+## Selection Guide
+
+| Workload | Database Type | Example Products |
+|----------|--------------|-----------------|
+| Transactional + complex queries | Relational | PostgreSQL, MySQL |
+| Global scale + SQL | NewSQL | CockroachDB, Spanner |
+| Flexible documents | Document NoSQL | MongoDB, Firestore |
+| High-speed caching | Key-Value | Redis, DynamoDB |
+| Time-stamped metrics | Time-Series | InfluxDB, TimescaleDB |
+| Relationship analysis | Graph | Neo4j, PuppyGraph |
+| AI embeddings / search | Vector | Pinecone, pgvector |
+| Analytics / BI | OLAP | ClickHouse, DuckDB |
+| Write-heavy distributed | Wide-Column | Cassandra, ScyllaDB |
+
+REFERENCES:
+- Andy Pavlo 2025 Database Retrospective: https://www.cs.cmu.edu/~pavlo/blog/2026/01/2025-databases-retrospective.html
+- ByteByteGo SQL vs NoSQL: https://blog.bytebytego.com/p/sql-vs-nosql-choosing-the-right-database
+- Graph Database vs Relational: https://www.puppygraph.com/blog/graph-database-vs-relational-database
+- Best Databases 2026 (Airbyte): https://airbyte.com/data-engineering-resources/best-database
+- OLAP Databases 2026: https://www.tinybird.co/blog/best-database-for-olap
+- NoSQL Use Cases 2026: https://www.instaclustr.com/education/nosql-database/10-amazing-use-cases-for-nosql-in-2026/
+- Modern Database Architectures: https://200oksolutions.com/blog/modern-database-architectures-hybrid-approach-sql-nosql-newsql-2025/

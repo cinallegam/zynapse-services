@@ -1,0 +1,57 @@
+{
+  "source": "research__go-with-wasm__q5.txt",
+  "extracted_at": "2026-03-03T22:30:00Z",
+  "entities": [
+    {
+      "name": "WASI Preview 3",
+      "type": "Concept",
+      "description": "Expected 2025-2026. Native async I/O. Goroutine-compatible concurrency. Full TCP/UDP. Go proposal: golang/go#77141."
+    },
+    {
+      "name": "Component Model",
+      "type": "Concept",
+      "description": "W3C draft. Composable WASM modules with typed WIT interfaces. Async functions, streams, futures. Wasmtime first full support."
+    },
+    {
+      "name": "WIT",
+      "type": "Technology",
+      "description": "WebAssembly Interface Types. IDL for Component Model. Typed imports/exports between WASM components."
+    },
+    {
+      "name": "WASIX",
+      "type": "Concept",
+      "description": "Wasmer's non-standard WASI fork. Adds fork(), threads, sockets. Risks ecosystem fragmentation."
+    },
+    {
+      "name": "WASM Performance",
+      "type": "Concept",
+      "description": "wazero: 1.2-3x overhead. Envoy proxy-wasm: 10-20%. File I/O: up to 10x (syscall overhead). Cold starts: 0.5ms (Spin)."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "WASI Preview 3",
+      "target": "WASI Preview 2",
+      "relation": "extends",
+      "description": "P3 adds native async I/O on top of P2, enabling goroutine-compatible concurrency."
+    },
+    {
+      "source": "Component Model",
+      "target": "WIT",
+      "relation": "uses",
+      "description": "Component Model uses WIT for typed interface definitions between composable WASM modules."
+    },
+    {
+      "source": "WASIX",
+      "target": "WASI",
+      "relation": "extends",
+      "description": "WASIX adds non-standard fork/threads/sockets to WASI. Risks ecosystem fragmentation."
+    },
+    {
+      "source": "WASI Preview 3",
+      "target": "Go WASM Compilation",
+      "relation": "enables",
+      "description": "P3 async I/O enables idiomatic goroutine usage in WASM — first WASI version supporting Go's concurrency model."
+    }
+  ]
+}

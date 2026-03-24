@@ -1,0 +1,89 @@
+{
+  "source": "research__enterprise-grade-topics__q3.txt",
+  "extracted_at": "2026-03-03T20:00:00Z",
+  "entities": [
+    {
+      "name": "Multi-Tenancy",
+      "type": "Concept",
+      "description": "Shared-runtime, multi-instance, or single-tenant. Tenant_id as first-class dimension. 'Physical isolation can change; logical tenancy cannot.'"
+    },
+    {
+      "name": "Shared Schema Tenancy",
+      "type": "Pattern",
+      "description": "All tenants in same tables with tenant_id. Cheapest. Every query must filter by tenant_id."
+    },
+    {
+      "name": "Database-per-Tenant",
+      "type": "Pattern",
+      "description": "Dedicated DB per tenant. Maximum isolation. Required for compliance/residency. Highest cost."
+    },
+    {
+      "name": "Enterprise SSO",
+      "type": "Concept",
+      "description": "SAML 2.0 / OIDC. Route to correct IdP by email domain. Tenant-scoped policies. Domain verification."
+    },
+    {
+      "name": "SCIM",
+      "type": "Standard",
+      "description": "Automated user provisioning/deprovisioning via REST API. 48% ex-employees retain access without it."
+    },
+    {
+      "name": "Tenant Context Propagation",
+      "type": "Pattern",
+      "description": "Resolve at edge. Subdomain, JWT claim, API key. Never allow tenant-less access downstream."
+    },
+    {
+      "name": "Noisy Neighbor Prevention",
+      "type": "Pattern",
+      "description": "Per-tenant rate limits, quotas, concurrency caps, kill switches. Autoscaling per tenant."
+    },
+    {
+      "name": "Regional Multi-Tenancy",
+      "type": "Pattern",
+      "description": "Separate deployments per region. Global control plane. Tenant migration capability."
+    },
+    {
+      "name": "Expand-Backfill-Contract",
+      "type": "Pattern",
+      "description": "Safe multi-tenant migrations. Add nullable → backfill per tenant → enforce constraints."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Multi-Tenancy",
+      "target": "Shared Schema Tenancy",
+      "relation": "contains",
+      "description": "Shared schema is cheapest, most common starting model."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Database-per-Tenant",
+      "relation": "contains",
+      "description": "DB-per-tenant for maximum isolation/compliance."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Enterprise SSO",
+      "relation": "uses",
+      "description": "Enterprise tenants require SSO with tenant-scoped policies."
+    },
+    {
+      "source": "Enterprise SSO",
+      "target": "SCIM",
+      "relation": "uses",
+      "description": "SSO uses SCIM for automated provisioning."
+    },
+    {
+      "source": "Multi-Tenancy",
+      "target": "Noisy Neighbor Prevention",
+      "relation": "uses",
+      "description": "Per-tenant resource isolation prevents noisy neighbors."
+    },
+    {
+      "source": "Regional Multi-Tenancy",
+      "target": "GDPR",
+      "relation": "implements",
+      "description": "Regional deployment implements data residency requirements."
+    }
+  ]
+}

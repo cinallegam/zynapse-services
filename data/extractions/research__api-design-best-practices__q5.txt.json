@@ -1,0 +1,105 @@
+{
+  "source": "research__api-design-best-practices__q5.txt",
+  "extracted_at": "2026-03-03T16:00:00Z",
+  "entities": [
+    {
+      "name": "OpenAPI Specification",
+      "type": "Standard",
+      "description": "API description format v3.1.0. Paths, schemas, security, servers. YAML/JSON. Formerly Swagger."
+    },
+    {
+      "name": "API-First Design",
+      "type": "Pattern",
+      "description": "Design spec before code. Single source of truth. Parallel development. SDK generation."
+    },
+    {
+      "name": "Contract Testing",
+      "type": "Concept",
+      "description": "Verify implementation matches spec. Lint → test → contract → functional. Dredd, Schemathesis, Pact."
+    },
+    {
+      "name": "HTTP Caching",
+      "type": "Concept",
+      "description": "Cache-Control (max-age, no-store) + ETags (If-None-Match → 304). Combined for optimal caching."
+    },
+    {
+      "name": "ETag",
+      "type": "Concept",
+      "description": "Resource version identifier. Strong (byte-identical) or weak (semantically equivalent). Conditional requests."
+    },
+    {
+      "name": "Cache-Control",
+      "type": "Concept",
+      "description": "Directives: max-age, no-cache, no-store, public/private, s-maxage, immutable."
+    },
+    {
+      "name": "RED Method",
+      "type": "Pattern",
+      "description": "Rate, Errors, Duration — key API monitoring metrics."
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "Vendor-neutral observability: metrics, logs, traces."
+    },
+    {
+      "name": "Swagger UI",
+      "type": "Technology",
+      "description": "Interactive API docs from OpenAPI spec."
+    },
+    {
+      "name": "Dredd",
+      "type": "Technology",
+      "description": "Contract testing: implementation vs OpenAPI spec."
+    },
+    {
+      "name": "Pact",
+      "type": "Technology",
+      "description": "Consumer-driven contract testing."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "OpenAPI Specification",
+      "target": "API-First Design",
+      "relation": "enables",
+      "description": "OpenAPI spec is the foundation of API-first design workflow."
+    },
+    {
+      "source": "API-First Design",
+      "target": "Contract Testing",
+      "relation": "enables",
+      "description": "API-first generates the spec that contract tests verify."
+    },
+    {
+      "source": "HTTP Caching",
+      "target": "ETag",
+      "relation": "uses",
+      "description": "ETags enable conditional requests for cache revalidation."
+    },
+    {
+      "source": "HTTP Caching",
+      "target": "Cache-Control",
+      "relation": "uses",
+      "description": "Cache-Control directives define caching behavior."
+    },
+    {
+      "source": "OpenAPI Specification",
+      "target": "Swagger UI",
+      "relation": "enables",
+      "description": "Swagger UI generates interactive docs from spec."
+    },
+    {
+      "source": "Contract Testing",
+      "target": "Dredd",
+      "relation": "uses",
+      "description": "Dredd tests API implementation against spec."
+    },
+    {
+      "source": "Contract Testing",
+      "target": "Pact",
+      "relation": "uses",
+      "description": "Pact provides consumer-driven contract testing."
+    }
+  ]
+}

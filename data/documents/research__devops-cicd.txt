@@ -1,0 +1,219 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: DevOps & CI/CD
+PROCESSED: 2026-03-03T19:00:00Z
+============================================================
+
+## OVERVIEW
+
+DevOps is a set of practices, cultural philosophies, and tools that increase an organization's ability to deliver applications and services at high velocity. It breaks down traditional silos between development and operations teams, emphasizing collaboration, automation, continuous improvement, and fast feedback loops. The CALMS framework (Culture, Automation, Lean, Measurement, Sharing) and the Three Ways (Flow, Feedback, Continual Learning) provide the foundational principles, while DORA metrics (Deployment Frequency, Change Lead Time, Change Fail Rate, Recovery Time, Rework Rate) provide objective measurement of software delivery performance.
+
+CI/CD (Continuous Integration / Continuous Delivery / Continuous Deployment) is the technical backbone of DevOps. CI ensures code is frequently integrated and tested; CD ensures it can be reliably released to production. Modern CI/CD pipelines combine trunk-based development, feature flags, automated testing pyramids, artifact management, and progressive deployment strategies (canary, blue-green). The 2025 CI/CD landscape is dominated by GitHub Actions (68% open-source), GitLab CI (fastest enterprise growth), and Jenkins (Fortune 500 backbone), with Kubernetes-native tools (Tekton, Argo) growing in cloud-native contexts and Dagger emerging as a portable pipeline abstraction.
+
+Infrastructure automation through IaC (Terraform, OpenTofu, Pulumi) and immutable infrastructure practices complements CI/CD by ensuring consistent, reproducible environments. The convergence of DevOps with security (DevSecOps), site reliability engineering (SRE), and platform engineering represents the mature state of the discipline in 2025, where developer experience, operational excellence, and security are unified in automated, measured pipelines.
+
+## KEY CONCEPTS
+
+- Name: CALMS Framework
+  Description: DevOps assessment framework: Culture (collaboration), Automation (eliminate manual work), Lean (continuous improvement), Measurement (data-driven), Sharing (knowledge distribution).
+  Why it matters: Provides structured approach to assess and improve DevOps maturity in an organization.
+
+- Name: Three Ways of DevOps
+  Description: First Way (Flow — optimize system throughput), Second Way (Feedback — amplify feedback loops), Third Way (Continual Learning — culture of experimentation).
+  Why it matters: Foundational principles from "The Phoenix Project" guiding all DevOps practices.
+
+- Name: DORA Metrics
+  Description: Five metrics: Deployment Frequency, Change Lead Time, Change Fail Rate, Recovery Time, Rework Rate. Measures delivery speed and stability.
+  Why it matters: Objective, research-backed measurement of software delivery performance. Top performers excel at both speed AND stability.
+
+- Name: Continuous Integration
+  Description: Developers merge code frequently to shared branch with automated build and test. Prevents integration hell from long-lived branches.
+  Why it matters: Foundation of rapid, reliable software delivery.
+
+- Name: Continuous Delivery
+  Description: Every change is potentially releasable. Production deployment requires manual approval. Release is a business decision.
+  Why it matters: Enables reliable releases while maintaining human oversight.
+
+- Name: Continuous Deployment
+  Description: Every passing change automatically deploys to production. No manual gates. Requires high test confidence.
+  Why it matters: Maximum deployment velocity for organizations with mature testing.
+
+- Name: Trunk-Based Development
+  Description: All developers merge to single main branch with short-lived branches. Feature flags decouple deploy from release. Eliminates merge hell.
+  Why it matters: Enables continuous integration and delivery by keeping codebase always releasable.
+
+- Name: Feature Flags
+  Description: Deploy code with features hidden behind toggles. Progressive rollout without redeployment. Types: release, experiment, ops, permission.
+  Why it matters: Decouples deployment from release, enabling safer trunk-based development and experimentation.
+
+- Name: Immutable Infrastructure
+  Description: Never modify running infra — always replace. Deploy new → route traffic → destroy old. Eliminates configuration drift.
+  Why it matters: Ensures consistent, reproducible, and easily rollback-able deployments.
+
+- Name: DevSecOps
+  Description: Embed security at every stage. Security as everyone's responsibility. Automated security scanning in CI/CD. Shift-left security.
+  Why it matters: Catches security issues early when they're cheapest to fix.
+
+- Name: Platform Engineering
+  Description: Build Internal Developer Platforms. Self-service tools, golden paths, service catalogs. Platform as a Product.
+  Why it matters: Reduces cognitive load, standardizes best practices, accelerates developer productivity.
+
+- Name: Blameless Postmortems
+  Description: Learn from incidents without blame. Timeline, root cause analysis, 5 Whys, action items. Publish for organizational learning.
+  Why it matters: Builds psychological safety and continuously improves system reliability.
+
+## KEY RELATIONSHIPS
+- CALMS Framework defines the cultural and process foundation for DevOps practices
+- Three Ways provide the theoretical principles that CALMS operationalizes
+- DORA Metrics measure the outcomes of DevOps practices (speed and stability)
+- Continuous Integration enables Continuous Delivery by keeping code always integrated
+- Continuous Delivery extends CI with automated deployment pipelines and manual gates
+- Continuous Deployment extends Continuous Delivery by removing manual gates entirely
+- Trunk-Based Development enables CI by ensuring frequent integration to a single branch
+- Feature Flags enable Trunk-Based Development by decoupling deployment from release
+- GitOps extends CI/CD with Git as source of truth and automated reconciliation
+- GitHub Actions, GitLab CI, Jenkins implement CI/CD pipeline execution
+- Tekton and Argo implement Kubernetes-native CI/CD
+- Dagger provides portable pipeline abstraction across CI platforms
+- Terraform, OpenTofu, Pulumi implement Infrastructure as Code
+- Immutable Infrastructure uses IaC + containers to eliminate configuration drift
+- DevSecOps extends DevOps by embedding security scanning in CI/CD
+- SRE implements DevOps principles with SLI/SLO/error budgets for reliability
+- Platform Engineering provides self-service tools that accelerate CI/CD adoption
+- Blameless Postmortems implement the Third Way (Continual Learning)
+- DORA Metrics inform SPACE framework for developer experience measurement
+
+## DETAILED FINDINGS
+
+### DevOps Principles & Culture (Q1)
+The CALMS framework (Culture, Automation, Lean, Measurement, Sharing) provides the assessment model for DevOps maturity. The Three Ways (Flow, Feedback, Continual Learning) from "The Phoenix Project" guide all practices. DORA metrics — now five metrics including the new Deployment Rework Rate — objectively measure delivery performance. The 2025 DORA report focused on AI-assisted development, finding AI improves throughput but increases instability. Shift-left moves testing and security earlier. DevSecOps embeds security everywhere. SRE (Google's DevOps implementation) adds SLI/SLO/error budgets.
+
+### CI/CD Pipeline Architecture (Q2)
+CI ensures frequent code integration with automated builds and tests. CD extends CI with automated deployment (delivery = manual gate; deployment = no gate). Pipeline stages: source → build → test → security scan → quality gate → artifact publish → staging deploy → e2e test → production deploy → verification → rollback. Trunk-based development eliminates long-lived branches. Feature flags decouple deployment from release. Artifact management ensures immutable artifacts are promoted (not rebuilt) through environments. Pipeline-as-code (YAML) enables versioned, reviewable pipeline definitions.
+
+### CI/CD Tools (Q3)
+GitHub Actions dominates open-source (68%), GitLab CI grows fastest in enterprise (+34% YoY), Jenkins still backbone of Fortune 500 but declining (-8% YoY). Tekton provides Kubernetes-native CI, Argo CD/Workflows for GitOps deployment. Dagger abstracts pipeline logic to run anywhere. Key selection criteria: integration with existing tools, self-hosted vs cloud, security features, cost model, team expertise.
+
+### Infrastructure Automation (Q4)
+Terraform has the largest ecosystem but BSL license since 2023. OpenTofu is the open-source fork (Linux Foundation, MPL 2.0) with state encryption and provider functions. Pulumi uses real programming languages with full IDE support. Crossplane is Kubernetes-native IaC. Immutable infrastructure (containers, golden images) eliminates drift. Traditional config management (Ansible, Chef, Puppet) declining in cloud-native contexts, replaced by containers + IaC.
+
+### Monitoring & Developer Experience (Q5)
+Observability (logs, metrics, traces) provides feedback loops. DORA metrics are measured continuously. Incident management follows detection → triage → response → resolution → recovery → postmortem. Blameless postmortems are essential for learning. Developer experience measured via SPACE framework (Satisfaction, Performance, Activity, Communication, Efficiency). The Core 4 framework combines DORA with developer experience. Platform engineering reduces cognitive load through self-service.
+
+## TOOLS & TECHNOLOGIES
+
+### CI/CD Platforms
+- GitHub Actions: GitHub-native, 10K+ marketplace, Blaze runners (3x speed)
+- GitLab CI: All-in-one DevOps, built-in security scanning, Auto DevOps
+- Jenkins: Open-source, 2000+ plugins, Groovy Jenkinsfiles, Blue Ocean UI
+- Tekton: Kubernetes-native CI/CD, CRD-based, CD Foundation
+- Argo CD: GitOps CD for Kubernetes, CNCF graduated
+- Argo Workflows: K8s-native DAG workflow engine
+- Dagger: Portable CI in Go/Python/TS, runs on any CI platform
+- CircleCI: Cloud-native, Orbs, Docker Layer Caching
+- Buildkite: Agent-based, own infrastructure, fast at scale
+
+### Infrastructure as Code
+- Terraform: Multi-cloud HCL, BSL license, largest ecosystem
+- OpenTofu: Open-source Terraform fork, MPL 2.0, Linux Foundation
+- Pulumi: Real programming languages, Pulumi Cloud, CrossGuard policies
+- Crossplane: Kubernetes-native IaC via CRDs
+- Ansible: Agentless config management, YAML playbooks
+
+### Feature Flag Platforms
+- LaunchDarkly: Enterprise feature flags, targeting, experiments
+- Unleash: Open-source feature flags, self-hosted
+- Flagsmith: Open-source, A/B testing, remote config
+- Split: Feature flags + experimentation + monitoring
+- Flipt: Open-source, lightweight feature flags
+
+### Incident Management
+- PagerDuty: On-call scheduling, escalation, alerting
+- Opsgenie (Atlassian): Alert routing, on-call management
+- incident.io: Slack-native incident management
+- Rootly: Automated incident management
+- Statuspage: Public status communication
+
+### Developer Experience
+- Backstage: Internal developer portal, service catalog (CNCF)
+- Tilt: Local Kubernetes development, hot reload
+- Skaffold: Kubernetes development workflow (Google)
+- Telepresence: Local-to-remote K8s development
+
+### Artifact Registries
+- Harbor: Container registry with scanning (CNCF)
+- JFrog Artifactory: Universal artifact management
+- Nexus: Repository manager (Sonatype)
+- GitHub Packages: GitHub-native artifact registry
+
+## TRADE-OFFS & COMPARISONS
+
+### Continuous Delivery vs Continuous Deployment
+| Aspect | Continuous Delivery | Continuous Deployment |
+|--------|-------------------|---------------------|
+| Manual gates | Yes (approval) | No |
+| Risk | Lower (human review) | Higher (automated) |
+| Speed | Slower (wait for approval) | Fastest |
+| Requirements | Good testing | Excellent testing + monitoring |
+| Best for | Regulated industries | SaaS, high-velocity teams |
+
+### GitHub Actions vs GitLab CI vs Jenkins
+| Aspect | GitHub Actions | GitLab CI | Jenkins |
+|--------|---------------|-----------|---------|
+| Pricing | Usage-based | Seat-based | Self-hosted |
+| Setup | Minutes | Minutes | Hours-days |
+| Maintenance | Managed | Managed/self-hosted | Self-managed |
+| Security | Enterprise secrets | Built-in scanning | Plugin-based |
+| Flexibility | Marketplace | All-in-one | Maximum (plugins) |
+| Best for | GitHub users | All-in-one DevOps | Legacy enterprise |
+
+### Terraform vs OpenTofu vs Pulumi
+| Aspect | Terraform | OpenTofu | Pulumi |
+|--------|-----------|----------|--------|
+| Language | HCL | HCL | Go/Python/TS/C# |
+| License | BSL | MPL 2.0 | Apache 2.0 |
+| Ecosystem | Largest | Terraform-compatible | Growing |
+| State encryption | Enterprise only | Built-in | Pulumi Cloud |
+| Best for | Multi-cloud | Open-source priority | Dev-centric |
+
+### Trunk-Based vs Gitflow
+| Aspect | Trunk-Based | Gitflow |
+|--------|-------------|---------|
+| Branch lifetime | Hours-days | Weeks-months |
+| Merge conflicts | Rare | Common |
+| Release readiness | Always | At release branch |
+| Complexity | Simple | Complex |
+| Requires | Feature flags, CI | Release management |
+| Trend | Growing (recommended) | Declining |
+
+## BEST PRACTICES
+
+1. **Adopt CALMS** — assess culture, automation, lean, measurement, sharing maturity
+2. **Measure DORA metrics** — track deployment frequency, lead time, fail rate, recovery time
+3. **Use trunk-based development** — short-lived branches, frequent merges, feature flags
+4. **Automate everything** in the pipeline — build, test, scan, deploy, verify
+5. **Shift left** — test, scan, validate as early as possible in the pipeline
+6. **Pipeline as code** — version control pipeline definitions (YAML), review like code
+7. **Immutable artifacts** — build once, promote through environments, never rebuild
+8. **Feature flags** to decouple deployment from release — enable safe experimentation
+9. **Progressive deployment** — canary or blue-green, not big-bang releases
+10. **Blameless postmortems** — learn from every incident, track action items
+11. **Use IaC** — infrastructure in version control with plan/apply workflow
+12. **Immutable infrastructure** — replace, don't modify. Containers + IaC.
+13. **Monitor deployments** — real-time dashboards, anomaly detection, automated rollback
+14. **Define SLOs and error budgets** — balance reliability with feature velocity
+15. **Build a platform** — self-service tools, golden paths, reduce cognitive load
+16. **Ephemeral environments** — per-PR preview environments for testing
+17. **Sign artifacts** — supply chain security with Sigstore/Cosign
+18. **Reduce toil** — automate repetitive ops work (SRE principle)
+19. **Fast feedback** — <10 min CI, immediate test results, quick code reviews
+20. **Measure developer experience** — SPACE framework alongside DORA metrics
+
+## REFERENCES
+- atlassian.com/devops/frameworks — CALMS Framework and DevOps metrics
+- dora.dev — DORA Metrics and Accelerate State of DevOps research
+- sanj.dev — CI/CD platform comparison 2025
+- opensourceforu.com — Terraform vs Pulumi vs OpenTofu
+- featbit.co — Feature flags with trunk-based development
+- sre.google/sre-book — SRE practices
+- Gene Kim et al. — "The Phoenix Project", "The DevOps Handbook", "Accelerate"

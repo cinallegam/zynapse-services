@@ -1,0 +1,178 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Performance & Scalability
+SUB-QUESTION: What are current performance testing, profiling, and optimization practices?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## PERFORMANCE TESTING TYPES
+
+1. **Load Testing** — verify system performs under expected load
+2. **Stress Testing** — find breaking point by exceeding expected load
+3. **Spike Testing** — sudden dramatic load increase
+4. **Soak/Endurance Testing** — sustained load over extended period (detect memory leaks)
+5. **Scalability Testing** — verify system scales with added resources
+6. **Volume Testing** — large data volumes
+7. **Breakpoint Testing** — incrementally increase load to find failure threshold
+8. **Configuration Testing** — test different configurations for optimal performance
+
+## LOAD TESTING TOOLS
+
+### Grafana k6
+- Modern load testing tool, JavaScript scripting
+- Built for CI/CD integration
+- Supports HTTP, WebSocket, gRPC, browser testing
+- Cloud execution available (Grafana Cloud k6)
+- Extensible via xk6 modules
+
+### Gatling
+- Scala/Java-based, high-performance
+- Efficient resource utilization via async non-blocking I/O
+- Code-as-test approach (DSL)
+- Detailed HTML reports
+- Enterprise version with CI/CD integration
+
+### Locust
+- Python-based, distributed load testing
+- Define user behavior in Python code
+- Web UI for real-time monitoring
+- Easily distributed across machines
+
+### Apache JMeter
+- Java-based, GUI and CLI
+- Supports many protocols (HTTP, JDBC, JMS, LDAP)
+- Large plugin ecosystem
+- Heavyweight, less suited for high throughput
+
+### wrk / wrk2
+- Lightweight HTTP benchmarking tools
+- wrk2: constant throughput, accurate latency histograms
+- Best for: Quick HTTP endpoint benchmarks
+
+### hey / vegeta
+- Go-based HTTP load generators
+- Simple CLI tools for quick benchmarks
+- vegeta: constant rate attacks, combinable with pipes
+
+## PROFILING
+
+### CPU Profiling:
+Identify which functions consume the most CPU time.
+- Go: `pprof` built-in, `go tool pprof`
+- Java: JFR (Java Flight Recorder), async-profiler
+- Python: cProfile, py-spy
+- Node.js: V8 profiler, clinic.js
+
+### Memory Profiling:
+Identify memory allocation patterns, leaks, and GC pressure.
+- Go: `pprof` heap profiling, escape analysis (`-gcflags=-m`)
+- Java: JFR, VisualVM, jmap
+- Python: memory_profiler, tracemalloc
+- Node.js: --inspect, heapdump
+
+### Continuous Profiling:
+Production profiling with low overhead.
+- **Grafana Pyroscope** — open-source continuous profiling
+- **Parca** — eBPF-based continuous profiling
+- **Datadog Continuous Profiler**
+- **Polar Signals** — continuous profiling platform
+
+### Flame Graphs:
+Visualize profiling data as hierarchical stacks. Created by Brendan Gregg. Show call stack depth (y-axis) and time spent (x-axis width).
+
+## APM (Application Performance Monitoring)
+
+### Key Features:
+- Distributed tracing (request flow across services)
+- Error tracking and alerting
+- Service dependency mapping
+- Real-time dashboards
+- AI-powered anomaly detection (2025+)
+
+### Tools:
+- Datadog APM, Dynatrace, New Relic, Elastic APM, Splunk APM
+- Open-source: Jaeger, SigNoz, Uptrace
+- All major APMs support OpenTelemetry
+
+## DATABASE OPTIMIZATION
+
+### Query Optimization:
+- Use EXPLAIN/EXPLAIN ANALYZE to understand query plans
+- Add appropriate indexes (B-tree, hash, GIN, GiST)
+- Avoid N+1 queries (batch/join instead)
+- Use prepared statements (reduce parsing overhead)
+- Optimize joins (proper join order, index on join columns)
+
+### Connection Management:
+- Connection pooling (pgBouncer for PostgreSQL, ProxySQL for MySQL)
+- Connection pool sizing: pool_size = throughput × avg_response_time
+- Idle connection timeout management
+
+### Data Architecture:
+- Denormalization for read performance
+- Materialized views for complex aggregations
+- Partitioning large tables (range, list, hash)
+- Archive old data (cold storage tiers)
+- Read replicas for read-heavy workloads
+
+### Specific Optimizations:
+- PostgreSQL: VACUUM, analyze statistics, work_mem tuning, shared_buffers
+- MySQL: InnoDB buffer pool, query cache (deprecated in 8.0), slow query log
+- Batch operations: 40% faster than individual inserts (PostgreSQL 16 benchmark)
+
+## CONCURRENCY OPTIMIZATION PATTERNS
+
+### Worker Pool:
+Fixed number of workers processing items from a shared queue.
+- Limits concurrent goroutines/threads
+- Prevents resource exhaustion
+- Go: sync.WaitGroup + semaphore
+
+### Fan-out/Fan-in:
+Distribute work to multiple workers (fan-out), collect results (fan-in).
+- Parallel processing of independent tasks
+- Bounded by slowest worker
+
+### Pipeline:
+Chain of processing stages connected by channels/queues.
+- Each stage processes and passes data forward
+- Enables concurrent processing of different stages
+
+### Async Patterns:
+- Futures/Promises (JavaScript, Java CompletableFuture)
+- Async/Await (Python, JavaScript, C#, Rust)
+- Channels (Go, Rust)
+- Actor Model (Erlang, Akka)
+
+### Memory Optimization:
+- Object pooling (sync.Pool in Go)
+- Pre-allocate slices and maps with known capacity
+- Avoid unnecessary allocations (escape analysis)
+- Use value types over pointer types where appropriate
+- Minimize GC pressure (reduce allocation rate)
+
+## PERFORMANCE BENCHMARKS (Real-World)
+
+| Optimization | Before | After | Improvement |
+|-------------|--------|-------|-------------|
+| Order processing (Go) | 800ms | 150ms | 81% faster, 300% throughput |
+| Financial trading (Go) | 80ms | 35ms | 56% faster, GC: 25ms→5ms |
+| IoT aggregation | 95% CPU | 60% CPU | 37% reduction |
+| Healthcare + caching | baseline | optimized | 98.31% response time reduction |
+| Vector search + Redis | 2000ms | 10ms | 99.5% faster |
+| DB batch inserts | individual | batched | 40% faster |
+
+## PERFORMANCE OPTIMIZATION METHODOLOGY
+
+1. **Measure first** — profile before optimizing (premature optimization is the root of all evil)
+2. **Identify bottleneck** — CPU, memory, I/O, network, or contention?
+3. **Optimize the critical path** — focus on hot code paths
+4. **Benchmark changes** — quantify improvements
+5. **Monitor in production** — APM, continuous profiling
+6. **Iterate** — optimization is continuous
+
+## REFERENCES
+- BrowserStack: Performance Testing Tools — https://www.browserstack.com/guide/performance-testing-tools
+- EPAM: Types of Performance Testing — https://solutionshub.epam.com/blog/post/types-of-performance-testing
+- DasRoot: Go Performance Tuning — https://dasroot.net/posts/2026/02/real-world-performance-tuning-go-servers/
+- Sedai: Software Performance Optimization — https://sedai.io/blog/software-performance-optimization-expert-guide

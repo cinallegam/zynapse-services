@@ -1,0 +1,167 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability & Reliability
+SUB-QUESTION: What are the key concepts of Site Reliability Engineering (SRE) — SLOs, SLIs, SLAs, error budgets, toil reduction?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## SITE RELIABILITY ENGINEERING (SRE)
+
+SRE is a discipline that applies software engineering principles to infrastructure and operations. Originated at Google in 2003 by Ben Treynor Sloss. Core philosophy: treat operations as a software problem.
+
+### Key Principles:
+1. Embrace risk — accept that 100% reliability is neither possible nor desirable
+2. Service level objectives — quantify reliability targets
+3. Eliminate toil — automate repetitive operational work
+4. Monitoring and observability — understand system behavior
+5. Automation — reduce human intervention
+6. Release engineering — safe, reliable deployments
+7. Simplicity — prefer simple solutions
+
+## SLI (Service Level Indicator)
+
+An SLI is what you MEASURE — a quantitative metric reflecting user-facing service behavior.
+
+### Common SLIs:
+- **Availability** — proportion of successful requests (successful / total)
+- **Latency** — proportion of requests faster than threshold (e.g., <300ms)
+- **Throughput** — requests per second successfully processed
+- **Error rate** — proportion of requests resulting in errors
+- **Freshness** — data age (for data pipelines)
+- **Correctness** — proportion of correct results
+- **Durability** — probability of data retention over time
+
+### SLI Specification vs Implementation:
+- Specification: "The proportion of valid requests served within 300ms"
+- Implementation: "Count of HTTP 200 responses with latency < 300ms / count of all HTTP requests, measured at the load balancer"
+
+## SLO (Service Level Objective)
+
+An SLO is what you TARGET — the reliability level you aim for, expressed as an SLI meeting a threshold over a time window.
+
+### Examples:
+- 99.9% of requests complete successfully in a 30-day window
+- p99 latency < 500ms over a rolling 7-day window
+- 99.95% availability measured monthly
+
+### SLO Best Practices:
+- Set SLOs based on user experience, not system capabilities
+- Start with fewer, meaningful SLOs rather than many
+- SLOs should be tighter than SLAs (buffer for early warning)
+- Review and adjust SLOs quarterly based on data
+- Use rolling windows (e.g., 30 days) rather than calendar months
+- 86% of organizations now use SLOs (Grafana Survey 2025)
+
+## SLA (Service Level Agreement)
+
+An SLA is what you PROMISE — a contractual commitment with consequences for violations.
+
+### Relationship: SLI → SLO → SLA
+- SLI: p99 latency measurement
+- SLO: p99 latency < 500ms for 99.9% of requests
+- SLA: If uptime falls below 99.9%, customer receives credit
+
+### Key Differences:
+| Aspect | SLI | SLO | SLA |
+|--------|-----|-----|-----|
+| What | Measurement | Target | Contract |
+| Who sets | Engineers | Engineers + Product | Business + Legal |
+| Consequence | Data point | Engineering priority | Financial penalty |
+| Visibility | Internal | Internal + stakeholders | External + customers |
+
+## ERROR BUDGET
+
+Error budget = 1 - SLO. It quantifies how much unreliability is acceptable.
+
+### Example:
+- SLO: 99.9% availability
+- Error budget: 0.1% = 43.2 minutes/month or 8.76 hours/year
+- If service receives 1,000,000 requests in 4 weeks: budget = 1,000 errors
+
+### Error Budget Policy:
+When error budget is consumed:
+1. Freeze feature releases
+2. Prioritize reliability work
+3. Increase testing requirements
+4. Conduct thorough post-mortems
+
+When error budget remains:
+1. Push new features faster
+2. Take more calculated risks
+3. Run chaos experiments
+
+### Error Budget as Decision Tool:
+- Balances reliability work vs. feature development
+- Creates shared vocabulary between SRE and product teams
+- Makes risk visible and quantifiable
+- Prevents both over-engineering reliability AND ignoring it
+
+## TOIL
+
+Toil is work tied to running a production service that is:
+- Manual — requires human intervention
+- Repetitive — done over and over
+- Automatable — could be scripted/automated
+- Tactical — interrupt-driven, reactive
+- Without enduring value — doesn't improve the service
+- Scales linearly — grows with system size
+
+### Google's Toil Target:
+SRE teams should spend no more than 50% of time on toil. The other 50% should be engineering work that reduces future toil.
+
+### Common Toil Examples:
+- Manual deployments and rollbacks
+- Manual scaling actions
+- Ticket-driven provisioning
+- Password/certificate rotation
+- Manual incident response steps
+- Copy-paste post-mortem creation
+
+### Toil Reduction Strategies:
+1. Automate repetitive tasks (scripts, runbooks, IaC)
+2. Self-service platforms (developer portals, internal tools)
+3. Eliminate manual approval workflows where possible
+4. Auto-scaling and auto-healing infrastructure
+5. ChatOps for incident management
+
+## BLAMELESS POST-MORTEMS
+
+Post-incident analysis focused on systemic causes, not individual blame:
+- Timeline of events
+- Root cause analysis (5 Whys, fault tree analysis)
+- Contributing factors
+- Action items with owners and deadlines
+- Lessons learned
+
+### Key Metrics:
+- MTTR (Mean Time To Recovery) — average time from incident to resolution
+- MTTD (Mean Time To Detection) — time to discover an incident
+- MTTA (Mean Time To Acknowledge) — time from alert to response
+- MTBF (Mean Time Between Failures) — time between incidents
+
+### Impact in 2026:
+- AI-drafted post-mortems reduce writing time from 90 min to <10 min
+- Teams using unified incident management reduced MTTR by up to 80%
+- Post-mortems published within 24 hours is a best practice target
+
+## MODERN SRE STACK (2026)
+
+Five core layers:
+1. Observability (Datadog, Prometheus/Grafana, Dynatrace)
+2. Incident Management (incident.io, PagerDuty, Opsgenie*)
+3. On-Call Scheduling (incident.io, PagerDuty)
+4. Service Catalogs (Backstage, Port, incident.io Catalog)
+5. Chaos Engineering (Gremlin, LitmusChaos, Chaos Mesh)
+
+*Opsgenie end-of-support: April 2027
+
+### Cost Benchmarks:
+- SRE tool stack: $800-1,500 per engineer/year (growth stage)
+- Observability spending: 17% of total compute costs (median: 10%)
+
+## REFERENCES
+- Google SRE: Implementing SLOs — https://sre.google/workbook/implementing-slos/
+- Google SRE: Error Budget Policy — https://sre.google/workbook/error-budget-policy/
+- incident.io: SRE Tools Guide 2026 — https://incident.io/blog/sre-tools-reliability-practices-2026
+- incident.io: SLO/SLA/SLI Guide — https://incident.io/blog/slo-sla-sli
+- Nobl9: Error Budgets Guide — https://www.nobl9.com/resources/a-complete-guide-to-error-budgets-setting-up-slos-slis-and-slas-to-maintain-reliability

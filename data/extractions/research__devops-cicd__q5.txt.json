@@ -1,0 +1,95 @@
+{
+  "source": "research__devops-cicd__q5.txt",
+  "extracted_at": "2026-03-03T19:00:00Z",
+  "entities": [
+    {
+      "name": "DORA Metrics",
+      "type": "Standard",
+      "description": "Five metrics with elite/high/medium/low benchmarks. 2025 focus: AI improves throughput but increases instability. Speed and stability are NOT trade-offs."
+    },
+    {
+      "name": "Observability",
+      "type": "Concept",
+      "description": "Three pillars: Logs (structured JSON, ELK, Loki), Metrics (Prometheus, Grafana, RED/USE/Four Golden Signals), Traces (OpenTelemetry, Jaeger, Tempo)."
+    },
+    {
+      "name": "SLI/SLO/Error Budgets",
+      "type": "Concept",
+      "description": "SLI: quantitative metric. SLO: target (99.9%). Error budget: 1-SLO (0.1% = 43.8 min/month). Exhausted → freeze features."
+    },
+    {
+      "name": "Incident Management",
+      "type": "Concept",
+      "description": "Lifecycle: Detection → Triage → Response → Resolution → Recovery → Post-incident. Severity SEV1-SEV4."
+    },
+    {
+      "name": "Blameless Postmortems",
+      "type": "Pattern",
+      "description": "Google SRE template: Summary, Timeline, Root Cause (5 Whys), Contributing Factors, What Went Well, Action Items, Lessons Learned. Within 48-72hrs."
+    },
+    {
+      "name": "SPACE Framework",
+      "type": "Standard",
+      "description": "Microsoft Research/GitHub DevEx measurement. Satisfaction, Performance, Activity, Communication, Efficiency."
+    },
+    {
+      "name": "Core 4 Framework",
+      "type": "Standard",
+      "description": "Balanced measurement: Speed (DORA throughput), Effectiveness (DevEx Index), Quality (DORA stability), Business Impact (ROI)."
+    },
+    {
+      "name": "PagerDuty",
+      "type": "Technology",
+      "description": "Incident management. On-call scheduling, escalation policies, alerting."
+    },
+    {
+      "name": "Platform Engineering",
+      "type": "Concept",
+      "description": "Internal Developer Platforms. Self-service infra. Golden paths. Reduce cognitive load. Backstage portals."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Observability",
+      "target": "Incident Management",
+      "relation": "enables",
+      "description": "Observability (logs, metrics, traces) enables incident detection."
+    },
+    {
+      "source": "Incident Management",
+      "target": "Blameless Postmortems",
+      "relation": "uses",
+      "description": "Every incident concludes with a blameless postmortem."
+    },
+    {
+      "source": "DORA Metrics",
+      "target": "SPACE Framework",
+      "relation": "extends",
+      "description": "SPACE extends DORA with developer experience dimensions."
+    },
+    {
+      "source": "DORA Metrics",
+      "target": "Core 4 Framework",
+      "relation": "extends",
+      "description": "Core 4 combines DORA with DevEx and business impact."
+    },
+    {
+      "source": "Incident Management",
+      "target": "PagerDuty",
+      "relation": "uses",
+      "description": "PagerDuty provides on-call scheduling and incident alerting."
+    },
+    {
+      "source": "SLI/SLO/Error Budgets",
+      "target": "Observability",
+      "relation": "uses",
+      "description": "SLOs are measured via observability metrics and monitoring."
+    },
+    {
+      "source": "Platform Engineering",
+      "target": "Backstage",
+      "relation": "uses",
+      "description": "Platform engineering uses Backstage for developer portals."
+    }
+  ]
+}

@@ -1,0 +1,582 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Design an observability stack for Golang backend services
+SUB-QUESTION: Prometheus metrics instrumentation for Go services
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. The prometheus/client_golang Library
+
+The official Prometheus Go client library (github.com/prometheus/client_golang) is the standard instrumentation library for Go applications. It consists of two main parts: an instrumentation package for application code and a client for the Prometheus HTTP API. The core package is `github.com/prometheus/client_golang/prometheus`, with companion packages `promhttp` for HTTP handler integration and `promauto` for automatic metric registration.
+
+Installation:
+```
+go get github.com/prometheus/client_golang/prometheus
+go get github.com/prometheus/client_golang/prometheus/promhttp
+go get github.com/prometheus/client_golang/prometheus/promauto
+```
+
+The library exposes metrics via an HTTP endpoint (typically `/metrics`) in the Prometheus text exposition format, which Prometheus scrapes at configured intervals.
+
+## 2. Metric Types
+
+### 2.1 Counter
+A Counter represents a single monotonically increasing numerical value. It can only go up (or be reset to zero on process restart). Counters are used for tracking requests served, tasks completed, errors occurred, and similar cumulative quantities.
+
+Key methods: `Inc()`, `Add(float64)`
+
+Example:
+```go
+requestsTotal := prometheus.NewCounter(prometheus.CounterOpts{
+    Name: "http_requests_total",
+    Help: "Total number of HTTP requests processed.",
+})
+requestsTotal.Inc()
+```
+
+### 2.2 Gauge
+A Gauge represents a value that can go up or down. It is used for measurements like temperature, memory usage, number of concurrent requests, or goroutine count.
+
+Key methods: `Set(float64)`, `Inc()`, `Dec()`, `Add(float64)`, `Sub(float64)`, `SetToCurrentTime()`
+
+Example:
+```go
+activeConnections := prometheus.NewGauge(prometheus.GaugeOpts{
+    Name: "active_connections",
+    Help: "Number of currently active connections.",
+})
+activeConnections.Set(42)
+```
+
+### 2.3 Histogram
+A Histogram tracks observations (typically request durations or response sizes) and counts them in configurable buckets. It also provides a sum of all observed values and the total count. Histograms enable server-side quantile calculation via PromQL's `histogram_quantile()` function.
+
+Key method: `Observe(float64)`
+
+Example:
+```go
+requestDuration := prometheus.NewHistogram(prometheus.HistogramOpts{
+    Name:    "http_request_duration_seconds",
+    Help:    "Duration of HTTP requests in seconds.",
+    Buckets: prometheus.DefBuckets,
+})
+requestDuration.Observe(0.042)
+```
+
+Default buckets (DefBuckets): [.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10] -- tailored for web service response times in seconds.
+
+### 2.4 Summary
+A Summary is similar to a Histogram but calculates quantiles on the client side using streaming algorithms. It provides pre-computed quantiles over a configurable sliding time window. Default configuration: 10-minute max age, 5 age buckets, 500-element buffer capacity.
+
+Key method: `Observe(float64)`
+
+Example:
+```go
+requestLatency := prometheus.NewSummary(prometheus.SummaryOpts{
+    Name:       "http_request_latency_seconds",
+    Help:       "Request latency in seconds.",
+    Objectives: map[float64]float64{0.5: 0.05, 0.9: 0.01, 0.99: 0.001},
+})
+```
+
+### 2.5 Metric Vectors
+Each metric type has a vector variant (CounterVec, GaugeVec, HistogramVec, SummaryVec) that partitions a metric by label dimensions:
+
+```go
+httpReqs := prometheus.NewCounterVec(
+    prometheus.CounterOpts{
+        Name: "http_requests_total",
+        Help: "HTTP requests processed, partitioned by status code and method.",
+    },
+    []string{"code", "method"},
+)
+httpReqs.WithLabelValues("200", "GET").Inc()
+httpReqs.WithLabelValues("404", "POST").Add(42)
+```
+
+### 2.6 Histogram vs Summary Decision Matrix
+
+| Aspect              | Histogram                           | Summary                              |
+|---------------------|-------------------------------------|--------------------------------------|
+| Aggregation         | Fully aggregatable across instances | Generally not aggregatable           |
+| Client cost         | Minimal (increment counters)        | Expensive (streaming quantile calc)  |
+| Error control       | Limited by bucket width             | Configurable phi-tolerance           |
+| Flexibility         | Change queries post-deployment      | Preconfigured quantiles only         |
+| Recommended when    | Aggregating across replicas; known value range | Precise quantiles from unknown distributions |
+
+Rules of thumb: (1) If you need to aggregate, choose histograms. (2) If you know the range/distribution, choose histograms. (3) If you need precise quantiles from unknown distributions, choose summaries.
+
+## 3. Custom Collectors
+
+The Collector interface allows implementing custom metric collection logic. It requires two methods:
+
+### Describe(chan<- *prometheus.Desc)
+Sends metric descriptors to the channel. Called at registration time for consistency checks. Can send no descriptors to mark the collector as "unchecked."
+
+### Collect(chan<- prometheus.Metric)
+Called during every scrape. Must be concurrency-safe. Sends collected metrics via the channel. Can create metrics dynamically using `NewConstMetric`, `NewConstHistogram`, `NewConstSummary`.
+
+Example:
+```go
+type DBStatsCollector struct {
+    db *sql.DB
+    openConnectionsDesc *prometheus.Desc
+}
+
+func (c *DBStatsCollector) Describe(ch chan<- *prometheus.Desc) {
+    ch <- c.openConnectionsDesc
+}
+
+func (c *DBStatsCollector) Collect(ch chan<- prometheus.Metric) {
+    stats := c.db.Stats()
+    ch <- prometheus.MustNewConstMetric(
+        c.openConnectionsDesc,
+        prometheus.GaugeValue,
+        float64(stats.OpenConnections),
+    )
+}
+```
+
+Use cases for custom collectors: mirroring metrics from external systems, computing metrics on-the-fly, exposing data from databases or caches, and collecting system-level information not covered by standard metrics.
+
+Helper: `prometheus.DescribeByCollect(collector, ch)` can be used to implement Describe by actually calling Collect and extracting descriptors.
+
+## 4. Histogram Bucket Strategies
+
+### 4.1 Default Buckets
+`prometheus.DefBuckets`: [.005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10] seconds. Suitable as a starting point for HTTP request latency but often need customization for production.
+
+### 4.2 Linear Buckets
+`prometheus.LinearBuckets(start, width, count)` creates evenly spaced boundaries. Best for uniform distributions within a known range. Example: `LinearBuckets(0.01, 0.01, 50)` creates 50 buckets from 10ms to 500ms in 10ms increments.
+
+Limitation: Linear buckets rarely align with the shape of real latency distributions, which are typically skewed or heavy-tailed. Fine resolution at the low end wastes buckets, while the high end may lack granularity.
+
+### 4.3 Exponential Buckets
+`prometheus.ExponentialBuckets(start, factor, count)` creates geometrically spaced boundaries. Better for data spanning multiple orders of magnitude (which describes most latency distributions).
+
+Example: `ExponentialBuckets(0.001, 2, 15)` creates 15 buckets: 1ms, 2ms, 4ms, 8ms, 16ms, 32ms, 64ms, 128ms, 256ms, 512ms, 1.024s, 2.048s, 4.096s, 8.192s, 16.384s.
+
+Also available: `ExponentialBucketsRange(min, max, count)` which automatically calculates the factor to span from min to max in the given count.
+
+### 4.4 Custom Buckets for Latency
+For production systems, define buckets aligned with SLO boundaries:
+```go
+Buckets: []float64{0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 1, 2.5, 5, 10}
+```
+
+Best practices:
+- Start with what matters for your SLO (e.g., if 99% under 300ms, include buckets around 200ms, 300ms, 400ms)
+- Use 10-15 buckets focused on SLO boundaries and tail latency cutoffs
+- More buckets around expected values, fewer at extremes
+- Each bucket adds a time series, so balance resolution against cardinality
+
+### 4.5 Native Histograms (Experimental)
+Prometheus has introduced native histograms (also called sparse histograms) that automatically determine bucket boundaries using exponential bucketing schemes, eliminating the need for manual bucket configuration. These are still experimental as of 2025-2026.
+
+## 5. RED Method (Rate, Errors, Duration)
+
+Developed by Tom Wilkie (Weaveworks, 2015), the RED method focuses on three metrics for every request-driven service:
+
+### Rate
+Number of requests per second the service is handling.
+```go
+// Counter
+httpRequestsTotal := prometheus.NewCounterVec(
+    prometheus.CounterOpts{
+        Name: "http_requests_total",
+        Help: "Total HTTP requests.",
+    },
+    []string{"method", "handler", "code"},
+)
+```
+PromQL: `rate(http_requests_total[5m])`
+
+### Errors
+Number of failed requests per second (can be measured as absolute count or as a ratio).
+```go
+// Errors are a subset of total requests, filtered by status code label
+// PromQL: rate(http_requests_total{code=~"5.."}[5m])
+// Error ratio: rate(http_requests_total{code=~"5.."}[5m]) / rate(http_requests_total[5m])
+```
+
+### Duration
+Distribution of request latencies, typically measured with histograms.
+```go
+httpRequestDuration := prometheus.NewHistogramVec(
+    prometheus.HistogramOpts{
+        Name:    "http_request_duration_seconds",
+        Help:    "HTTP request duration in seconds.",
+        Buckets: []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10},
+    },
+    []string{"method", "handler"},
+)
+```
+PromQL for p99: `histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m]))`
+
+RED is a proxy for customer experience: high error rates mean user-facing failures, elevated latency means slow performance. It is ideal for monitoring APIs, gateways, and service meshes.
+
+## 6. USE Method (Utilization, Saturation, Errors)
+
+Developed by Brendan Gregg, the USE method focuses on infrastructure resources:
+
+### Utilization
+Percentage of time a resource is busy. Examples: CPU usage percentage, memory usage fraction, disk I/O utilization.
+```
+// PromQL examples:
+// CPU: rate(process_cpu_seconds_total[5m])
+// Memory: process_resident_memory_bytes / node_memory_MemTotal_bytes
+```
+
+### Saturation
+Amount of work a resource cannot yet serve (queue depth). Examples: goroutine count, thread pool queue length, TCP connection backlog.
+```go
+goroutineCount := prometheus.NewGauge(prometheus.GaugeOpts{
+    Name: "go_goroutines",
+    Help: "Number of goroutines.",
+})
+```
+
+### Errors
+Count of error events on the resource. Examples: disk errors, network packet errors, OOM kills.
+
+USE is best for infrastructure resources (CPU, memory, disk, network). Combine USE (infrastructure health) with RED (service performance) for comprehensive observability.
+
+## 7. Exemplars: Linking Metrics to Traces
+
+Exemplars allow attaching trace context (trace ID, span ID) to specific metric observations, enabling direct jumps from metric dashboards to specific traces for root cause analysis.
+
+### How Exemplars Work
+- Supported on Counter and Histogram metric types
+- Attached as labels with key-value pairs (typically `traceID` and `spanID`)
+- Exposed only in OpenMetrics format (not the default Prometheus text format)
+- Maximum 128 runes total in exemplar labels
+
+### Go Implementation
+```go
+import (
+    "github.com/prometheus/client_golang/prometheus"
+    "go.opentelemetry.io/otel/trace"
+)
+
+// When observing a metric, attach the current trace context
+func recordWithExemplar(histogram prometheus.Observer, duration float64, ctx context.Context) {
+    span := trace.SpanFromContext(ctx)
+    if span.SpanContext().HasTraceID() {
+        obs := histogram.(prometheus.ExemplarObserver)
+        obs.ObserveWithExemplar(duration, prometheus.Labels{
+            "traceID": span.SpanContext().TraceID().String(),
+            "spanID":  span.SpanContext().SpanID().String(),
+        })
+    }
+}
+```
+
+### Enabling Exemplar Exposure
+Use `promhttp.HandlerFor()` with `EnableOpenMetrics: true` option to serve exemplars:
+```go
+http.Handle("/metrics", promhttp.HandlerFor(
+    prometheus.DefaultGatherer,
+    promhttp.HandlerOpts{EnableOpenMetrics: true},
+))
+```
+
+### OpenTelemetry Integration
+When using the OpenTelemetry SDK with a Prometheus exporter, exemplars can be automatically attached using `SetExemplarFilter(ExemplarFilterType.TraceBased)`, which links trace information to metric measurements within active spans.
+
+## 8. PromQL Patterns for Go Services
+
+### Rate of Requests
+```promql
+rate(http_requests_total[5m])
+```
+
+### Error Rate as Percentage
+```promql
+100 * rate(http_requests_total{code=~"5.."}[5m]) / rate(http_requests_total[5m])
+```
+
+### Latency Percentiles (p50, p90, p99)
+```promql
+histogram_quantile(0.50, rate(http_request_duration_seconds_bucket[5m]))
+histogram_quantile(0.90, rate(http_request_duration_seconds_bucket[5m]))
+histogram_quantile(0.99, rate(http_request_duration_seconds_bucket[5m]))
+```
+
+### Average Request Duration
+```promql
+rate(http_request_duration_seconds_sum[5m]) / rate(http_request_duration_seconds_count[5m])
+```
+
+### Apdex Score (SLO-based satisfaction)
+```promql
+(
+  sum(rate(http_request_duration_seconds_bucket{le="0.3"}[5m]))
+  + sum(rate(http_request_duration_seconds_bucket{le="1.2"}[5m]))
+) / 2 / sum(rate(http_request_duration_seconds_count[5m]))
+```
+
+### Go Runtime Metrics
+```promql
+go_goroutines                              # Current goroutine count
+rate(go_gc_duration_seconds_sum[5m])       # GC time per second
+process_resident_memory_bytes              # Memory usage
+go_memstats_heap_alloc_bytes               # Heap allocation
+```
+
+### Important PromQL Note
+Always apply `rate()` to histogram buckets before passing to `histogram_quantile()`. Without rate, you get latency averaged over the entire uptime rather than a recent sliding window. The rate function yields a derived histogram representing relative bucket increments over the specified window.
+
+## 9. promhttp Middleware
+
+The `promhttp` package provides HTTP middleware for instrumenting handlers:
+
+### Basic Metrics Endpoint
+```go
+http.Handle("/metrics", promhttp.Handler())
+```
+
+### Instrumenting HTTP Handlers
+```go
+// Wrap handlers with automatic metric collection
+inFlightGauge := prometheus.NewGauge(prometheus.GaugeOpts{
+    Name: "http_in_flight_requests",
+    Help: "In-flight HTTP requests.",
+})
+requestCounter := prometheus.NewCounterVec(
+    prometheus.CounterOpts{Name: "http_requests_total", Help: "Total requests."},
+    []string{"code", "method"},
+)
+requestDuration := prometheus.NewHistogramVec(
+    prometheus.HistogramOpts{Name: "http_request_duration_seconds", Help: "Duration."},
+    []string{"code", "method"},
+)
+
+wrappedHandler := promhttp.InstrumentHandlerInFlight(inFlightGauge,
+    promhttp.InstrumentHandlerCounter(requestCounter,
+        promhttp.InstrumentHandlerDuration(requestDuration,
+            yourHandler,
+        ),
+    ),
+)
+```
+
+### Custom Registry Handler
+```go
+http.Handle("/metrics", promhttp.HandlerFor(
+    customRegistry,
+    promhttp.HandlerOpts{
+        EnableOpenMetrics: true,  // Required for exemplars
+        ErrorLog:          logger,
+        ErrorHandling:     promhttp.ContinueOnError,
+    },
+))
+```
+
+## 10. promauto vs Manual Registration
+
+### promauto (Automatic Registration)
+```go
+import "github.com/prometheus/client_golang/prometheus/promauto"
+
+var requestsTotal = promauto.NewCounter(prometheus.CounterOpts{
+    Name: "http_requests_total",
+    Help: "Total HTTP requests.",
+})
+```
+- Registers metrics automatically with the global registry
+- Panics if registration fails (e.g., duplicate metric name)
+- Very compact code, no explicit registration calls needed
+- Risk: importing a package that uses promauto can silently register metrics and cause panics if names conflict
+
+### Manual Registration
+```go
+var requestsTotal = prometheus.NewCounter(prometheus.CounterOpts{
+    Name: "http_requests_total",
+    Help: "Total HTTP requests.",
+})
+
+func init() {
+    if err := prometheus.Register(requestsTotal); err != nil {
+        // Handle error gracefully
+        var are prometheus.AlreadyRegisteredError
+        if errors.As(err, &are) {
+            requestsTotal = are.ExistingCollector.(prometheus.Counter)
+        }
+    }
+}
+```
+- Explicit control over registration
+- Ability to handle errors gracefully (including AlreadyRegisteredError)
+- Supports custom registries for testing and isolation
+- Recommended for libraries and production services
+
+### promauto with Custom Registries
+promauto also supports custom registries via `promauto.With(registry)`:
+```go
+reg := prometheus.NewRegistry()
+factory := promauto.With(reg)
+counter := factory.NewCounter(prometheus.CounterOpts{...})
+```
+
+### Recommendation
+Use manual registration for production services and shared libraries where predictability matters. Use promauto for rapid prototyping, internal tools, or applications where simplicity outweighs the risk of registration panics.
+
+## 11. Metric Naming Conventions
+
+### Rules
+- Use a single-word application prefix (e.g., `myapp_`, `prometheus_`, `http_`)
+- Use snake_case with underscores separating words
+- Include unit as suffix in plural form (e.g., `_seconds`, `_bytes`, `_total`)
+- Accumulating counts must have `_total` suffix
+- Use base units: seconds (not milliseconds), bytes (not megabytes), ratios 0-1 (not percentages)
+- Build fully-qualified names: `namespace_subsystem_name_unit`
+
+### Examples
+```
+http_request_duration_seconds          # Histogram of request durations
+http_requests_total                    # Counter of total requests
+http_response_size_bytes               # Histogram of response sizes
+process_cpu_seconds_total              # Counter of CPU time consumed
+myapp_queue_depth                      # Gauge of queue depth
+myapp_build_info                       # Pseudo-metric for build metadata
+```
+
+### Anti-patterns
+- Do not embed label names in metric names (e.g., `http_requests_GET_total` -- use a `method` label instead)
+- Do not mix units in a single metric
+- Do not use camelCase or PascalCase
+
+### Helper Function
+```go
+fqName := prometheus.BuildFQName("myapp", "http", "requests_total")
+// Result: "myapp_http_requests_total"
+```
+
+## 12. Cardinality Management
+
+Cardinality is the most critical concern for Prometheus performance. Every unique combination of metric name and label key-value pairs creates a separate time series.
+
+### Rules
+- Never use unbounded values as labels (user IDs, email addresses, request IDs, UUIDs, timestamps)
+- Keep label cardinality bounded: HTTP methods (GET/POST/PUT/DELETE), status code classes (2xx/3xx/4xx/5xx), service names
+- Convert high-cardinality values to bounded categories when needed (e.g., HTTP path `/users/123` becomes `/users/:id`)
+- Target fewer than 10 label values per label dimension
+- Monitor total time series count: `prometheus_tsdb_head_series`
+
+### Cardinality Explosion Example
+If you have a metric with labels `method` (5 values), `handler` (50 endpoints), `status` (5 classes), the total series = 5 x 50 x 5 = 1,250 per metric. Adding an unbounded `user_id` label with 100,000 users would create 125,000,000 series -- catastrophic for Prometheus.
+
+### Mitigation Strategies
+- Use `prometheus.WrapRegistererWith()` for adding constant labels at the registerer level rather than per-metric
+- Use relabeling in Prometheus config to drop high-cardinality labels before ingestion
+- Set `metric_relabel_configs` to limit ingested labels
+- Monitor with: `count({__name__=~".+"}) by (__name__)` to find high-cardinality metrics
+
+## 13. Push vs Pull Model
+
+### Pull Model (Default and Recommended)
+Prometheus actively scrapes metrics from targets at configured intervals. Targets expose an HTTP `/metrics` endpoint.
+
+Advantages:
+- Automatic instance health detection via the `up` metric
+- Stale metrics automatically disappear when instances are removed
+- Prometheus controls scrape frequency (no thundering herd)
+- Excellent integration with Kubernetes service discovery (auto-discovers pods, services, endpoints)
+- No need for agents on target systems
+
+### Push Model (Pushgateway)
+The Pushgateway is an intermediary that accepts pushed metrics and exposes them for Prometheus to scrape.
+
+Valid use cases (very limited):
+- Service-level batch jobs that are too short-lived to be scraped
+- Jobs not tied to specific machine instances
+
+Limitations:
+- Single point of failure and potential bottleneck
+- Loses automatic `up` metric health monitoring
+- Never forgets pushed series (stale data persists until manually deleted)
+- Does not support instance-level monitoring
+
+### Alternatives to Pushgateway
+- PushProx: for traversing firewalls and NAT
+- Node Exporter textfile collector: for machine-specific batch jobs
+- Prometheus Agent mode: for edge/remote collection with remote write
+
+### Recommendation for Go Services in Kubernetes
+Use the pull model. Kubernetes provides native service discovery for Prometheus via annotations, ServiceMonitor CRDs (Prometheus Operator), or PodMonitor CRDs. Reserve Pushgateway exclusively for ephemeral batch jobs.
+
+## 14. Prometheus Remote Write
+
+Remote write enables Prometheus to send ingested samples to external long-term storage systems over HTTP. This solves Prometheus's local storage limitation (typically 15-30 days of retention).
+
+### Configuration
+```yaml
+remote_write:
+  - url: "http://victoriametrics:8428/api/v1/write"
+    queue_config:
+      max_samples_per_send: 10000
+      batch_send_deadline: 5s
+      max_shards: 30
+```
+
+### Remote Write Protocol
+Prometheus Remote-Write 1.0 specification defines a standard HTTP POST protocol using Protocol Buffers with Snappy compression. This enables interoperability between Prometheus and any compatible backend.
+
+## 15. Long-Term Storage: VictoriaMetrics and Mimir
+
+### VictoriaMetrics
+- Written in Go from scratch (not a Prometheus fork)
+- High-performance, cost-effective, focused on storage efficiency and low resource usage
+- Supports Prometheus remote write API natively
+- Single-node and cluster modes available
+- Compatible with PromQL (extended with MetricsQL)
+- Compression: 10-20x better than Prometheus TSDB
+- Configuration: point `remote_write` URL to `http://victoriametrics:8428/api/v1/write`
+
+### Grafana Mimir
+- Scalable, multi-tenant metrics database (successor to Cortex)
+- Designed to handle billions of active series
+- Built on Prometheus and uses the same PromQL
+- Horizontally scalable with microservice architecture
+- Native support for Prometheus remote write
+- Object storage backends (S3, GCS, Azure Blob)
+- Features: global query view, ruler for recording rules and alerts, compaction
+
+### Comparison
+
+| Aspect               | VictoriaMetrics        | Grafana Mimir            |
+|----------------------|------------------------|--------------------------|
+| Architecture         | Single binary or cluster | Microservices (complex)  |
+| Multi-tenancy        | Enterprise only         | Built-in                 |
+| Resource efficiency  | Very high               | Moderate                 |
+| Scalability          | Vertical + horizontal   | Horizontally scalable    |
+| Query language       | MetricsQL (PromQL superset) | PromQL               |
+| Storage              | Local disk              | Object storage (S3, GCS) |
+| Operational complexity | Low                  | Higher                   |
+
+### Thanos (Alternative)
+- Sidecar model: runs alongside Prometheus, uploads blocks to object storage
+- Global query layer across multiple Prometheus instances
+- Does not require remote write (uses sidecar + object storage)
+- Also written in Go, reuses Prometheus source code
+
+## References
+
+- Prometheus Go Client Library: https://pkg.go.dev/github.com/prometheus/client_golang/prometheus
+- Prometheus Instrumentation Guide: https://prometheus.io/docs/guides/go-application/
+- promhttp Package: https://pkg.go.dev/github.com/prometheus/client_golang/prometheus/promhttp
+- promauto Package: https://pkg.go.dev/github.com/prometheus/client_golang/prometheus/promauto
+- Metric Naming Conventions: https://prometheus.io/docs/practices/naming/
+- Histograms and Summaries: https://prometheus.io/docs/practices/histograms/
+- When to Use the Pushgateway: https://prometheus.io/docs/practices/pushing/
+- Native Histograms Spec: https://prometheus.io/docs/specs/native_histograms/
+- Remote Write Spec: https://prometheus.io/docs/specs/prw/remote_write_spec/
+- The RED Method (Grafana): https://grafana.com/blog/2018/08/02/the-red-method-how-to-instrument-your-services/
+- RED Method for Prometheus (SUSE): https://www.suse.com/c/rancher_blog/red-method-for-prometheus-3-key-metrics-for-monitoring/
+- USE and RED Methods (BetterStack): https://betterstack.com/community/guides/monitoring/red-use-metrics/
+- Prometheus Best Practices (BetterStack): https://betterstack.com/community/guides/monitoring/prometheus-best-practices/
+- Histogram Buckets (Last9): https://last9.io/blog/histogram-buckets-in-prometheus/
+- VictoriaMetrics Prometheus Integration: https://docs.victoriametrics.com/victoriametrics/integrations/prometheus/
+- Exemplars with OpenTelemetry: https://opentelemetry.io/blog/2024/prom-and-otel/
+- PromQL Cheat Sheet (PromLabs): https://promlabs.com/promql-cheat-sheet/
+- Custom Prometheus Collectors (GitHub): https://github.com/prometheus/client_golang/blob/main/prometheus/collector.go

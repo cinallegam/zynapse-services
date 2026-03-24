@@ -1,0 +1,83 @@
+{
+  "source": "research__api-design-best-practices__q1.txt",
+  "extracted_at": "2026-03-03T16:00:00Z",
+  "entities": [
+    {
+      "name": "Richardson Maturity Model",
+      "type": "Concept",
+      "description": "Four-level REST maturity: Level 0 (POX), Level 1 (Resources), Level 2 (HTTP Verbs + Status Codes), Level 3 (HATEOAS). Most APIs at Level 2."
+    },
+    {
+      "name": "Resource-Oriented Design",
+      "type": "Pattern",
+      "description": "Plural nouns for URIs, collection/item hierarchy, max 2 levels nesting, no database mirroring, avoid chatty APIs."
+    },
+    {
+      "name": "HATEOAS",
+      "type": "Concept",
+      "description": "Level 3 RMM — responses include hypermedia links for navigation. Self-describing API. Rarely implemented."
+    },
+    {
+      "name": "HTTP Methods",
+      "type": "Concept",
+      "description": "GET (safe/idempotent), POST (create), PUT (replace/idempotent), PATCH (partial), DELETE (idempotent)."
+    },
+    {
+      "name": "HTTP Status Codes",
+      "type": "Concept",
+      "description": "2xx success, 4xx client errors, 5xx server errors. Standardized semantics for API responses."
+    },
+    {
+      "name": "JSON Merge Patch",
+      "type": "Standard",
+      "description": "RFC 7396 — PATCH with same structure as resource, only changed fields, null = delete."
+    },
+    {
+      "name": "JSON Patch",
+      "type": "Standard",
+      "description": "RFC 6902 — PATCH as array of operations (add, remove, replace, move, copy, test)."
+    },
+    {
+      "name": "Content Negotiation",
+      "type": "Concept",
+      "description": "Accept header for response format, Content-Type for request. Default to JSON."
+    },
+    {
+      "name": "Async API Operations",
+      "type": "Pattern",
+      "description": "POST returns 202 Accepted with Location header → status polling → 303 redirect to completed resource."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Richardson Maturity Model",
+      "target": "HATEOAS",
+      "relation": "contains",
+      "description": "HATEOAS is Level 3 of the Richardson Maturity Model."
+    },
+    {
+      "source": "REST",
+      "target": "Resource-Oriented Design",
+      "relation": "uses",
+      "description": "REST organizes APIs around resources with noun-based URIs."
+    },
+    {
+      "source": "REST",
+      "target": "HTTP Methods",
+      "relation": "uses",
+      "description": "REST uses HTTP methods for CRUD operations on resources."
+    },
+    {
+      "source": "HTTP Methods",
+      "target": "JSON Merge Patch",
+      "relation": "uses",
+      "description": "PATCH uses JSON Merge Patch for simplified partial updates."
+    },
+    {
+      "source": "HTTP Methods",
+      "target": "JSON Patch",
+      "relation": "uses",
+      "description": "PATCH uses JSON Patch for operation-based partial updates."
+    }
+  ]
+}

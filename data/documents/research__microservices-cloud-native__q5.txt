@@ -1,0 +1,143 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Microservices & Cloud Native
+SUB-QUESTION: How do you handle deployment, CI/CD, and operational concerns (GitOps, canary/blue-green, infrastructure as code, platform engineering)?
+PROCESSED: 2026-03-03T17:00:00Z
+============================================================
+
+## Deployment Strategies for Microservices
+
+### Blue-Green Deployment
+- Maintain two identical production environments (Blue = current, Green = new version)
+- Deploy new version to Green, run QA/UAT, then switch traffic from Blue to Green
+- Rollback: instantly switch traffic back to Blue
+- Pros: fast rollback, full environment testing, zero-downtime deployment
+- Cons: requires duplicate infrastructure (double cost), database migration complexity
+- Best for: mission-critical web applications requiring instant rollback capability
+
+### Canary Deployment
+- Release incrementally to a subset of users: 2% → 25% → 75% → 100%
+- Monitor metrics at each stage before increasing traffic
+- Lowest risk of all deployment strategies
+- Pros: test with real users/traffic, cost-efficient (no duplicate infra), fine-grained control
+- Cons: requires sophisticated traffic routing and monitoring, complex scripting
+- Best for: production testing, validating changes with real traffic patterns
+- Tools: Argo Rollouts, Flagger, Istio traffic splitting, AWS CodeDeploy
+
+### Rolling Deployment
+- Update instances in batches (e.g., 25% at a time)
+- Old and new versions run simultaneously during rollout
+- Pros: no duplicate infrastructure, easy to implement
+- Cons: requires backward-compatible versions, slow verification, partial rollback is messy
+- Kubernetes default strategy (maxUnavailable, maxSurge parameters)
+
+### A/B Testing Deployment
+- Multiple versions running simultaneously targeting different user segments
+- Based on user attributes (geography, account type, feature flags)
+- More about experimentation than deployment
+- Tools: LaunchDarkly, Split, Optimizely, Unleash
+
+## GitOps
+
+### Core Principles
+- Git as single source of truth for declarative infrastructure and application state
+- All changes through pull requests (auditable, reviewable)
+- Automated reconciliation: controller ensures cluster matches desired state in Git
+- Drift detection: alert or auto-correct when actual state diverges from Git
+
+### Key Tools
+- **Argo CD**: Declarative GitOps CD for Kubernetes. Application CRD, sync policies, multi-cluster.
+- **Flux**: CNCF graduated GitOps toolkit. Source controllers, Kustomize/Helm reconciliation.
+- **Fleet** (Rancher): GitOps at scale for managing thousands of clusters.
+
+### GitOps Workflow
+1. Developer pushes code → CI builds container image → pushes to registry
+2. CI updates image tag in GitOps repo (or automated image updater)
+3. GitOps controller detects change → reconciles cluster state
+4. Verification: health checks, integration tests
+5. Promotion: dev → staging → production (via PR or automated promotion)
+
+### 2025 Trends
+- GitOps as primary delivery model with stronger policy/security integration
+- Progressive delivery: GitOps + canary/blue-green via Argo Rollouts or Flagger
+- Multi-cluster GitOps: managing fleet of clusters from single Git repo
+
+## Infrastructure as Code (IaC)
+
+### Declarative IaC
+- **Terraform** (HashiCorp): Multi-cloud. HCL language. State management. Providers ecosystem.
+- **Pulumi**: IaC using real programming languages (Go, Python, TypeScript, C#). State management.
+- **Crossplane**: Kubernetes-native IaC. Define cloud resources as Kubernetes CRDs. CNCF incubating.
+- **AWS CDK / CDK for Terraform (CDKTF)**: Define infrastructure using programming languages, synthesize to CloudFormation/Terraform.
+
+### Configuration Management
+- **Helm**: Kubernetes package manager. Charts with templates and values. v3 (no Tiller).
+- **Kustomize**: Kubernetes-native configuration management. Overlays for environment variations. Built into kubectl.
+- **Jsonnet / CUE**: Data templating languages for generating Kubernetes manifests.
+
+## CI/CD for Microservices
+
+### Pipeline Patterns
+- **Mono-repo**: Single repo for all services. Shared CI, build only changed services.
+- **Multi-repo**: Separate repo per service. Independent pipelines. More isolation.
+- **Trunk-based development**: Short-lived branches, frequent merges to main. Enables CD.
+
+### CI Tools
+- GitHub Actions, GitLab CI, CircleCI, Jenkins, Tekton (Kubernetes-native)
+
+### CD Tools
+- Argo CD (GitOps), Flux (GitOps), Spinnaker (multi-cloud), Harness (AI-powered)
+
+### Container Image Pipeline
+1. Code push → run tests → build container image → scan for vulnerabilities
+2. Push to container registry (Harbor, ECR, GCR, ACR, Docker Hub)
+3. Sign image (Sigstore/cosign) → verify signature before deployment
+4. Update deployment manifest → GitOps reconciliation
+
+## Platform Engineering
+
+### Definition
+- Practice of building and maintaining an Internal Developer Platform (IDP)
+- Self-service tools and workflows that enable developers to deploy and operate services independently
+- Reduce cognitive load on developers; platform team handles infrastructure complexity
+
+### Key Components
+- **Service catalog**: Backstage (Spotify). Discover, document, manage services.
+- **Developer portal**: Templates, scaffolding for new services (cookiecutter, Backstage templates)
+- **Golden paths**: Opinionated, well-supported workflows for common tasks
+- **Self-service infrastructure**: Developers request resources without ops tickets
+
+### Platform Engineering Tools
+- **Backstage** (CNCF incubating): Internal developer portal with service catalog, templates, plugins
+- **Port**: Internal developer portal with scorecards and self-service actions
+- **Kratix**: Framework for building platforms as a product on Kubernetes
+- **Humanitec**: Platform orchestrator for IDP construction
+
+### 2025 Trends
+- Platform engineering as a discipline has matured significantly
+- "Paved roads" approach: provide well-supported defaults, allow deviation when needed
+- Platform as a Product: treat internal developers as customers
+- Measuring developer experience (DevEx): SPACE metrics, developer satisfaction surveys
+
+## Kubernetes Deployment Configuration
+
+### Key Kubernetes Objects
+- **Deployment**: Manages ReplicaSets, rolling updates, rollback
+- **StatefulSet**: For stateful workloads (databases) — stable network identity, persistent storage
+- **DaemonSet**: Run a pod on every node (logging, monitoring agents)
+- **Job/CronJob**: Batch and scheduled workloads
+- **HPA (Horizontal Pod Autoscaler)**: Scale pods based on CPU, memory, or custom metrics
+- **VPA (Vertical Pod Autoscaler)**: Adjust resource requests/limits automatically
+- **KEDA**: Event-driven autoscaling based on external metrics
+
+### Namespace Strategies
+- Per-team: each team gets a namespace with resource quotas
+- Per-environment: dev/staging/prod namespaces (simple but limited isolation)
+- Per-service: maximum isolation but management overhead
+
+### References
+- www.harness.io/blog/blue-green-canary-deployment-strategies
+- argoproj.github.io/argo-cd/ — Argo CD docs
+- fluxcd.io — Flux docs
+- backstage.io — Backstage docs
+- platform.cncf.io — CNCF Platform White Paper

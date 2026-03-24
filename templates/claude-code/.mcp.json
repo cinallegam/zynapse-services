@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "zynapse-kg": {
+      "command": "python3",
+      "args": ["mcp-knowledge/server.py"]
+    },
+    "skills": {
+      "command": "python3",
+      "args": ["mcp-skills/server.py"]
+    }
+  }
+}

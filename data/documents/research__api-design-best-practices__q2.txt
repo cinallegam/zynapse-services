@@ -1,0 +1,146 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: API Design & Best Practices (Framework Agnostic)
+SUB-QUESTION: Q2 - Request/response patterns: pagination, filtering, sorting, partial responses, bulk operations, content negotiation, versioning
+PROCESSED: 2026-03-03
+============================================================
+
+## PAGINATION
+
+### Why
+Most list endpoints need pagination — without it, a query could return millions of results causing network/memory issues. Implement pagination from day one (adding later is a breaking change).
+
+### Offset-Based Pagination
+- Pattern: GET /items?limit=20&offset=100
+- Popular with SQL databases (LIMIT/OFFSET)
+- Simple to implement
+- PROBLEMS: Performance degrades at high offsets (DB scans skipped rows), inconsistent when data changes between pages (insertions/deletions cause duplicates or gaps)
+
+### Cursor-Based (Keyset) Pagination
+- Pattern: GET /items?limit=20&after=eyJpZCI6MTAwfQ
+- Cursor = opaque token encoding position (often base64-encoded ID or timestamp)
+- Consistent even when data changes (cursor is stable marker)
+- Better performance (WHERE id > cursor LIMIT N — uses index)
+- PROBLEMS: Cannot jump to arbitrary page, more complex to implement
+
+### Page-Based Pagination
+- Pattern: GET /items?page=3&per_page=20
+- Human-friendly, simple math
+- Same consistency issues as offset-based
+
+### Response Metadata
+```json
+{
+  "data": [...],
+  "meta": {
+    "total": 1234,
+    "page": 3,
+    "per_page": 20,
+    "total_pages": 62
+  },
+  "links": {
+    "first": "/items?page=1",
+    "prev": "/items?page=2",
+    "next": "/items?page=4",
+    "last": "/items?page=62"
+  }
+}
+```
+
+### Best Practices
+- Default to reasonable page size (20-100)
+- Set maximum page size to prevent abuse
+- Use standardized terms: page, size/per_page, limit, next, prev
+- Return total count (if not too expensive)
+- Include pagination links (HATEOAS)
+- Cache paginated data when possible
+
+## FILTERING
+
+### Query Parameter Filtering
+- Simple: GET /items?state=active&seller_id=1234
+- Range: GET /items?price_min=10&price_max=100
+- Multiple values: GET /items?status=active,pending
+- Nested: GET /items?author.name=John
+
+### LHS Brackets (Stripe-style)
+- GET /items?price[gte]=10&price[lte]=100
+- GET /items?created[after]=2025-01-01
+
+### Filter Parameter
+- GET /items?filter=status eq 'active' and price gt 10
+- More expressive but harder to parse
+
+## SORTING
+
+- Pattern: GET /items?sort=created_at&order=desc
+- Multiple: GET /items?sort=status,-created_at (- prefix = descending)
+- Sort must be stable and deterministic for pagination — add unique tiebreaker (id)
+- Default sort order should be documented
+
+## PARTIAL RESPONSES (Field Selection)
+
+- Pattern: GET /users/123?fields=id,name,email
+- Reduces payload size and network transfer
+- Google API pattern: GET /users?fields=items(id,name)
+- GraphQL solves this natively but adds complexity
+
+## BULK OPERATIONS
+
+### Batch Create
+- POST /items with array body [{...}, {...}, {...}]
+- Return array of results with individual status per item
+
+### Batch Update
+- PUT /items with array of items (Microsoft recommends this)
+- PATCH /items with array of partial updates
+
+### Batch Delete
+- DELETE /items?ids=1,2,3
+- Or POST /items/batch-delete with body
+
+### Best Practices
+- Return individual results (some may succeed, others fail)
+- Set maximum batch size
+- Support partial success with 207 Multi-Status
+
+## API VERSIONING STRATEGIES
+
+### 1. URL Path Versioning (Most Common)
+- Pattern: /api/v1/users, /api/v2/users
+- Used by: Facebook, Twitter, Airbnb, Stripe
+- Pros: Explicit, cache-friendly, easy to understand and test
+- Cons: URL clutter, new endpoints per version
+
+### 2. Query Parameter Versioning
+- Pattern: /api/users?version=1
+- Pros: Simple setup, clean base URL
+- Cons: Harder to route, debug, track
+
+### 3. Header-Based Versioning
+- Pattern: X-API-Version: 2 or Accept-Version: 2
+- Pros: Clean URL, granular control
+- Cons: Not visible in URL, harder to test/cache
+- 65% developer preference (2024 survey)
+
+### 4. Media Type Versioning (Content Negotiation)
+- Pattern: Accept: application/vnd.api.v1+json
+- Pros: Most RESTful, granular per-resource
+- Cons: Complex implementation, harder to test
+
+### Recommendation
+URL path versioning (/api/v1/) is simplest and most widely adopted. Use semantic versioning for versions. Maintain old versions during deprecation period.
+
+## CONTENT NEGOTIATION
+
+- Accept header determines response format (JSON, XML, YAML)
+- Content-Type header specifies request body format
+- Default to application/json
+- Return 406 Not Acceptable if format not supported
+- Return 415 Unsupported Media Type if request Content-Type not supported
+
+## REFERENCES
+- REST API Design: Filtering, Sorting, Pagination — https://www.moesif.com/blog/technical/api-design/REST-API-Design-Filtering-Sorting-and-Pagination/
+- REST API Pagination, Sorting, Filtering — https://restfulapi.net/api-pagination-sorting-filtering/
+- Stack Overflow REST API Best Practices — https://stackoverflow.blog/2020/03/02/best-practices-for-rest-api-design/
+- API Versioning Strategies — https://www.lonti.com/blog/api-versioning-url-vs-header-vs-media-type-versioning

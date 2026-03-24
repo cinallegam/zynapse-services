@@ -1,0 +1,266 @@
+{
+  "source": "research__k8s-control-plane-networking-data-path__gemini.txt",
+  "extracted_at": "2026-02-22T22:35:00Z",
+  "entities": [
+    {
+      "name": "Watch Cache",
+      "type": "Concept",
+      "description": "An in-memory event history maintained by the API server that serves watch requests without hitting etcd directly, significantly reducing etcd load under many concurrent watchers."
+    },
+    {
+      "name": "Protobuf Serialization",
+      "type": "Technology",
+      "description": "Binary serialization format used internally by etcd for Kubernetes object storage and transmission, optimizing both storage footprint and network bandwidth compared to JSON."
+    },
+    {
+      "name": "Kubernetes API Server",
+      "type": "Technology",
+      "description": "Stateless front-end to the Kubernetes control plane that processes all API requests through a handler chain of TLS termination, authentication, authorization, and admission control."
+    },
+    {
+      "name": "API Server Handler Chain",
+      "type": "Pattern",
+      "description": "Sequential request processing pipeline in the API server: TLS termination, then authentication (X.509, Tokens, OIDC), authorization (RBAC, Webhook, ABAC), and admission control (mutating/validating webhooks)."
+    },
+    {
+      "name": "etcd",
+      "type": "Technology",
+      "description": "The sole persistent data store for all Kubernetes cluster state, providing the foundational watch mechanism that the API server amplifies to many clients via the Watch Cache."
+    },
+    {
+      "name": "Kubernetes Watch Mechanism",
+      "type": "Concept",
+      "description": "The backbone of Kubernetes reactivity where all core components (kubelet, scheduler, controllers, kube-proxy) subscribe to change notifications from the API server instead of polling."
+    },
+    {
+      "name": "kube-proxy iptables Mode",
+      "type": "Technology",
+      "description": "Default kube-proxy mode using iptables rules for service routing with O(n) sequential rule matching and full-table rewrites on every update, limiting scalability."
+    },
+    {
+      "name": "kube-proxy IPVS Mode",
+      "type": "Technology",
+      "description": "kube-proxy mode using kernel IPVS with hash-table-based O(1) lookups and advanced load balancing algorithms including Weighted Round Robin, Least Connections, and Source Hashing."
+    },
+    {
+      "name": "kube-proxy nftables Mode",
+      "type": "Technology",
+      "description": "Beta kube-proxy mode (Kubernetes 1.31) that uses verdict maps for O(1) performance and supports incremental rule updates, treating Services and policies as data (sets/maps) rather than imperative rule lists."
+    },
+    {
+      "name": "nftables Verdict Maps",
+      "type": "Concept",
+      "description": "Data structures in nftables that enable O(1) packet classification by mapping match criteria directly to actions, replacing sequential iptables rule traversal with hash-based lookups."
+    },
+    {
+      "name": "bpf_sk_assign",
+      "type": "Function",
+      "description": "eBPF helper function that enables socket-level load balancing by assigning a socket directly to an incoming packet, bypassing significant portions of the TCP/IP stack for lower latency."
+    },
+    {
+      "name": "Cilium Socket-Level Load Balancing",
+      "type": "Method",
+      "description": "Cilium's approach to service load balancing that intercepts at the connect() syscall and rewrites the destination address before packet construction, eliminating per-packet NAT overhead entirely."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "eBPF-based CNI and service mesh that uses tc (traffic control) hooks for ingress/egress processing, with per-node Envoy for L7 and eBPF handling L3/L4 directly in the kernel."
+    },
+    {
+      "name": "Istio Ambient Mode",
+      "type": "Technology",
+      "description": "Sidecar-less service mesh architecture that moves mTLS and L4 to a node-level ztunnel (Rust-based DaemonSet) with optional per-namespace Envoy waypoint proxies for L7, achieving ~4x memory reduction and ~25% CPU overhead reduction."
+    },
+    {
+      "name": "ztunnel",
+      "type": "Technology",
+      "description": "Rust-based DaemonSet in Istio Ambient Mode that runs at the node level to handle mTLS termination and L4 traffic management, replacing per-pod sidecar proxies."
+    },
+    {
+      "name": "Envoy Waypoint Proxy",
+      "type": "Technology",
+      "description": "Optional per-namespace Envoy proxy in Istio Ambient Mode deployed only when L7 features (header routing, retries, traffic mirroring) are needed, keeping the base mesh lightweight."
+    },
+    {
+      "name": "AdminNetworkPolicy",
+      "type": "Technology",
+      "description": "Cluster-scoped network policy API (alpha/beta) that allows platform administrators to enforce network rules with higher priority than namespace-scoped NetworkPolicy, alongside BaselineAdminNetworkPolicy for defaults."
+    },
+    {
+      "name": "OVS Flow Rules",
+      "type": "Concept",
+      "description": "OpenFlow-based packet forwarding rules in Open vSwitch used by some CNI implementations (e.g., Antrea), which are flow-based but prone to flow rule explosion with complex policy selectors."
+    },
+    {
+      "name": "VXLAN Encapsulation",
+      "type": "Technology",
+      "description": "Overlay networking technique that encapsulates L2 frames in UDP packets for cross-node pod communication, used by CNIs like Flannel and Calico in overlay mode."
+    },
+    {
+      "name": "BGP Direct Routing",
+      "type": "Method",
+      "description": "Non-overlay cross-node networking approach used by Calico that advertises pod CIDR routes via BGP, avoiding encapsulation overhead for better performance at the cost of requiring L3 network support."
+    },
+    {
+      "name": "Data Path Evolution",
+      "type": "Concept",
+      "description": "The architectural progression in Kubernetes networking from imperative iptables rules to data-driven nftables maps to fully programmable eBPF kernel programs, each generation improving scalability and flexibility."
+    },
+    {
+      "name": "Service Mesh Evolution",
+      "type": "Concept",
+      "description": "The architectural progression from per-pod sidecar proxies to per-node proxies (Ambient, Cilium) to kernel-level eBPF processing, reducing resource overhead at each step while maintaining observability and security."
+    },
+    {
+      "name": "eBPF Network Policy Enforcement",
+      "type": "Method",
+      "description": "Cilium's approach to network policy where enforcement performance scales linearly with traffic volume and is independent of rule count, unlike iptables or OVS which degrade with policy complexity."
+    },
+    {
+      "name": "veth Pair",
+      "type": "Concept",
+      "description": "Virtual Ethernet device pair used in Kubernetes to connect a pod's network namespace to the host network namespace via a bridge (cni0), forming the fundamental same-node pod connectivity primitive."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Kubernetes API Server",
+      "target": "API Server Handler Chain",
+      "relation": "implements",
+      "description": "The API server processes all requests through the handler chain pipeline of TLS, authentication, authorization, and admission control."
+    },
+    {
+      "source": "Kubernetes API Server",
+      "target": "Watch Cache",
+      "relation": "contains",
+      "description": "The API server maintains the Watch Cache as an in-memory event history to serve watch requests without querying etcd for each watcher."
+    },
+    {
+      "source": "Watch Cache",
+      "target": "etcd",
+      "relation": "reduces_load_on",
+      "description": "The Watch Cache amplifies etcd's single watch stream to many API server clients, preventing direct etcd queries from every watcher."
+    },
+    {
+      "source": "etcd",
+      "target": "Protobuf Serialization",
+      "relation": "uses",
+      "description": "etcd uses Protobuf for internal serialization of Kubernetes objects, optimizing storage and transmission over JSON."
+    },
+    {
+      "source": "etcd",
+      "target": "Kubernetes Watch Mechanism",
+      "relation": "enables",
+      "description": "etcd's native watch capability provides the foundation for the Kubernetes watch mechanism that all components rely on for reactivity."
+    },
+    {
+      "source": "Kubernetes Watch Mechanism",
+      "target": "Watch Cache",
+      "relation": "depends_on",
+      "description": "The watch mechanism scales to many clients because the Watch Cache multiplexes etcd's watch stream across all API server watchers."
+    },
+    {
+      "source": "kube-proxy nftables Mode",
+      "target": "kube-proxy iptables Mode",
+      "relation": "replaces",
+      "description": "nftables mode replaces iptables mode with O(1) verdict map lookups and incremental updates instead of sequential O(n) matching and full-table rewrites."
+    },
+    {
+      "source": "kube-proxy nftables Mode",
+      "target": "nftables Verdict Maps",
+      "relation": "uses",
+      "description": "The nftables kube-proxy mode uses verdict maps to treat Services and policies as data structures for O(1) packet classification."
+    },
+    {
+      "source": "kube-proxy IPVS Mode",
+      "target": "kube-proxy iptables Mode",
+      "relation": "replaces",
+      "description": "IPVS mode replaces iptables with hash-table-based O(1) lookups and advanced load balancing algorithms for better scalability."
+    },
+    {
+      "source": "Data Path Evolution",
+      "target": "kube-proxy iptables Mode",
+      "relation": "contains",
+      "description": "iptables represents the first generation in the data path evolution: imperative sequential rule lists."
+    },
+    {
+      "source": "Data Path Evolution",
+      "target": "kube-proxy nftables Mode",
+      "relation": "contains",
+      "description": "nftables represents the second generation in the data path evolution: data-driven sets and maps."
+    },
+    {
+      "source": "Data Path Evolution",
+      "target": "Cilium",
+      "relation": "contains",
+      "description": "eBPF via Cilium represents the third generation in the data path evolution: fully programmable kernel-level packet processing."
+    },
+    {
+      "source": "Cilium Socket-Level Load Balancing",
+      "target": "bpf_sk_assign",
+      "relation": "uses",
+      "description": "Cilium's socket-level LB uses bpf_sk_assign and connect() syscall interception to rewrite destinations before packet construction."
+    },
+    {
+      "source": "bpf_sk_assign",
+      "target": "kube-proxy iptables Mode",
+      "relation": "replaces",
+      "description": "bpf_sk_assign bypasses the TCP/IP stack and eliminates per-packet NAT, replacing iptables-based service routing entirely."
+    },
+    {
+      "source": "Cilium",
+      "target": "eBPF Network Policy Enforcement",
+      "relation": "implements",
+      "description": "Cilium implements network policies using eBPF programs that scale with traffic volume independent of rule count."
+    },
+    {
+      "source": "eBPF Network Policy Enforcement",
+      "target": "OVS Flow Rules",
+      "relation": "replaces",
+      "description": "eBPF-based enforcement avoids the flow rule explosion problem that plagues OVS-based implementations with complex policy selectors."
+    },
+    {
+      "source": "AdminNetworkPolicy",
+      "target": "OVS Flow Rules",
+      "relation": "extends",
+      "description": "AdminNetworkPolicy is a newer cluster-scoped API that can be implemented by OVS-based or eBPF-based CNIs, adding administrator-priority policies."
+    },
+    {
+      "source": "Istio Ambient Mode",
+      "target": "ztunnel",
+      "relation": "uses",
+      "description": "Ambient Mode uses the Rust-based ztunnel DaemonSet at the node level for mTLS and L4 traffic management."
+    },
+    {
+      "source": "Istio Ambient Mode",
+      "target": "Envoy Waypoint Proxy",
+      "relation": "uses",
+      "description": "Ambient Mode optionally deploys per-namespace Envoy waypoint proxies only when L7 features are needed."
+    },
+    {
+      "source": "Service Mesh Evolution",
+      "target": "Istio Ambient Mode",
+      "relation": "contains",
+      "description": "Istio Ambient Mode represents the per-node proxy stage in the service mesh evolution from sidecars to kernel-level processing."
+    },
+    {
+      "source": "Service Mesh Evolution",
+      "target": "Cilium",
+      "relation": "contains",
+      "description": "Cilium's eBPF-based service mesh represents the kernel-level processing stage in the service mesh evolution."
+    },
+    {
+      "source": "VXLAN Encapsulation",
+      "target": "veth Pair",
+      "relation": "extends",
+      "description": "VXLAN extends same-node veth pair connectivity to cross-node communication by encapsulating L2 frames in UDP packets."
+    },
+    {
+      "source": "BGP Direct Routing",
+      "target": "VXLAN Encapsulation",
+      "relation": "replaces",
+      "description": "BGP direct routing replaces VXLAN overlay encapsulation with native L3 routing for lower overhead cross-node pod communication."
+    }
+  ]
+}

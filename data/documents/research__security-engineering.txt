@@ -1,0 +1,253 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Security Engineering
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## OVERVIEW
+
+Security Engineering is the discipline of designing, building, and maintaining systems that remain dependable and resilient against malicious attacks, accidental failures, and evolving threats. It encompasses a broad spectrum from foundational principles (CIA triad, defense in depth, zero trust) through domain-specific practices (application security, network security, cloud security, identity management) to operational tooling and processes (SIEM/SOAR/XDR, DevSecOps, secure SDLC).
+
+The field is undergoing rapid transformation driven by three converging forces: the shift to cloud-native architectures requiring new security paradigms, the rise of AI as both weapon and shield, and the looming quantum computing threat demanding cryptographic migration. Modern security engineering has evolved from perimeter-focused defense to a continuous, automated, identity-centric discipline embedded throughout the software development lifecycle.
+
+The global cybersecurity market reflects this urgency — DevSecOps alone is projected to reach $10 billion by 2026, while post-quantum cryptography is growing from $0.42 billion (2025) to $2.84 billion (2030). Security is no longer an afterthought but a core architectural constraint, with regulation increasingly mandating security-by-design.
+
+## KEY CONCEPTS
+
+### CIA Triad
+- Name: Confidentiality, Integrity, Availability
+- Description: The foundational model for information security. Confidentiality ensures data access only by authorized parties (encryption, access controls). Integrity ensures data accuracy and trustworthiness (hashing, digital signatures). Availability ensures systems are accessible when needed (redundancy, failover, DDoS mitigation).
+- Why it matters: Embedded in virtually every security framework (ISO 27001, NIST CSF, GDPR). Extended to CIANA (adding Non-repudiation and Authentication).
+
+### Zero Trust Architecture
+- Name: Zero Trust / ZTNA
+- Description: "Never trust, always verify" — every access request is verified regardless of network location. Core principles: least privilege, micro-segmentation, continuous verification, assume breach.
+- Why it matters: Replaces traditional perimeter security. In 2025-2026, evolving to continuous evaluation with identity extending to non-human entities (service accounts, API tokens).
+
+### Threat Modeling
+- Name: STRIDE / PASTA / Attack Trees
+- Description: Structured process for identifying potential threats. STRIDE covers Spoofing, Tampering, Repudiation, Information Disclosure, DoS, Elevation of Privilege. PASTA provides risk-centric 7-stage methodology.
+- Why it matters: Informs architecture and control placement early in design. Most cost-effective when done during requirements/design phases.
+
+### Defense in Depth
+- Name: Layered Security
+- Description: Multiple security controls at different levels (physical, network, host, application, data, administrative). If one layer fails, the next provides protection.
+- Why it matters: Foundational strategy that complements zero trust by ensuring no single point of failure.
+
+### Software Supply Chain Security
+- Name: SBOM / SLSA / Sigstore
+- Description: Securing the entire chain from code to deployment. SBOMs track all components. SLSA provides 4-level maturity framework. Sigstore enables keyless artifact signing.
+- Why it matters: Supply chain attacks cost $138 billion projected by 2031. Regulatory mandates (US EO 14028, EU CRA) require SBOMs.
+
+### DevSecOps
+- Name: DevSecOps / Shift-Left / Shift-Smart
+- Description: Integrating security into every SDLC stage with automation. Evolving from "shift-left" to "shift-smart" with AI-powered context-aware feedback.
+- Why it matters: $10 billion market by 2026. Transforms security from gate to enabler.
+
+### Post-Quantum Cryptography
+- Name: PQC / ML-KEM / ML-DSA
+- Description: NIST-standardized algorithms resistant to quantum computing attacks. ML-KEM (Kyber) for key exchange, ML-DSA (Dilithium) for signatures.
+- Why it matters: "Harvest now, decrypt later" is an active threat. PQC migration mandatory by 2026, full transition by 2035.
+
+### AI Security
+- Name: AI/ML Security
+- Description: Dual nature — AI as attack tool (deepfakes, automated exploits, AI-driven ransomware) and defense tool (SOC automation, threat hunting, anomaly detection). New discipline with dedicated frameworks (OWASP Top 10 for LLMs, NIST AI RMF).
+- Why it matters: 75%+ of organizations experienced AI-related breaches. AI security emerging as formal discipline in 2026.
+
+## KEY RELATIONSHIPS
+
+- "CIA Triad provides the foundational goals that Zero Trust Architecture operationalizes continuously"
+- "NIST CSF 2.0 provides strategic governance framework that maps to MITRE ATT&CK technical detection capabilities"
+- "DevSecOps integrates SAST, DAST, and SCA tools into the Secure SDLC pipeline"
+- "SBOM generation feeds into Software Supply Chain Security verification using SLSA and Sigstore"
+- "OWASP Top 10 guides Application Security testing priorities for SAST and DAST tools"
+- "Zero Trust relies on IAM and continuous authentication to enforce access policies"
+- "SIEM/SOAR/XDR platforms integrate MITRE ATT&CK mappings for automated threat detection"
+- "Post-Quantum Cryptography addresses threats to Confidentiality (CIA Triad) from quantum computing"
+- "Cloud Security (CSPM/CWPP/CNAPP) implements Defense in Depth for cloud-native architectures"
+- "ISO 27001 provides the ISMS certification framework that incorporates NIST and CIS control mappings"
+- "Non-Human Identity security extends Zero Trust to service accounts, API tokens, and workload identities"
+- "Policy as Code (OPA, Kyverno) automates DevSecOps governance and compliance enforcement"
+- "AI Security uses NIST AI RMF and OWASP LLM Top 10 as governance frameworks"
+- "Regulation (NIS2, CRA, DORA, SEC rules) drives adoption of Security Engineering practices across organizations"
+
+## DETAILED FINDINGS
+
+### Sub-topic 1: Core Principles and Foundations
+
+The CIA triad remains the bedrock of security engineering in 2025, with extensions to CIANA (adding Non-repudiation and Authentication). Zero Trust Architecture has moved from concept to mandatory practice, with the key evolution being continuous access evaluation and extension to non-human identities. Defense in depth provides layered protection across 7 levels (physical through administrative). Threat modeling using STRIDE, PASTA, DREAD, and attack trees informs early design decisions. Key foundational principles also include least privilege, separation of duties, and fail-safe defaults.
+
+### Sub-topic 2: Security Domains
+
+**Application Security**: OWASP Top 10:2025 introduced 2 new categories (Software Supply Chain Failures at #3, Mishandling of Exceptional Conditions at #10). Security Misconfiguration jumped from #5 to #2. Testing methods include SAST, DAST, IAST, SCA, and RASP.
+
+**Network Security**: Evolved beyond firewalls to include NDR, ZTNA, micro-segmentation, and DNS security. Next-gen firewalls from Palo Alto, Fortinet, Check Point.
+
+**Cloud Security**: Shared responsibility model is foundational. CSPM monitors configurations, CWPP protects workloads, CNAPP unifies both. Container security (Trivy, Falco) and Kubernetes security (OPA Gatekeeper, Kyverno) are critical. Key risks: misconfigured storage, overpermissive IAM, exposed APIs.
+
+**IAM**: Passwordless authentication (FIDO2, passkeys), continuous adaptive authentication, JIT access. NHI security is critical — service accounts outnumber human identities 10:1. OWASP NHI Top 10 addresses improper offboarding, secret sprawl, overpermissive roles.
+
+### Sub-topic 3: Tools, Frameworks, and Standards
+
+**Frameworks**: NIST CSF 2.0 (6 functions including new Govern), ISO 27001:2022 (93 controls in 4 themes), MITRE ATT&CK (14 tactics, 200+ techniques), CIS Controls v8 (3 implementation groups), SOC 2, PCI DSS 4.0.
+
+**Operations**: SIEM (Splunk, Sentinel, Elastic, Chronicle), SOAR (XSOAR, Splunk SOAR, Tines), XDR (CrowdStrike Falcon, Microsoft Defender, SentinelOne). Vulnerability management (Tenable, Qualys, Rapid7, Snyk). Penetration testing (Metasploit, Burp Suite, Nmap).
+
+**Secrets**: HashiCorp Vault, AWS Secrets Manager, Azure Key Vault, Doppler, CyberArk Conjur.
+
+**IaC Security**: Checkov, tfsec, KICS, Terrascan.
+
+### Sub-topic 4: Modern Practices (DevSecOps, Secure SDLC, Supply Chain)
+
+DevSecOps evolves from shift-left to shift-smart with AI-powered context-aware feedback. Secure SDLC integrates security at every phase: requirements (abuse cases), design (threat modeling), implementation (SAST in IDE), testing (DAST, pen testing), deployment (container scanning), operations (runtime monitoring).
+
+Supply chain security addresses $138B projected losses by 2031. Key tools: Sigstore (keyless signing), SLSA (4-level maturity), SBOM standards (SPDX, CycloneDX, SWID). Regulatory drivers: US EO 14028, EU Cyber Resilience Act, FDA guidance.
+
+Policy as Code using OPA, Kyverno, and Sentinel enables version-controlled, automated policy enforcement.
+
+CI/CD security pipeline: Pre-commit hooks → SAST + SCA → Container Scan → SBOM Gen → DAST → Runtime Monitoring.
+
+### Sub-topic 5: Emerging Threats and Trends (2024-2026)
+
+**Post-Quantum**: NIST finalized ML-KEM, ML-DSA, SLH-DSA in August 2024. Migration pilots become requirements in 2026. Full transition by 2035 (NSA CNSA 2.0). Cryptographic agility is essential — design for algorithm rotation.
+
+**AI Threats**: Deepfakes becoming indistinguishable from reality. AI-driven ransomware with minimal human input. Zero-day weaponization gap shrinking to minutes. 75%+ organizations experienced AI-related breaches.
+
+**AI Defense**: SOC transformation from alert factory to decision engine. AI security as formal discipline in 2026. Frameworks: OWASP LLM Top 10, NIST AI RMF, EU AI Act.
+
+**Operational Resilience**: New success metric — security judged by resilience, not coverage. AMTD, cyber deception, CTEM as proactive strategies.
+
+**Regulation**: NIS2, CRA, DORA, SEC disclosure rules, EU AI Act making compliance a core design parameter. Digital sovereignty shaping data residency and system architecture.
+
+## TOOLS & TECHNOLOGIES
+
+### Application Security Testing
+- Semgrep — lightweight SAST, custom rules
+- SonarQube — code quality + security analysis
+- Checkmarx — enterprise SAST
+- OWASP ZAP — open-source DAST
+- Burp Suite — web security testing
+- Snyk — developer-first SCA + container + IaC security
+- Trivy — comprehensive vulnerability scanner (containers, IaC, SBOM)
+- Dependabot — automated dependency updates
+
+### Security Operations
+- Splunk — SIEM market leader
+- Microsoft Sentinel — cloud-native SIEM
+- Elastic Security — open-source SIEM
+- CrowdStrike Falcon — XDR/EDR leader
+- SentinelOne — autonomous XDR
+- Palo Alto Cortex XSOAR — SOAR platform
+
+### Cloud Security
+- Wiz — CNAPP leader
+- Orca Security — agentless cloud security
+- Prisma Cloud (Palo Alto) — comprehensive cloud security
+- Aqua Security — container security
+- Falco — runtime security for Kubernetes
+
+### Identity & Secrets
+- Okta / Azure Entra ID — identity platform
+- CyberArk — privileged access management
+- HashiCorp Vault — secrets management
+- SailPoint — identity governance
+
+### Supply Chain
+- Sigstore (Cosign, Fulcio, Rekor) — artifact signing
+- Syft — SBOM generation
+- Socket — supply chain attack detection
+- SLSA framework — supply chain integrity levels
+
+### Infrastructure Security
+- OPA (Open Policy Agent) — policy as code
+- Checkov — IaC scanning
+- Kyverno — Kubernetes policy
+- Terraform Sentinel — IaC policy
+
+### PQC Libraries
+- liboqs — Open Quantum Safe C library
+- oqs-provider — OpenSSL 3.x provider for PQC
+- PQClean — clean implementations of PQC algorithms
+
+## TRADE-OFFS & COMPARISONS
+
+### SAST vs DAST vs IAST
+| Aspect | SAST | DAST | IAST |
+|--------|------|------|------|
+| When | Development | Testing/Staging | Testing |
+| Access | Source code | Running app | Instrumented app |
+| False positives | Higher | Lower | Lowest |
+| Coverage | All code paths | Reachable paths | Executed paths |
+| Speed | Fast (minutes) | Slow (hours) | Medium |
+| Best for | Early detection | Real-world vulns | Precision |
+
+### SIEM vs XDR
+| Aspect | SIEM | XDR |
+|--------|------|-----|
+| Data sources | Any (logs) | Vendor ecosystem |
+| Customization | High | Lower |
+| Complexity | High (tuning) | Lower (integrated) |
+| Cost | Higher (storage) | Moderate |
+| Best for | Compliance, SOC | Detection + response |
+
+### Agent-based vs Agentless Cloud Security
+| Aspect | Agent-based | Agentless |
+|--------|-------------|-----------|
+| Deployment | Per-workload | API-based scanning |
+| Runtime visibility | Full | Snapshot-based |
+| Performance impact | Some overhead | None |
+| Coverage | Deep (processes) | Broad (config) |
+| Examples | CrowdStrike, Aqua | Wiz, Orca |
+
+### Zero Trust vs Traditional Perimeter
+| Aspect | Zero Trust | Perimeter |
+|--------|------------|-----------|
+| Trust model | Never trust | Trust inside |
+| Verification | Continuous | At entry |
+| Segmentation | Micro | Macro (zones) |
+| Identity focus | Every request | Network location |
+| Complexity | Higher | Lower |
+| Modern relevance | Essential (cloud, remote) | Legacy |
+
+## BEST PRACTICES
+
+1. **Start with threat modeling** — identify risks before choosing controls. Use STRIDE for technical threats, PASTA for business risk alignment.
+
+2. **Adopt Zero Trust incrementally** — begin with strong IAM and MFA, expand to micro-segmentation for critical apps, then extend to NHI management.
+
+3. **Automate security in CI/CD** — integrate SAST + SCA in IDE, DAST in staging, container scanning in builds. Focus on actively exploitable vulnerabilities to reduce alert fatigue.
+
+4. **Generate and maintain SBOMs** — use Syft or CycloneDX CLI for all applications. Track dependencies and monitor for new CVEs continuously.
+
+5. **Prepare for post-quantum now** — inventory cryptographic assets, test PQC algorithms (ML-KEM, ML-DSA), design for cryptographic agility.
+
+6. **Layer frameworks** — NIST CSF for governance, MITRE ATT&CK for detection, CIS Controls for implementation, ISO 27001 for certification.
+
+7. **Secure the supply chain** — adopt SLSA Level 2+, sign artifacts with Sigstore, scan dependencies with SCA, implement dependency pinning.
+
+8. **Implement defense in depth** — no single control is sufficient. Layer physical, network, host, application, and data security controls.
+
+9. **Monitor continuously** — deploy SIEM/XDR for detection, SOAR for automated response. Use CTEM for proactive threat exposure management.
+
+10. **Treat compliance as architecture** — design for regulatory requirements (NIS2, CRA, DORA) from the start, not as an afterthought.
+
+11. **Invest in developer security training** — embed just-in-time guidance in workflows. Focus on OWASP Top 10 fundamentals first.
+
+12. **Manage non-human identities** — audit service accounts, rotate API keys, enforce least privilege for machine identities. NHIs outnumber humans 10:1.
+
+## REFERENCES
+- OWASP Top 10:2025 — https://owasp.org/Top10/2025/0x00_2025-Introduction/
+- OWASP NHI Top 10 — https://owasp.org/www-project-non-human-identities-top-10/
+- MITRE ATT&CK — https://attack.mitre.org/
+- NIST CSF 2.0 — https://www.nist.gov/cyberframework
+- Practical DevSecOps: Trends 2026 — https://www.practical-devsecops.com/devsecops-trends-2026/
+- Oligo: DevSecOps 2025 — https://www.oligo.security/academy/devsecops-in-2025-principles-technologies-best-practices
+- The Hacker News: Cybersecurity Predictions 2026 — https://thehackernews.com/2026/02/cybersecurity-tech-predictions-for-2026.html
+- Thales: AI, Quantum, Cybersecurity 2026 — https://cpl.thalesgroup.com/blog/data-security/ai-quantum-cybersecurity-threats-2026
+- IBM: Cybersecurity Trends 2026 — https://www.ibm.com/think/news/cybersecurity-trends-predictions-2026
+- Fortinet: CIA Triad — https://www.fortinet.com/resources/cyberglossary/cia-triad
+- GitGuardian: OWASP 2025 Updates — https://blog.gitguardian.com/owasp-top-10-2025/
+- ECCU: Cybersecurity Trends 2026 — https://www.eccu.edu/blog/cybersecurity-trends-2026/
+- HBR/Palo Alto: AI Economy Predictions — https://hbr.org/sponsored/2025/12/6-cybersecurity-predictions-for-the-ai-economy-in-2026
+- Orca Security: NIST and ATT&CK — https://orca.security/resources/blog/understanding-nist-csf-and-mitre-attck-frameworks/
+- Veracode: DevSecOps Best Practices — https://www.veracode.com/blog/devsecops-best-practices-sdlc/

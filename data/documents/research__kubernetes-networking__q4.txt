@@ -1,0 +1,137 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes networking
+SUB-QUESTION: What are the major CNI plugins (Calico, Cilium, Flannel, Weave) and how do they compare?
+PROCESSED: 2026-02-22T00:00:00Z
+============================================================
+
+## CNI Plugin Comparison
+
+### Flannel
+
+#### Architecture
+- Overlay networking with configurable backends (VXLAN, host-gateway)
+- Simplest CNI plugin - often the default in lightweight distributions like K3s
+- Abstraction layer simplifies deployment but adds packet encapsulation overhead
+
+#### Capabilities
+- Basic pod-to-pod connectivity
+- Minimal setup and configuration
+- No native support for Network Policies
+- No encryption support
+- No observability features
+- Limited to network-layer visibility
+
+#### Performance
+- Adequate for small deployments
+- Overlay mechanisms may add latency
+- Not recommended for production workloads at scale
+
+#### Best For
+- Getting started with Kubernetes
+- Small internal clusters
+- Teams lacking networking expertise
+- Development/testing environments
+
+### Calico
+
+#### Architecture
+- Pure IP networking fabric with flat networking model
+- Direct IP-to-IP routing (no overlay needed)
+- Supports multiple backends: VXLAN, BGP (Border Gateway Protocol), IP-in-IP
+- Developed by Tigera
+
+#### Capabilities
+- Strong native Network Policy support with fine-grained traffic controls
+- BGP peering for integration with existing network infrastructure
+- WireGuard encryption for pod-to-pod traffic
+- IPv4/IPv6 dual-stack support
+- Works on-premises, cloud, or hybrid environments
+
+#### Performance
+- High performance and low latency due to direct routing
+- Scales well for large clusters
+- Efficient resource utilization
+
+#### Best For
+- High-availability, large-scale clusters
+- Multi-tenant environments with strict security segmentation
+- Performance-critical applications
+- Hybrid/multi-cloud deployments
+- Organizations needing BGP integration
+
+### Cilium
+
+#### Architecture
+- Leverages eBPF (extended Berkeley Packet Filter) in the Linux kernel
+- Bypasses traditional iptables for packet processing
+- Application-level visibility and control
+- Developed by Isovalent (acquired by Cisco in 2024)
+
+#### Capabilities
+- Application-aware network security (understands HTTP, gRPC, Kafka protocols)
+- Hubble observability platform for deep network flow visibility
+- Transparent encryption (WireGuard and IPsec)
+- Service mesh capabilities (sidecar-free using eBPF)
+- L7 policy enforcement
+- Bandwidth management
+- Multi-cluster connectivity (Cluster Mesh)
+- Tetragon for runtime security observability
+
+#### Performance Benchmarks (2025)
+- Pod-to-Service throughput: 28.5 Gbps (vs Calico's 22.1 Gbps) - ~25% better
+- API gateway P99 latency: 0.8ms (vs Calico's 1.2ms) - 33% improvement
+- Replaces iptables with eBPF hash maps for O(1) lookups vs O(n) chain traversal
+
+#### Best For
+- Microservice architectures requiring application-layer security
+- Deployments needing deep network observability
+- Security-critical environments
+- Service mesh requirements without sidecar overhead
+- Large-scale deployments (eBPF scales better than iptables)
+
+### Weave Net
+
+#### Architecture
+- Mesh overlay network using VXLAN
+- Automatic discovery and mesh networking
+- Note: Weave Net development has slowed significantly
+
+#### Capabilities
+- Network Policy support
+- Encryption via NaCl
+- Multicast support
+- Automatic IP allocation
+
+#### Status
+- Less actively maintained compared to Calico and Cilium
+- Community has largely migrated to Calico or Cilium
+
+### Comparison Matrix
+
+| Feature | Flannel | Calico | Cilium | Weave Net |
+|---------|---------|--------|--------|-----------|
+| Network Policy | No | Yes | Yes (L3-L7) | Yes |
+| Encryption | No | WireGuard | WireGuard/IPsec | NaCl |
+| Observability | No | Basic | Hubble (deep) | Basic |
+| eBPF | No | Optional | Core | No |
+| BGP | No | Yes | Yes | No |
+| Service Mesh | No | No | Yes (sidecar-free) | No |
+| Protocol Awareness | L3 | L3-L4 | L3-L7 | L3-L4 |
+| Complexity | Low | Medium | High | Medium |
+| Performance | Adequate | High | Highest | Moderate |
+| Active Development | Moderate | Active | Very Active | Low |
+
+### Selection Criteria
+- **Simplicity needed**: Flannel
+- **Security + performance**: Calico
+- **Maximum capabilities**: Cilium
+- **Large scale + eBPF**: Cilium
+- **BGP integration**: Calico
+- **Application-layer policies**: Cilium
+
+REFERENCES:
+- https://www.civo.com/blog/calico-vs-flannel-vs-cilium
+- https://sanj.dev/post/cilium-calico-flannel-cni-performance-comparison
+- https://www.tigera.io/learn/guides/cilium-vs-calico/
+- https://platform9.com/blog/the-ultimate-guide-to-using-calico-flannel-weave-and-cilium/

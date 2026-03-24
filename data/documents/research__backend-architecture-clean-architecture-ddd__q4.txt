@@ -1,0 +1,126 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Backend Architecture Design Clean Architecture & DDD
+SUB-QUESTION: Q4 - What frameworks/libraries best support Clean Architecture + DDD across languages?
+PROCESSED: 2026-03-03
+============================================================
+
+## Frameworks and Libraries Supporting Clean Architecture + DDD
+
+### Go (Golang)
+
+#### Web Frameworks
+- **Fiber** (gofiber/fiber): Express-inspired, fastest Go web framework. Supports Clean Architecture through manual structuring. Good for high-performance APIs.
+- **Chi** (go-chi/chi): Lightweight, idiomatic Go router. Composes well with Clean Architecture due to minimal opinions.
+- **Gin** (gin-gonic/gin): Most popular Go web framework. Clean Architecture achieved through project structure.
+- **Echo** (labstack/echo): High-performance, extensible. Similar approach to Gin.
+
+#### DDD/Architecture Support
+- **go-cleanarch** (roblaszczak/go-cleanarch): Linter that enforces Clean Architecture dependency rules in Go
+- **Wire** (google/wire): Compile-time dependency injection for Go composition roots
+- **samber/do** : Dependency injection framework for Go, used in production Clean Architecture projects
+- **sqlc**: Generates type-safe Go from SQL, fits well in repository layer
+
+#### Notable Go Projects
+- **Wild Workouts** (Three Dots Labs): Reference implementation combining DDD + CQRS + Clean Architecture
+- **go-clean-template** (evrone): Clean Architecture template for Go services
+- **go-clean-ddd** (quintans): Example of Clean Architecture + DDD in Go
+
+#### Go-Specific Patterns
+- Use implicit interfaces (duck typing) — define interfaces where they're used, not where they're implemented
+- Keep interfaces small (1-3 methods)
+- Avoid porting Java patterns directly; Go idioms differ
+- Repository pattern via interfaces in domain, implementations in infrastructure
+- Use function closures for simple dependency injection
+
+### TypeScript / Node.js
+
+#### Frameworks
+- **NestJS**: Most popular for Clean Architecture + DDD in TypeScript. Built-in DI, decorators, module system align naturally with layered architecture. Multiple production-ready templates available.
+- **Express + manual structure**: More flexible but requires more discipline
+
+#### DDD/Architecture Support
+- **TypeORM / Prisma / Drizzle**: ORM options for repository implementations
+- **MediatR-like patterns**: @nestjs/cqrs module for CQRS implementation
+- **ts-morph**: Code generation from domain models
+- **class-validator / zod**: Value object validation
+
+#### Notable TypeScript Projects
+- **domain-driven-hexagon** (Sairyss): 12k+ stars, comprehensive DDD + Hexagonal guide with NestJS
+- **DDD-Clean-Architecture-backend** (gsaaraujo): NestJS + Prisma + DDD + Clean Architecture
+- **nestjs-ddd-devops** (andrea-acampora): NestJS template with DDD and DevOps
+
+### Java / Kotlin
+
+#### Frameworks
+- **Spring Boot**: De facto standard for Java enterprise. Spring's DI and AOP naturally support Clean Architecture layers.
+- **Quarkus**: Cloud-native Java. Supports DDD patterns with CDI.
+- **Micronaut**: Compile-time DI, good for microservices with DDD.
+
+#### DDD/Architecture Support
+- **Axon Framework**: Full CQRS + Event Sourcing framework, deeply integrated with DDD concepts
+- **jMolecules**: Architecture-evident coding — annotations for DDD concepts (@Entity, @ValueObject, @AggregateRoot)
+- **ArchUnit**: Test library for enforcing architectural rules (dependency direction, layer access)
+- **Spring Modulith**: Module-based application design, maps to bounded contexts
+- **Spring Data**: Repository abstraction aligning with DDD repository pattern
+
+#### Notable Java Projects
+- **eShopOnContainers** (Microsoft reference, .NET but architecture applies): Full DDD + CQRS + Event Sourcing
+- **DDDSample** (original Eric Evans reference): Cargo shipping domain
+
+### C# / .NET
+
+#### Frameworks
+- **.NET 8 Minimal APIs / ASP.NET Core**: Microsoft's platform with first-class DDD support
+- **ABP Framework**: Full application framework with DDD building blocks built-in
+
+#### DDD/Architecture Support
+- **MediatR**: CQRS pattern implementation (command/query handlers)
+- **FluentValidation**: Validation for commands and domain objects
+- **Entity Framework Core**: ORM with DDD-friendly features (owned types for value objects, shadow properties)
+- **MassTransit / NServiceBus**: Message bus for domain events and integration events
+- **Ardalis.CleanArchitecture**: NuGet template for Clean Architecture
+
+#### Notable .NET Projects
+- **Clean Architecture Solution Template** (jasontaylordev): 16k+ stars, most popular Clean Architecture template
+- **eShopOnWeb / eShopOnContainers** (Microsoft): Reference applications
+
+### Python
+
+#### Frameworks
+- **FastAPI**: Modern, async Python framework. Clean Architecture achieved through project structure.
+- **Django + DDD**: Possible but requires discipline to avoid framework coupling
+
+#### DDD/Architecture Support
+- **SQLAlchemy**: ORM supporting repository pattern
+- **Pydantic**: Value object validation and data modeling
+- **dependency-injector**: DI framework for Python
+
+### Cross-Language Tools
+
+| Tool | Purpose | Languages |
+|------|---------|-----------|
+| **ArchUnit / go-cleanarch / deptry** | Enforce dependency rules | Java, Go, Python |
+| **Context Mapper** | DDD context mapping DSL | Language-agnostic |
+| **Event Storming tools** (Miro, EventStorming.com) | Strategic DDD workshops | N/A |
+| **PlantUML / Mermaid** | Architecture diagrams | N/A |
+| **OpenAPI / Protobuf / AsyncAPI** | API contracts / Published Language | Cross-language |
+
+### Framework Selection Decision Matrix
+
+| Factor | Go (Fiber/Chi) | TypeScript (NestJS) | Java (Spring) | C# (.NET) |
+|--------|----------------|---------------------|---------------|-----------|
+| DDD Ecosystem | Medium | High | Very High | Very High |
+| Clean Arch Templates | Medium | High | High | Very High |
+| CQRS/ES Support | Manual | @nestjs/cqrs | Axon Framework | MediatR |
+| Performance | Very High | Medium | High | High |
+| Learning Curve | Medium | Medium | High | High |
+| Community Examples | Growing | Large | Very Large | Very Large |
+| Dependency Injection | Manual/Wire/do | Built-in | Built-in | Built-in |
+
+REFERENCES:
+- Three Dots Labs (Go): https://threedots.tech/post/introducing-clean-architecture/
+- Domain-Driven Hexagon (TypeScript): https://github.com/Sairyss/domain-driven-hexagon
+- Axon Framework (Java): https://www.axoniq.io/
+- Clean Architecture Template (.NET): https://github.com/jasontaylordev/CleanArchitecture
+- go-clean-template: https://github.com/evrone/go-clean-template

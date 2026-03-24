@@ -1,0 +1,123 @@
+{
+  "source": "research__go-fiber-deep-dive__q1.txt",
+  "extracted_at": "2026-03-03T14:00:00Z",
+  "entities": [
+    {
+      "name": "Go Fiber",
+      "type": "Technology",
+      "description": "Express-inspired web framework for Go built on valyala/fasthttp. 35,000+ GitHub stars. Designed for zero memory allocation and high performance."
+    },
+    {
+      "name": "fasthttp",
+      "type": "Technology",
+      "description": "Go's fastest HTTP engine by valyala. Zero memory allocation per request via buffer pooling. No per-request goroutine. 10x+ throughput over net/http in synthetic benchmarks."
+    },
+    {
+      "name": "Context Pooling",
+      "type": "Concept",
+      "description": "DefaultCtx instances reused via sync.Pool. AcquireCtx() retrieves; ReleaseCtx() returns. Eliminates per-request allocation overhead."
+    },
+    {
+      "name": "Zero-Copy Buffer Access",
+      "type": "Concept",
+      "description": "By default (Immutable: false), methods like Body(), Params(), Query() return direct references to fasthttp's internal buffers without copying."
+    },
+    {
+      "name": "Fixed-Size Parameter Arrays",
+      "type": "Concept",
+      "description": "Route parameters stored in fixed [maxParams]string array (30 slots) to avoid dynamic slice allocation."
+    },
+    {
+      "name": "Express-Inspired API",
+      "type": "Pattern",
+      "description": "Fiber mirrors Express.js patterns: app.Get/Post/Use, c.Params/Query/Body/JSON/Next. Familiar syntax for JavaScript developers."
+    },
+    {
+      "name": "DefaultCtx",
+      "type": "Type",
+      "description": "Fiber's default context implementation wrapping fasthttp.RequestCtx. Provides Ctx interface. Embeds DefaultReq and DefaultRes for request/response operations."
+    },
+    {
+      "name": "Prefix Hash Router",
+      "type": "Concept",
+      "description": "Two-phase routing: register in method-indexed arrays → optimize into treeStack. 3-character prefix hash for O(1) bucket lookup, reducing ~200 routes to ~20-40 candidates."
+    },
+    {
+      "name": "Request Processing Pipeline",
+      "type": "Concept",
+      "description": "Fiber request lifecycle: AcquireCtx → path normalization → route matching (method + prefix hash → bucket → sequential match) → handler chain → error handling → ReleaseCtx."
+    },
+    {
+      "name": "Buffer Pooling",
+      "type": "Concept",
+      "description": "Reuses byte buffers for logging, response building, and redirects. Reduces garbage collector pressure."
+    },
+    {
+      "name": "net/http",
+      "type": "Technology",
+      "description": "Go's standard HTTP library. Creates a goroutine per request, uses fresh context per request. Compatible with standard Go middleware ecosystem."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Fiber",
+      "target": "fasthttp",
+      "relation": "depends_on",
+      "description": "Fiber is built as an abstraction layer on top of fasthttp rather than Go's standard net/http."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Express-Inspired API",
+      "relation": "implements",
+      "description": "Fiber deliberately mirrors Express.js API for developer familiarity."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Context Pooling",
+      "relation": "uses",
+      "description": "Fiber achieves zero-allocation via DefaultCtx reuse through sync.Pool."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Zero-Copy Buffer Access",
+      "relation": "uses",
+      "description": "Fiber returns direct references to fasthttp buffers by default for zero-copy performance."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fixed-Size Parameter Arrays",
+      "relation": "uses",
+      "description": "Route parameters use fixed [30]string array to avoid dynamic allocation."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Prefix Hash Router",
+      "relation": "uses",
+      "description": "Fiber routes indexed by HTTP method then bucketed by 3-character prefix hash for fast lookup."
+    },
+    {
+      "source": "DefaultCtx",
+      "target": "fasthttp",
+      "relation": "depends_on",
+      "description": "DefaultCtx wraps fasthttp.RequestCtx providing Fiber's context abstraction."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Request Processing Pipeline",
+      "relation": "implements",
+      "description": "Fiber follows a 6-step request lifecycle from context acquisition through release."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Buffer Pooling",
+      "relation": "uses",
+      "description": "Fiber reuses byte buffers for logging and response building to reduce GC pressure."
+    },
+    {
+      "source": "fasthttp",
+      "target": "net/http",
+      "relation": "extends",
+      "description": "fasthttp is an alternative to net/http, trading ecosystem compatibility for 10x+ throughput."
+    }
+  ]
+}

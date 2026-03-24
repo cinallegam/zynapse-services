@@ -1,0 +1,159 @@
+{
+  "source": "research__frontend-feature-flag-toggle-system__q3.txt",
+  "extracted_at": "2026-03-02T12:01:00Z",
+  "entities": [
+    {
+      "name": "React Context API",
+      "type": "Technology",
+      "description": "React's built-in state management mechanism used as foundation for feature flag providers."
+    },
+    {
+      "name": "FeatureFlagProvider",
+      "type": "Pattern",
+      "description": "React Context Provider at app root that fetches/stores flag configuration and exposes it via context."
+    },
+    {
+      "name": "useFeatureFlag Hook",
+      "type": "Function",
+      "description": "Custom React hook returning a boolean for whether a specific flag is enabled."
+    },
+    {
+      "name": "useTrackedFeatureFlag Hook",
+      "type": "Function",
+      "description": "Custom React hook that tracks feature flag exposure for analytics, firing events once per mount."
+    },
+    {
+      "name": "useFeatureFlagWithOverride Hook",
+      "type": "Function",
+      "description": "Custom React hook enabling localStorage overrides for development/QA testing of flag values."
+    },
+    {
+      "name": "withFeatureFlag HOC",
+      "type": "Pattern",
+      "description": "Higher-Order Component wrapping components with flag-based conditional rendering and optional fallback."
+    },
+    {
+      "name": "Feature Component",
+      "type": "Pattern",
+      "description": "Declarative React wrapper component for conditional rendering based on flag state with optional fallback."
+    },
+    {
+      "name": "FeatureVariant Component",
+      "type": "Pattern",
+      "description": "React component enabling A/B testing through variant-based rendering matching flag variant to component."
+    },
+    {
+      "name": "Bootstrap Pattern",
+      "type": "Pattern",
+      "description": "Server-side injection of pre-computed flags to prevent FOUC and enable immediate evaluation without async calls."
+    },
+    {
+      "name": "Code Splitting",
+      "type": "Pattern",
+      "description": "React.lazy() + Suspense combined with feature flags to load only code for enabled features on demand."
+    },
+    {
+      "name": "Targeting Engine",
+      "type": "Concept",
+      "description": "Client-side rule evaluation engine supporting operators (equals, contains, gt, lt, in, notIn) against user context."
+    },
+    {
+      "name": "Percentage Rollout",
+      "type": "Pattern",
+      "description": "Feature exposure strategy using consistent hash functions for deterministic user bucketing (0-100)."
+    },
+    {
+      "name": "Exposure Tracking",
+      "type": "Concept",
+      "description": "Analytics pattern that fires events when a user first encounters a flagged feature, essential for A/B test validity."
+    },
+    {
+      "name": "TestFeatureFlagProvider",
+      "type": "Pattern",
+      "description": "Test-specific context provider with hardcoded flag values for unit and integration testing."
+    },
+    {
+      "name": "LaunchDarkly React SDK",
+      "type": "Technology",
+      "description": "LaunchDarkly's official React SDK using Context API with useFlags() and useLDClient() hooks."
+    },
+    {
+      "name": "OpenFeature React SDK",
+      "type": "Technology",
+      "description": "Vendor-neutral React SDK with OpenFeatureProvider and typed hooks like useBooleanFlagValue."
+    },
+    {
+      "name": "PostHog React SDK",
+      "type": "Technology",
+      "description": "PostHog's React SDK with useFeatureFlagEnabled and useFeatureFlagPayload hooks plus PostHogProvider."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "FeatureFlagProvider",
+      "target": "React Context API",
+      "relation": "uses",
+      "description": "FeatureFlagProvider is built on React Context API to share flag state with all child components."
+    },
+    {
+      "source": "useFeatureFlag Hook",
+      "target": "FeatureFlagProvider",
+      "relation": "depends_on",
+      "description": "useFeatureFlag Hook consumes context from FeatureFlagProvider to check flag states."
+    },
+    {
+      "source": "useTrackedFeatureFlag Hook",
+      "target": "Exposure Tracking",
+      "relation": "implements",
+      "description": "useTrackedFeatureFlag fires analytics events on first flag exposure per component mount."
+    },
+    {
+      "source": "withFeatureFlag HOC",
+      "target": "FeatureFlagProvider",
+      "relation": "depends_on",
+      "description": "withFeatureFlag HOC consumes the FeatureFlagProvider context for conditional rendering."
+    },
+    {
+      "source": "Code Splitting",
+      "target": "Feature Flag",
+      "relation": "uses",
+      "description": "Code splitting with React.lazy() uses feature flags to load only code for enabled features."
+    },
+    {
+      "source": "Bootstrap Pattern",
+      "target": "FOUC",
+      "relation": "prevents",
+      "description": "Bootstrap pattern injects server-rendered flags to prevent Flash of Unstyled Content."
+    },
+    {
+      "source": "Targeting Engine",
+      "target": "Percentage Rollout",
+      "relation": "enables",
+      "description": "Targeting Engine enables percentage rollouts via rule evaluation against user context."
+    },
+    {
+      "source": "TestFeatureFlagProvider",
+      "target": "FeatureFlagProvider",
+      "relation": "extends",
+      "description": "TestFeatureFlagProvider extends FeatureFlagProvider with hardcoded values for testing."
+    },
+    {
+      "source": "LaunchDarkly React SDK",
+      "target": "React Context API",
+      "relation": "uses",
+      "description": "LaunchDarkly React SDK uses React Context API with LDProvider and hooks."
+    },
+    {
+      "source": "OpenFeature React SDK",
+      "target": "OpenFeature",
+      "relation": "implements",
+      "description": "OpenFeature React SDK implements the vendor-neutral OpenFeature standard for React apps."
+    },
+    {
+      "source": "PostHog React SDK",
+      "target": "Feature Flag",
+      "relation": "implements",
+      "description": "PostHog React SDK implements feature flags integrated with product analytics."
+    }
+  ]
+}

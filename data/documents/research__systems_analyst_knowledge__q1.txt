@@ -1,0 +1,80 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: The knowledge that a systems analyst needs to have
+SUB-QUESTION: Q1 - What are the core technical skills and knowledge areas required for a systems analyst?
+PROCESSED: 2026-02-24
+============================================================
+
+## Core Technical Skills for Systems Analysts
+
+### Programming Languages
+Systems analysts need at least basic proficiency in programming languages to communicate effectively with development teams and understand system capabilities:
+- **Python** — The most in-demand language, growing from 15% to 18% of IT job listings (Indeed 2025 Tech Talent Report). Used for data analysis, scripting, automation, and ML implementations.
+- **Java** — Enterprise-grade applications, widely used in large organizations.
+- **C#** — Microsoft ecosystem development, .NET applications.
+- **SQL** — Critical for database querying, data retrieval, manipulation, and validation of requirements against actual data.
+- **JavaScript** — Web-based system interfaces and front-end understanding.
+
+### Database Management
+Database knowledge is fundamental for systems analysts:
+- **Relational Databases**: MySQL, Oracle, SQL Server, PostgreSQL — understanding schema design, normalization, and query optimization.
+- **Data Modeling**: Entity-Relationship Diagrams (ERD), database normalization techniques (1NF through 3NF+).
+- **Data Warehousing**: Understanding dimensional modeling, ETL processes, and centralized data management for analytics.
+- **NoSQL basics**: MongoDB, Redis — awareness of non-relational data storage for modern architectures.
+
+### System Architecture & Design
+- **System Design**: Creating detailed design documentation including architecture diagrams, component specifications, and integration maps.
+- **Scalability & Performance**: Designing systems that handle growth in users, data, and transactions.
+- **Integration Architecture**: Understanding how systems communicate via APIs (REST, GraphQL, SOAP), middleware, message queues, and ESBs.
+- **Microservices vs. Monolithic**: Understanding trade-offs between architectural patterns.
+- **Security Architecture**: Embedding security considerations into system design from the start.
+
+### Cloud Computing Platforms
+Cloud skills are increasingly required:
+- **AWS** — Most widely used; listed in 14% of job postings (up from 12%). Key services: EC2, S3, RDS, Lambda.
+- **Microsoft Azure** — Growing presence, especially in enterprise environments. Azure DevOps, Azure Functions.
+- **Google Cloud Platform (GCP)** — Rose from 3% to 5% of job requirements. BigQuery, Cloud Functions.
+- **Hybrid Cloud** — Understanding multi-cloud and on-premise/cloud hybrid architectures.
+
+### Networking & Infrastructure
+- **Network Fundamentals**: TCP/IP, DNS, HTTP/HTTPS, firewalls, load balancers.
+- **Operating Systems**: Windows Server, Linux (Ubuntu, CentOS, RHEL), macOS.
+- **Virtualization**: VMware, Hyper-V, containerization concepts (Docker, Kubernetes basics).
+
+### Data Analysis & Visualization
+- **BI Tools**: Tableau, Power BI for creating dashboards and reports.
+- **Data Analysis**: Statistical analysis, trend identification, data-driven decision support.
+- **Advanced Analytics**: Predictive modeling, data mining concepts.
+- **Excel**: Advanced functions, pivot tables, data analysis toolpak — still the universal analyst tool.
+
+### AI and Machine Learning Literacy
+AI skills grew from 5% to 9% of job postings between 2024-2025:
+- **Prompt Engineering**: Basic skills expected even for entry-level IT roles.
+- **AI Implementation Assessment**: Evaluating where AI can add value to business processes.
+- **ML Concepts**: Understanding supervised/unsupervised learning, neural networks at a conceptual level.
+- **AI Validation**: Catching AI hallucinations and errors — human analytical capability to verify automated outputs.
+
+### Cybersecurity
+Cybersecurity requirements doubled from 2% to 4% of job listings:
+- **Security Best Practices**: OWASP Top 10, secure coding principles.
+- **Compliance Frameworks**: GDPR, HIPAA, SOC 2, ISO 27001.
+- **Threat Modeling**: Understanding attack vectors and risk assessment.
+- **Data Privacy**: Protecting sensitive information throughout the system lifecycle.
+
+### Version Control & DevOps
+- **Git/SVN**: Source control fundamentals for working with development teams.
+- **CI/CD**: Continuous Integration/Continuous Deployment — rose from 7% to 9% of job listings. Understanding Jenkins, GitHub Actions, GitLab CI.
+- **DevOps Practices**: Collaboration between development and operations teams.
+
+### Algorithm & Computational Thinking
+Algorithm skills jumped from <0.5% to >2% of job postings:
+- Understanding algorithmic efficiency and complexity.
+- Building and guiding AI systems through algorithmic processes.
+- Logic design and flowcharting for system processes.
+
+## References
+- Indeed 2025 Tech Talent Report (via CIO.com)
+- Simplilearn: Key Systems Analyst Skills You Need in 2026
+- Hakia: How to Become a Systems Analyst in 2026
+- UpGrad: 25 Key Systems Analyst Skills for 2025
+- GetGuru: IT Systems Analyst Roles, Skills, Tools

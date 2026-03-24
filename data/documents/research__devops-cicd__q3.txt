@@ -1,0 +1,100 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: DevOps & CI/CD
+SUB-QUESTION: What are the leading CI/CD tools and platforms (GitHub Actions, GitLab CI, Jenkins, Tekton, Argo, Dagger, comparison)?
+PROCESSED: 2026-03-03T19:00:00Z
+============================================================
+
+## CI/CD Tools Comparison
+
+### GitHub Actions
+- GitHub-native CI/CD. Event-driven YAML workflows.
+- 10,000+ action marketplace for reusable components
+- GitHub-hosted runners (Linux, macOS, Windows) or self-hosted
+- 2,000 free min/month, $0.008/min overages
+- Blaze runners (2025): 3x faster builds for performance-critical workflows
+- 20-40 parallel jobs, 2-5 min typical builds
+- 10GB cache limit
+- Best for: teams on GitHub wanting minimal ops, open-source projects
+- Market: 68% of GitHub open-source projects use Actions
+
+### GitLab CI
+- Deeply integrated with GitLab platform (source → plan → build → deploy → monitor)
+- Shared, group, or project-specific runners
+- Container-native with built-in Docker registry
+- Auto DevOps: automatic pipeline generation
+- 400 free min/month, $19-99/user/month tiers
+- Built-in security scanning (SAST, DAST, SCA, container scanning) across all tiers
+- Unlimited parallel jobs (self-hosted), 1-3 min builds
+- Built-in cache with no limits
+- Best for: all-in-one DevOps, container-heavy workflows, compliance/security requirements
+- Market: fastest enterprise growth (+34% YoY in 2025)
+
+### Jenkins
+- Open-source automation server. 20+ years. Java-based.
+- Master-agent distributed architecture
+- 2,000+ plugins for extensive customization
+- Groovy-based Jenkinsfiles (declarative or scripted)
+- Blue Ocean: modern UI visualization
+- Free (open-source), $500-5K+/month infrastructure costs
+- Maximum flexibility but highest maintenance burden
+- Best for: legacy enterprise, maximum customization, dedicated DevOps teams
+- Market: backbone of 80% Fortune 500, but -8% YoY decline
+
+### Tekton
+- Kubernetes-native CI/CD framework
+- Pipelines defined as Kubernetes CRDs (Tasks, Pipelines, PipelineRuns)
+- Cloud-native, portable across K8s clusters
+- No vendor lock-in — open-source (CD Foundation / Linux Foundation)
+- Integrates with Argo CD for GitOps-based deployment
+- Best for: Kubernetes-centric organizations, cloud-native pipelines
+- Steeper learning curve — requires K8s knowledge
+
+### Argo CD
+- GitOps continuous delivery for Kubernetes
+- Declarative: Git repo is source of truth for desired state
+- Application CRD, sync policies, multi-cluster support
+- Auto-sync or manual sync with drift detection
+- CNCF graduated project
+- Best for: Kubernetes deployment, GitOps workflows
+
+### Argo Workflows
+- Kubernetes-native workflow engine for DAG-based pipelines
+- Complex job orchestration (data pipelines, ML workflows, CI)
+- Parallel execution, retries, conditional logic
+- Often combined with Argo CD for full CI/CD
+
+### Dagger
+- Programmable CI/CD engine using containers
+- Write pipelines in Go, Python, TypeScript, or other languages
+- Runs anywhere: local, GitHub Actions, GitLab CI, Jenkins
+- Portable: same pipeline runs on any CI platform
+- Caching: automatic content-addressed caching
+- Best for: portable pipelines, developer-centric CI, reducing CI vendor lock-in
+- Relatively new (v0.x as of 2025), growing adoption
+
+### CircleCI
+- Cloud-native CI/CD. Orbs (reusable packages).
+- Performance: fast builds with caching, parallelism
+- Docker Layer Caching
+- SOC 2, PCI DSS, GDPR compliance
+- Best for: performance-sensitive, compliance-heavy organizations
+
+### Other Notable Tools
+- **Buildkite**: Agent-based. Run on your own infra. Fast, scalable.
+- **Woodpecker CI**: Open-source fork of original Drone. Container-native.
+- **Earthly**: Makefile + Dockerfile hybrid for reproducible builds.
+- **Spacelift**: IaC-focused CI/CD for Terraform, Pulumi, CloudFormation.
+
+### Market Share & Trends (2025)
+- GitHub Actions: dominant in open-source (68%), growing in enterprise
+- GitLab CI: fastest enterprise growth (+34% YoY)
+- Jenkins: declining (-8% YoY) but still majority of Fortune 500
+- Tekton/Argo: growing in cloud-native/Kubernetes organizations
+- Dagger: emerging as portable pipeline abstraction layer
+
+### References
+- sanj.dev — GitHub Actions vs GitLab CI vs Jenkins comparison
+- stakater.com — CI/CD tool comparison including Tekton
+- jiminbyun.medium.com — GitHub Actions, Jenkins, Tekton, Argo CD comparison
+- dagger.io — Dagger documentation

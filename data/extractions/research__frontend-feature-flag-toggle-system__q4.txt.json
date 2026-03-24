@@ -1,0 +1,143 @@
+{
+  "source": "research__frontend-feature-flag-toggle-system__q4.txt",
+  "extracted_at": "2026-03-02T12:01:00Z",
+  "entities": [
+    {
+      "name": "Local Evaluation",
+      "type": "Pattern",
+      "description": "SDK architecture where flag config is downloaded and cached locally, evaluation happens client-side with microsecond latency."
+    },
+    {
+      "name": "Remote Evaluation",
+      "type": "Pattern",
+      "description": "SDK architecture where each flag evaluation requires a network call to the flag service."
+    },
+    {
+      "name": "API Bridge Architecture",
+      "type": "Pattern",
+      "description": "Simplest SDK architecture where SDK acts as a conduit for remote flag evaluation on every call."
+    },
+    {
+      "name": "API Caching Architecture",
+      "type": "Pattern",
+      "description": "Middle-ground SDK architecture that caches remote evaluation responses to reduce network calls."
+    },
+    {
+      "name": "Server-Sent Events",
+      "type": "Protocol",
+      "description": "Unidirectional server-to-client streaming over HTTP, preferred for flag updates with automatic browser reconnection."
+    },
+    {
+      "name": "WebSocket",
+      "type": "Protocol",
+      "description": "Bidirectional full-duplex protocol, more complex than SSE, used when bidirectional communication needed."
+    },
+    {
+      "name": "Polling",
+      "type": "Pattern",
+      "description": "Periodic client requests for latest flag config at configurable intervals, simplest but highest latency."
+    },
+    {
+      "name": "In-Memory Cache",
+      "type": "Pattern",
+      "description": "Primary caching layer where SDK stores flag configs in non-expiring memory for near-instant evaluation."
+    },
+    {
+      "name": "Stale-While-Revalidate",
+      "type": "Pattern",
+      "description": "Caching strategy serving cached flags immediately while fetching fresh config in background."
+    },
+    {
+      "name": "CDN-Based Config Delivery",
+      "type": "Pattern",
+      "description": "Flag configurations serialized as JSON and served via CDN for near-zero global latency."
+    },
+    {
+      "name": "Targeting Rules",
+      "type": "Concept",
+      "description": "Conditions determining flag values per-user based on attributes with operators like equals, contains, in, regex."
+    },
+    {
+      "name": "Consistent Hashing",
+      "type": "Concept",
+      "description": "Deterministic hash of userId + flagKey for stable user bucketing (0-100) without server-side state."
+    },
+    {
+      "name": "Segment-Based Targeting",
+      "type": "Pattern",
+      "description": "Pre-defined user segments referenced by flags instead of individual rules, reducing duplication."
+    },
+    {
+      "name": "CAP Theorem",
+      "type": "Concept",
+      "description": "Distributed systems theorem; feature flag systems prioritize Availability over Consistency for resilience."
+    },
+    {
+      "name": "PII Protection",
+      "type": "Concept",
+      "description": "Principle that sensitive user data must remain within applications, never exposed to third-party flag services."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Local Evaluation",
+      "target": "Server-Sent Events",
+      "relation": "uses",
+      "description": "Local Evaluation SDKs use SSE for real-time config synchronization from the flag service."
+    },
+    {
+      "source": "Local Evaluation",
+      "target": "Polling",
+      "relation": "uses",
+      "description": "Local Evaluation SDKs use polling as fallback when SSE/WebSocket unavailable."
+    },
+    {
+      "source": "Local Evaluation",
+      "target": "In-Memory Cache",
+      "relation": "uses",
+      "description": "Local Evaluation stores flag configs in non-expiring in-memory cache for instant evaluation."
+    },
+    {
+      "source": "CDN-Based Config Delivery",
+      "target": "Local Evaluation",
+      "relation": "enables",
+      "description": "CDN-based delivery provides near-zero latency config distribution for local evaluation SDKs."
+    },
+    {
+      "source": "Consistent Hashing",
+      "target": "Targeting Rules",
+      "relation": "part_of",
+      "description": "Consistent hashing is used within targeting rules for deterministic percentage rollouts."
+    },
+    {
+      "source": "Segment-Based Targeting",
+      "target": "Targeting Rules",
+      "relation": "extends",
+      "description": "Segment-based targeting provides reusable pre-defined groups within the targeting rules engine."
+    },
+    {
+      "source": "Local Evaluation",
+      "target": "CAP Theorem",
+      "relation": "implements",
+      "description": "Local Evaluation prioritizes Availability over Consistency per CAP theorem for flag resilience."
+    },
+    {
+      "source": "PII Protection",
+      "target": "Local Evaluation",
+      "relation": "enables",
+      "description": "Local evaluation protects PII by keeping sensitive data within the application boundary."
+    },
+    {
+      "source": "API Bridge Architecture",
+      "target": "Remote Evaluation",
+      "relation": "implements",
+      "description": "API Bridge is the simplest remote evaluation architecture with direct service calls."
+    },
+    {
+      "source": "API Caching Architecture",
+      "target": "Remote Evaluation",
+      "relation": "implements",
+      "description": "API Caching adds local response caching on top of remote evaluation to reduce calls."
+    }
+  ]
+}

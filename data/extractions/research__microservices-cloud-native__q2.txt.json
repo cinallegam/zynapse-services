@@ -1,0 +1,197 @@
+{
+  "source": "research__microservices-cloud-native__q2.txt",
+  "extracted_at": "2026-03-03T17:00:00Z",
+  "entities": [
+    {
+      "name": "CNCF",
+      "type": "Organization",
+      "description": "Cloud Native Computing Foundation. 150+ projects. Maturity levels: sandbox → incubating → graduated. 89% cloud native adoption."
+    },
+    {
+      "name": "Kubernetes",
+      "type": "Technology",
+      "description": "Container orchestration. 93% adoption, 80% production. v1.30+ (2025). Manages deployment, scaling, networking."
+    },
+    {
+      "name": "Prometheus",
+      "type": "Technology",
+      "description": "Metrics collection/alerting. Pull-based. PromQL. Time-series DB. CNCF graduated."
+    },
+    {
+      "name": "Istio",
+      "type": "Technology",
+      "description": "Service mesh. Envoy + Ambient (sidecarless). mTLS, traffic mgmt. CNCF graduated 2025."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "eBPF-based networking, security, observability for Kubernetes. CNCF graduated 2024."
+    },
+    {
+      "name": "containerd",
+      "type": "Technology",
+      "description": "Container runtime. Kubernetes CRI. Lightweight daemon. CNCF graduated."
+    },
+    {
+      "name": "etcd",
+      "type": "Technology",
+      "description": "Distributed key-value store. Kubernetes control plane. Raft consensus. CNCF graduated."
+    },
+    {
+      "name": "Envoy",
+      "type": "Technology",
+      "description": "L4/L7 proxy. Service mesh data plane. xDS API. CNCF graduated."
+    },
+    {
+      "name": "Ambient Mesh",
+      "type": "Concept",
+      "description": "Istio sidecarless architecture. ztunnel (L4) + waypoint proxies (L7). Removes per-pod Envoy overhead."
+    },
+    {
+      "name": "Linkerd",
+      "type": "Technology",
+      "description": "Lightweight service mesh. Rust-based linkerd2-proxy. Developer-friendly. Simpler than Istio."
+    },
+    {
+      "name": "Pixie",
+      "type": "Technology",
+      "description": "eBPF-based observability. Zero-instrumentation monitoring for Kubernetes."
+    },
+    {
+      "name": "Tetragon",
+      "type": "Technology",
+      "description": "eBPF-based security observability and runtime enforcement for Kubernetes."
+    },
+    {
+      "name": "Knative",
+      "type": "Technology",
+      "description": "Kubernetes serverless. Serving (scale-to-zero) + Eventing. CNCF incubating."
+    },
+    {
+      "name": "KEDA",
+      "type": "Technology",
+      "description": "Kubernetes Event-Driven Autoscaler. External metrics (queue length). CNCF incubating."
+    },
+    {
+      "name": "OpenFaaS",
+      "type": "Technology",
+      "description": "Functions as a Service on Kubernetes. Open-source serverless platform."
+    },
+    {
+      "name": "CRI-O",
+      "type": "Technology",
+      "description": "Lightweight container runtime for Kubernetes. CNCF incubating."
+    },
+    {
+      "name": "Podman",
+      "type": "Technology",
+      "description": "Daemonless container engine. Rootless by default. Docker CLI compatible."
+    },
+    {
+      "name": "OCI",
+      "type": "Standard",
+      "description": "Open Container Initiative. Standards for container image formats and runtimes."
+    },
+    {
+      "name": "Thanos",
+      "type": "Technology",
+      "description": "Highly available Prometheus with long-term storage and global querying. CNCF incubating."
+    },
+    {
+      "name": "Cortex",
+      "type": "Technology",
+      "description": "Multi-tenant Prometheus-compatible metrics backend. CNCF incubating."
+    },
+    {
+      "name": "Vitess",
+      "type": "Technology",
+      "description": "MySQL-compatible database clustering for horizontal scaling. Born at YouTube. CNCF graduated."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Kubernetes",
+      "target": "containerd",
+      "relation": "uses",
+      "description": "containerd is Kubernetes' container runtime via CRI."
+    },
+    {
+      "source": "Kubernetes",
+      "target": "etcd",
+      "relation": "uses",
+      "description": "etcd stores Kubernetes control plane state."
+    },
+    {
+      "source": "Istio",
+      "target": "Envoy",
+      "relation": "uses",
+      "description": "Istio uses Envoy as data plane proxy."
+    },
+    {
+      "source": "Istio",
+      "target": "Ambient Mesh",
+      "relation": "implements",
+      "description": "Ambient Mesh is Istio's sidecarless architecture."
+    },
+    {
+      "source": "Cilium",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Cilium uses eBPF for kernel-level networking and observability."
+    },
+    {
+      "source": "Pixie",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Pixie uses eBPF for zero-instrumentation monitoring."
+    },
+    {
+      "source": "Tetragon",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Tetragon uses eBPF for security observability and enforcement."
+    },
+    {
+      "source": "Thanos",
+      "target": "Prometheus",
+      "relation": "extends",
+      "description": "Thanos extends Prometheus with HA and long-term storage."
+    },
+    {
+      "source": "Cortex",
+      "target": "Prometheus",
+      "relation": "extends",
+      "description": "Cortex provides multi-tenant Prometheus-compatible backend."
+    },
+    {
+      "source": "Knative",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "Knative adds serverless capabilities to Kubernetes."
+    },
+    {
+      "source": "KEDA",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "KEDA adds event-driven autoscaling to Kubernetes."
+    },
+    {
+      "source": "CRI-O",
+      "target": "Kubernetes",
+      "relation": "enables",
+      "description": "CRI-O is lightweight container runtime alternative for Kubernetes."
+    },
+    {
+      "source": "Podman",
+      "target": "containerd",
+      "relation": "extends",
+      "description": "Podman is daemonless alternative to Docker/containerd."
+    },
+    {
+      "source": "OCI",
+      "target": "containerd",
+      "relation": "defines",
+      "description": "OCI defines standards that containerd implements."
+    }
+  ]
+}

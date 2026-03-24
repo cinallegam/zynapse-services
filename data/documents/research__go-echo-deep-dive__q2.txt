@@ -1,0 +1,158 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Echo – Deep Dive
+SUB-QUESTION: Q2 - Core APIs: routing, Context methods, request binding, response rendering, error handling
+PROCESSED: 2026-03-03
+============================================================
+
+## ROUTING
+
+### HTTP Methods
+- e.GET(), POST(), PUT(), DELETE(), PATCH(), HEAD(), OPTIONS(), CONNECT(), TRACE()
+- e.Any(path, handler) — matches all HTTP methods (lowest priority)
+- RouteNotFound — handler for 404 scenarios
+- Routes match in declaration order; router handles priority automatically
+
+### Path Parameters
+- Named: /users/:id — captures single segment, accessed via c.Param("id")
+- Multiple: /users/:id/posts/:postId
+- Wildcard: /users/* — matches zero or more characters
+- Only one effective match-any parameter per route
+- v5 generic typed: echo.PathParam[int](c, "id"), PathParamOr[int](c, "id", default)
+
+### Path Matching Priority
+1. Static routes (exact match)
+2. Param routes (:id)
+3. Match-any routes (*)
+
+### Route Groups
+- e.Group(prefix, middleware...) creates sub-routers
+- Groups inherit parent middleware
+- Supports nesting for hierarchical structures
+- group.Use(m ...Middleware) adds middleware after creation
+```go
+api := e.Group("/api")
+v1 := api.Group("/v1")
+v1.GET("/users", getUsers)  // → /api/v1/users
+```
+
+### Route Naming & URI Generation
+- Named routes via Route.Name field
+- e.URI(handler, params...) — generates URI from handler function
+- echo.Router.Reverse(name, params...) — generates URI from route name
+- Route listing: Echo#Router#Routes() returns all routes in definition order
+
+## CONTEXT METHODS
+
+### Request Methods
+- c.Param("name") — path parameter
+- c.QueryParam("page") — query string parameter
+- c.FormValue("field") — form field value
+- c.FormFile("file") — uploaded file
+- c.Cookie("name") — cookie value
+- c.Request() — underlying *http.Request
+- c.RealIP() — client IP address
+- c.Path() — registered route path
+- c.Scheme() — HTTP protocol scheme
+- c.IsWebSocket() — true if WebSocket connection
+- v5: PathParam[T](), QueryParam[T](), FormValue[T]() — generic typed access
+- v5: QueryParamOr[T](), PathParamOr[T](), FormValueOr[T]() — with defaults
+
+### Response Methods
+- c.JSON(code, data) — JSON response
+- c.XML(code, data) — XML response
+- c.String(code, text) — plain text
+- c.HTML(code, html) — HTML response
+- c.Blob(code, contentType, data) — binary response
+- c.Stream(code, contentType, reader) — streaming response
+- c.File(path) — file download
+- c.Attachment(file, name) — force download with filename
+- c.Inline(file, name) — inline display
+- c.Render(code, name, data) — template rendering
+- c.Redirect(code, url) — redirect response
+- c.NoContent(code) — empty response with status
+- c.Response() — underlying http.ResponseWriter (v5: returns http.ResponseWriter directly)
+
+### Context Data
+- c.Set(key, value) / c.Get(key) — request-scoped storage
+- v5: ContextGet[T]() and ContextGetOr[T]() — type-safe value retrieval
+- c.Echo() — reference to Echo instance
+
+## REQUEST BINDING
+
+### Struct Tag Binding
+Define Go structs with tags specifying data source:
+```go
+type User struct {
+    ID   string `param:"id"`
+    Name string `query:"name"`
+    Email string `json:"email"`
+}
+```
+
+Supported tags: query, param, header, json, xml, form
+
+### Binding Order
+Multiple sources bound in order: path → query → body
+Later stages overwrite earlier ones
+
+### Direct Source Binding
+- echo.BindBody(c, &payload)
+- echo.BindQueryParams(c, &payload)
+- echo.BindPathValues(c, &payload)
+- echo.BindHeaders(c, &payload)
+
+### Fluent Binding
+Method-chaining interface for explicit typed binding:
+- echo.QueryParamsBinder(c)
+- echo.PathValuesBinder(c)
+- echo.FormFieldBinder(c)
+Supports 20+ data types: primitives, time, duration, custom unmarshalers
+Methods: Int64(), MustInt64(), Int64s() (slices), BindError(), BindErrors()
+
+### Custom Binder
+Register via Echo#Binder for completely custom binding logic
+
+### Security
+"Avoid passing bound structs directly to other methods if these structs contain fields that should not be bindable." Use separate DTOs.
+
+## ERROR HANDLING
+
+### Error Propagation
+Echo advocates centralized HTTP error handling by returning errors from middleware and handlers.
+
+### HTTPError Type
+- echo.NewHTTPError(code, message) — creates HTTP-specific error
+- Standard errors → 500 status (original message only in debug mode)
+- *HTTPError → uses specified status code and message
+- v5: Message field changed from interface{} to string
+- v5: Added Wrap() method and StatusCode() implementation
+
+### Default Handler
+- Returns JSON-formatted errors
+- v5: DefaultHTTPErrorHandler() is a factory taking exposeError bool parameter
+- Does NOT log errors separately (logging is developer responsibility)
+
+### Custom Error Handler
+```go
+e.HTTPErrorHandler = func(c echo.Context, err error) {
+    code := http.StatusInternalServerError
+    var he *echo.HTTPError
+    if errors.As(err, &he) {
+        code = he.Code
+    }
+    c.JSON(code, map[string]string{"error": err.Error()})
+}
+```
+- v5 signature: func(c *echo.Context, err error) (parameters swapped)
+- Check response commitment with echo.UnwrapResponse()
+- Use errors.As() with echo.HTTPStatusCoder for error chains
+
+### Predefined Errors
+Echo provides standard HTTP errors like ErrNotFound, ErrUnauthorized, etc.
+
+## REFERENCES
+- Echo Routing — https://echo.labstack.com/docs/routing
+- Echo Binding — https://echo.labstack.com/docs/binding
+- Echo Error Handling — https://echo.labstack.com/docs/error-handling
+- Echo v5 API Changes — https://github.com/labstack/echo/blob/v5/API_CHANGES_V5.md

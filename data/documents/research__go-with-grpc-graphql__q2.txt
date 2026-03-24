@@ -1,0 +1,306 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with gRPC & GraphQL
+SUB-QUESTION: Q2 - How do you build GraphQL APIs in Go? (gqlgen, schema-first vs code-first, dataloaders, subscriptions)
+PROCESSED: 2026-03-04
+============================================================
+
+## gqlgen — The Standard Go GraphQL Library
+
+### What It Is
+gqlgen (github.com/99designs/gqlgen) is a Go library for building GraphQL servers using a **schema-first approach**. You define your API using GraphQL Schema Definition Language (SDL), then gqlgen generates type-safe Go code.
+
+### Schema-First vs Code-First
+
+**Schema-First (gqlgen approach):**
+- Write `.graphqls` schema files first
+- Run code generation to produce Go types and resolver interfaces
+- Implement resolver functions
+- Pros: Schema is the source of truth, clear API contract, frontend teams can work from schema
+- Cons: Schema must stay in sync with code (mitigated by codegen)
+
+**Code-First alternatives in Go:**
+- `graphql-go/graphql`: Build schema programmatically in Go code
+- `graph-gophers/graphql-go`: Uses struct tags and method resolution
+- These are less popular than gqlgen in the Go ecosystem
+
+### Installation & Setup
+
+```bash
+go get -tool github.com/99designs/gqlgen
+go tool gqlgen init
+```
+
+### Generated Project Structure
+```
+├── gqlgen.yml              # Configuration
+├── graph/
+│   ├── generated/          # Runtime-only generated code (DO NOT EDIT)
+│   ├── model/              # Generated or custom models
+│   │   └── models_gen.go   # Auto-generated from schema
+│   ├── schema.graphqls     # GraphQL schema definition
+│   ├── schema.resolvers.go # Resolver implementations (YOU EDIT THIS)
+│   └── resolver.go         # Resolver struct with dependencies
+└── server.go               # Application entry point
+```
+
+### Schema Definition Example
+```graphql
+type Todo {
+  id: ID!
+  text: String!
+  done: Boolean!
+  user: User!
+}
+
+type User {
+  id: ID!
+  name: String!
+}
+
+type Query {
+  todos: [Todo!]!
+}
+
+type Mutation {
+  createTodo(input: NewTodo!): Todo!
+}
+
+input NewTodo {
+  text: String!
+  userId: String!
+}
+```
+
+### Code Generation
+```bash
+go tool gqlgen generate
+```
+Or with go generate directive:
+```go
+//go:generate go tool gqlgen generate
+```
+
+The generator:
+1. Compares schema against existing models
+2. Binds directly to matching Go structs (via `autobind` config)
+3. Generates resolver function signatures for unmatched fields
+4. Creates model structs for types without custom models
+
+### Configuration (gqlgen.yml)
+```yaml
+schema:
+  - "graph/*.graphqls"
+exec:
+  filename: graph/generated.go
+  package: graph
+model:
+  filename: graph/model/models_gen.go
+  package: model
+resolver:
+  layout: follow-schema
+  dir: graph
+autobind:
+  - "github.com/myapp/graph/model"
+models:
+  ID:
+    model:
+      - github.com/99designs/gqlgen/graphql.ID
+```
+
+Key config options:
+- `autobind`: Auto-bind to Go types in these packages
+- `models`: Map GraphQL types to specific Go types
+- `resolver.layout`: `follow-schema` (one file per schema) or `single-file`
+- `struct_tags`: Custom struct tags on generated models
+
+### Resolver Implementation
+```go
+// resolver.go — holds dependencies
+type Resolver struct {
+    DB    *sql.DB
+    Cache *redis.Client
+}
+
+// schema.resolvers.go — implement these
+func (r *queryResolver) Todos(ctx context.Context) ([]*model.Todo, error) {
+    return r.DB.GetAllTodos(ctx)
+}
+
+func (r *mutationResolver) CreateTodo(ctx context.Context, input model.NewTodo) (*model.Todo, error) {
+    todo := &model.Todo{Text: input.Text, UserID: input.UserID}
+    return r.DB.InsertTodo(ctx, todo)
+}
+```
+
+### Server Setup
+```go
+srv := handler.NewDefaultServer(
+    generated.NewExecutableSchema(generated.Config{
+        Resolvers: &graph.Resolver{DB: db},
+    }),
+)
+http.Handle("/query", srv)
+http.Handle("/", playground.Handler("GraphQL", "/query"))
+http.ListenAndServe(":8080", nil)
+```
+
+## Dataloaders — Solving the N+1 Problem
+
+### The Problem
+Querying `{ todos { user { name } } }` triggers:
+- 1 query: `SELECT * FROM todos`
+- N queries: `SELECT * FROM users WHERE id = ?` (one per todo)
+
+With 100 todos sharing 10 users, you execute 101 queries instead of 2.
+
+### Solution: Dataloaders
+Dataloaders batch and cache database calls within a single GraphQL request.
+
+**Recommended library**: `github.com/vikstrous/dataloadgen`
+
+### Implementation Steps
+
+**1. Create a batch function:**
+```go
+type userReader struct{ db *sql.DB }
+
+func (u *userReader) getUsers(ctx context.Context, userIDs []string) ([]*model.User, []error) {
+    // Single query: SELECT * FROM users WHERE id IN (?, ?, ...)
+    // Return results in same order as input IDs
+}
+```
+
+**2. Define loaders struct:**
+```go
+type Loaders struct {
+    UserLoader *dataloadgen.Loader[string, *model.User]
+}
+
+func NewLoaders(db *sql.DB) *Loaders {
+    ur := &userReader{db: db}
+    return &Loaders{
+        UserLoader: dataloadgen.NewLoader(ur.getUsers, dataloadgen.WithWait(time.Millisecond)),
+    }
+}
+```
+
+**3. Inject via HTTP middleware:**
+```go
+func LoaderMiddleware(db *sql.DB, next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        loader := NewLoaders(db)
+        ctx := context.WithValue(r.Context(), loadersKey, loader)
+        next.ServeHTTP(w, r.WithContext(ctx))
+    })
+}
+```
+
+**4. Use in resolvers:**
+```go
+func (r *todoResolver) User(ctx context.Context, obj *model.Todo) (*model.User, error) {
+    return GetLoaders(ctx).UserLoader.Load(ctx, obj.UserID)
+}
+```
+
+### How It Works
+- `WithWait(time.Millisecond)`: Batching window — collects all Load() calls within 1ms
+- All user IDs from concurrent resolvers are batched into a single `IN` query
+- Results are cached within the request scope (per-request, not global)
+- N+1 queries → 2 queries (1 for todos, 1 for users)
+
+## Subscriptions
+
+gqlgen supports GraphQL subscriptions via WebSocket:
+
+### Transport Configuration
+```go
+srv := handler.New(generated.NewExecutableSchema(cfg))
+srv.AddTransport(transport.Websocket{
+    KeepAlivePingInterval: 10 * time.Second,
+    Upgrader: websocket.Upgrader{
+        CheckOrigin: func(r *http.Request) bool { return true },
+    },
+})
+srv.AddTransport(transport.Options{})
+srv.AddTransport(transport.POST{})
+```
+
+### Schema
+```graphql
+type Subscription {
+    todoAdded: Todo!
+}
+```
+
+### Resolver (Channel-based)
+```go
+func (r *subscriptionResolver) TodoAdded(ctx context.Context) (<-chan *model.Todo, error) {
+    ch := make(chan *model.Todo, 1)
+    // Register subscriber, send events to channel
+    // Clean up on context cancellation
+    go func() {
+        <-ctx.Done()
+        close(ch)
+    }()
+    return ch, nil
+}
+```
+
+## Advanced gqlgen Features
+
+### Directives
+Custom schema directives for auth, caching, validation:
+```graphql
+directive @auth(requires: Role!) on FIELD_DEFINITION
+
+type Mutation {
+    deleteUser(id: ID!): Boolean! @auth(requires: ADMIN)
+}
+```
+
+### Complexity Limits
+Prevent expensive queries:
+```go
+srv := handler.NewDefaultServer(schema)
+srv.Use(extension.FixedComplexityLimit(300))
+```
+
+### Custom Scalars
+```yaml
+# gqlgen.yml
+models:
+  DateTime:
+    model:
+      - github.com/myapp/graph/model.DateTime
+```
+
+### Field Collection / Lookahead
+Resolvers can inspect which fields are requested to optimize database queries:
+```go
+func (r *queryResolver) Users(ctx context.Context) ([]*model.User, error) {
+    fields := graphql.CollectFieldsCtx(ctx, nil)
+    // Only SELECT requested columns
+}
+```
+
+### Struct Embedding
+gqlgen supports Go struct embedding for model composition. Embedded struct fields are automatically bound to GraphQL fields.
+
+## Alternative Go GraphQL Libraries
+
+| Library | Approach | Stars | Notes |
+|---------|----------|-------|-------|
+| **gqlgen** | Schema-first | 10k+ | De facto standard, most active |
+| **graphql-go/graphql** | Code-first | 9k+ | Port of graphql-js, more verbose |
+| **graph-gophers/graphql-go** | Schema-first | 4k+ | Uses struct tags, simpler API |
+
+**gqlgen is recommended** for production Go projects due to type safety, code generation, active maintenance, and ecosystem support.
+
+REFERENCES:
+- gqlgen Getting Started: https://gqlgen.com/getting-started/
+- gqlgen Dataloaders: https://gqlgen.com/reference/dataloaders/
+- gqlgen Configuration: https://gqlgen.com/config/
+- gqlgen Resolvers: https://gqlgen.com/reference/resolvers/
+- dataloadgen: https://github.com/vikstrous/dataloadgen
+- gqlgen GitHub: https://github.com/99designs/gqlgen

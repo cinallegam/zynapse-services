@@ -1,0 +1,275 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Writing high-performance reverse proxy in Go
+SUB-QUESTION: What middleware patterns and cross-cutting concerns are critical for high-performance Go proxies (rate limiting, circuit breaking, retries, caching, compression, header manipulation)?
+PROCESSED: 2026-03-03T23:00:00Z
+============================================================
+
+## Middleware Architecture for Go Reverse Proxies
+
+### Middleware Chain Pattern
+Go's http.Handler interface enables composable middleware stacks:
+```go
+type Middleware func(http.Handler) http.Handler
+
+func chain(h http.Handler, middlewares ...Middleware) http.Handler {
+    for i := len(middlewares) - 1; i >= 0; i-- {
+        h = middlewares[i](h)
+    }
+    return h
+}
+
+// Usage
+handler := chain(proxy,
+    loggingMiddleware,
+    rateLimitMiddleware,
+    authMiddleware,
+    compressionMiddleware,
+)
+```
+- Each middleware wraps the next handler
+- Order matters: outermost middleware runs first
+- All vulcand/oxy handlers implement http.Handler for composability
+
+### vulcand/oxy Library
+Production Go HTTP middleware library used by Traefik:
+- **Buffer**: Retries and buffers requests/responses on network errors
+- **Stream**: Pass-through with chunked encoding, configurable flush
+- **Forward**: Request forwarding with header rewriting
+- **Roundrobin**: Round-robin load balancer
+- **Circuit Breaker**: Hystrix-style circuit breaker
+- **Connlimit**: Simultaneous connection limiter
+- **Ratelimit**: Token bucket rate limiter
+- **Trace**: Structured request/response logger
+
+## Rate Limiting
+
+### Token Bucket Algorithm (golang.org/x/time/rate)
+```go
+// rate.NewLimiter(r, b): r tokens/sec, burst capacity b
+limiter := rate.NewLimiter(rate.Limit(100), 200) // 100 req/sec, burst 200
+
+func rateLimitMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        if !limiter.Allow() {
+            http.Error(w, http.StatusText(429), http.StatusTooManyRequests)
+            return
+        }
+        next.ServeHTTP(w, r)
+    })
+}
+```
+
+### Per-Client Rate Limiting
+```go
+type visitor struct {
+    limiter  *rate.Limiter
+    lastSeen time.Time
+}
+
+var (
+    visitors = make(map[string]*visitor)
+    mu       sync.Mutex
+)
+
+func getVisitor(ip string) *rate.Limiter {
+    mu.Lock()
+    defer mu.Unlock()
+    v, exists := visitors[ip]
+    if !exists {
+        limiter := rate.NewLimiter(10, 30) // 10 req/sec per client
+        visitors[ip] = &visitor{limiter, time.Now()}
+        return limiter
+    }
+    v.lastSeen = time.Now()
+    return v.limiter
+}
+
+// Cleanup goroutine to prevent unbounded map growth
+func cleanupVisitors() {
+    for {
+        time.Sleep(time.Minute)
+        mu.Lock()
+        for ip, v := range visitors {
+            if time.Since(v.lastSeen) > 3*time.Minute {
+                delete(visitors, ip)
+            }
+        }
+        mu.Unlock()
+    }
+}
+```
+
+### Rate Limiting Libraries
+- **golang.org/x/time/rate**: Standard token bucket, simple API
+- **go-chi/httprate**: net/http middleware, response headers (X-RateLimit-*)
+- **ulule/limiter**: Generic cell-rate algorithm, multiple stores (memory, Redis)
+- **sethvargo/go-limiter**: Supersonic rate limiting with HTTP middleware
+
+### Distributed Rate Limiting
+- Redis-backed: ulule/limiter + Redis store
+- Consistent across multiple proxy instances
+- Sliding window or fixed window algorithms
+- Trade-off: network latency per rate check vs accuracy
+
+## Circuit Breaking
+
+### sony/gobreaker Pattern
+```go
+cb := gobreaker.NewCircuitBreaker(gobreaker.Settings{
+    Name:        "backend",
+    MaxRequests: 3,                              // Half-open: allow 3 test requests
+    Interval:    60 * time.Second,               // Closed→reset failure count
+    Timeout:     30 * time.Second,               // Open→Half-open timeout
+    ReadyToTrip: func(counts gobreaker.Counts) bool {
+        return counts.ConsecutiveFailures > 5    // Open after 5 consecutive failures
+    },
+})
+
+// Wrap proxy transport
+type circuitBreakerTransport struct {
+    cb        *gobreaker.CircuitBreaker
+    transport http.RoundTripper
+}
+
+func (t *circuitBreakerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+    resp, err := t.cb.Execute(func() (interface{}, error) {
+        return t.transport.RoundTrip(req)
+    })
+    if err != nil {
+        return nil, err
+    }
+    return resp.(*http.Response), nil
+}
+```
+
+### Circuit Breaker States
+- **Closed**: Normal operation, requests pass through
+- **Open**: Fail fast, return error immediately (protect backend)
+- **Half-Open**: Allow limited test requests, promote to Closed if successful
+
+### vulcand/oxy Circuit Breaker
+- Hystrix-style implementation
+- Expression-based trip conditions
+- Integrates with oxy middleware chain
+
+## Retry Logic
+
+### Retry with Exponential Backoff
+```go
+func retryTransport(transport http.RoundTripper, maxRetries int) http.RoundTripper {
+    return roundTripperFunc(func(req *http.Request) (*http.Response, error) {
+        var resp *http.Response
+        var err error
+        for i := 0; i <= maxRetries; i++ {
+            resp, err = transport.RoundTrip(req)
+            if err == nil && resp.StatusCode < 500 {
+                return resp, nil
+            }
+            if i < maxRetries {
+                time.Sleep(time.Duration(1<<uint(i)) * 100 * time.Millisecond)
+            }
+        }
+        return resp, err
+    })
+}
+```
+
+### Retry Considerations
+- Only retry idempotent requests (GET, HEAD, PUT, DELETE)
+- Don't retry POST unless explicitly safe
+- Respect Retry-After header from backend
+- Circuit breaker prevents retries to known-failed backends
+- Request body must be buffered/rewindable for retries
+
+## Response Caching
+
+### In-Memory Cache Pattern
+```go
+type cacheEntry struct {
+    response *http.Response
+    body     []byte
+    expires  time.Time
+}
+
+type responseCache struct {
+    cache map[string]*cacheEntry
+    mu    sync.RWMutex
+}
+
+func (c *responseCache) Get(key string) (*cacheEntry, bool) {
+    c.mu.RLock()
+    defer c.mu.RUnlock()
+    entry, ok := c.cache[key]
+    if !ok || time.Now().After(entry.expires) {
+        return nil, false
+    }
+    return entry, true
+}
+```
+
+### Cache Key Strategies
+- URL path + query string (basic)
+- URL + Vary header values (correct)
+- URL + method + selected headers (custom)
+
+### Cache Headers
+- Respect Cache-Control: no-cache, no-store, max-age
+- Set X-Cache: HIT/MISS header
+- ETag/If-None-Match for conditional requests
+
+## Compression
+
+### Gzip Middleware
+```go
+func gzipMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+            next.ServeHTTP(w, r)
+            return
+        }
+        gz := gzip.NewWriter(w)
+        defer gz.Close()
+        w.Header().Set("Content-Encoding", "gzip")
+        w.Header().Del("Content-Length")
+        next.ServeHTTP(&gzipResponseWriter{Writer: gz, ResponseWriter: w}, r)
+    })
+}
+```
+
+### Compression in Proxy Context
+- If backend sends compressed, pass through (DisableCompression: true on Transport)
+- If backend sends uncompressed, optionally compress for client
+- Avoid double compression (decompress + recompress)
+- Use sync.Pool for gzip.Writer reuse (expensive to create)
+
+## Header Manipulation
+
+### Common Headers for Reverse Proxy
+```go
+func headerMiddleware(next http.Handler) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        // Security headers on response
+        w.Header().Set("X-Content-Type-Options", "nosniff")
+        w.Header().Set("X-Frame-Options", "DENY")
+        w.Header().Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+
+        // Request headers for backend
+        r.Header.Set("X-Request-ID", uuid.New().String())
+        r.Header.Set("X-Real-IP", getClientIP(r))
+
+        next.ServeHTTP(w, r)
+    })
+}
+```
+
+### X-Forwarded Headers (via ProxyRequest.SetXForwarded)
+- X-Forwarded-For: client IP chain
+- X-Forwarded-Host: original requested host
+- X-Forwarded-Proto: http or https
+
+## References
+- alexedwards.net — How to rate limit HTTP requests in Go
+- github.com/vulcand/oxy — Go middlewares for HTTP servers & proxies
+- github.com/go-chi/httprate — net/http rate limiter middleware
+- github.com/sony/gobreaker — Circuit breaker in Go

@@ -1,0 +1,117 @@
+{
+  "source": "research__frontend-feature-flag-toggle-system__q1.txt",
+  "extracted_at": "2026-03-02T12:01:00Z",
+  "entities": [
+    {
+      "name": "Feature Flag",
+      "type": "Concept",
+      "description": "A conditional check in code that enables/disables functionality at runtime without redeployment."
+    },
+    {
+      "name": "Release Toggle",
+      "type": "Concept",
+      "description": "Short-lived flag (days to weeks) enabling trunk-based development by shipping incomplete code safely."
+    },
+    {
+      "name": "Experiment Toggle",
+      "type": "Concept",
+      "description": "Medium-lived flag (2-8 weeks) for A/B testing by routing users into consistent cohorts."
+    },
+    {
+      "name": "Ops Toggle",
+      "type": "Concept",
+      "description": "Operational flag for graceful degradation, including long-lived Kill Switches."
+    },
+    {
+      "name": "Permission Toggle",
+      "type": "Concept",
+      "description": "Long-lived flag (months to years) controlling access based on user tier, role, or license."
+    },
+    {
+      "name": "Flag Lifecycle",
+      "type": "Concept",
+      "description": "The stages a feature toggle goes through: creation, testing, deployment, activation, monitoring, retirement."
+    },
+    {
+      "name": "Dynamism Axis",
+      "type": "Concept",
+      "description": "One dimension of Martin Fowler's toggle categorization: static (simple on/off) to dynamic (per-request routing based on user context)."
+    },
+    {
+      "name": "Longevity Axis",
+      "type": "Concept",
+      "description": "One dimension of Martin Fowler's toggle categorization: transient (weeks) to long-lived (months/years)."
+    },
+    {
+      "name": "FeatureDecisions Object",
+      "type": "Pattern",
+      "description": "A dedicated object centralizing toggle decision logic, preventing toggle point code from spreading throughout the codebase."
+    },
+    {
+      "name": "Martin Fowler",
+      "type": "Person",
+      "description": "Software engineering thought leader who authored the foundational Feature Toggles taxonomy."
+    },
+    {
+      "name": "Knight Capital Group",
+      "type": "Organization",
+      "description": "Financial firm that lost $460 million due to inadequate toggle management."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Feature Flag",
+      "target": "Release Toggle",
+      "relation": "contains",
+      "description": "Release Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Experiment Toggle",
+      "relation": "contains",
+      "description": "Experiment Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Ops Toggle",
+      "relation": "contains",
+      "description": "Ops Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Permission Toggle",
+      "relation": "contains",
+      "description": "Permission Toggle is one of four primary types of Feature Flags."
+    },
+    {
+      "source": "Feature Flag",
+      "target": "Flag Lifecycle",
+      "relation": "part_of",
+      "description": "Every feature flag goes through a defined lifecycle from creation to retirement."
+    },
+    {
+      "source": "Martin Fowler",
+      "target": "Dynamism Axis",
+      "relation": "defines",
+      "description": "Martin Fowler defined the dynamism axis in his toggle categorization framework."
+    },
+    {
+      "source": "Martin Fowler",
+      "target": "Longevity Axis",
+      "relation": "defines",
+      "description": "Martin Fowler defined the longevity axis in his toggle categorization framework."
+    },
+    {
+      "source": "FeatureDecisions Object",
+      "target": "Feature Flag",
+      "relation": "implements",
+      "description": "FeatureDecisions Object centralizes toggle logic to prevent conditional code sprawl."
+    },
+    {
+      "source": "Knight Capital Group",
+      "target": "Feature Flag",
+      "relation": "uses",
+      "description": "Knight Capital Group's $460M loss is the cautionary tale of inadequate feature flag management."
+    }
+  ]
+}

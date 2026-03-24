@@ -1,0 +1,275 @@
+{
+  "source": "research__implementing-api-gateway-in-go.txt",
+  "extracted_at": "2026-03-03T21:00:00Z",
+  "entities": [
+    {
+      "name": "API Gateway",
+      "type": "Pattern",
+      "description": "Single entry point for microservices. Reverse proxy + cross-cutting concerns (auth, rate limiting, caching, transformation, circuit breaking). Routes and composes requests."
+    },
+    {
+      "name": "httputil.ReverseProxy",
+      "type": "Technology",
+      "description": "Go standard library reverse proxy. Fields: Rewrite (Go 1.20+), ModifyResponse, ErrorHandler, Transport, FlushInterval, BufferPool. Foundation of Go gateways."
+    },
+    {
+      "name": "Middleware Chain Pattern",
+      "type": "Pattern",
+      "description": "func(http.Handler) http.Handler decorator. Composable cross-cutting concerns. Applied via r.Use() in chi or manual wrapping."
+    },
+    {
+      "name": "BFF Pattern",
+      "type": "Pattern",
+      "description": "Backends for Frontends. Separate API gateway per client type (web, mobile, third-party). Each optimizes payload for its client."
+    },
+    {
+      "name": "Token Bucket Rate Limiting",
+      "type": "Pattern",
+      "description": "Tokens refill at steady rate, burst up to bucket size. golang.org/x/time/rate for in-memory. Redis for distributed."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Closed → Open → Half-Open states. Stop calling failing backend. sony/gobreaker most popular Go library. Prevents cascading failures."
+    },
+    {
+      "name": "JWT Authentication",
+      "type": "Pattern",
+      "description": "Validate Bearer token at gateway: parse, verify signature (JWKS), check exp/iss/aud. golang-jwt/jwt v5. Pass claims in context."
+    },
+    {
+      "name": "go-chi/chi",
+      "type": "Technology",
+      "description": "Lightweight composable Go router. 100% net/http compatible. Built-in middleware. Route groups with sub-router mounting. Recommended for gateways."
+    },
+    {
+      "name": "golang-jwt/jwt",
+      "type": "Technology",
+      "description": "Most popular Go JWT library (v5). Claims parsing, signing, validation. Fork of dgrijalva/jwt-go."
+    },
+    {
+      "name": "lestrrat-go/jwx",
+      "type": "Technology",
+      "description": "Full JOSE implementation for Go. JWK, JWS, JWE, JWT. JWKS endpoint support with auto-refresh."
+    },
+    {
+      "name": "sony/gobreaker",
+      "type": "Technology",
+      "description": "Most popular Go circuit breaker. Configurable thresholds, timeout, ReadyToTrip function. Closed/Open/Half-Open states."
+    },
+    {
+      "name": "golang.org/x/time/rate",
+      "type": "Technology",
+      "description": "Go extended library token bucket rate limiter. rate.NewLimiter(r, b). Allow() for non-blocking, Wait(ctx) for blocking."
+    },
+    {
+      "name": "KrakenD",
+      "type": "Technology",
+      "description": "Go-based stateless API gateway. JSON config, no database. 70,000+ rps. Built on Lura framework. Request aggregation."
+    },
+    {
+      "name": "Traefik",
+      "type": "Technology",
+      "description": "Go-based cloud-native ingress controller. Auto-discovery (K8s, Docker). Auto Let's Encrypt TLS. IngressRoute CRDs. MIT license."
+    },
+    {
+      "name": "Tyk",
+      "type": "Technology",
+      "description": "Go-based full API management platform. GUI dashboard. Go/Python/JS plugins. Redis+MongoDB. Developer portal. MPL 2.0."
+    },
+    {
+      "name": "Lura",
+      "type": "Technology",
+      "description": "Go framework for building API gateways (library). KrakenD CE is built on Lura. Request aggregation, middleware, proxy."
+    },
+    {
+      "name": "Caddy",
+      "type": "Technology",
+      "description": "Go web server with automatic HTTPS (Let's Encrypt). Reverse proxy. Caddyfile or JSON config. Extensible with Go modules."
+    },
+    {
+      "name": "gRPC-Gateway",
+      "type": "Technology",
+      "description": "REST/JSON to gRPC reverse proxy. Code generated from protobuf annotations. google.api.http mappings."
+    },
+    {
+      "name": "Graceful Shutdown",
+      "type": "Pattern",
+      "description": "Three-phase: readiness drain (5s) → server.Shutdown (15s) → forced cancel (3s). signal.NotifyContext for SIGTERM/SIGINT."
+    },
+    {
+      "name": "Configuration-Driven Routing",
+      "type": "Pattern",
+      "description": "YAML/JSON config defines routes, backends, middleware. Hot reload via fsnotify. No code deploy for route changes. Viper for config."
+    },
+    {
+      "name": "Health Checks",
+      "type": "Pattern",
+      "description": "/livez (liveness), /readyz (readiness with dependency checks), /startupz. K8s probe integration. Fail readiness before shutdown."
+    },
+    {
+      "name": "Connection Pooling",
+      "type": "Pattern",
+      "description": "Custom http.Transport with MaxIdleConns, MaxIdleConnsPerHost, MaxConnsPerHost. Share transport across proxies. Keep-alive."
+    },
+    {
+      "name": "Request Aggregation",
+      "type": "Pattern",
+      "description": "Combine responses from multiple backend services into single response. KrakenD key feature. Reduces client round-trips."
+    },
+    {
+      "name": "Path Rewriting",
+      "type": "Pattern",
+      "description": "Strip gateway prefix before forwarding. /api/v1/users/123 → /users/123 on backend. Done in Rewrite function."
+    },
+    {
+      "name": "rs/cors",
+      "type": "Technology",
+      "description": "Popular CORS middleware for Go. Handle preflight OPTIONS. Set allowed origins, methods, headers."
+    },
+    {
+      "name": "spf13/viper",
+      "type": "Technology",
+      "description": "Most popular Go config library. YAML/JSON/TOML/env. Watch for changes. Remote config (etcd, Consul)."
+    },
+    {
+      "name": "wazero",
+      "type": "Technology",
+      "description": "Pure Go WebAssembly runtime. No CGO. Enables Wasm plugin execution in Go gateways."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "API Gateway",
+      "target": "httputil.ReverseProxy",
+      "relation": "uses",
+      "description": "httputil.ReverseProxy is the core request forwarding mechanism in Go API gateways."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Middleware Chain Pattern",
+      "relation": "uses",
+      "description": "Middleware chain wraps proxy with cross-cutting concerns (auth, rate limiting)."
+    },
+    {
+      "source": "API Gateway",
+      "target": "BFF Pattern",
+      "relation": "implements",
+      "description": "BFF creates specialized gateways per client type (web, mobile)."
+    },
+    {
+      "source": "Middleware Chain Pattern",
+      "target": "go-chi/chi",
+      "relation": "uses",
+      "description": "Chi provides route groups and middleware composition for gateway routing."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Token Bucket Rate Limiting",
+      "relation": "uses",
+      "description": "Rate limiting protects backends from abuse. Per-client or per-tenant."
+    },
+    {
+      "source": "Token Bucket Rate Limiting",
+      "target": "golang.org/x/time/rate",
+      "relation": "uses",
+      "description": "Standard Go token bucket rate limiter for in-memory rate limiting."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Circuit Breaker",
+      "relation": "uses",
+      "description": "Circuit breaker prevents cascading failures to unhealthy backends."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "sony/gobreaker",
+      "relation": "uses",
+      "description": "sony/gobreaker is the most popular Go circuit breaker library."
+    },
+    {
+      "source": "API Gateway",
+      "target": "JWT Authentication",
+      "relation": "uses",
+      "description": "JWT validation at gateway level protects all downstream services."
+    },
+    {
+      "source": "JWT Authentication",
+      "target": "golang-jwt/jwt",
+      "relation": "uses",
+      "description": "golang-jwt/jwt v5 is the most popular Go JWT library."
+    },
+    {
+      "source": "JWT Authentication",
+      "target": "lestrrat-go/jwx",
+      "relation": "uses",
+      "description": "lestrrat-go/jwx provides JWKS endpoint support with auto-refresh."
+    },
+    {
+      "source": "KrakenD",
+      "target": "Lura",
+      "relation": "uses",
+      "description": "KrakenD CE is built on the Lura framework for Go gateways."
+    },
+    {
+      "source": "KrakenD",
+      "target": "Request Aggregation",
+      "relation": "implements",
+      "description": "KrakenD's key feature is combining multiple backend responses."
+    },
+    {
+      "source": "Traefik",
+      "target": "Kubernetes",
+      "relation": "uses",
+      "description": "Traefik is the most popular Go gateway for Kubernetes (IngressRoute CRDs)."
+    },
+    {
+      "source": "Tyk",
+      "target": "API Gateway",
+      "relation": "implements",
+      "description": "Tyk is a full API management platform built in Go with GUI dashboard."
+    },
+    {
+      "source": "gRPC-Gateway",
+      "target": "API Gateway",
+      "relation": "extends",
+      "description": "gRPC-Gateway extends API gateway to translate REST to gRPC."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Graceful Shutdown",
+      "relation": "uses",
+      "description": "Three-phase shutdown enables zero-downtime gateway deployments."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Configuration-Driven Routing",
+      "relation": "uses",
+      "description": "Config-driven routing allows route changes without gateway redeployment."
+    },
+    {
+      "source": "Configuration-Driven Routing",
+      "target": "spf13/viper",
+      "relation": "uses",
+      "description": "Viper manages YAML/JSON configuration with hot reload support."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Health Checks",
+      "relation": "uses",
+      "description": "Health checks enable K8s lifecycle management and graceful shutdown."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "Connection Pooling",
+      "relation": "uses",
+      "description": "Custom http.Transport provides connection pooling for backend connections."
+    },
+    {
+      "source": "API Gateway",
+      "target": "OpenTelemetry",
+      "relation": "uses",
+      "description": "OpenTelemetry provides distributed tracing, metrics, and logging for gateway observability."
+    }
+  ]
+}

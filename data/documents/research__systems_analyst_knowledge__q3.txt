@@ -1,0 +1,159 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: The knowledge that a systems analyst needs to have
+SUB-QUESTION: Q3 - What methodologies, frameworks, and tools should a systems analyst be proficient in?
+PROCESSED: 2026-02-24
+============================================================
+
+## Software Development Methodologies
+
+### Waterfall Model
+- Traditional, sequential approach: Requirements → Design → Implementation → Verification → Maintenance.
+- Best for projects with well-defined, stable requirements.
+- Systems analysts produce comprehensive BRD and FRS documents upfront.
+- Still used in government, defense, and regulated industries.
+
+### Agile Methodologies
+The dominant approach in modern software development:
+
+**Scrum:**
+- Sprint-based delivery (2-4 week iterations).
+- Roles: Product Owner, Scrum Master, Development Team.
+- Artifacts: Product Backlog, Sprint Backlog, Increment.
+- Ceremonies: Sprint Planning, Daily Standup, Sprint Review, Sprint Retrospective.
+- Systems analyst often serves as Product Owner or works closely with the PO on backlog refinement.
+
+**Kanban:**
+- Visual workflow management using boards and cards.
+- Work-in-Progress (WIP) limits to prevent overload.
+- Continuous flow rather than fixed sprints.
+- Good for maintenance and support work.
+
+**SAFe (Scaled Agile Framework):**
+- Enterprise-scale Agile for large organizations.
+- Levels: Team, Program, Large Solution, Portfolio.
+- Systems analysts participate in PI (Program Increment) Planning.
+
+**Extreme Programming (XP):**
+- Emphasizes technical practices: pair programming, TDD, continuous integration.
+- Short iterations (1-2 weeks).
+
+### Iterative/Incremental Models
+- **Spiral Model** — Risk-driven, iterative approach combining prototyping and waterfall elements.
+- **Rapid Application Development (RAD)** — Emphasizes rapid prototyping over extensive planning.
+- **Prototyping Model** — Build quick prototypes to validate requirements.
+- **V-Model** — Testing-focused variant where each development phase has a corresponding testing phase.
+
+### DevOps & Continuous Delivery
+- CI/CD pipelines (Jenkins, GitHub Actions, GitLab CI, Azure DevOps).
+- Infrastructure as Code (Terraform, Ansible).
+- Monitoring and observability (Prometheus, Grafana, ELK stack).
+- Systems analysts need to understand deployment processes and environment management.
+
+## Modeling Languages & Notations
+
+### UML (Unified Modeling Language)
+Standard for software system visualization:
+- **Use Case Diagrams** — Actor-system interactions, most used by analysts.
+- **Activity Diagrams** — Workflow and business process modeling.
+- **Sequence Diagrams** — Object interactions over time.
+- **Class Diagrams** — System structure and relationships.
+- **State Machine Diagrams** — Object lifecycle and state transitions.
+- **Component Diagrams** — System component architecture.
+- **Deployment Diagrams** — Physical system topology.
+
+### BPMN (Business Process Model and Notation)
+Industry standard for process modeling:
+- Events (start, intermediate, end), Activities, Gateways (exclusive, parallel, inclusive).
+- Pools and Lanes for organizational boundaries.
+- Data objects and message flows.
+- Used extensively in business process automation and BPM suites.
+
+### SysML (Systems Modeling Language)
+Extension of UML for systems engineering:
+- Requirements Diagrams — Unique to SysML, links requirements to design.
+- Block Definition Diagrams — System structure.
+- Internal Block Diagrams — Component interactions.
+- Used in Model-Based Systems Engineering (MBSE).
+
+### Data Modeling Notations
+- **ERD (Entity-Relationship Diagrams)** — Chen notation, Crow's foot notation.
+- **Data Flow Diagrams (DFD)** — Yourdon-DeMarco or Gane-Sarson notation.
+- **IDEF0** — Function modeling methodology.
+
+### ArchiMate
+Enterprise architecture modeling language:
+- Business Layer, Application Layer, Technology Layer.
+- Used with TOGAF enterprise architecture framework.
+
+## Tools & Technologies
+
+### Requirements Management
+- **Jira** — Issue tracking, Agile project management, backlog management. Most widely used.
+- **Azure DevOps** — Microsoft's ALM platform with Boards, Repos, Pipelines.
+- **Confluence** — Documentation and knowledge base platform.
+- **SharePoint** — Document management and collaboration.
+- **IBM DOORS** — Requirements management for complex/regulated systems.
+
+### Diagramming & Modeling
+- **Lucidchart** — Cloud-based diagramming (UML, BPMN, ERD, flowcharts).
+- **Microsoft Visio** — Desktop diagramming tool, widely used in enterprise.
+- **draw.io (diagrams.net)** — Free, open-source diagramming.
+- **Enterprise Architect (Sparx)** — Full UML/BPMN/SysML modeling tool.
+- **Miro/Mural** — Online collaborative whiteboarding for workshops and brainstorming.
+
+### Data Analysis & Visualization
+- **Tableau** — Interactive data visualization and business intelligence.
+- **Power BI** — Microsoft's BI platform, integrates with Office 365.
+- **Excel** — Advanced data analysis, pivot tables, still universally used.
+- **Google Data Studio / Looker** — Google's analytics and visualization tools.
+
+### Project Management
+- **Microsoft Project** — Traditional Gantt chart-based project planning.
+- **Trello** — Kanban-style project boards.
+- **Asana** — Task and project management.
+- **Monday.com** — Work management platform.
+
+### Testing & Quality
+- **Selenium** — Automated web testing framework.
+- **JUnit/TestNG** — Java unit testing.
+- **Postman** — API testing and documentation.
+- **QTP/UFT** — Functional testing automation.
+
+### Development Environments
+- **IDEs**: Visual Studio, IntelliJ IDEA, Eclipse, VS Code.
+- **Version Control**: Git (GitHub, GitLab, Bitbucket), SVN.
+
+### Collaboration
+- **Slack** — Team communication.
+- **Microsoft Teams** — Enterprise collaboration.
+- **Zoom** — Video conferencing.
+
+## SDLC Frameworks
+
+### ITIL (IT Infrastructure Library)
+- Service management framework: Service Strategy, Service Design, Service Transition, Service Operation, Continual Improvement.
+- ITIL 4 Foundation — Updated for modern practices, integrates with Agile and DevOps.
+
+### TOGAF (The Open Group Architecture Framework)
+- Enterprise architecture methodology.
+- ADM (Architecture Development Method) — Iterative approach to architecture planning.
+- Systems analysts contribute to architecture decisions and technology selection.
+
+### COBIT (Control Objectives for Information and Related Technologies)
+- IT governance and management framework.
+- Focuses on alignment of IT and business goals.
+
+### MBSE (Model-Based Systems Engineering)
+- Paradigm emphasizing rigorous architecture modeling.
+- Uses SysML as the primary modeling language.
+- Replaces document-centric approaches with model-centric ones.
+- Growing adoption in aerospace, defense, and complex systems.
+
+## References
+- BrowserStack: Top 15 SDLC Tools
+- Svitla: System Development Life Cycle Methodologies, Phases & Roles
+- monday.com: Agile Software Development Life Cycle (SDLC) Explained
+- Xavor: Top 10 SDLC Methodologies in 2025
+- SysML.org: What is MBSE & How is it Used?
+- Sparx Systems: Tools & Techniques for BABOK Guide v3

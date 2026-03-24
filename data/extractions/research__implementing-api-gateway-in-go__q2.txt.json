@@ -1,0 +1,62 @@
+{
+  "source": "research__implementing-api-gateway-in-go__q2.txt",
+  "extracted_at": "2026-03-03T21:00:00Z",
+  "entities": [
+    {
+      "name": "httputil.ReverseProxy",
+      "type": "Technology",
+      "description": "Go stdlib reverse proxy. Rewrite (1.20+), ModifyResponse, ErrorHandler, Transport, BufferPool. Foundation of Go gateways."
+    },
+    {
+      "name": "go-chi/chi",
+      "type": "Technology",
+      "description": "Lightweight composable router. 100% net/http compatible. Built-in middleware. Route groups. Recommended for gateways."
+    },
+    {
+      "name": "gRPC-Gateway",
+      "type": "Technology",
+      "description": "REST/JSON to gRPC reverse proxy. Code generated from protobuf google.api.http annotations."
+    },
+    {
+      "name": "Middleware Chain Pattern",
+      "type": "Pattern",
+      "description": "func(http.Handler) http.Handler decorator. Composable. Chi r.Use()/With()/Group()."
+    },
+    {
+      "name": "Path Rewriting",
+      "type": "Pattern",
+      "description": "Strip gateway prefix: /api/v1/users → /users on backend. Done in Rewrite function."
+    },
+    {
+      "name": "Connection Pooling",
+      "type": "Pattern",
+      "description": "Custom http.Transport: MaxIdleConns, MaxIdleConnsPerHost. Share transport across proxies."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "Connection Pooling",
+      "relation": "uses",
+      "description": "Custom Transport provides backend connection pooling."
+    },
+    {
+      "source": "Middleware Chain Pattern",
+      "target": "go-chi/chi",
+      "relation": "uses",
+      "description": "Chi provides rich middleware composition with route groups."
+    },
+    {
+      "source": "gRPC-Gateway",
+      "target": "httputil.ReverseProxy",
+      "relation": "extends",
+      "description": "gRPC-Gateway translates REST to gRPC using reverse proxy."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "Path Rewriting",
+      "relation": "implements",
+      "description": "Rewrite function handles path transformation."
+    }
+  ]
+}

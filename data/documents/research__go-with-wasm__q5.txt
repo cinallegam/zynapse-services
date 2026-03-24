@@ -1,0 +1,182 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with WASM
+SUB-QUESTION: What are the current limitations, performance benchmarks, and future direction of Go+WASM (binary size, performance vs native, WASI P2, component model)?
+PROCESSED: 2026-03-03T22:30:00Z
+============================================================
+
+## Current Limitations of Go + WASM
+
+### Single-Threaded Execution
+- WebAssembly is single-threaded — no true parallelism
+- Goroutines run cooperatively within one thread
+- Background goroutines don't continue after exported function returns
+- WASI servers "could only utilize one CPU core" — severely reduced throughput vs native
+- Blocking syscalls block ALL goroutines (not just the calling one) in WASI P1/P2
+
+### No Network Sockets (WASI P1)
+- wasip1 lacks socket creation entirely
+- HTTP servers impossible without workarounds
+- Workaround: github.com/stealthrocket/net for supported hosts
+- WASI P2 adds wasi-sockets (TCP/UDP) but Go support is limited
+
+### Large Binary Size (Standard Go)
+- Standard Go: 2-10MB+ minimum (includes full runtime + GC)
+- TinyGo mitigates: 50-500KB typical
+- TinyGo with wasm-opt: 30-400KB
+- Still larger than Rust WASM binaries (10-100KB typical)
+
+### Incomplete Standard Library
+- TinyGo: No full reflect, no plugin package, limited crypto
+- Standard Go WASI: Missing os/exec, limited net package
+- No CGO support in WASM targets
+
+### Memory Constraints
+- 32-bit address space: max ~4GB memory
+- No shared memory between WASM modules
+- Large dataset transfers require copying
+- No 64-bit pointer support (Go is 64-bit native)
+
+### Filesystem Limitations
+- WASI P1 lacks chdir() and getcwd()
+- Pre-opened directories only (sandbox model)
+- No symlinks, no file locking in some runtimes
+
+## Performance Benchmarks
+
+### wazero (Pure Go Runtime) vs Native
+| Workload | Overhead vs Native |
+|----------|-------------------|
+| Simple compute | 1.2x |
+| Bulk data operations | 1.5x |
+| CPU-intensive (crypto, parsing) | 2-3x |
+| I/O-bound (network, disk) | Negligible |
+| File writing (Wasmtime) | ~10x (23s vs 2s native — syscall overhead) |
+
+### Cold Start Comparison
+| Platform | Cold Start |
+|----------|-----------|
+| WASM (Spin/Fermyon) | ~0.5ms |
+| Docker container | 50-500ms |
+| AWS Lambda | 100-500ms |
+| AWS Lambda (Java) | 1-10s |
+
+### Envoy Proxy-Wasm Overhead
+- 10-20% overhead compared to native C++ extensions
+- Acceptable for most production filtering use cases
+
+### Memory Footprint
+| Target | Typical Memory |
+|--------|---------------|
+| Go WASM module | 10-50MB (with Go runtime) |
+| TinyGo WASM module | 1-10MB |
+| Rust WASM module | 1-5MB |
+| Native Go binary | 10-30MB |
+
+## WASI Roadmap and Future Direction
+
+### WASI Preview 1 (P1) — wasi_snapshot_preview1 (Stable)
+- Released: 2020 (formalized)
+- Go support: Go 1.21+ (GOOS=wasip1)
+- APIs: filesystem, clock, random, env vars, args, stdio
+- Missing: networking, async I/O, threads
+- Status: Stable, widely supported
+
+### WASI Preview 2 (P2) — WASI 0.2 (Released early 2024)
+- Introduced "worlds" — cohesive interface sets for specific domains
+- APIs:
+  - wasi-cli: command-line applications
+  - wasi-http: outbound HTTP requests
+  - wasi-filesystem: files and directories
+  - wasi-sockets: TCP/UDP socket support
+  - wasi-clock: time operations
+  - wasi-random: cryptographic randomness
+- Component Model integration
+- WIT (WebAssembly Interface Types) for interface definitions
+- Runtime support: Wasmtime (full), wazero (partial)
+- Go support: Limited (TinyGo has early wasip2 target)
+
+### WASI Preview 3 (P3) — WASI 0.3 (Expected 2025-2026)
+- **Native async I/O**: First WASI milestone to support Go's concurrency model properly
+- Goroutine-compatible: A goroutine can block on I/O without blocking other goroutines
+- Async function calls, typed streams, composable futures in Component Model
+- Full TCP/UDP networking support
+- Go proposal exists: golang/go#77141 (GOOS=wasip3)
+- Expected to cover: network sockets, files, and other operations
+- Crucial for Go: Enables idiomatic goroutine usage in WASM
+
+### WASI 1.0 (Expected late 2026 / early 2027)
+- Full stabilization of WASI standard
+- Threading proposals reaching stability
+- Performance parity improvements
+- Enhanced security: resource limiting, access control logging
+- Cross-platform compatibility guarantees
+
+## Component Model
+
+### Current Status
+- In draft / proposal phase (Phase 2/3 in W3C process)
+- Enables modular composition of WASM modules
+- WIT language for interface definitions
+- Wasmtime: first runtime with full Component Model support
+
+### Key Features
+- Composable concurrency at component level
+- Async function calls between components
+- Typed streams and composable futures
+- Language-agnostic component composition
+- Import/export typed interfaces (not just functions)
+
+### Go Support Status
+- Standard Go: No Component Model support yet
+- TinyGo: Early wasip2 target (limited)
+- wit-bindgen: No official Go support (Rust, JS, Python, C# have bindings)
+- Community tools: github.com/AvidCoder101/wasi-go (experimental)
+
+## Ecosystem Challenges
+
+### Preview Version Incompatibility
+- WASI P1 binaries require adaptation for P2 runtimes
+- Migration path not seamless
+- Complicates portability claims
+
+### Ecosystem Fragmentation
+- WASIX (Wasmer's fork): Non-standard extensions like fork()
+- AssemblyScript removed WASI support entirely
+- Tensions between web and non-web use cases
+
+### Go-Specific Challenges
+- Standard Go compiler: Slow WASI feature adoption
+- TinyGo: Active but subset of Go language
+- No official Go Component Model tools
+- gc, reflect, and runtime limitations in WASM target
+
+## Future Direction for Go + WASM
+
+### Near-Term (2025-2026)
+- Go 1.24+ improvements to go:wasmexport and reactor mode
+- WASI P3 support proposal for Go (wasip3 port)
+- TinyGo continued wasip2 improvements
+- wazero adding more WASI P2 APIs
+- SpinKube + CNCF ecosystem maturation
+
+### Medium-Term (2026-2027)
+- WASI 1.0 stabilization
+- Go official WASI P3 support (goroutine-compatible async)
+- Component Model tooling for Go
+- Threading support in WASM (multi-core)
+- Performance gap narrowing
+
+### Long-Term (2027+)
+- WASM GC (garbage collection in WASM) — potential Go runtime improvements
+- 64-bit memory (memory64 proposal)
+- Shared-nothing linking for module composition
+- WASM as universal runtime alongside containers
+
+## References
+- eunomia.dev — WASI and WebAssembly Component Model current status (2025)
+- thenewstack.io — WASI 1.0: WebAssembly everywhere in 2026
+- platform.uno — State of WebAssembly 2025-2026
+- wasmruntime.com — Wasmtime vs Wasmer 2026
+- github.com/golang/go/issues/77141 — Go wasip3 proposal
+- component-model.bytecodealliance.org — Component Model introduction

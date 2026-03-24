@@ -1,0 +1,239 @@
+{
+  "source": "research__hexagonal-architecture-ports-adapters__q5.txt",
+  "extracted_at": "2026-03-03T00:00:00Z",
+  "entities": [
+    {
+      "name": "Testing Pyramid",
+      "type": "Pattern",
+      "description": "Testing strategy mapped to hexagonal layers: unit tests for domain/application core (fast, high coverage), adapter integration tests for driven adapters against real systems (moderate speed), and end-to-end smoke tests for critical user journeys (slow, small subset)."
+    },
+    {
+      "name": "Unit Test",
+      "type": "Method",
+      "description": "Pure tests with no infrastructure dependencies targeting domain entities, value objects, domain services, and application use cases inside the hexagon. Mock only driven (output) ports using test doubles. Very fast (milliseconds), high coverage target."
+    },
+    {
+      "name": "Adapter Integration Test",
+      "type": "Method",
+      "description": "Tests that validate each driven adapter against real external systems (containerized databases, API sandboxes). Provides confidence in adapter code and reduces the need for end-to-end tests. Moderate speed (seconds per test)."
+    },
+    {
+      "name": "End-to-End Test",
+      "type": "Method",
+      "description": "Full system smoke tests covering critical user journeys through the entire stack with real adapters. Slow (seconds to minutes), targeting a small critical subset. Catches deployment and infrastructure issues like DNS, config, and framework upgrades."
+    },
+    {
+      "name": "Mock Strategy",
+      "type": "Pattern",
+      "description": "Testing principle for hexagonal architecture: mock driven ports (output) for unit tests, but never mock driving ports (input) — test through them. Never mock domain entities or value objects. Use real dependencies in adapter integration tests."
+    },
+    {
+      "name": "Over-Mocking Anti-Pattern",
+      "type": "Concept",
+      "description": "Anti-pattern where mocks replicate real implementations and become fragile. When underlying code changes, mocks may continue passing while actual behavior diverges. Prefer testing at the Application layer where only service interfaces exist as dependencies."
+    },
+    {
+      "name": "Over-Abstracting Pitfall",
+      "type": "Concept",
+      "description": "Common hexagonal pitfall of creating too many interfaces, ports, and adapters when a simpler approach suffices. Symptom: every class has a matching interface with only one implementation. Fix: only create ports where you genuinely need swappability."
+    },
+    {
+      "name": "Leaking Domain Into Adapters Pitfall",
+      "type": "Concept",
+      "description": "Pitfall where domain entities are used directly in adapters (e.g., JPA annotations on domain objects). Domain classes import framework-specific types. Fix: separate adapter models from domain models and map at the adapter boundary."
+    },
+    {
+      "name": "Leaking Infrastructure Into Domain Pitfall",
+      "type": "Concept",
+      "description": "Pitfall where domain logic depends on database types, HTTP types, or framework annotations. Domain code breaks when the database or web framework changes. Fix: ports use only domain types; adapters handle all translation."
+    },
+    {
+      "name": "Fat Adapters Thin Domain Pitfall",
+      "type": "Concept",
+      "description": "Pitfall where business logic ends up in adapters (controllers or repositories) instead of the domain. Application services just pass data through while adapters contain business rules. Fix: push business logic into domain services and entities."
+    },
+    {
+      "name": "Port Explosion Pitfall",
+      "type": "Concept",
+      "description": "Pitfall of creating too many fine-grained ports making the architecture hard to navigate. Symptom: dozens of single-method interfaces. Fix: group related operations into cohesive ports using Interface Segregation Principle without taking it to extreme."
+    },
+    {
+      "name": "Confusing Driving and Driven Sides Pitfall",
+      "type": "Concept",
+      "description": "Pitfall where driven adapters call driving ports or driving adapters implement driven ports. Causes circular dependencies and confused data flow. Fix: driving adapters CALL input ports; driven adapters IMPLEMENT output ports."
+    },
+    {
+      "name": "Composition Root",
+      "type": "Concept",
+      "description": "The single location (main function, DI container) where all adapters are instantiated and wired to ports. Skipping it causes adapters to create their own dependencies, leading to tight coupling and no swappability."
+    },
+    {
+      "name": "TestContainers",
+      "type": "Technology",
+      "description": "Library for running real databases and services in Docker containers during integration tests. Used alongside Docker Compose for adapter integration testing in hexagonal architecture."
+    },
+    {
+      "name": "Docker Compose",
+      "type": "Technology",
+      "description": "Tool for defining and running multi-container Docker applications. Used for adapter integration testing to run real external systems like databases during tests."
+    },
+    {
+      "name": "Blue-Green Deployment",
+      "type": "Pattern",
+      "description": "Automated release strategy used with end-to-end tests to catch deployment and infrastructure issues. Part of the testing approach for full system smoke tests in hexagonal architecture."
+    },
+    {
+      "name": "Inside-Out Development",
+      "type": "Method",
+      "description": "Best practice for hexagonal architecture: start with core domain logic, build the hexagon inside-out. Develop domain and application layers first before adapters. Use in-memory/mock adapters during early development."
+    },
+    {
+      "name": "Architectural Linter",
+      "type": "Concept",
+      "description": "Automated tooling that enforces dependency direction in hexagonal architecture. Prevents infrastructure from leaking into domain. Used in CI pipelines to validate architectural rules."
+    },
+    {
+      "name": "Hexagonal Architecture",
+      "type": "Pattern",
+      "description": "Ports and Adapters pattern placing business logic inside a hexagon surrounded by ports (interfaces) and adapters (implementations). Shines with complex business logic, multiple input channels, and expected infrastructure changes."
+    },
+    {
+      "name": "Ubiquitous Language",
+      "type": "Concept",
+      "description": "DDD practice applied to hexagonal port design: define ports using domain language rather than technical terms. Domain experts work with domain developers to establish shared vocabulary reflected in port interfaces."
+    },
+    {
+      "name": "Structured Logging",
+      "type": "Method",
+      "description": "Observability practice for hexagonal architecture: implement logging at the adapter layer (not in domain), using structured formats that capture domain context. Monitor adapter performance separately from domain logic."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Testing Pyramid",
+      "target": "Unit Test",
+      "relation": "contains",
+      "description": "The testing pyramid's base layer contains unit tests targeting the domain and application core inside the hexagon."
+    },
+    {
+      "source": "Testing Pyramid",
+      "target": "Adapter Integration Test",
+      "relation": "contains",
+      "description": "The testing pyramid's middle layer contains adapter integration tests validating driven adapters against real external systems."
+    },
+    {
+      "source": "Testing Pyramid",
+      "target": "End-to-End Test",
+      "relation": "contains",
+      "description": "The testing pyramid's top layer contains end-to-end smoke tests covering critical user journeys through the full stack."
+    },
+    {
+      "source": "Testing Pyramid",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "The testing pyramid maps cleanly to hexagonal layers, enabling targeted testing at each architectural boundary."
+    },
+    {
+      "source": "Unit Test",
+      "target": "Mock Strategy",
+      "relation": "uses",
+      "description": "Unit tests use the mock strategy to replace driven (output) ports with test doubles, isolating business logic from infrastructure."
+    },
+    {
+      "source": "Mock Strategy",
+      "target": "Over-Mocking Anti-Pattern",
+      "relation": "prevents",
+      "description": "The mock strategy prevents over-mocking by restricting mocks to port boundaries and using real objects for domain entities and adapter tests."
+    },
+    {
+      "source": "Adapter Integration Test",
+      "target": "TestContainers",
+      "relation": "uses",
+      "description": "Adapter integration tests use TestContainers to run real databases in Docker containers for testing driven adapters."
+    },
+    {
+      "source": "Adapter Integration Test",
+      "target": "Docker Compose",
+      "relation": "uses",
+      "description": "Adapter integration tests use Docker Compose to spin up real external systems for testing driven adapters."
+    },
+    {
+      "source": "End-to-End Test",
+      "target": "Blue-Green Deployment",
+      "relation": "part_of",
+      "description": "End-to-end tests are part of automated release strategies like blue-green deployments to catch infrastructure issues."
+    },
+    {
+      "source": "Adapter Integration Test",
+      "target": "End-to-End Test",
+      "relation": "prevents",
+      "description": "Investing in adapter integration tests provides confidence in adapter code and reduces the need for end-to-end tests."
+    },
+    {
+      "source": "Over-Abstracting Pitfall",
+      "target": "Hexagonal Architecture",
+      "relation": "prevents",
+      "description": "Over-abstracting creates code ceremony, friction, and harmful abstraction when hexagonal architecture is applied prescriptively as templates and rules."
+    },
+    {
+      "source": "Leaking Domain Into Adapters Pitfall",
+      "target": "Hexagonal Architecture",
+      "relation": "prevents",
+      "description": "Using domain entities directly in adapters (e.g., JPA annotations on domain objects) violates hexagonal boundary separation."
+    },
+    {
+      "source": "Leaking Infrastructure Into Domain Pitfall",
+      "target": "Hexagonal Architecture",
+      "relation": "prevents",
+      "description": "Domain logic depending on database or HTTP types violates the inward dependency rule of hexagonal architecture."
+    },
+    {
+      "source": "Fat Adapters Thin Domain Pitfall",
+      "target": "Hexagonal Architecture",
+      "relation": "prevents",
+      "description": "Business logic in adapters defeats the purpose of hexagonal architecture's domain isolation."
+    },
+    {
+      "source": "Port Explosion Pitfall",
+      "target": "Hexagonal Architecture",
+      "relation": "prevents",
+      "description": "Too many fine-grained ports make hexagonal architecture hard to navigate and maintain."
+    },
+    {
+      "source": "Confusing Driving and Driven Sides Pitfall",
+      "target": "Hexagonal Architecture",
+      "relation": "prevents",
+      "description": "Confusing driving and driven sides causes circular dependencies and confused data flow in hexagonal architecture."
+    },
+    {
+      "source": "Composition Root",
+      "target": "Hexagonal Architecture",
+      "relation": "part_of",
+      "description": "The composition root is essential to hexagonal architecture — skipping it causes tight coupling and eliminates adapter swappability."
+    },
+    {
+      "source": "Inside-Out Development",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "Inside-out development is the recommended approach: build domain first, use mock adapters early, add real adapters as integration progresses."
+    },
+    {
+      "source": "Architectural Linter",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "Architectural linters enforce dependency direction rules, ensuring no infrastructure leaks into the domain in hexagonal projects."
+    },
+    {
+      "source": "Ubiquitous Language",
+      "target": "Hexagonal Architecture",
+      "relation": "enables",
+      "description": "Ubiquitous language applied to port definitions ensures ports use domain terms rather than technical jargon, improving readability."
+    },
+    {
+      "source": "Structured Logging",
+      "target": "Hexagonal Architecture",
+      "relation": "part_of",
+      "description": "Structured logging is an observability best practice implemented at the adapter layer, not in the domain, preserving hexagonal boundaries."
+    }
+  ]
+}

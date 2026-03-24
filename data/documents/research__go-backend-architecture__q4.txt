@@ -1,0 +1,702 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Production-Grade Go Backend Architecture
+SUB-QUESTION: Production-grade Go project structure and layout
+PROCESSED: 2026-03-05
+============================================================
+
+## 1. Official Go Recommendations (go.dev/doc/modules/layout)
+
+The Go team provides official guidance on module organization at go.dev/doc/modules/layout. The recommendations scale by project complexity:
+
+### Basic Package (library)
+```
+project-root/
+  go.mod
+  modname.go
+  modname_test.go
+```
+Package name matches the last path component of the module name.
+
+### Basic Command (executable)
+```
+project-root/
+  go.mod
+  main.go
+  auth.go
+  client.go
+```
+All files declare `package main`.
+
+### Package with Supporting Code
+```
+project-root/
+  go.mod
+  modname.go
+  modname_test.go
+  internal/
+    auth/
+      auth.go
+      auth_test.go
+    hash/
+      hash.go
+      hash_test.go
+```
+The `internal/` directory is enforced by the Go compiler -- external modules cannot import packages under internal/.
+
+### Server Project (the production pattern)
+```
+project-root/
+  go.mod
+  cmd/
+    api-server/
+      main.go
+    metrics-analyzer/
+      main.go
+  internal/
+    auth/
+      ...
+    metrics/
+      ...
+    model/
+      ...
+```
+Best practice: keep all Go packages in `internal/` (not exported). Place commands in `cmd/`. When packages become useful for sharing across projects, split them into separate modules.
+
+### Multiple Packages (library with sub-packages)
+```
+project-root/
+  go.mod
+  modname.go
+  auth/
+    auth.go
+    token/
+      token.go
+  hash/
+    hash.go
+  internal/
+    trace/
+      trace.go
+```
+Public packages live at root level or in named subdirectories; private packages go in internal/.
+
+### Key Official Principles
+- Use `internal/` to prevent external dependencies on packages you do not want to support
+- Use `cmd/` for commands in larger projects
+- Package name should match the last path component of the module name
+- Organize related packages hierarchically
+- Split into separate modules only when packages become reusable elsewhere
+
+## 2. golang-standards/project-layout -- The De Facto Template and Its Criticisms
+
+The github.com/golang-standards/project-layout repository is the most widely referenced Go project structure template, with over 49k stars. It proposes the following directories:
+
+### Proposed Directory Structure
+```
+/cmd           - Main applications (one per binary)
+/internal      - Private application and library code
+/pkg           - Library code that is safe for external import
+/api           - OpenAPI/Swagger specs, JSON schema files, protobuf definitions
+/web           - Web application specific components (static files, templates)
+/configs       - Configuration file templates or default configs
+/init          - System init (systemd, upstart, sysv) and process manager configs
+/scripts       - Scripts for build, install, analysis, etc.
+/build         - Packaging and CI (Docker, deb, rpm, Homebrew)
+/deployments   - IaaS, PaaS, system/container orchestration configs (docker-compose, k8s)
+/test          - Additional external test apps and test data
+/docs          - Design and user documents
+/tools         - Supporting tools for this project
+/examples      - Examples for application/library usage
+/third_party   - External helper tools, forked code
+/githooks      - Git hooks
+/assets        - Other assets (images, logos)
+/vendor        - Application dependencies (managed by Go modules)
+```
+
+### Criticisms (Issue #117 and Beyond)
+
+Russ Cox (Go tech lead) opened issue #117 stating:
+- "The vast majority of packages in the Go ecosystem do not put importable packages in a `pkg` subdirectory."
+- "It is unfortunate that this is being put forth as 'golang-standards' when it really is not."
+- He was seeing people telling others "you are not using the standard Go project layout" and linking to this repo.
+- His actual recommendation: "Put a LICENSE file in your root, a go.mod file in your root, and put Go code in the root or organize it as you see fit."
+
+Jaana Dogan (Go maintainer) added: "The project is doing a good job having a disclaimer in the README, but it doesn't seem to be effective because many people don't read the text and assume this is an officially endorsed project."
+
+Key criticisms summarized:
+1. The `/pkg` directory is unnecessary -- most Go projects do not use it.
+2. The layout is overly complex for most real-world Go projects.
+3. The "golang-standards" organization name creates false authority via SEO dominance.
+4. The community has been misled into treating this as a requirement rather than a suggestion.
+5. Go repositories tend to be much simpler than what this template suggests.
+
+### When It Is Useful
+Despite criticisms, the template remains useful as a reference for large, multi-binary projects that need standardized structure across teams. The key is to treat it as a menu of options, not a mandatory checklist.
+
+## 3. Feature-Based vs. Layer-Based Organization
+
+### Layer-Based Organization
+```
+internal/
+  handlers/
+    user_handler.go
+    order_handler.go
+  services/
+    user_service.go
+    order_service.go
+  repositories/
+    user_repository.go
+    order_repository.go
+  models/
+    user.go
+    order.go
+```
+
+Advantages:
+- Clear separation of concerns by technical layer
+- Easy to test individual layers
+- Responsibilities are clear and obvious
+- Familiar to developers coming from MVC frameworks
+
+Disadvantages:
+- Adding a feature requires touching many directories
+- Developers end up jumping between packages to understand one feature
+- Difficult to keep boundaries clear and consistent
+- Logic related to one domain concept is scattered across the codebase
+- Can lead to "package by type" anti-pattern
+
+### Feature-Based (Domain) Organization
+```
+internal/
+  user/
+    handler.go
+    service.go
+    repository.go
+    model.go
+  order/
+    handler.go
+    service.go
+    repository.go
+    model.go
+  payment/
+    handler.go
+    service.go
+    repository.go
+    model.go
+```
+
+Advantages:
+- High cohesion -- all code for a feature is co-located
+- Encapsulation -- each feature manages its own logic, models, and layers
+- Scalability -- new features are added by creating new directories
+- Aligns with business requirements and domain language
+- Better for feature teams where each team owns a feature end-to-end
+- Easier to extract into separate services later (microservice readiness)
+
+Disadvantages:
+- Some shared logic (e.g., common database utilities) may be duplicated
+- Can lead to inconsistencies if patterns are not enforced
+
+### Go Community Consensus
+The Go community generally favors feature-based / domain-based organization because it aligns with Go's package-centric design philosophy. Instead of organizing by technical layer, organize `internal/` by domain: `internal/user/`, `internal/order/`, `internal/payment/`, where each package contains its own handlers, services, and repositories.
+
+## 4. The cmd/internal/pkg Pattern Explained
+
+### /cmd
+Contains the main applications for the project. Each subdirectory name matches the desired executable name.
+```
+cmd/
+  api-server/
+    main.go        # package main, wires dependencies, starts server
+  worker/
+    main.go        # package main, starts background worker
+  cli/
+    main.go        # package main, CLI tool
+```
+The code in each cmd/ subdirectory should be minimal -- it imports and invokes code from internal/ or pkg/.
+
+### /internal
+Go compiler enforces that packages under internal/ cannot be imported by code outside the parent of the internal directory. This makes it perfect for:
+- Private application logic
+- Business rules
+- Utilities not meant for reuse outside the project
+- Sub-organization: `internal/app/myapp` for app-specific code, `internal/pkg/myprivlib` for private shared libraries
+
+### /pkg
+Signals that code is intended for external consumption. However:
+- Many projects do not need pkg/ at all
+- Russ Cox and others argue it adds unnecessary nesting
+- If your code is not being consumed externally, keep it in internal/ or at root
+- Some teams use pkg/ purely as a convention to distinguish "library-like" code from "application-specific" code
+
+### Decision Guide
+- Start simple: put code in root or internal/
+- Add cmd/ when you have multiple binaries
+- Add pkg/ only if other projects genuinely import your packages
+- Use internal/ liberally -- most application code belongs there
+
+## 5. Example Structures from Popular Go Projects
+
+### GoFiber (github.com/gofiber/fiber)
+The Fiber framework itself is a flat library structure:
+```
+fiber/
+  go.mod
+  app.go
+  ctx.go
+  router.go
+  middleware/
+    cors/
+    logger/
+    recover/
+    ...
+```
+Fiber project templates (create-go-app/fiber-go-template) use:
+```
+project/
+  cmd/
+    main.go
+  config/
+    db.go
+    env.go
+  internal/
+    middleware/
+      auth.go
+    models/
+      user.go
+    modules/
+      auth/
+        controller.go
+        service.go
+        dto.go
+    routes/
+      routes.go
+```
+
+### Go-Kit (github.com/go-kit/kit)
+Go-kit follows a transport/endpoint/service layering per service:
+```
+project/
+  cmd/
+    main.go
+  pkg/
+    <service-name>/
+      endpoint.go      # Endpoint definitions
+      service.go        # Business logic interface + implementation
+      transport.go      # HTTP/gRPC transport bindings
+      logging.go        # Logging middleware
+      instrumenting.go  # Metrics middleware
+```
+Each service is defined through an interface. Transport, endpoint, and service layers are separate concerns. The canonical go-kit structure organizes by service with layering within each service directory, combining both feature-based and layer-based approaches.
+
+### ThreeDotsLabs wild-workouts-go-ddd-example
+This project demonstrates DDD + Clean Architecture + CQRS in Go:
+```
+wild-workouts/
+  go.mod
+  cmd/
+    trainings/
+      main.go
+    trainer/
+      main.go
+    users/
+      main.go
+  internal/
+    trainings/
+      domain/
+        training.go          # Domain entities, business rules
+        repository.go        # Repository interface
+      app/
+        command/
+          approve_training.go
+          cancel_training.go
+        query/
+          all_trainings.go
+        training_service.go  # Application service
+      adapters/
+        trainings_firestore_repository.go  # Repository impl
+      ports/
+        http.go              # HTTP handlers
+        grpc.go              # gRPC handlers
+    trainer/
+      domain/
+      app/
+      adapters/
+      ports/
+    common/
+      server/
+        http.go              # Shared HTTP server setup
+      auth/
+        auth.go
+```
+
+Four-layer architecture per bounded context:
+1. **Domain** (`domain/`): Pure business logic, entities with behavior, private fields for encapsulation. Methods like `ApproveReschedule()`, `Cancel()`, `CanBeCanceledForFree()`.
+2. **Application** (`app/`): Orchestrates workflows, coordinates domain operations. Uses CQRS with command/ and query/ subdirectories.
+3. **Adapters** (`adapters/`): Infrastructure implementations -- database repositories, external service clients. Handles marshaling between domain and persistence formats.
+4. **Ports** (`ports/`): External-facing interfaces -- HTTP endpoints, gRPC servers, message consumers. Translates external requests into application commands.
+
+Key design principle: the domain layer has zero dependencies on infrastructure. Dependencies flow inward (ports -> app -> domain).
+
+## 6. Handler/UseCase/Repository Layering
+
+A common production layering pattern in Go backends:
+
+### Handler Layer (Ports/Controllers)
+```go
+// internal/user/handler.go
+type UserHandler struct {
+    useCase UserUseCase
+}
+
+func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
+    id := chi.URLParam(r, "id")
+    user, err := h.useCase.GetByID(r.Context(), id)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusNotFound)
+        return
+    }
+    json.NewEncoder(w).Encode(user)
+}
+```
+Responsibilities: parse HTTP requests, validate input, call use case, format HTTP response. No business logic.
+
+### UseCase Layer (Application/Service)
+```go
+// internal/user/usecase.go
+type UserUseCase interface {
+    GetByID(ctx context.Context, id string) (*User, error)
+    Create(ctx context.Context, input CreateUserInput) (*User, error)
+}
+
+type userUseCase struct {
+    repo   UserRepository
+    cache  Cache
+    logger Logger
+}
+
+func (uc *userUseCase) Create(ctx context.Context, input CreateUserInput) (*User, error) {
+    // Business rules: validate, transform, orchestrate
+    existing, _ := uc.repo.FindByEmail(ctx, input.Email)
+    if existing != nil {
+        return nil, ErrEmailAlreadyExists
+    }
+    user := NewUser(input.Name, input.Email)
+    if err := uc.repo.Save(ctx, user); err != nil {
+        return nil, fmt.Errorf("saving user: %w", err)
+    }
+    return user, nil
+}
+```
+Responsibilities: business logic, validation rules, orchestrating multiple repositories, transaction management.
+
+### Repository Layer (Data Access)
+```go
+// internal/user/repository.go
+type UserRepository interface {
+    FindByID(ctx context.Context, id string) (*User, error)
+    FindByEmail(ctx context.Context, email string) (*User, error)
+    Save(ctx context.Context, user *User) error
+    Delete(ctx context.Context, id string) error
+}
+
+// internal/user/postgres_repository.go
+type postgresUserRepository struct {
+    db *sql.DB
+}
+
+func (r *postgresUserRepository) FindByID(ctx context.Context, id string) (*User, error) {
+    row := r.db.QueryRowContext(ctx, "SELECT id, name, email FROM users WHERE id = $1", id)
+    var u User
+    if err := row.Scan(&u.ID, &u.Name, &u.Email); err != nil {
+        return nil, fmt.Errorf("scanning user: %w", err)
+    }
+    return &u, nil
+}
+```
+Responsibilities: data access only. Define interface in the domain/use-case package, implement in an adapter/infrastructure package.
+
+### Dependency Injection Pattern
+```go
+// cmd/api-server/main.go
+func main() {
+    db := connectDB()
+    userRepo := postgres.NewUserRepository(db)
+    userUseCase := user.NewUseCase(userRepo)
+    userHandler := user.NewHandler(userUseCase)
+
+    r := chi.NewRouter()
+    r.Get("/users/{id}", userHandler.GetUser)
+    r.Post("/users", userHandler.CreateUser)
+
+    http.ListenAndServe(":8080", r)
+}
+```
+Wire dependencies in main.go. No dependency injection frameworks needed in Go -- manual wiring is preferred in the community.
+
+## 7. Where to Put Middleware, Config, and Migrations
+
+### Middleware
+```
+internal/
+  middleware/           # Application-wide middleware
+    auth.go             # JWT/session authentication
+    logging.go          # Request logging
+    ratelimit.go        # Rate limiting
+    cors.go             # CORS configuration
+    recovery.go         # Panic recovery
+```
+Or within feature packages if middleware is domain-specific:
+```
+internal/
+  user/
+    middleware.go       # User-specific middleware (e.g., role checks)
+```
+Middleware that is reusable across projects may go in `pkg/middleware/`.
+
+### Configuration
+```
+config/                 # Or internal/config/
+  config.go             # Config struct and loading logic
+  config.yaml           # Default config file (or .env, .toml)
+
+# Or environment-specific:
+configs/
+  development.yaml
+  staging.yaml
+  production.yaml
+```
+Common pattern: define a Config struct, load from environment variables (12-factor), with YAML/TOML files as defaults. Use libraries like `viper`, `envconfig`, or `koanf`.
+
+### Migrations
+```
+db/
+  migrations/
+    000001_create_users.up.sql
+    000001_create_users.down.sql
+    000002_add_orders.up.sql
+    000002_add_orders.down.sql
+```
+Alternative locations: `migrations/`, `database/migrations/`, `cmd/migrate/migrations/`. Common tools: golang-migrate/migrate, pressly/goose. Best practice: migrations should be small, focused, and reversible.
+
+### Scripts and Build
+```
+scripts/
+  setup.sh
+  seed.sh
+  generate.sh
+build/
+  Dockerfile
+  docker-compose.yml
+deployments/
+  k8s/
+    deployment.yaml
+    service.yaml
+```
+
+## 8. Comprehensive Production-Grade Directory Tree
+
+Combining all patterns, a production-grade Go backend might look like:
+
+```
+myservice/
+  go.mod
+  go.sum
+  Makefile
+  Dockerfile
+  .golangci.yml              # Linter configuration
+
+  cmd/
+    api/
+      main.go                # HTTP API server entry point
+    worker/
+      main.go                # Background worker entry point
+    migrate/
+      main.go                # Database migration runner
+
+  internal/
+    config/
+      config.go              # Configuration struct and loading
+
+    server/
+      server.go              # HTTP server setup, router, middleware chain
+      routes.go              # Route registration
+
+    middleware/
+      auth.go
+      logging.go
+      recovery.go
+      requestid.go
+
+    user/                    # Feature/domain package
+      handler.go             # HTTP handlers
+      service.go             # Business logic
+      repository.go          # Repository interface
+      postgres_repo.go       # PostgreSQL implementation
+      model.go               # Domain model
+      dto.go                 # Request/response DTOs
+      user_test.go           # Unit tests
+
+    order/                   # Another feature/domain package
+      handler.go
+      service.go
+      repository.go
+      postgres_repo.go
+      model.go
+
+    common/                  # Shared internal utilities
+      errors/
+        errors.go            # Custom error types
+      pagination/
+        pagination.go
+      validator/
+        validator.go
+
+  db/
+    migrations/
+      000001_create_users.up.sql
+      000001_create_users.down.sql
+    seeds/
+      seed.go
+
+  api/
+    openapi.yaml             # API specification
+    proto/
+      user.proto             # gRPC protobuf definitions
+
+  deployments/
+    docker-compose.yml
+    k8s/
+      deployment.yaml
+
+  scripts/
+    generate.sh
+    lint.sh
+
+  docs/
+    architecture.md
+```
+
+## 9. Mono-Repo Patterns for Go
+
+### Go Workspaces (go.work, Go 1.18+)
+```
+monorepo/
+  go.work                    # Workspace file
+  services/
+    api/
+      go.mod                 # module github.com/org/monorepo/services/api
+      main.go
+    worker/
+      go.mod                 # module github.com/org/monorepo/services/worker
+      main.go
+  libs/
+    auth/
+      go.mod                 # module github.com/org/monorepo/libs/auth
+      auth.go
+    database/
+      go.mod                 # module github.com/org/monorepo/libs/database
+      db.go
+```
+
+go.work file:
+```
+go 1.21
+
+use (
+    ./services/api
+    ./services/worker
+    ./libs/auth
+    ./libs/database
+)
+```
+
+Benefits:
+- Each service/library has its own go.mod (independent versioning)
+- Go workspaces enable local development without publishing
+- Services can depend on shared libraries via replace directives or workspace resolution
+- Different Go versions per module if needed
+
+### Single-Module Monorepo
+```
+monorepo/
+  go.mod                     # Single module for everything
+  cmd/
+    service-a/
+      main.go
+    service-b/
+      main.go
+    service-c/
+      main.go
+  internal/
+    service-a/
+      ...
+    service-b/
+      ...
+    shared/
+      database/
+      auth/
+      messaging/
+```
+
+Simpler but less flexible. All services share the same dependency versions. Good for small teams with tightly coupled services.
+
+### Design Principles for Go Monorepos
+- Strive for loose coupling between services even within a monorepo
+- Structure the repo so it can be split into multiple repos if needed
+- Use Go interfaces at service boundaries
+- Shared libraries should be stable and well-tested
+- Consider using Bazel or similar build tools for large monorepos with many services
+- Each service should be independently deployable
+
+## 10. Practical Advice from Alex Edwards (11 Tips)
+
+Key recommendations from experienced Go developers:
+
+1. **Flexibility over rigidity**: There is no single "right" way. Structure depends on what you are building, your team, your testing approach, and your dependencies.
+2. **Pragmatism over perfection**: Aim for structures that are "effective enough" rather than theoretically perfect.
+3. **Do not replicate patterns from other languages**: Rails/Django patterns do not translate well to Go.
+4. **Avoid directory proliferation**: Each directory creates a package boundary. Only create new directories when establishing a new package is necessary.
+5. **Keep related code together**: Group constants, variables, types, and functions in the same file/package.
+6. **File size does not matter**: The standard library has files exceeding 6,000 lines. Focus on clarity.
+7. **Minimize package fragmentation**: Additional packages should exist only for reusability, architectural boundaries, or reducing cognitive overhead.
+
+### Warning Signs of Poor Structure
+- Persistent import cycle problems
+- Difficulty locating code
+- Small changes affecting multiple packages
+- Hard-to-follow control flow during debugging
+- Refactoring-resistant duplication
+- Files or packages with unclear responsibilities
+
+## 11. Key Relationships and Concepts
+
+- RELATIONSHIP: golang-standards/project-layout INFLUENCES many Go projects but IS NOT endorsed by the Go team
+- RELATIONSHIP: internal/ directory ENFORCED BY Go compiler for import restrictions
+- RELATIONSHIP: cmd/ pattern ENABLES multiple binaries from a single repository
+- RELATIONSHIP: feature-based organization PREFERRED OVER layer-based in Go community
+- RELATIONSHIP: handler/usecase/repository layering IMPLEMENTS separation of concerns
+- RELATIONSHIP: Go workspaces (go.work) ENABLES multi-module monorepo development
+- RELATIONSHIP: ThreeDotsLabs wild-workouts DEMONSTRATES DDD + Clean Architecture + CQRS in Go
+- RELATIONSHIP: Go-kit COMBINES feature-based and layer-based with transport/endpoint/service per service
+- RELATIONSHIP: domain layer HAS NO DEPENDENCIES on infrastructure (dependency inversion)
+- RELATIONSHIP: cmd/main.go WIRES all dependencies together (manual dependency injection)
+- RELATIONSHIP: middleware PLACED IN internal/middleware/ for app-wide or within feature packages for domain-specific
+- RELATIONSHIP: migrations PLACED IN db/migrations/ or migrations/ with up/down SQL files
+
+## References
+
+- Go Official Module Layout: https://go.dev/doc/modules/layout
+- golang-standards/project-layout: https://github.com/golang-standards/project-layout
+- Issue #117 (Russ Cox criticism): https://github.com/golang-standards/project-layout/issues/117
+- ThreeDotsLabs DDD+CQRS+Clean Architecture: https://threedots.tech/post/ddd-cqrs-clean-architecture-combined/
+- Wild Workouts DDD Example: https://github.com/ThreeDotsLabs/wild-workouts-go-ddd-example
+- Go-Kit Examples: https://gokit.io/examples/
+- Alex Edwards - 11 Tips for Structuring Go Projects: https://www.alexedwards.net/blog/11-tips-for-structuring-your-go-projects
+- Rost Glukhov - Go Project Structure Practices & Patterns: https://www.glukhov.org/post/2025/12/go-project-structure/
+- LogRocket - Flat Structure vs Layered Architecture: https://blog.logrocket.com/flat-structure-vs-layered-architecture-structuring-your-go-app/
+- GoFiber Clean Architecture Recipe: https://docs.gofiber.io/recipes/clean-architecture/
+- fiber-go-template: https://github.com/create-go-app/fiber-go-template
+- Earthly Blog - Building a Monorepo in Golang: https://earthly.dev/blog/golang-monorepo/
+- Go Monorepo with Microservices: https://dev.to/bastianrob/golang-microservices-and-monorepo-gp3
+- Production-Ready Go Folder Structure: https://medium.com/@gitesky14/production-ready-go-folder-structure-88c1bd0f5a07

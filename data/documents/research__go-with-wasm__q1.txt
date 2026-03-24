@@ -1,0 +1,76 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with WASM
+SUB-QUESTION: How does Go compile to WebAssembly (GOOS=js GOARCH=wasm, wasm_exec.js, Go 1.21+ WASI support, binary size, limitations)?
+PROCESSED: 2026-03-03T22:00:00Z
+============================================================
+
+## Go WebAssembly Compilation Targets
+
+### GOOS=js GOARCH=wasm (Browser Target)
+- Original Go Wasm support since Go 1.11
+- Compiles Go to WebAssembly for browser execution
+- Build: `GOOS=js GOARCH=wasm go build -o main.wasm`
+- Requires wasm_exec.js glue code from `$(go env GOROOT)/lib/wasm/wasm_exec.js`
+- JavaScript bridge provides: DOM access, fetch, console, syscall/js package
+- syscall/js package: js.Value, js.Global(), js.FuncOf() for JS interop
+- Binary size: typically 2-10MB+ for simple programs (includes Go runtime + GC)
+- Targets browser JavaScript engine (V8, SpiderMonkey, JSC)
+
+### GOOS=wasip1 GOARCH=wasm (WASI Target)
+- Added in Go 1.21
+- Compiles Go to WASI (WebAssembly System Interface) preview 1
+- Build: `GOOS=wasip1 GOARCH=wasm go build -o main.wasm`
+- Run with any WASI-compatible runtime: wasmtime, wazero, wasmer, WasmEdge, NodeJS
+- WASI provides syscall API: filesystem, clock, random, environment variables
+- Does NOT require wasm_exec.js — standalone Wasm binary
+- Can run Go tests: `GOOS=wasip1 GOARCH=wasm go test ./...`
+- Set runtime via: `GOWASIRUNTIME=wazero|wasmedge|wasmtime|wasmer`
+
+### Go 1.24: go:wasmexport and Reactor Mode
+- New `//go:wasmexport` directive exports Go functions to Wasm host
+- Example: `//go:wasmexport add` makes `add` callable from host application
+- WASI Reactor mode: `go build -buildmode=c-shared -o reactor.wasm`
+- Reactor vs Command:
+  | Aspect | Command Module | Reactor |
+  |--------|---------------|---------|
+  | Entry | _start | _initialize |
+  | Execution | Terminates after main() | Remains live |
+  | Exports | Called after startup | Called multiple times |
+- Reactors stay alive — exports callable repeatedly (ideal for plugins)
+- Enhanced type support: bool, string, pointers to int32, struct pointers
+
+### go:wasmimport (Host Function Import)
+- `//go:wasmimport module_name function_name` wraps host functions for Go use
+- Used internally by Go to implement WASI syscalls
+- Can be used by developers to call custom host functions
+- Example: `//go:wasmimport wasi_snapshot_preview1 random_get`
+
+## Key Milestones
+- Go 1.11 (2018): Initial GOOS=js GOARCH=wasm support
+- Go 1.21 (2023): GOOS=wasip1 GOARCH=wasm (WASI preview 1)
+- Go 1.24 (2025): go:wasmexport directive, reactor mode, enhanced types
+
+## Limitations
+1. **Single-threaded**: Wasm has no parallelism. Goroutines run cooperatively within single thread.
+   - Background goroutines won't continue after exported function returns
+   - Execution resumes only on callback into Wasm module
+2. **No network sockets**: wasip1 API lacks socket functions. No HTTP servers.
+   - Workaround: github.com/stealthrocket/net for supported hosts
+3. **Large binary size**: Go runtime + GC included. Minimum ~2MB for simple programs.
+4. **32-bit address space**: Wasm is 32-bit. Max ~4GB memory.
+5. **No 64-bit pointers**: Cannot pass Go pointers to host (64-bit vs 32-bit mismatch)
+6. **No threads**: No goroutine parallelism, just cooperative scheduling
+7. **Non-blocking I/O only**: stdin/stdout/stderr don't block goroutines
+
+## wasm_exec.js (Browser Only)
+- JavaScript support file for GOOS=js target
+- Provides Go runtime bridge: goroutine scheduling, syscalls via JS
+- Must be served alongside .wasm file
+- Initializes Go() instance, runs main
+- NOT needed for GOOS=wasip1 (WASI) target
+
+## References
+- go.dev/blog/wasmexport — Go 1.24 wasmexport and reactor mode
+- go.dev/blog/wasi — Go 1.21 WASI support
+- go.dev/wiki/WebAssembly — Official Go WebAssembly wiki

@@ -1,0 +1,153 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Echo – Deep Dive
+SUB-QUESTION: Q4 - Advanced features: WebSocket, SSE, graceful shutdown, HTTP/2, auto TLS, template rendering, file serving, reverse proxy
+PROCESSED: 2026-03-03
+============================================================
+
+## HTTP/2 SUPPORT
+
+Echo provides full HTTP/2 support through Go's standard net/http:
+- StartTLS(address, certFile, keyFile) — starts HTTPS server with HTTP/2
+- StartH2CServer(address, server) — starts HTTP/2 Cleartext (h2c) server
+- Certificate files can be string paths or []byte certificate content
+- Full HTTP/2 push support via standard library
+
+## AUTO TLS (Let's Encrypt)
+
+Echo provides automatic TLS certificate management:
+- StartAutoTLS(address) — starts HTTPS with auto-installed Let's Encrypt certificates
+- Zero-configuration TLS for production deployments
+- Automatic certificate renewal
+- Simplifies HTTPS deployment significantly
+
+## WEBSOCKET SUPPORT
+
+Echo provides WebSocket detection and integration:
+- c.IsWebSocket() returns true if HTTP connection is WebSocket
+- WebSocket middleware available for full-duplex communication
+- Compatible with gorilla/websocket and nhooyr/websocket (coder/websocket)
+- Can use standard Go WebSocket libraries directly since built on net/http
+
+## SERVER-SENT EVENTS (SSE)
+
+Echo supports SSE through standard HTTP streaming:
+- Use c.Stream() for streaming responses
+- Set Content-Type: text/event-stream
+- Compatible with standard SSE patterns
+- No special middleware required
+
+## GRACEFUL SHUTDOWN
+
+Echo uses standard Go graceful shutdown via http.Server#Shutdown():
+- Requires Go 1.16 or later
+- Method: e.Shutdown(ctx)
+
+### Standard Pattern
+```go
+go func() {
+    if err := e.Start(":1323"); err != nil && err != http.ErrServerClosed {
+        e.Logger.Fatal(err)
+    }
+}()
+quit := make(chan os.Signal, 1)
+signal.Notify(quit, os.Interrupt)
+<-quit
+ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+defer cancel()
+if err := e.Shutdown(ctx); err != nil {
+    e.Logger.Fatal(err)
+}
+```
+
+## TEMPLATE RENDERING
+
+Echo supports custom template rendering via the Renderer interface:
+```go
+type Renderer interface {
+    Render(w io.Writer, name string, data interface{}, c echo.Context) error
+}
+```
+
+- Register: e.Renderer = &TemplateRenderer{...}
+- Use: c.Render(http.StatusOK, "template", data)
+- Works with any Go template engine: html/template, text/template, pongo2, etc.
+- PassLocalsToViews-style functionality via c.Get()/c.Set()
+
+## STATIC FILE SERVING
+
+Via Static middleware:
+- e.Static(prefix, root) — serves files from directory
+- app.Use(middleware.Static("./public"))
+- Configurable: index file (default: index.html), browse directory
+- Supports Cache-Control headers
+- File serving: c.File(path), c.Attachment(file, name), c.Inline(file, name)
+
+## REVERSE PROXY
+
+Via Proxy middleware:
+- Forward requests to upstream servers
+- Load balancing strategies:
+  - NewRoundRobinBalancer(targets) — round-robin distribution
+  - NewRandomBalancer(targets) — random distribution
+- Retry mechanism with configurable filter
+- ProxyConfig with balancer, retry count, error handlers
+- Custom transport and modifier functions
+
+## CONFIGURATION
+
+### Echo Instance Config
+- Debug: bool — enables debug mode (shows error messages in responses)
+- HideBanner: bool — hides Echo startup banner
+- HidePort: bool — hides port in startup message
+- HTTPErrorHandler — custom error handler
+- Binder — custom request binder
+- Renderer — template renderer
+- Validator — custom validator interface
+- v5: Logger uses *slog.Logger instead of custom Logger
+
+### v5 StartConfig
+- New configuration structure for server startup
+- Address, TLSCertFile, TLSKeyFile
+- GracefulContext for shutdown coordination
+- BeforeServeFunc for pre-serve hooks
+
+## V5 MAJOR CHANGES
+
+### Context as Struct
+- Context changed from interface to *echo.Context struct
+- ALL handlers must use *echo.Context
+- Allows framework to add methods without breaking changes
+
+### Logger → slog
+- Replaced custom Logger interface with Go standard log/slog
+- Echo.Logger removed, use slog directly
+- All middleware logging updated
+
+### Router Interface
+- New Router interface with DefaultRouter implementation
+- NewConcurrentRouter() for thread-safe routing
+- RouteInfo return type instead of *Route
+
+### Response Changes
+- Context.Response() returns http.ResponseWriter directly
+- Response embeds http.ResponseWriter
+
+### Generic Parameter Extraction
+- PathParam[T](c, "id") — type-safe path params
+- QueryParam[T](c, "page") — type-safe query params
+- FormValue[T](c, "field") — type-safe form values
+- All support bool, integers, floats, time types
+
+### Error Handler
+- Signature swapped: func(c *echo.Context, err error)
+- DefaultHTTPErrorHandler(exposeError bool) — factory function
+- HTTPError.Message changed from interface{} to string
+
+### Testing
+- New echotest package for dedicated testing utilities
+
+## REFERENCES
+- Echo Graceful Shutdown — https://echo.labstack.com/docs/cookbook/graceful-shutdown
+- Echo v5 API Changes — https://github.com/labstack/echo/blob/v5/API_CHANGES_V5.md
+- Echo v5 Package — https://pkg.go.dev/github.com/labstack/echo/v5

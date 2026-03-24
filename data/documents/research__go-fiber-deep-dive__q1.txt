@@ -1,0 +1,103 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go Fiber – Deep Dive
+SUB-QUESTION: Q1 - Fiber architecture: fasthttp foundation, zero-allocation design, Express-inspired API, differences from net/http
+PROCESSED: 2026-03-03
+============================================================
+
+## FIBER OVERVIEW
+
+Fiber is an Express-inspired web framework for Go built on top of valyala/fasthttp, the fastest HTTP engine for Go. Designed for rapid development with zero memory allocation and performance in mind. Current stable: v2.x; v3 in development (requires Go 1.25+).
+
+GitHub: github.com/gofiber/fiber — 35,000+ stars
+
+## FASTHTTP FOUNDATION
+
+Fiber is built as an abstraction layer on top of fasthttp rather than Go's standard net/http. This is the critical architectural decision that defines Fiber.
+
+### fasthttp vs net/http Differences
+- fasthttp allocates zero memory per request (reuses buffers via sync.Pool)
+- fasthttp does NOT create a new goroutine per request (unlike net/http)
+- fasthttp uses RequestCtx that is pooled and reused across requests
+- fasthttp achieves 10x+ throughput over net/http in synthetic benchmarks
+- TRADE-OFF: Not compatible with net/http middleware ecosystem
+
+### Implications
+- Standard Go middleware (net/http compatible) doesn't work directly
+- Libraries expecting http.Request/http.ResponseWriter need adaptor middleware
+- go context.Context integration requires careful handling
+- Some third-party packages won't work without wrappers
+
+## ZERO-ALLOCATION DESIGN
+
+Fiber achieves zero memory allocation per request through multiple mechanisms:
+
+### Context Pooling
+- DefaultCtx instances reused via sync.Pool
+- AcquireCtx() retrieves pooled context; ReleaseCtx() returns it
+- Eliminates per-request allocation overhead
+
+### Zero-Copy Buffer Access
+- By default (Config.Immutable: false), methods like Body(), Params(), Query() return DIRECT references to fasthttp's internal buffers
+- NO copying of request data unless explicitly needed
+- CRITICAL PITFALL: Data becomes INVALID after handler returns
+
+### Fixed-Size Arrays
+- Route parameters use fixed [maxParams]string array (30-parameter limit)
+- No dynamic slice allocation for params
+
+### Buffer Pooling
+- Reuses byte buffers for logging, response building, redirects
+- Reduces garbage collector pressure
+
+## EXPRESS-INSPIRED API
+
+Fiber deliberately mirrors Express.js API for developer familiarity:
+
+### Similarities
+- app.Get(), app.Post(), app.Put(), app.Delete() — HTTP method routing
+- app.Use() — middleware registration
+- app.Group() — route grouping with prefix
+- c.Params("id"), c.Query("page"), c.Body() — request data access
+- c.JSON(), c.SendString(), c.SendStatus() — response methods
+- c.Next() — pass control to next middleware/handler
+- c.Locals() — request-scoped key/value storage
+
+### Developer Experience
+- Familiar syntax for JavaScript/Express developers
+- Slashes onboarding time for Express-experienced developers
+- Full power of Go's type system, goroutines, and static binaries
+
+## INTERNAL ARCHITECTURE
+
+### App Instance (app.go)
+- Central orchestrator: configuration, routing, server lifecycle, context pooling
+- Maintains sync.Pool for DefaultCtx reuse
+- HTTP method-indexed route stack (stack [][]Route)
+- Optimized tree structure (treeStack) with 3-character prefix hashing
+
+### Context System (ctx.go)
+- DefaultCtx wraps fasthttp.RequestCtx
+- Provides unified Ctx interface (v3: interface, not pointer)
+- Embeds DefaultReq and DefaultRes for request/response ops
+- Route parameters in fixed [maxParams]string array (30 max)
+
+### Router (router.go)
+- Two-phase routing: register in method-indexed arrays → optimize into treeStack
+- 3-character prefix hash for O(1) bucket lookup
+- Reduces matching from ~200 routes to ~20-40 candidates
+- Sequential matching within buckets for parameter extraction
+
+### Request Processing Pipeline
+1. Context Acquisition: AcquireCtx() from pool
+2. Reset & Configuration: Path normalization, method validation
+3. Route Matching: Method integer + 3-char path hash → bucket → sequential match
+4. Handler Chain Execution: Middleware + handlers via c.Next()
+5. Error Handling: Returned errors invoke ErrorHandler
+6. Context Release: ReleaseCtx() returns to pool
+
+## REFERENCES
+- GitHub gofiber/fiber — https://github.com/gofiber/fiber
+- Fiber Documentation — https://docs.gofiber.io/
+- DeepWiki Fiber Architecture — https://deepwiki.com/gofiber/fiber
+- gofiber.io — https://gofiber.io/

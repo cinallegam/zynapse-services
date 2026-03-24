@@ -1,0 +1,118 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Implementing API Gateway in Go
+SUB-QUESTION: What are API Gateway core concepts and architecture patterns (reverse proxy, request routing, middleware chains, gateway vs service mesh, BFF pattern)?
+PROCESSED: 2026-03-03T21:00:00Z
+============================================================
+
+## API Gateway Core Concepts
+
+### What is an API Gateway
+- Single entry point for all client requests to microservices
+- Evolution of reverse proxy concept (all API gateways ARE reverse proxies + more)
+- Handles cross-cutting concerns: auth, rate limiting, SSL termination, mTLS, caching
+- Routes/composes requests to backend services
+- Translates between public protocols (HTTP/REST) and internal protocols (gRPC, WebSocket)
+
+### Problem Solved
+- API Granularity Mismatch: microservices have fine-grained APIs, clients need coarse-grained
+- Client Diversity: different clients (web, mobile, third-party) need different data formats
+- Dynamic Infrastructure: service instances and locations change dynamically
+- Protocol Heterogeneity: services may use diverse protocols
+- Service Partitioning Evolution: boundaries shift, should be hidden from clients
+
+### Request Handling Modes
+1. **Simple Routing/Proxying**: Forward request directly to appropriate service
+2. **Request Fanning/Aggregation**: Combine data from multiple services into single response
+
+## Architecture Patterns
+
+### 1. Centralized Edge Gateway
+- Single gateway at system perimeter routes all requests
+- Simplest implementation and maintenance
+- Centralized security (firewall-like)
+- Risk: single point of failure, potential bottleneck
+- Best for: smaller systems, straightforward architectures
+
+### 2. Two-Tier Gateway
+- Client-facing gateway → backend gateway → services
+- Separation of concerns between client-facing and internal
+- Extra latency from additional routing layer
+- Best for: distinct security boundaries, different performance tiers
+
+### 3. Microgateway (Per-Service Gateway)
+- Each microservice has its own dedicated gateway
+- Granular per-service configuration
+- Complex to manage (N gateways for N services)
+- Best for: large orgs with autonomous teams
+
+### 4. Per-Pod Gateway
+- Individual K8s pods get dedicated gateway instances
+- Finest granularity of traffic control
+- Highest management complexity
+- Best for: advanced K8s environments
+
+### 5. Sidecar Gateway / Service Mesh
+- Proxy deployed alongside each service (Envoy, Linkerd-proxy)
+- Service mesh provides: load balancing, discovery, monitoring, mTLS
+- Most complex to set up and manage
+- Best for: comprehensive inter-service traffic control
+
+## Backends for Frontends (BFF) Pattern
+- Separate API gateway per client type (web, mobile, third-party)
+- Each BFF provides optimized API for its specific client
+- Mobile BFF: smaller payloads, fewer fields
+- Web BFF: richer data, more fields
+- Reduces over-fetching and under-fetching per client
+
+## API Gateway vs Reverse Proxy
+- Reverse proxy: routes requests, load balances, caches, SSL terminates
+- API gateway: reverse proxy + API management (auth, rate limiting, transformation, composition, analytics)
+- All gateways are reverse proxies; not all reverse proxies are gateways
+
+## API Gateway vs Service Mesh
+- Gateway: north-south traffic (external clients → services)
+- Service mesh: east-west traffic (service → service)
+- Gateway: centralized, fewer instances
+- Service mesh: distributed, sidecar per service
+- Often used together: gateway at edge, mesh internally
+
+## Key Cross-Cutting Concerns
+- Authentication and authorization (JWT validation, OAuth2)
+- Rate limiting and throttling
+- Request/response transformation
+- Caching
+- Circuit breaking and fault tolerance
+- Load balancing
+- Logging, metrics, tracing
+- SSL/TLS termination
+- CORS handling
+- Request validation
+- IP whitelisting/blacklisting
+
+## Benefits
+- Shields clients from microservice topology
+- Reduces client-side complexity
+- Centralizes cross-cutting concerns
+- Enables protocol translation
+- Provides API composition/aggregation
+
+## Drawbacks
+- Additional latency (routing hop)
+- Potential single point of failure
+- Operational complexity
+- Risk of becoming a monolithic bottleneck if too much logic
+
+## Best Practices
+- Keep gateway focused on routing — no business logic
+- Use declarative routing configuration (not hard-coded)
+- Implement circuit breaker for backend calls
+- Monitor performance metrics continuously
+- Leverage caching for repeated queries
+- Design for horizontal scaling
+
+## References
+- microservices.io/patterns/apigateway — API Gateway / BFF pattern
+- solo.io — API Gateway patterns (5 designs)
+- api7.ai — API Gateway vs Reverse Proxy
+- learn.microsoft.com — Azure API gateway architecture

@@ -1,0 +1,315 @@
+{
+  "source": "research__kubernetes-networking__q4.txt",
+  "extracted_at": "2026-02-22T00:00:00Z",
+  "entities": [
+    {
+      "name": "Flannel",
+      "type": "Technology",
+      "description": "Simplest Kubernetes CNI plugin providing overlay networking with configurable backends (VXLAN, host-gateway). Often the default in lightweight distributions like K3s, but lacks Network Policy support, encryption, and observability."
+    },
+    {
+      "name": "Calico",
+      "type": "Technology",
+      "description": "High-performance Kubernetes CNI plugin using pure IP networking with a flat routing model. Supports BGP peering, WireGuard encryption, fine-grained Network Policies, and scales well for large clusters. Developed by Tigera."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "Advanced Kubernetes CNI plugin leveraging eBPF in the Linux kernel to bypass iptables for packet processing. Provides L3-L7 policy enforcement, deep observability via Hubble, sidecar-free service mesh, and multi-cluster connectivity via Cluster Mesh. Developed by Isovalent (acquired by Cisco in 2024)."
+    },
+    {
+      "name": "Weave Net",
+      "type": "Technology",
+      "description": "Kubernetes CNI plugin providing mesh overlay networking using VXLAN with automatic discovery, Network Policy support, and NaCl encryption. Development has slowed significantly and the community has largely migrated to Calico or Cilium."
+    },
+    {
+      "name": "eBPF",
+      "type": "Technology",
+      "description": "Extended Berkeley Packet Filter — a Linux kernel technology that allows running sandboxed programs in kernel space. Cilium uses eBPF to replace iptables with hash maps for O(1) lookups, enabling high-performance packet processing and application-layer visibility."
+    },
+    {
+      "name": "BGP",
+      "type": "Protocol",
+      "description": "Border Gateway Protocol used by Calico (and optionally Cilium) for direct IP routing and integration with existing network infrastructure. Enables flat networking without overlay encapsulation overhead."
+    },
+    {
+      "name": "VXLAN",
+      "type": "Protocol",
+      "description": "Virtual Extensible LAN encapsulation protocol used as an overlay backend by Flannel, Calico, and Weave Net. Provides pod-to-pod connectivity by tunneling Layer 2 frames over Layer 3 networks, at the cost of encapsulation overhead."
+    },
+    {
+      "name": "Hubble",
+      "type": "Technology",
+      "description": "Cilium's built-in observability platform providing deep network flow visibility, service dependency maps, and protocol-aware monitoring for Kubernetes clusters."
+    },
+    {
+      "name": "Tetragon",
+      "type": "Technology",
+      "description": "eBPF-based runtime security observability tool integrated with Cilium. Provides kernel-level visibility into process execution, file access, and network activity for security enforcement."
+    },
+    {
+      "name": "WireGuard",
+      "type": "Technology",
+      "description": "Modern, high-performance VPN protocol used by both Calico and Cilium for transparent pod-to-pod traffic encryption in Kubernetes clusters."
+    },
+    {
+      "name": "CNI Plugin",
+      "type": "Concept",
+      "description": "Container Network Interface plugin that implements the CNI specification to provide networking for Kubernetes pods. Responsible for pod IP allocation, routing, network policy enforcement, and optionally encryption and observability."
+    },
+    {
+      "name": "Network Policy",
+      "type": "Concept",
+      "description": "Kubernetes resource that controls traffic flow between pods at the network level. Supported natively by Calico (L3-L4), Cilium (L3-L7), and Weave Net, but not by Flannel."
+    },
+    {
+      "name": "L7 Policy Enforcement",
+      "type": "Concept",
+      "description": "Application-layer (Layer 7) network policy enforcement that understands HTTP, gRPC, and Kafka protocols. A distinguishing capability of Cilium compared to other CNI plugins that only operate at L3-L4."
+    },
+    {
+      "name": "Cluster Mesh",
+      "type": "Concept",
+      "description": "Cilium's multi-cluster connectivity feature that enables transparent pod-to-pod communication across multiple Kubernetes clusters, providing cross-cluster service discovery and network policy enforcement."
+    },
+    {
+      "name": "Service Mesh",
+      "type": "Concept",
+      "description": "Infrastructure layer for managing service-to-service communication in microservice architectures. Cilium provides sidecar-free service mesh capabilities using eBPF, avoiding the overhead of traditional sidecar proxy injection."
+    },
+    {
+      "name": "iptables",
+      "type": "Technology",
+      "description": "Traditional Linux kernel packet filtering framework used for network rules in Kubernetes. Cilium's eBPF approach replaces iptables O(n) chain traversal with O(1) hash map lookups for significantly better performance at scale."
+    },
+    {
+      "name": "Tigera",
+      "type": "Organization",
+      "description": "Company that develops and maintains the Calico CNI plugin and provides commercial Kubernetes networking and security solutions."
+    },
+    {
+      "name": "Isovalent",
+      "type": "Organization",
+      "description": "Company that created and develops Cilium and Hubble. Acquired by Cisco in 2024, continuing to advance eBPF-based Kubernetes networking and security."
+    },
+    {
+      "name": "IPsec",
+      "type": "Protocol",
+      "description": "Internet Protocol Security suite used by Cilium as an alternative to WireGuard for encrypting pod-to-pod network traffic in Kubernetes."
+    },
+    {
+      "name": "K3s",
+      "type": "Technology",
+      "description": "Lightweight Kubernetes distribution that uses Flannel as its default CNI plugin, designed for resource-constrained environments and edge deployments."
+    },
+    {
+      "name": "Overlay Networking",
+      "type": "Concept",
+      "description": "Network architecture that encapsulates packets to create virtual networks on top of existing physical infrastructure. Used by Flannel and Weave Net as their primary networking model, adding latency due to encapsulation overhead."
+    },
+    {
+      "name": "Direct Routing",
+      "type": "Concept",
+      "description": "Network architecture where pod traffic is routed directly via IP without overlay encapsulation. Used by Calico's BGP mode, providing lower latency and higher throughput compared to overlay approaches."
+    },
+    {
+      "name": "NaCl Encryption",
+      "type": "Technology",
+      "description": "Networking and Cryptography library (NaCl) encryption used by Weave Net for securing pod-to-pod traffic. An older approach compared to WireGuard used by Calico and Cilium."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Flannel",
+      "target": "CNI Plugin",
+      "relation": "implements",
+      "description": "Flannel implements the CNI specification as the simplest available Kubernetes networking plugin."
+    },
+    {
+      "source": "Calico",
+      "target": "CNI Plugin",
+      "relation": "implements",
+      "description": "Calico implements the CNI specification with high-performance direct routing and strong policy enforcement."
+    },
+    {
+      "source": "Cilium",
+      "target": "CNI Plugin",
+      "relation": "implements",
+      "description": "Cilium implements the CNI specification using eBPF for advanced networking, security, and observability."
+    },
+    {
+      "source": "Weave Net",
+      "target": "CNI Plugin",
+      "relation": "implements",
+      "description": "Weave Net implements the CNI specification with mesh overlay networking and automatic discovery."
+    },
+    {
+      "source": "Cilium",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Cilium uses eBPF as its core technology to process packets in the Linux kernel, replacing iptables with O(1) hash map lookups."
+    },
+    {
+      "source": "Calico",
+      "target": "BGP",
+      "relation": "uses",
+      "description": "Calico uses BGP for direct IP routing and peering with existing network infrastructure, enabling flat networking without overlays."
+    },
+    {
+      "source": "Flannel",
+      "target": "VXLAN",
+      "relation": "uses",
+      "description": "Flannel uses VXLAN as its primary overlay backend for pod-to-pod connectivity."
+    },
+    {
+      "source": "Calico",
+      "target": "VXLAN",
+      "relation": "uses",
+      "description": "Calico supports VXLAN as one of its configurable networking backends alongside BGP and IP-in-IP."
+    },
+    {
+      "source": "Weave Net",
+      "target": "VXLAN",
+      "relation": "uses",
+      "description": "Weave Net uses VXLAN for its mesh overlay network topology."
+    },
+    {
+      "source": "Cilium",
+      "target": "Hubble",
+      "relation": "contains",
+      "description": "Cilium includes Hubble as its built-in observability platform for deep network flow visibility and monitoring."
+    },
+    {
+      "source": "Cilium",
+      "target": "Tetragon",
+      "relation": "contains",
+      "description": "Cilium integrates Tetragon for runtime security observability using eBPF-based kernel-level monitoring."
+    },
+    {
+      "source": "Tetragon",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Tetragon uses eBPF to provide kernel-level visibility into process execution, file access, and network activity."
+    },
+    {
+      "source": "Calico",
+      "target": "WireGuard",
+      "relation": "uses",
+      "description": "Calico uses WireGuard for transparent encryption of pod-to-pod traffic."
+    },
+    {
+      "source": "Cilium",
+      "target": "WireGuard",
+      "relation": "uses",
+      "description": "Cilium supports WireGuard as one of its transparent encryption options for pod-to-pod traffic."
+    },
+    {
+      "source": "Cilium",
+      "target": "IPsec",
+      "relation": "uses",
+      "description": "Cilium supports IPsec as an alternative encryption protocol to WireGuard for pod-to-pod traffic."
+    },
+    {
+      "source": "Cilium",
+      "target": "L7 Policy Enforcement",
+      "relation": "enables",
+      "description": "Cilium enables Layer 7 policy enforcement that understands HTTP, gRPC, and Kafka protocols for application-aware security."
+    },
+    {
+      "source": "Cilium",
+      "target": "Cluster Mesh",
+      "relation": "enables",
+      "description": "Cilium enables multi-cluster connectivity through Cluster Mesh for cross-cluster service discovery and policy enforcement."
+    },
+    {
+      "source": "Cilium",
+      "target": "Service Mesh",
+      "relation": "enables",
+      "description": "Cilium provides sidecar-free service mesh capabilities using eBPF, eliminating the overhead of traditional sidecar proxy injection."
+    },
+    {
+      "source": "eBPF",
+      "target": "iptables",
+      "relation": "replaces",
+      "description": "eBPF replaces iptables in Cilium's architecture, providing O(1) hash map lookups instead of O(n) chain traversal for packet processing."
+    },
+    {
+      "source": "Calico",
+      "target": "Network Policy",
+      "relation": "implements",
+      "description": "Calico implements Kubernetes Network Policy with fine-grained L3-L4 traffic controls for pod security segmentation."
+    },
+    {
+      "source": "Cilium",
+      "target": "Network Policy",
+      "relation": "extends",
+      "description": "Cilium extends Kubernetes Network Policy from L3-L4 to L7, adding application-protocol-aware security rules."
+    },
+    {
+      "source": "Weave Net",
+      "target": "Network Policy",
+      "relation": "implements",
+      "description": "Weave Net implements basic Kubernetes Network Policy support for pod traffic control."
+    },
+    {
+      "source": "Weave Net",
+      "target": "NaCl Encryption",
+      "relation": "uses",
+      "description": "Weave Net uses NaCl encryption for securing pod-to-pod traffic."
+    },
+    {
+      "source": "Tigera",
+      "target": "Calico",
+      "relation": "develops",
+      "description": "Tigera is the company that develops and maintains the Calico CNI plugin."
+    },
+    {
+      "source": "Isovalent",
+      "target": "Cilium",
+      "relation": "develops",
+      "description": "Isovalent created and develops Cilium, driving eBPF-based Kubernetes networking innovation."
+    },
+    {
+      "source": "Isovalent",
+      "target": "Hubble",
+      "relation": "develops",
+      "description": "Isovalent develops Hubble as part of the Cilium observability stack."
+    },
+    {
+      "source": "K3s",
+      "target": "Flannel",
+      "relation": "uses",
+      "description": "K3s uses Flannel as its default CNI plugin for lightweight Kubernetes networking."
+    },
+    {
+      "source": "Flannel",
+      "target": "Overlay Networking",
+      "relation": "uses",
+      "description": "Flannel uses overlay networking as its primary architecture for pod-to-pod connectivity."
+    },
+    {
+      "source": "Weave Net",
+      "target": "Overlay Networking",
+      "relation": "uses",
+      "description": "Weave Net uses mesh overlay networking with automatic discovery for pod connectivity."
+    },
+    {
+      "source": "Calico",
+      "target": "Direct Routing",
+      "relation": "uses",
+      "description": "Calico uses direct IP-to-IP routing via BGP to provide low-latency pod networking without overlay encapsulation."
+    },
+    {
+      "source": "Hubble",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Hubble leverages eBPF to capture deep network flow data for observability and service dependency mapping."
+    },
+    {
+      "source": "Service Mesh",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Cilium's sidecar-free service mesh uses eBPF to handle service-to-service communication directly in the kernel."
+    }
+  ]
+}

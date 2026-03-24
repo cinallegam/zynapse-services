@@ -1,0 +1,516 @@
+{
+  "source": "research__go-fiber-deep-dive.txt",
+  "extracted_at": "2026-03-03T14:00:00Z",
+  "entities": [
+    {
+      "name": "Go Fiber",
+      "type": "Technology",
+      "description": "Express-inspired Go web framework built on valyala/fasthttp. 35,000+ GitHub stars since 2020. Zero memory allocation per request via context pooling, zero-copy buffers, and fixed-size parameter arrays."
+    },
+    {
+      "name": "fasthttp",
+      "type": "Technology",
+      "description": "Go's fastest HTTP engine (valyala/fasthttp). Zero memory allocation per request, no per-request goroutine, pooled RequestCtx, 10x+ throughput over net/http in synthetic benchmarks."
+    },
+    {
+      "name": "Context Pooling",
+      "type": "Concept",
+      "description": "Fiber reuses DefaultCtx instances via sync.Pool. AcquireCtx() retrieves from pool; ReleaseCtx() returns. Route parameters stored in fixed [30]string array. Primary mechanism for zero-allocation performance."
+    },
+    {
+      "name": "Ctx Immutability Pitfall",
+      "type": "Concept",
+      "description": "The #1 source of bugs in Fiber: by default (Immutable: false), Ctx values reference pooled fasthttp buffers that are INVALID after handler returns. Must copy values before goroutines/background tasks."
+    },
+    {
+      "name": "Express-Inspired API",
+      "type": "Pattern",
+      "description": "Fiber mirrors Express.js patterns: app.Get/Post/Use, c.Params/Query/Body/JSON/Next, route groups, middleware chain. Supports 17 handler signatures including net/http and Express-style."
+    },
+    {
+      "name": "Route Constraints",
+      "type": "Concept",
+      "description": "Inline parameter validation at routing level: :id<int>, :name<alpha>, :age<min(18)>, :date<regex(pattern)>. Returns 404 on constraint failure. Chainable with semicolons."
+    },
+    {
+      "name": "Fiber Middleware Chain",
+      "type": "Concept",
+      "description": "Handlers and middleware share func(fiber.Ctx) error signature. Sequential execution via c.Next(). 29 built-in middleware. v3 uses type-safe context keys with FromContext() functions."
+    },
+    {
+      "name": "Unified Bind API",
+      "type": "Concept",
+      "description": "Fiber v3 consolidates BodyParser, QueryParser, ParamsParser into single c.Bind() API. Supports URL params, query, headers, body with improved error handling and validation."
+    },
+    {
+      "name": "Prefork Mode",
+      "type": "Concept",
+      "description": "Spawns multiple Go processes on same port via SO_REUSEPORT. One process per CPU core. Shared-nothing architecture requiring Redis/external stores for shared state."
+    },
+    {
+      "name": "Fiber Services",
+      "type": "Concept",
+      "description": "Fiber v3 Services interface for dependency lifecycle management. Services implement Start(), Terminate(), State(). Auto-managed on Listen/Shutdown."
+    },
+    {
+      "name": "Prefix Hash Router",
+      "type": "Concept",
+      "description": "Internal Fiber optimization: routes indexed by HTTP method, bucketed by 3-character path prefix hash. Reduces matching from ~200 to ~20-40 candidates with O(1) bucket lookup."
+    },
+    {
+      "name": "Fiber ErrorHandler",
+      "type": "Concept",
+      "description": "Centralized error processing from all handlers and middleware. Custom ErrorHandler config for structured JSON error responses. fiber.NewError(code, msg) for custom errors."
+    },
+    {
+      "name": "Recover Middleware",
+      "type": "Concept",
+      "description": "Must be explicitly added as first middleware — Fiber does NOT recover from panics by default. Catches panics and forwards to ErrorHandler."
+    },
+    {
+      "name": "Fiber Hooks",
+      "type": "Concept",
+      "description": "Extensibility at app lifecycle points: OnRoute, OnListen, OnPreShutdown, OnPostShutdown, OnFork, OnMount. Enables cross-cutting concerns."
+    },
+    {
+      "name": "Adaptor Middleware",
+      "type": "Concept",
+      "description": "Bridges Fiber's fasthttp handlers with net/http handlers. Required for integrating standard Go middleware libraries expecting http.Request and http.ResponseWriter."
+    },
+    {
+      "name": "Gin",
+      "type": "Technology",
+      "description": "Most popular Go web framework (79K+ stars, since 2014). Built on net/http. ~34K req/s in real-world benchmarks. The de facto standard for Go API development."
+    },
+    {
+      "name": "Echo",
+      "type": "Technology",
+      "description": "Clean REST API Go framework (30K+ stars) built on net/http. Radix tree routing, standard context, ~34K req/s. Best for clean REST API development."
+    },
+    {
+      "name": "Chi",
+      "type": "Technology",
+      "description": "Lightweight Go router (18K+ stars) with 100% net/http compatibility. Minimal, composable design. ~33K req/s. Best for stdlib-first Go projects."
+    },
+    {
+      "name": "CORS Middleware",
+      "type": "Concept",
+      "description": "Cross-origin resource sharing middleware. v3 uses []string instead of comma-separated strings for AllowOrigins. Supports AllowPrivateNetwork."
+    },
+    {
+      "name": "Cache Middleware",
+      "type": "Concept",
+      "description": "Response caching with configurable TTL. v3 emits Cache-Control headers by default with 5-minute default expiration. Stores response body/headers keyed by path+method."
+    },
+    {
+      "name": "Limiter Middleware",
+      "type": "Concept",
+      "description": "Rate limiting with configurable window, max requests, and key extraction function. Essential for public API endpoint protection."
+    },
+    {
+      "name": "Session Middleware",
+      "type": "Concept",
+      "description": "Session management with configurable storage backends. v3 uses IdleTimeout instead of Expiration. Requires external store (Redis) with Prefork mode."
+    },
+    {
+      "name": "Helmet Middleware",
+      "type": "Concept",
+      "description": "Security headers middleware: X-Content-Type-Options, X-Frame-Options, CSP, and more. Recommended for all responses."
+    },
+    {
+      "name": "CSRF Middleware",
+      "type": "Concept",
+      "description": "Cross-site request forgery protection via token validation. Essential for form submission security."
+    },
+    {
+      "name": "Fiber WebSocket",
+      "type": "Concept",
+      "description": "WebSocket support via gorilla/websocket-based middleware. Full-duplex communication with fasthttp performance guarantees."
+    },
+    {
+      "name": "otelfiber",
+      "type": "Technology",
+      "description": "OpenTelemetry distributed tracing middleware for Fiber. Community-maintained integration for observability."
+    },
+    {
+      "name": "fiberprom",
+      "type": "Technology",
+      "description": "Prometheus metrics exporter middleware for Fiber. Community-maintained monitoring integration."
+    },
+    {
+      "name": "fiber-storage",
+      "type": "Technology",
+      "description": "Unified storage interface package supporting Redis, PostgreSQL, MongoDB, SQLite3, DynamoDB, S3, and 10+ other backends."
+    },
+    {
+      "name": "sonic",
+      "type": "Technology",
+      "description": "High-performance JSON encoder/decoder. Swappable in Fiber config via JSONEncoder/JSONDecoder for 2-5x faster serialization."
+    },
+    {
+      "name": "Fiber Graceful Shutdown",
+      "type": "Concept",
+      "description": "Multiple shutdown approaches: GracefulContext with signal.NotifyContext, ShutdownWithTimeout, ShutdownWithContext. Special handling required with Prefork."
+    },
+    {
+      "name": "Fiber Views",
+      "type": "Concept",
+      "description": "Template rendering via Views interface supporting 8+ engines: html, pug, handlebars, mustache, django, jet, amber, ace. PassLocalsToViews auto-passes c.Locals()."
+    },
+    {
+      "name": "RequestID Middleware",
+      "type": "Concept",
+      "description": "Generates/propagates unique request identifiers for distributed tracing correlation. v3 provides type-safe FromContext() access."
+    },
+    {
+      "name": "Fiber Config",
+      "type": "Concept",
+      "description": "35+ configuration options covering performance (BodyLimit, Concurrency, BufferSizes), behavior (StrictRouting, Immutable), security (TrustProxy), and serialization (swappable encoders)."
+    },
+    {
+      "name": "Fiber v3",
+      "type": "Technology",
+      "description": "Major Fiber release requiring Go 1.25+. Ctx as interface implementing context.Context, unified Bind API, 17 handler signatures, type-safe middleware keys, Services interface."
+    },
+    {
+      "name": "gorilla/websocket",
+      "type": "Technology",
+      "description": "WebSocket implementation library used by Fiber's WebSocket middleware for full-duplex communication."
+    },
+    {
+      "name": "fiber-jwt",
+      "type": "Technology",
+      "description": "JWT authentication middleware for Fiber. Community-maintained JSON Web Token integration."
+    },
+    {
+      "name": "BasicAuth Middleware",
+      "type": "Concept",
+      "description": "HTTP basic authentication with 401 responses. v3 requires hashed passwords and stricter header validation."
+    },
+    {
+      "name": "KeyAuth Middleware",
+      "type": "Concept",
+      "description": "API key authentication via header, query, cookie, or form field extraction."
+    },
+    {
+      "name": "EncryptCookie Middleware",
+      "type": "Concept",
+      "description": "Encrypts cookie values for secure client-side storage of sensitive data."
+    },
+    {
+      "name": "Compress Middleware",
+      "type": "Concept",
+      "description": "Response compression supporting gzip, deflate, brotli, and zstd algorithms."
+    },
+    {
+      "name": "HealthCheck Middleware",
+      "type": "Concept",
+      "description": "Liveness, readiness, and startup probe endpoints for Kubernetes and container orchestration health monitoring."
+    },
+    {
+      "name": "Idempotency Middleware",
+      "type": "Concept",
+      "description": "Prevents duplicate request processing for fault-tolerant APIs by tracking and deduplicating requests."
+    },
+    {
+      "name": "Static Middleware",
+      "type": "Concept",
+      "description": "Serves static files from filesystem. v3 uses middleware (app.Use) instead of Static() method. Supports pre-compressed files and SPA fallback."
+    },
+    {
+      "name": "Fiber Route Groups",
+      "type": "Concept",
+      "description": "Organize routes under shared prefixes with scoped middleware. Essential for API versioning: api.Group('/v1'). Sub-groups supported."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Go Fiber",
+      "target": "fasthttp",
+      "relation": "depends_on",
+      "description": "Fiber is built on fasthttp rather than net/http, trading ecosystem compatibility for performance."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Express-Inspired API",
+      "relation": "implements",
+      "description": "Fiber mirrors Express.js patterns to reduce onboarding time for JavaScript developers."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Context Pooling",
+      "relation": "uses",
+      "description": "Fiber achieves zero-allocation performance by reusing DefaultCtx instances via sync.Pool."
+    },
+    {
+      "source": "Context Pooling",
+      "target": "Ctx Immutability Pitfall",
+      "relation": "creates",
+      "description": "Context pooling via sync.Pool causes the Ctx Immutability pitfall — data reused across requests."
+    },
+    {
+      "source": "Context Pooling",
+      "target": "sync.Pool",
+      "relation": "uses",
+      "description": "Fiber's context pooling mechanism uses Go's sync.Pool for efficient DefaultCtx reuse."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Prefix Hash Router",
+      "relation": "uses",
+      "description": "Fiber uses 3-character prefix hash routing for O(1) bucket lookup reducing route matching candidates."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Middleware Chain",
+      "relation": "contains",
+      "description": "Fiber includes 29 built-in middleware with unified func(fiber.Ctx) error signature and c.Next() chain."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Route Constraints",
+      "relation": "contains",
+      "description": "Fiber supports inline parameter validation at the routing layer before handlers execute."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber ErrorHandler",
+      "relation": "contains",
+      "description": "ErrorHandler centralizes error processing from all handlers and middleware returns."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Hooks",
+      "relation": "contains",
+      "description": "Hooks (OnRoute, OnListen, OnShutdown) provide extensibility at app lifecycle points."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Prefork Mode",
+      "relation": "contains",
+      "description": "Prefork spawns processes per CPU core via SO_REUSEPORT for multi-core utilization."
+    },
+    {
+      "source": "Prefork Mode",
+      "target": "Session Middleware",
+      "relation": "depends_on",
+      "description": "Prefork mode requires external session stores (Redis) because processes share nothing."
+    },
+    {
+      "source": "Adaptor Middleware",
+      "target": "fasthttp",
+      "relation": "extends",
+      "description": "Adaptor bridges Fiber's fasthttp handlers with net/http handlers for ecosystem compatibility."
+    },
+    {
+      "source": "Recover Middleware",
+      "target": "Fiber ErrorHandler",
+      "relation": "uses",
+      "description": "Recover catches panics and forwards them to the ErrorHandler for centralized processing."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Gin",
+      "relation": "extends",
+      "description": "Fiber competes with Gin as a Go web framework, offering ~5-8% better throughput but lacking net/http compatibility."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Echo",
+      "relation": "extends",
+      "description": "Fiber competes with Echo, offering more built-in middleware (29 vs 10+) but requiring fasthttp-specific ecosystem."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Chi",
+      "relation": "extends",
+      "description": "Fiber is a full framework vs Chi's lightweight router approach, sacrificing 100% stdlib compatibility for features."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Config",
+      "relation": "contains",
+      "description": "Fiber provides 35+ configuration options for performance, behavior, security, and serialization tuning."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "Unified Bind API",
+      "relation": "contains",
+      "description": "v3 introduces unified c.Bind() consolidating body, query, params, and header parsing."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "Fiber Services",
+      "relation": "contains",
+      "description": "v3 adds Services interface for dependency lifecycle management tied to app startup/shutdown."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "Fiber v3 is the next major release with Ctx as interface, context.Context implementation, and 17 handler signatures."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "CORS Middleware",
+      "relation": "contains",
+      "description": "CORS is one of 29 built-in middleware handling cross-origin resource sharing."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Cache Middleware",
+      "relation": "contains",
+      "description": "Cache middleware stores response body/headers with configurable TTL for idempotent endpoints."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Limiter Middleware",
+      "relation": "contains",
+      "description": "Limiter implements rate limiting with configurable window and key extraction."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Session Middleware",
+      "relation": "contains",
+      "description": "Session middleware manages sessions with configurable storage backends."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Helmet Middleware",
+      "relation": "contains",
+      "description": "Helmet adds security headers (X-Content-Type-Options, X-Frame-Options, CSP) to responses."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "CSRF Middleware",
+      "relation": "contains",
+      "description": "CSRF middleware provides cross-site request forgery protection via token validation."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Recover Middleware",
+      "relation": "contains",
+      "description": "Recover catches panics — must be explicitly added as first middleware in chain."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "BasicAuth Middleware",
+      "relation": "contains",
+      "description": "BasicAuth provides HTTP basic authentication with 401 responses."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Compress Middleware",
+      "relation": "contains",
+      "description": "Compress middleware handles response compression with gzip, deflate, brotli, zstd."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "HealthCheck Middleware",
+      "relation": "contains",
+      "description": "HealthCheck provides liveness, readiness, and startup probe endpoints."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "RequestID Middleware",
+      "relation": "contains",
+      "description": "RequestID generates/propagates unique request identifiers for tracing."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Static Middleware",
+      "relation": "contains",
+      "description": "Static serves files from filesystem with compression and SPA fallback support."
+    },
+    {
+      "source": "Fiber WebSocket",
+      "target": "gorilla/websocket",
+      "relation": "depends_on",
+      "description": "Fiber's WebSocket middleware is built on gorilla/websocket for full-duplex communication."
+    },
+    {
+      "source": "otelfiber",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "otelfiber provides OpenTelemetry distributed tracing integration for Fiber applications."
+    },
+    {
+      "source": "fiberprom",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "fiberprom exports Prometheus metrics from Fiber applications for monitoring."
+    },
+    {
+      "source": "fiber-storage",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "fiber-storage provides unified storage interface for Redis, PostgreSQL, MongoDB, S3, and 10+ backends."
+    },
+    {
+      "source": "fiber-jwt",
+      "target": "Go Fiber",
+      "relation": "extends",
+      "description": "fiber-jwt provides JWT authentication middleware for Fiber applications."
+    },
+    {
+      "source": "Fiber Config",
+      "target": "sonic",
+      "relation": "uses",
+      "description": "JSONEncoder/JSONDecoder config allows swapping encoding/json for sonic for 2-5x faster serialization."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Views",
+      "relation": "contains",
+      "description": "Fiber supports template rendering via Views interface with 8+ engine options."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Graceful Shutdown",
+      "relation": "contains",
+      "description": "Fiber provides multiple graceful shutdown methods tied to context and signal handling."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Route Groups",
+      "relation": "contains",
+      "description": "Route groups organize routes under shared prefixes with scoped middleware for API versioning."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber WebSocket",
+      "relation": "contains",
+      "description": "Fiber includes WebSocket support via gorilla/websocket-based middleware."
+    },
+    {
+      "source": "fasthttp",
+      "target": "Go",
+      "relation": "part_of",
+      "description": "fasthttp is a Go HTTP engine providing an alternative to the standard net/http library."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Adaptor Middleware",
+      "relation": "contains",
+      "description": "Adaptor middleware converts between Fiber and net/http handlers for ecosystem bridging."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "KeyAuth Middleware",
+      "relation": "contains",
+      "description": "KeyAuth provides API key authentication via header, query, cookie, or form."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "EncryptCookie Middleware",
+      "relation": "contains",
+      "description": "EncryptCookie encrypts cookie values for secure client-side storage."
+    },
+    {
+      "source": "Fiber Middleware Chain",
+      "target": "Idempotency Middleware",
+      "relation": "contains",
+      "description": "Idempotency middleware prevents duplicate request processing for fault-tolerant APIs."
+    }
+  ]
+}

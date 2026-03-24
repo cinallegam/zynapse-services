@@ -1,0 +1,271 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Testing & Quality Engineering
+SUB-QUESTION: What are the current approaches to AI-assisted testing and quality engineering with LLMs?
+PROCESSED: 2026-03-04
+============================================================
+
+AI-ASSISTED TESTING AND QUALITY ENGINEERING WITH LLMs (2024-2026)
+
+This document covers the landscape of AI-assisted testing, test generation, and quality engineering using large language models, including major tools, academic research, autonomous testing agents, visual regression testing with AI, and the evolving impact on QA roles.
+
+------------------------------------------------------------
+1. AI TEST GENERATION TOOLS
+------------------------------------------------------------
+
+1.1 Qodo (formerly Codium AI)
+
+Qodo has consolidated its product line into a unified platform with four components: Git plugin (AI code review for pull requests), IDE plugin (context-aware coding assistance), CLI plugin (terminal-based AI agents), and Context Engine (multi-repo codebase intelligence).
+
+Qodo 2.0 (released February 2026) introduced a multi-agent code review architecture and an expanded context engine that analyzes pull request history alongside codebase context. The platform provides over 15 specialized "agents" triggered via simple commands (e.g., /compliance, /improve, /test) for tasks like generating tests, updating documentation, and checking architectural rules.
+
+Key testing capabilities:
+- Identifies untested logic and generates relevant test cases from code changes and dependencies
+- /quick-test command for rapid test generation for specific components
+- Validates that every update ships with coverage
+- Multi-agent architecture for automated quality workflows
+
+1.2 Diffblue Cover
+
+Diffblue Cover is an autonomous AI-powered continuous unit testing platform specifically for Java and Kotlin. Unlike most AI testing tools, Diffblue uses reinforcement learning rather than LLMs, making it a deterministic Java/Kotlin expert capable of writing high-quality unit tests without supervision.
+
+2025 benchmarks show Diffblue Cover delivers 20x more tested code than Claude Code, GitHub Copilot, and Qodo Gen for Java unit testing. The platform excels where enterprises need comprehensive coverage, production-ready tests, and deterministic outputs.
+
+Key 2025 developments:
+- Next-generation platform focused on handling real-world enterprise Java complexity at scale
+- Test Review feature allowing developers to edit, analyze, and verify AI-generated tests
+- Particular strength with inherited and legacy codebases
+- Autonomous operation without developer supervision
+
+1.3 GitHub Copilot for Tests
+
+GitHub Copilot testing for .NET reached general availability in Visual Studio 2026 v18.3, with purpose-built testing capabilities that understand code structure and project setup.
+
+Key capabilities:
+- Generates tests for a single member, a file, an entire project, or whole solutions
+- Free-form prompting: describe what you want to test in natural language
+- Automatic test generation, building, and running across selected scopes
+- Planning phase for advanced testing requests (in development), allowing developers to clarify intent and review proposed plans before test generation
+- Cross-platform test template generation, test case suggestion, and boilerplate automation
+
+1.4 Testim (by Tricentis)
+
+Testim uses agentic AI to create complete, best-practice tests using natural language descriptions. Features include:
+- AI-assisted recording engine that suggests reusable components and selectors
+- Self-healing smart locators that handle dynamic UI elements
+- Generative AI for automatic custom code generation from text descriptions
+- Testim Copilot for JavaScript custom steps
+- CI/CD integration with Jenkins, GitHub Actions, CircleCI
+- Concurrent test execution across multiple devices and browsers
+
+1.5 Other Notable Tools
+
+- Katalon: Named a Gartner Magic Quadrant Visionary in 2025, offers GenAI capabilities for test generation accessible to mixed-skill teams
+- KaneAI (LambdaTest): Create, debug, and evolve tests using natural language with cloud cross-browser testing infrastructure
+- BlinqIO: Uses Cucumber as a "test speak" language for AI communication, with virtual testers translating scenarios into automation code
+- Parasoft SOAtest: AI-augmented with natural language test generation, smart parameterization, ML-driven test impact analysis, and an agentic AI assistant
+
+------------------------------------------------------------
+2. LLM-BASED TEST CASE GENERATION (ACADEMIC RESEARCH)
+------------------------------------------------------------
+
+2.1 Research Growth
+
+A systematic literature review of 115 publications (May 2021 - August 2025) shows explosive growth: from 1 paper each in 2021 and 2022, to 5 in 2023, then 55 in 2024. Across 84 primary studies, researchers have addressed prompt engineering, iterative refinement, fine-tuning, and hybrid approaches.
+
+2.2 Dominant Methodologies
+
+Prompt engineering accounts for 89% of studies due to its flexibility. Iterative validation and repair loops have become the standard mechanism for ensuring robust usability, significantly improving compilation and execution pass rates for generated tests.
+
+A unified taxonomy treats LLMs as stochastic generators requiring systematic engineering constraints, analyzing core generative strategies and enhancement techniques from pre-generation context enrichment to post-generation quality assurance.
+
+2.3 Key Research Directions
+
+- C/C++ test generation: Comparative analysis of LLMs for C test case generation, evaluating capability to interpret problem specifications and analyze source code across languages
+- Java focal methods: Research leveraging Llama-2 for automated unit test generation, demonstrating AI-driven optimization of testing workflows
+- Python testing: Studies exploring how model choice, code difficulty, and prompting strategy influence generated test quality (using Python 3.13)
+- GBCV approach: Systematic program generation framework for evaluating LLMs' test generation capabilities across a spectrum from simple to complex programs
+- Cross-language evaluation: Studies assessing LLMs' capability to interpret problem specifications and generate suitable test cases across multiple programming languages
+
+2.4 Current Limitations
+
+AI models can help automate test creation for simple code, but effectiveness decreases for more complex tasks. AI-generated tests often lack semantic diversity. The field recognizes that LLMs are probabilistic generators whose output requires systematic validation.
+
+------------------------------------------------------------
+3. VISUAL REGRESSION TESTING WITH AI
+------------------------------------------------------------
+
+3.1 Applitools Eyes
+
+Applitools Eyes is a visual testing and validation platform powered by Visual AI, detecting meaningful UI regressions across browsers, devices, and component states.
+
+January 2026 release (Eyes 10.22):
+- Storybook Addon for component-level visual testing
+- Figma Plugin comparing production screenshots against Figma designs
+- Ultrafast Grid rendering snapshots across 100+ browser/device combinations simultaneously
+- Longest-running AI-powered visual comparison engine in the market
+
+3.2 Percy (BrowserStack)
+
+Percy launched its Visual Review Agent in October 2025, using AI to reduce visual review time by 3x and filter out 40% of false positives automatically.
+
+Key features:
+- Smart highlights and auto-filtering to address false positive challenges
+- Tight integration with BrowserStack's broader testing platform
+- Free tier available (unlike Applitools)
+- Visual Test Integration Agent for intelligent test orchestration
+
+3.3 Comparative Analysis
+
+Percy's Visual Review Agent has closed the AI gap significantly with Applitools. For teams already on BrowserStack, Percy is the natural choice. For teams requiring the most advanced visual AI capabilities, Applitools maintains an edge. Both platforms are competing on intelligence rather than just infrastructure.
+
+------------------------------------------------------------
+4. AUTONOMOUS TESTING AGENTS
+------------------------------------------------------------
+
+4.1 Definition and Capabilities
+
+Autonomous testing agents differ fundamentally from traditional rule-based automation. They are autonomous AIs that make decisions, adjust to feedback, and adapt their approach to unexpected changes. These systems:
+- Create, run, maintain, and refine tests with minimal human guidance
+- Monitor product behavior and notice patterns in failures
+- Adjust testing strategy as the codebase evolves
+- Learn where things tend to break over time
+
+4.2 Adoption Trajectory
+
+Deloitte projects that 25% of businesses investing in GenAI will deploy AI agents in 2026, rising to 50% in 2027. By 2026, 40% of large enterprises will have AI assistants embedded directly in CI/CD pipelines, selecting tests, analyzing logs, and triggering rollbacks.
+
+4.3 Demonstrated Results
+
+- One Tricentis customer achieved 85% reduction in manual effort and 60% increase in productivity using AI agents
+- IntellectAI reduced end-to-end processing timelines from 6 months to 2 weeks for complex ESG data
+- Organizations using self-healing test automation achieve 90%+ coverage with less than 15% maintenance overhead
+- Defect leakage reduced from roughly 15% to below 2% using AI models applied to historical data
+
+4.4 Challenges
+
+Autonomous agents raise questions about explainability, auditability, and control, particularly in regulated environments. The trade-off between autonomy and governance remains an active area of concern.
+
+------------------------------------------------------------
+5. AI FOR TEST MAINTENANCE (SELF-HEALING TESTS)
+------------------------------------------------------------
+
+5.1 How LLM-Powered Self-Healing Works
+
+When a test runs, the AI analyzes page structure to find elements. If an element ID is missing, the LLM reasons about what remains (button color, text content, position relative to other fields) to determine with semantic similarity whether an element matches, then automatically updates the test script.
+
+5.2 Three-Stage Architecture
+
+A reliable LLM-powered self-healing system operates through:
+1. Context Composition: Gathering information about the failure and surrounding context
+2. LLM Evaluation: Using language model reasoning to diagnose cause and propose fixes
+3. Validation: Testing the proposed fix before accepting it
+
+These stages form a feedback loop for continuous test repair.
+
+5.3 Scale Benefits
+
+Self-healing algorithms run across entire test grids, ensuring that a UI change affecting 50 tests is fixed in all 50 tests simultaneously. In 2025, 81% of development teams use AI in their testing workflows.
+
+5.4 Beyond Maintenance
+
+LLMs are beginning to understand test intent at unprecedented levels, enabling self-healing that goes beyond adaptation to actual improvement. These models can suggest better validations, identify missing test cases, and optimize test efficiency.
+
+------------------------------------------------------------
+6. IMPACT OF AI ON QA ROLES
+------------------------------------------------------------
+
+6.1 Role Transformation
+
+Quality Engineering is evolving from a downstream checkpoint to a strategic capability influencing transformation success, AI trust, and enterprise resilience. QA engineers are shifting from writing detailed test scripts to guiding AI on what to write, interpreting solutions, and refining output.
+
+6.2 From Execution to Orchestration
+
+QA leaders are becoming orchestrators who define quality objectives and oversee AI-driven outcomes rather than executing every test themselves. The more autonomous the systems become, the more sophisticated the leadership required. Humans orchestrate a hybrid ecosystem where specialized agents handle execution while humans provide strategy, context, and judgment.
+
+6.3 Emerging Roles
+
+By 2026, 80% of enterprises are expected to include roles such as "AI Quality Architect" or "Model Tester." Organizations are hiring AI-literate testers who bridge the gap between traditional QA and AI workflows.
+
+6.4 New Disciplines
+
+Quality Engineering for GenAI requires focus on:
+- Behavioral validation of AI models
+- Data lineage verification
+- Model reliability assessment
+- Continuous monitoring
+This represents a new discipline at the intersection of quality, data, and governance.
+
+6.5 The Human Element
+
+Speed is not the same as quality. AI predicts what looks right based on patterns but does not understand what is right for specific products, users, or business rules. AI cannot anticipate subtle edge cases that make or break user experience. Those responsibilities remain with engineers and QA leaders.
+
+6.6 Tool Ecosystem Shifts
+
+Playwright recorded 235% year-over-year growth in adoption in 2025, with market share rising from 15% to over 22% among modern automation teams, driven by greenfield projects and modernization initiatives.
+
+------------------------------------------------------------
+7. CORE APPROACHES AND PATTERNS
+------------------------------------------------------------
+
+7.1 Test Generation from Requirements
+The most transformative generative AI capability analyzes requirements, specifications, user stories, or wireframes and automatically generates comprehensive test suites. LLM-powered platforms analyze requirements and produce comprehensive test suites.
+
+7.2 Natural Language Interfaces
+LLMs generate clean, executable scripts compatible with testing frameworks such as Selenium or Robot Framework. QA engineers describe user flows in plain English and receive runnable code, delivering up to 9x faster test creation.
+
+7.3 Test Data Generation
+AI assistants generate realistic test data on demand, reducing manual effort in creating representative test datasets.
+
+7.4 Hybrid QA Model
+Modern pipelines increasingly embrace a hybrid approach: AI accelerates test creation and maintenance, while established frameworks guarantee precision, consistency, and traceability. The industry is moving from measuring coverage to preventing defects earlier.
+
+7.5 Agentic AI in Quality Engineering
+Agentic AI-driven Quality Engineering replaces static scripts with intelligent agents that generate tests dynamically, analyze change impact, predict risk, and learn from production signals. The paradigm shift is from execution at scale to intelligence at scale.
+
+------------------------------------------------------------
+8. KEY STATISTICS AND METRICS
+------------------------------------------------------------
+
+- 81% of development teams use AI in their testing workflows (2025)
+- 25% of GenAI-investing businesses will deploy AI agents in 2026 (Deloitte)
+- 40% of large enterprises will have AI in CI/CD pipelines by 2026
+- 85% reduction in manual effort demonstrated by Tricentis customers
+- 90%+ coverage achievable with self-healing test automation
+- 20x more tested code by Diffblue vs. general AI assistants (Java)
+- 3x reduction in visual review time with Percy's AI Review Agent
+- 40% of false positives filtered automatically by Percy
+- 235% YoY growth in Playwright adoption (2025)
+- Defect leakage reduced from ~15% to below 2% with AI-powered historical analysis
+- 89% of academic LLM testing studies use prompt engineering approaches
+- 115 publications on LLM test generation (May 2021 - August 2025)
+
+------------------------------------------------------------
+REFERENCES
+------------------------------------------------------------
+
+- Virtuoso QA: "11 Best Generative AI Testing Tools in 2026" (https://www.virtuosoqa.com/post/best-generative-ai-testing-tools)
+- TestGuild: "12 AI Test Automation Tools QA Teams Actually Use in 2026" (https://testguild.com/7-innovative-ai-test-automation-tools-future-third-wave/)
+- Qodo Official: https://www.qodo.ai/
+- Qodo Gen Product Page: https://www.qodo.ai/products/qodo-gen/
+- Diffblue Cover: https://www.diffblue.com/
+- Diffblue Benchmark Study 2025: https://www.diffblue.com/resources/diffblue-cover-vs-ai-coding-assistants-benchmark-2025/
+- Diffblue 2025 Year in Review: https://www.diffblue.com/resources/2025-year-in-review/
+- GitHub Blog on Copilot Unit Tests: https://github.blog/ai-and-ml/github-copilot/how-to-generate-unit-tests-with-github-copilot-tips-and-examples/
+- Microsoft .NET Blog on Copilot Testing: https://devblogs.microsoft.com/dotnet/github-copilot-testing-for-dotnet-available-in-visual-studio/
+- GitHub Docs on Writing Tests with Copilot: https://docs.github.com/en/copilot/tutorials/write-tests
+- Testim by Tricentis: https://www.testim.io/
+- Percy Visual Regression Testing: https://percy.io/
+- Applitools Eyes: Referenced via Bug0 knowledge base (https://bug0.com/knowledge-base/percy-visual-regression-testing)
+- MDPI: "A Review of Large Language Models for Automated Test Case Generation" (https://www.mdpi.com/2504-4990/7/3/97)
+- MDPI: "Automated Test Generation Using Large Language Models" (https://www.mdpi.com/2306-5729/10/10/156)
+- ArXiv: "Large Language Models for Unit Test Generation" (https://arxiv.org/html/2511.21382v1)
+- CloudQA: "LLMs in Software Testing: Reshaping QA with GenAI & Self-Healing" (https://cloudqa.io/how-llms-are-reshaping-qa-in-2025/)
+- Monterail: "Revolutionizing QA with AI - LLM-Powered Test Generation" (https://www.monterail.com/blog/qa-with-ai-llm-powered-test-generation)
+- Tricentis: "QA trends for 2026: AI, agents, and the future of testing" (https://www.tricentis.com/blog/qa-trends-ai-agentic-testing)
+- Momentic: "AI Agents in QA Testing: Is 2026 The Year Everything Changes?" (https://momentic.ai/blog/ai-agents-in-qa-testing)
+- DevAssure: "Autonomous QA in 2026 - How Agentic AI Is Redefining Software Testing" (https://www.devassure.io/blog/autonomous-qa-agentic-ai/)
+- Narwal: "5 Bold QE Predictions for 2026" (https://narwal.ai/5-bold-qe-predictions-for-2026-the-trends-that-will-redefine-quality-engineering-in-the-era-of-ai/)
+- Virtuoso QA: "Quality Engineering vs Software Engineering" (https://www.virtuosoqa.com/post/quality-engineering-vs-software-engineering)
+- Talent500: "How AI Is Transforming Software Testing in 2026" (https://talent500.com/blog/ai-transforming-software-testing/)
+- Gartner Peer Insights: AI-Augmented Software Testing Tools (https://www.gartner.com/reviews/market/ai-augmented-software-testing-tools)

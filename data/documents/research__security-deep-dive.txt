@@ -1,0 +1,235 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Security Deep Dive
+PROCESSED: 2026-03-03T18:00:00Z
+============================================================
+
+## OVERVIEW
+
+Security in modern software encompasses multiple layers: application security (preventing injection, XSS, CSRF), authentication & authorization (OAuth 2.0, OIDC, JWT, passkeys), infrastructure security (container hardening, Kubernetes RBAC, network policies), supply chain security (SBOM, SLSA, Sigstore), and cryptographic protection (TLS 1.3, encryption at rest/transit, key management). The OWASP Top 10 (2025 edition) and API Security Top 10 (2023) provide the canonical vulnerability taxonomy.
+
+The 2025 security landscape reflects several shifts: supply chain security has become a top-10 OWASP category driven by Log4Shell and SolarWinds; passkeys/WebAuthn are replacing passwords as the "gold standard" for authentication; Zero Trust ("never trust, always verify") has moved from concept to infrastructure requirement via service mesh mTLS; post-quantum cryptography standards (ML-KEM, ML-DSA) are being finalized by NIST; and platform engineering is embedding security tooling (SAST, DAST, SCA, secret scanning) directly into CI/CD pipelines through "shift-left" practices.
+
+Compliance frameworks (GDPR, PCI DSS v4.0, SOC 2, HIPAA) and regulatory mandates (US EO 14028, EU Cyber Resilience Act) are forcing organizations to implement SBOM generation, encryption at rest/transit, and security monitoring as baseline requirements rather than aspirational goals.
+
+## KEY CONCEPTS
+
+- Name: OWASP Top 10 2025
+  Description: 10 most critical web security risks. 8th edition based on 175K+ CVEs and 589 CWEs. New entries: Supply Chain Failures (#3), Error Handling (#10).
+  Why it matters: Industry standard vulnerability taxonomy guiding security programs.
+
+- Name: OWASP API Security Top 10 2023
+  Description: 10 most critical API security risks. BOLA is #1 (40% of attacks). Covers auth, property-level auth, resource consumption, business flow abuse.
+  Why it matters: APIs are the primary attack surface for modern applications.
+
+- Name: OAuth 2.0
+  Description: Delegated authorization framework. Grant types: Auth Code + PKCE, Client Credentials, Device Code, Refresh Token. RFC 9700 (2025) security BCP.
+  Why it matters: Standard for API authorization across the industry.
+
+- Name: OpenID Connect
+  Description: Authentication layer on top of OAuth 2.0. ID Token (JWT) for identity. /userinfo endpoint. Discovery via /.well-known.
+  Why it matters: Standard for user authentication in web and mobile applications.
+
+- Name: JWT
+  Description: Self-contained tokens with claims. header.payload.signature. Short TTL (15min). Hard to revoke. Verify iss, aud, exp, alg.
+  Why it matters: Ubiquitous token format for API authentication and authorization.
+
+- Name: Passkeys / WebAuthn
+  Description: Passwordless auth using public key crypto. Device biometrics or security keys. Phishing-resistant (bound to origin). FIDO2 standard.
+  Why it matters: Replacing passwords as the most secure and user-friendly authentication method.
+
+- Name: Zero Trust
+  Description: Never trust, always verify. No implicit trust from network location. Verify explicitly, least privilege, assume breach. mTLS everywhere.
+  Why it matters: Modern security architecture replacing perimeter-based security.
+
+- Name: XSS
+  Description: Cross-Site Scripting — reflected, stored, DOM-based. Attacker injects scripts into web pages. Prevention: output encoding, CSP, sanitization.
+  Why it matters: Persistent top vulnerability enabling session hijacking, data theft, defacement.
+
+- Name: CSRF
+  Description: Cross-Site Request Forgery. Browser sends unintended requests with user's cookies. Mitigated by SameSite cookies (Lax default since 2020).
+  Why it matters: Classic web vulnerability now largely mitigated by modern browser defaults.
+
+- Name: SQL Injection
+  Description: Attacker inserts SQL through user input. Prevention: parameterized queries (always), ORM, least privilege DB users.
+  Why it matters: Still in OWASP Top 10 (A05:2025 Injection). Can lead to complete database compromise.
+
+- Name: Content Security Policy
+  Description: HTTP header controlling allowed script/style/media sources. Nonce-based or hash-based for inline scripts. Last line of defense against XSS.
+  Why it matters: Most effective browser-side defense against XSS attacks.
+
+- Name: SLSA Framework
+  Description: Supply-chain Levels for Software Artifacts. 4-level maturity model for build provenance. v1.0 GA Oct 2024.
+  Why it matters: Industry standard for supply chain security maturity.
+
+- Name: SBOM
+  Description: Software Bill of Materials. Formats: CycloneDX (OWASP), SPDX (Linux Foundation). Mandated by US EO 14028 and EU CRA.
+  Why it matters: Enables dependency transparency and vulnerability tracking.
+
+- Name: Sigstore
+  Description: Public signing infrastructure. Cosign (sign/verify), Fulcio (ephemeral PKI), Rekor (transparency log). Keyless signing via OIDC.
+  Why it matters: Eliminates key management burden for artifact signing.
+
+- Name: TLS 1.3
+  Description: Transport security (RFC 8446). 1-RTT handshake. PFS mandatory. AEAD only. Removed RSA transport, CBC, 3DES, SHA-1.
+  Why it matters: Required minimum for secure communication per NIST SP 800-52r2.
+
+- Name: Post-Quantum Cryptography
+  Description: NIST standards (2024): ML-KEM (Kyber), ML-DSA (Dilithium), SLH-DSA (SPHINCS+). Hybrid key exchange available.
+  Why it matters: Quantum computers will break current RSA/ECC — migration planning needed now.
+
+- Name: HashiCorp Vault
+  Description: Secrets management. Dynamic secrets, PKI, transit encryption, K8s auth. Industry standard for secret lifecycle management.
+  Why it matters: Centralizes secrets management across multi-cloud environments.
+
+## KEY RELATIONSHIPS
+- OWASP Top 10 2025 contains Broken Access Control (#1), Security Misconfiguration (#2), Supply Chain Failures (#3), Cryptographic Failures (#4), Injection (#5)
+- OWASP API Top 10 2023 contains BOLA (#1, 40% of attacks), Broken Authentication (#2), Property Auth (#3)
+- OAuth 2.0 uses PKCE for public client security (SPAs, mobile)
+- OpenID Connect extends OAuth 2.0 with identity layer (ID Token)
+- JWT is used by OAuth 2.0 and OIDC for tokens
+- Passkeys/WebAuthn replaces passwords with phishing-resistant public key crypto
+- Zero Trust uses mTLS (service mesh) for inter-service communication
+- CSP prevents XSS by restricting script sources in browsers
+- SLSA Framework uses Sigstore for artifact signing and provenance attestation
+- SBOM is generated by Syft/Trivy and verified by Kyverno/OPA admission controllers
+- TLS 1.3 uses AEAD ciphers (AES-GCM, ChaCha20-Poly1305) and (EC)DHE key exchange
+- Post-Quantum Cryptography will replace RSA/ECC when quantum computers are viable
+- SAST finds vulnerabilities in code; DAST finds them in running applications; SCA finds them in dependencies
+- HashiCorp Vault integrates with Kubernetes via Secrets Store CSI Driver and sidecar injector
+
+## DETAILED FINDINGS
+
+### OWASP Vulnerability Taxonomy (Q1)
+OWASP Top 10 2025 introduced two new categories: Software Supply Chain Failures (#3) and Mishandling Exceptional Conditions (#10). Security Misconfiguration surged from #5 to #2. Injection dropped from #3 to #5 as frameworks provide better defaults. SSRF was absorbed into Broken Access Control. The API Security Top 10 2023 highlights BOLA as the #1 risk (40% of attacks) — APIs failing to verify user access to specific objects.
+
+### Authentication & Authorization (Q2)
+OAuth 2.0 + PKCE is the standard authorization flow. RFC 9700 (2025) formalized security best practices. OpenID Connect adds authentication. JWT tokens should be short-lived (15min), use asymmetric signing, and verify all standard claims. Passkeys (WebAuthn/FIDO2) are replacing passwords — phishing-resistant, backed by Apple/Google/Microsoft. Proof-of-possession mechanisms (mTLS, DPoP) bind tokens to clients. Zero Trust eliminates network-based trust. Authorization models evolved: RBAC → ABAC → ReBAC (Google Zanzibar).
+
+### Application Security (Q3)
+XSS remains dangerous (reflected, stored, DOM-based). CSP is the strongest defense. CSRF largely mitigated by SameSite cookies (browser defaults since 2020). SQL injection prevented by parameterized queries. Security headers (HSTS, X-Content-Type-Options, CSP, Referrer-Policy) are essential. SAST (Semgrep, CodeQL) catches code issues early; DAST (ZAP, Burp) tests running apps; SCA (Snyk, Dependabot) scans dependencies. "Shift-left" integrates all into CI/CD.
+
+### Infrastructure & Supply Chain (Q4)
+90% of organizations experienced Kubernetes security incidents. Hardening: RBAC-only, default-deny network policies, non-root pods, minimal capabilities, Pod Security Admission. Secrets: external managers (Vault, cloud KMS) via CSI driver, never env vars. Supply chain: SLSA framework (4 levels), SBOM (CycloneDX, SPDX), Sigstore/Cosign (keyless signing via OIDC), admission controllers enforce policies. Regulatory mandates (EO 14028, EU CRA) make SBOM mandatory.
+
+### Cryptography & Data Protection (Q5)
+TLS 1.3 (RFC 8446) is the standard: 1-RTT handshake, PFS mandatory, AEAD-only. Password hashing: Argon2id (recommended) or bcrypt. Key management: HSMs, cloud KMS (AWS/GCP/Azure), Vault transit engine. Post-quantum crypto standardized by NIST (2024): ML-KEM, ML-DSA. Compliance: GDPR (72h breach notification, 4% fines), PCI DSS v4.0, SOC 2, HIPAA. SIEM (Splunk, Elastic, Sentinel) for centralized monitoring.
+
+## TOOLS & TECHNOLOGIES
+
+### Authentication & Authorization
+- OAuth 2.0: Authorization framework (RFC 6749, 9700)
+- OpenID Connect: Authentication layer on OAuth 2.0
+- Keycloak: Open-source identity management (OIDC, SAML, RBAC)
+- Auth0 / Okta: Identity-as-a-Service platforms
+- SpiceDB: Open-source ReBAC inspired by Google Zanzibar
+
+### Application Security Testing
+- Semgrep: Open-source SAST. Custom rules. Multi-language.
+- CodeQL: GitHub's SAST engine. Semantic code analysis.
+- SonarQube: Code quality and security. SAST capabilities.
+- OWASP ZAP: Free DAST proxy for web app testing.
+- Burp Suite: Commercial DAST. Industry standard pen-testing tool.
+- Nuclei: Fast, template-based vulnerability scanner.
+
+### Dependency & Supply Chain
+- Snyk: SCA, container scanning, IaC scanning. Commercial.
+- Dependabot: GitHub-native dependency update bot.
+- Trivy: Open-source scanner. Container images, filesystems, Git repos. Aqua Security.
+- Grype: Open-source vulnerability scanner for container images. Anchore.
+- Syft: SBOM generator. CycloneDX and SPDX formats.
+- Cosign: Container image signing (Sigstore).
+
+### Secrets Management
+- HashiCorp Vault: Industry standard. Dynamic secrets, transit, PKI.
+- External Secrets Operator: Sync external secrets to Kubernetes.
+- Secrets Store CSI Driver: Mount external secrets as volumes in K8s.
+- detect-secrets (Yelp): Pre-commit secret scanning.
+- GitLeaks: Git secret scanner.
+- TruffleHog: Credential scanner for git repos.
+
+### Infrastructure Security
+- Falco: Runtime container threat detection (CNCF).
+- Tetragon: eBPF runtime security enforcement.
+- Kyverno: Kubernetes policy engine (YAML).
+- OPA Gatekeeper: Kubernetes policy engine (Rego).
+- gVisor: Container sandbox (Google). User-space kernel.
+- Kata Containers: Hardware-isolated containers (VMs).
+
+### Monitoring & Response
+- Splunk: Enterprise SIEM. Log analysis, correlation.
+- Elastic SIEM: Open-source security analytics.
+- Microsoft Sentinel: Cloud SIEM. Azure-native.
+- Grafana + Loki: Open-source log aggregation and alerting.
+
+## TRADE-OFFS & COMPARISONS
+
+### JWT vs Opaque Tokens
+| Aspect | JWT | Opaque Token |
+|--------|-----|-------------|
+| Validation | Local (no server call) | Requires introspection |
+| Revocation | Difficult (no central state) | Easy (server-side) |
+| Size | Larger (contains claims) | Small (random string) |
+| Privacy | Claims visible (Base64) | Server-side only |
+| Best for | Distributed APIs | Monolithic apps, easy revocation |
+
+### RBAC vs ABAC vs ReBAC
+| Aspect | RBAC | ABAC | ReBAC |
+|--------|------|------|-------|
+| Complexity | Low | High | Medium |
+| Granularity | Coarse (role-based) | Fine (attribute-based) | Relationship-based |
+| Performance | Fast (role lookup) | Slower (policy eval) | Fast (graph lookup) |
+| Best for | Simple apps | Enterprise/compliance | Social/collaborative |
+
+### SAST vs DAST vs SCA
+| Aspect | SAST | DAST | SCA |
+|--------|------|------|-----|
+| When | Build time | Runtime | Build time |
+| Coverage | Source code | Running app | Dependencies |
+| False positives | Higher | Lower | Low |
+| Speed | Fast | Slow | Fast |
+| Best for | Injection, secrets | Auth, config | CVEs in deps |
+
+### bcrypt vs Argon2 vs PBKDF2
+| Aspect | bcrypt | Argon2id | PBKDF2 |
+|--------|--------|---------|--------|
+| Memory-hard | No | Yes | No |
+| GPU-resistant | Moderate | Strong | Weak |
+| Standard | De facto | PHC winner | NIST |
+| Max input | 72 bytes | Unlimited | Unlimited |
+| Recommended | Yes | Yes (preferred) | Legacy only |
+
+## BEST PRACTICES
+
+1. **Use OWASP Top 10 as a baseline** — address all 10 categories, not just injection
+2. **Always use parameterized queries** — never concatenate user input into SQL
+3. **Implement CSP** — start with report-only mode, tighten iteratively
+4. **Deploy OAuth 2.0 + PKCE** for all authorization flows; deprecate implicit grant
+5. **Use short-lived JWTs (15min)** with refresh tokens; verify iss/aud/exp/alg
+6. **Adopt passkeys/WebAuthn** for user-facing authentication
+7. **Implement Zero Trust** — mTLS between all services, verify every request
+8. **Hash passwords with Argon2id** (or bcrypt); never use MD5/SHA-1
+9. **TLS 1.3 everywhere** — disable TLS 1.0/1.1, prefer AEAD ciphers
+10. **Generate SBOMs** for all builds; sign with Cosign/Sigstore
+11. **Scan dependencies** (SCA) on every build; auto-update with Dependabot/Renovate
+12. **Run SAST + DAST in CI/CD** — shift security left into the pipeline
+13. **Never store secrets in code** — use Vault, cloud KMS, or External Secrets Operator
+14. **Pin images by digest** — not tags; verify signatures with admission controllers
+15. **Encrypt data at rest and in transit** — AES-256 + TLS 1.3
+16. **Implement security monitoring** — log auth events, access control decisions, anomalies
+17. **Plan for post-quantum** — inventory crypto assets, prepare migration timeline
+18. **Run non-root containers** with minimal capabilities and read-only filesystems
+19. **Default deny** network policies — explicit allow for required traffic only
+20. **Practice incident response** — runbooks, tabletop exercises, blameless postmortems
+
+## REFERENCES
+- owasp.org/Top10/2025/ — OWASP Top 10 2025
+- owasp.org/API-Security/editions/2023/en/0x11-t10/ — API Security Top 10
+- datatracker.ietf.org/doc/rfc9700/ — OAuth 2.0 Security BCP
+- datatracker.ietf.org/doc/html/rfc8446 — TLS 1.3
+- portswigger.net/web-security — Web security reference
+- slsa.dev — SLSA Framework
+- sigstore.dev — Sigstore signing infrastructure
+- sealos.io — Kubernetes security hardening guide
+- about.gitlab.com — OWASP 2025 analysis
+- faithforgelabs.com — Supply chain security 2025

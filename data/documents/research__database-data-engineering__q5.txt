@@ -1,0 +1,170 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Database & Data Engineering
+SUB-QUESTION: Q5 - What are the best practices for data modeling, indexing, query optimization, migrations, observability, and data quality?
+PROCESSED: 2026-03-04
+============================================================
+
+## Data Modeling Best Practices
+
+### Normalization
+- Progress through normal forms: 1NF → 2NF → 3NF to eliminate partial and transitive dependencies
+- Most OLTP applications achieve optimal efficiency at 3NF
+- Use foreign keys to enforce referential integrity and guarantee consistency
+
+### Denormalization (OLAP/Analytics)
+- Gold layer / analytical models: strategically denormalize for read performance
+- Star schema (fact + dimension tables) for data warehouses
+- Wide tables / OBT (One Big Table) for simple BI queries
+- Trade-off: read speed vs write complexity and data duplication
+
+### Dimensional Modeling
+- **Star Schema**: Central fact table with foreign keys to dimension tables
+- **Snowflake Schema**: Normalized dimension tables (less redundancy, more joins)
+- **Slowly Changing Dimensions (SCD)**: Type 1 (overwrite), Type 2 (history rows), Type 3 (columns)
+- **Ralph Kimball methodology**: Still foundational for data warehousing
+
+### Modern Approaches
+- **Activity Schema**: Event-based modeling for product analytics
+- **Data Vault 2.0**: Hubs (business keys), links (relationships), satellites (attributes) — good for auditability
+- **Entity-Attribute-Value (EAV)**: Flexible but performance-challenged pattern
+- **JSON/Document modeling**: Semi-structured data within relational (JSONB in PostgreSQL)
+
+## Indexing Strategies
+
+### Index Types
+- **B-Tree**: Default, good for equality and range queries, ordered traversal
+- **Hash**: Equality-only lookups, O(1) average case
+- **GIN (Generalized Inverted)**: Full-text search, JSONB, arrays in PostgreSQL
+- **GiST (Generalized Search Tree)**: Geometric, range types, nearest-neighbor
+- **BRIN (Block Range Index)**: Extremely compact for naturally ordered data (timestamps)
+- **Bitmap**: Low-cardinality columns, common in OLAP systems
+- **Covering Index (INCLUDE)**: Index contains all columns needed by query, eliminating table lookup
+- **Partial Index**: Index only a subset of rows (WHERE clause), smaller and faster
+- **Expression Index**: Index on computed expression, e.g., `CREATE INDEX ON users (LOWER(email))`
+
+### Best Practices
+1. Index columns frequently used in WHERE, JOIN, ORDER BY
+2. Create composite indexes for multi-column queries (left-prefix rule)
+3. Use covering indexes to avoid table lookups for frequent queries
+4. Use partial indexes for queries with common filter conditions
+5. Monitor index usage — remove unused indexes (they slow writes)
+6. BRIN indexes for time-series / append-only data (much smaller than B-Tree)
+7. Consider index-only scans for high-frequency read paths
+8. Rebuild/reindex periodically for tables with heavy updates (index bloat)
+
+## Query Optimization
+
+### Query Planning
+- Database statistics guide the query optimizer for index usage and join ordering
+- **EXPLAIN ANALYZE**: Essential for understanding query plans, actual vs estimated rows
+- Cost-based optimizer uses table statistics (row count, cardinality, distribution)
+- Keep statistics fresh: `ANALYZE` in PostgreSQL, `UPDATE STATISTICS` in SQL Server
+
+### Optimization Techniques
+1. **Avoid SELECT ***: Request only needed columns to reduce I/O and network
+2. **Use appropriate JOINs**: Inner vs Left vs Exists — different plans and performance
+3. **Batch operations**: Bulk INSERT/UPDATE instead of row-by-row
+4. **Parameterized queries**: Enable plan caching and prevent SQL injection
+5. **Pagination**: Use keyset pagination (WHERE id > last_id) over OFFSET for large datasets
+6. **Connection pooling**: PgBouncer, ProxySQL — reduce connection overhead
+7. **Materialized views**: Pre-compute expensive aggregations, refresh on schedule
+8. **CTEs vs subqueries**: In PostgreSQL, CTEs are optimization barriers before v12
+9. **Partitioning**: Range/list/hash partitioning for large tables, enables partition pruning
+10. **Read replicas**: Route read queries to replicas, writes to primary
+
+### AI-Driven Optimization (2025)
+- Oracle Autonomous Database: ML-based auto-tuning of query plans and indexes
+- Azure SQL automatic tuning: Automatically creates/drops indexes based on workload
+- AlloyDB ML-driven prefetching: Predicts and caches data before queries need it
+
+## Database Migrations
+
+### Schema Migration Tools
+- **Flyway**: Version-controlled SQL migrations (Java ecosystem)
+- **Liquibase**: XML/YAML/JSON + SQL migration definitions with rollback
+- **golang-migrate**: Go-native migration tool
+- **Alembic**: Python/SQLAlchemy migration tool
+- **Atlas**: Modern schema-as-code migration tool (declarative approach)
+- **PlanetScale**: Online schema changes with no downtime (using Vitess gh-ost)
+- **pgroll**: PostgreSQL zero-downtime migration tool
+
+### Best Practices
+1. **Version control**: All migrations in source control, never manual DDL in production
+2. **Forward-only**: Prefer additive changes; avoid destructive migrations (rename→add+copy+drop)
+3. **Zero-downtime**: Use expand-contract pattern for breaking changes
+4. **Test migrations**: Run against production-like data before deployment
+5. **Rollback plan**: Every migration should have a tested rollback strategy
+6. **Small incremental changes**: Avoid massive migrations; break into steps
+7. **Separate deploy from migrate**: Deploy code that handles both old and new schema
+8. **Online DDL**: Use tools that avoid locking (gh-ost, pt-online-schema-change, pgroll)
+
+### Expand-Contract Pattern
+1. **Expand**: Add new column/table alongside old one
+2. **Migrate**: Dual-write to both old and new, backfill historical data
+3. **Contract**: Remove old column/table after all consumers updated
+- Enables zero-downtime schema evolution for production databases
+
+## Data Quality
+
+### Dimensions of Data Quality
+- **Accuracy**: Data correctly represents real-world values
+- **Completeness**: All required data is present
+- **Consistency**: Data agrees across systems and over time
+- **Timeliness**: Data is available when needed
+- **Uniqueness**: No unintended duplicates
+- **Validity**: Data conforms to defined rules and formats
+
+### Tools
+- **Great Expectations**: Python library for data validation and documentation
+- **Soda**: SQL-like data quality checks with monitoring
+- **dbt Tests**: Built-in unique, not_null, relationships, accepted_values tests
+- **Dagster Checks**: Asset-level data quality checks integrated into orchestration
+- **Monte Carlo**: Data observability platform for detecting anomalies
+- **Datafold**: Data diff and regression testing for pipelines
+
+### Best Practices
+1. **Test at every layer**: Bronze (schema validation), Silver (business rules), Gold (aggregation checks)
+2. **Schema validation on ingestion**: Reject data that doesn't match expected schema
+3. **Freshness monitoring**: Alert when data is stale beyond SLA
+4. **Volume monitoring**: Alert on unexpected changes in row counts
+5. **Distribution checks**: Monitor column value distributions for drift
+6. **Cross-system reconciliation**: Verify totals match between source and target
+7. **Data contracts**: Formal agreements between producers and consumers
+8. **Shift-left testing**: Validate data quality in CI/CD, not just production
+
+## Observability
+
+### Key Metrics
+- **Query performance**: p50/p95/p99 latency, slow query log
+- **Connection count**: Active/idle connections, pool saturation
+- **Replication lag**: Seconds behind primary
+- **Cache hit ratio**: Buffer pool hit rate (target >99%)
+- **Disk I/O**: Read/write throughput, IOPS
+- **Lock contention**: Deadlocks, lock wait time
+- **Table/index bloat**: Dead tuples, index fragmentation
+
+### Tools
+- **pg_stat_statements**: PostgreSQL query statistics extension
+- **Datadog Database Monitoring**: APM + database monitoring
+- **Percona Monitoring and Management (PMM)**: Open-source database monitoring
+- **pganalyze**: PostgreSQL performance monitoring and query optimization
+- **OpenTelemetry**: Vendor-neutral distributed tracing including database spans
+
+### Best Practices
+1. **Monitor query performance**: Track slow queries and plan changes
+2. **Set up alerting**: Replication lag, connection saturation, disk space
+3. **Regular maintenance**: VACUUM, ANALYZE, index rebuilds (automate these)
+4. **Backup verification**: Regularly test backup restoration
+5. **Capacity planning**: Monitor growth trends, plan scaling proactively
+6. **Audit logging**: Track schema changes and administrative operations
+7. **Incident runbooks**: Document common failure scenarios and resolution steps
+
+REFERENCES:
+- Database Optimization Techniques 2025: https://nextnative.dev/blog/database-optimization-techniques
+- Database Indexing Strategies: https://www.acceldata.io/blog/mastering-database-indexing-strategies-for-peak-performance
+- 8 Indexing Strategies: https://www.developernation.net/blog/8-indexing-strategies-to-optimize-database-performance/
+- SQL Server Index Design Guide: https://learn.microsoft.com/en-us/sql/relational-databases/sql-server-index-design-guide
+- Database Management Best Practices 2025: https://www.flowgenius.ai/post/10-essential-database-management-best-practices-for-2025
+- Database Design Best Practices: https://getnerdify.com/blog/database-design-best-practices
+- RDBMS Trends 2025: https://www.rapydo.io/blog/trends-in-relational-databases-rdbms-for-2024-2025

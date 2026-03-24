@@ -1,0 +1,288 @@
+{
+  "source": "research__go-backend-architecture__q2.txt",
+  "extracted_at": "2026-03-05T00:00:00Z",
+  "entities": [
+    {
+      "name": "Dependency Injection",
+      "type": "Pattern",
+      "description": "Implementation technique that makes the Dependency Inversion Principle possible in Go. Involves passing dependencies as function arguments rather than having components create their own dependencies."
+    },
+    {
+      "name": "Dependency Inversion Principle",
+      "type": "Concept",
+      "description": "SOLID principle stating that high-level modules should not depend on low-level modules; both should depend on abstractions (interfaces). DI is the technique that implements DIP."
+    },
+    {
+      "name": "Manual Constructor Injection",
+      "type": "Pattern",
+      "description": "The most Go-idiomatic DI approach. Dependencies are explicitly passed as function arguments using the standard NewXxx constructor pattern. No frameworks, no reflection, compile-time safe."
+    },
+    {
+      "name": "Composition Root Pattern",
+      "type": "Pattern",
+      "description": "Pattern where all dependency assembly is centralized at the application entry point (main function). All top-level wiring happens in a single location."
+    },
+    {
+      "name": "Google Wire",
+      "type": "Technology",
+      "description": "Compile-time dependency injection code generation tool for Go by Google. Generates ordinary Go code that explicitly initializes an application. No runtime dependency on Wire. Repository: github.com/google/wire."
+    },
+    {
+      "name": "Wire Provider",
+      "type": "Concept",
+      "description": "Ordinary Go functions that 'provide' values in Google Wire. Dependencies are described as function parameters. Grouped into ProviderSets for modularity."
+    },
+    {
+      "name": "Wire Injector",
+      "type": "Concept",
+      "description": "Function signatures in a wireinject-tagged file that tell Wire what to build. Wire generates the implementation in wire_gen.go containing full instantiation logic."
+    },
+    {
+      "name": "Wire ProviderSet",
+      "type": "Concept",
+      "description": "Groups of related Wire providers bundled together via wire.NewSet(). Enables modular organization of dependency providers."
+    },
+    {
+      "name": "goforj/wire",
+      "type": "Technology",
+      "description": "Community-maintained fork of Google Wire at github.com/goforj/wire. Continues development with additional features and bug fixes after reduced activity on the original."
+    },
+    {
+      "name": "samber/do",
+      "type": "Technology",
+      "description": "Modern runtime dependency injection toolkit built on Go 1.18+ generics. Type-safe API without code generation or reflection. Supports scoping, health checks, lifecycle management, and container visualization. Repository: github.com/samber/do."
+    },
+    {
+      "name": "Uber Fx",
+      "type": "Technology",
+      "description": "Full application framework for Go providing dependency injection with comprehensive lifecycle management. Built on uber/dig (reflection-based DI). Used extensively at Uber in production. Repository: github.com/uber-go/fx."
+    },
+    {
+      "name": "uber/dig",
+      "type": "Technology",
+      "description": "Reflection-based dependency injection container for Go by Uber. The underlying engine powering Uber Fx. Can be used standalone for simpler runtime DI without the full framework."
+    },
+    {
+      "name": "golobby/container",
+      "type": "Technology",
+      "description": "Lightweight IoC dependency injection container for Go. Supports singleton and transient bindings, named bindings, and three resolution methods (reference, closure, struct tag injection). Requires Go 1.11+."
+    },
+    {
+      "name": "Interface Segregation Principle",
+      "type": "Concept",
+      "description": "SOLID principle recommending small, focused interfaces. Clients should not depend on methods they don't use. Key best practice across all Go DI approaches."
+    },
+    {
+      "name": "Implicit Interface Satisfaction",
+      "type": "Concept",
+      "description": "Go's interface system where types satisfy interfaces without explicit 'implements' declarations. Naturally supports DI patterns and enables easy mock injection for testing."
+    },
+    {
+      "name": "Singleton Binding",
+      "type": "Pattern",
+      "description": "DI container binding mode where one instance is created and shared across all resolutions. Supported by golobby/container and samber/do."
+    },
+    {
+      "name": "Transient Binding",
+      "type": "Pattern",
+      "description": "DI container binding mode where a new instance is created for each resolution request. Supported by golobby/container and samber/do."
+    },
+    {
+      "name": "Lazy Loading",
+      "type": "Pattern",
+      "description": "DI loading mode where service instances are created on first use rather than at registration time. Default behavior in samber/do. Also available as SingletonLazy in golobby/container."
+    },
+    {
+      "name": "fx.Lifecycle",
+      "type": "Concept",
+      "description": "Uber Fx's built-in lifecycle management providing OnStart and OnStop hooks. Start hooks execute in dependency order; stop hooks execute in reverse order for graceful shutdown."
+    },
+    {
+      "name": "fx.Module",
+      "type": "Concept",
+      "description": "Uber Fx's modularity primitive. Applications are composed of independent, reusable modules. Enables large team-based applications with many independent modules."
+    },
+    {
+      "name": "Compile-Time DI",
+      "type": "Concept",
+      "description": "DI approach (Wire, manual) where dependency resolution happens at compile time. Zero runtime overhead, standard Go code, easy debugging. Missing dependencies become compile errors. Best for performance-critical, static dependency graphs."
+    },
+    {
+      "name": "Runtime DI",
+      "type": "Concept",
+      "description": "DI approach (Fx, dig, samber/do, golobby) where dependency resolution happens at runtime. Small startup overhead but enables dynamic wiring, plugin systems, and conditional dependencies. Best for large modular apps and microservices."
+    },
+    {
+      "name": "Mock Injection",
+      "type": "Pattern",
+      "description": "Testing technique enabled by DI where mock implementations of interfaces are injected instead of real dependencies. Enables isolation, speed, determinism, and parallel safety in tests."
+    },
+    {
+      "name": "Functional Options Pattern",
+      "type": "Pattern",
+      "description": "Go pattern for handling optional dependencies in constructors. Recommended best practice for manual DI to reduce constructor parameter counts for optional deps."
+    },
+    {
+      "name": "Struct Tag Injection",
+      "type": "Pattern",
+      "description": "Resolution method in golobby/container where dependencies are resolved via struct tags (e.g., `container:\"type\"` or `container:\"name\"`). Convenient for resolving many dependencies at once."
+    },
+    {
+      "name": "Container Scoping",
+      "type": "Concept",
+      "description": "Feature of samber/do providing scope tree with visibility control, dependency grouping, container cloning, and service override. Enables hierarchical service scopes."
+    },
+    {
+      "name": "fxtest",
+      "type": "Package",
+      "description": "Uber Fx testing utilities package. fxtest.New() creates test applications for isolated testing of Fx-based dependency graphs."
+    },
+    {
+      "name": "Go Generics",
+      "type": "Concept",
+      "description": "Go 1.18+ language feature enabling type-parameterized code. Used by samber/do for type-safe DI API without reflection, providing better type safety and potentially better performance than reflection-based containers."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Dependency Injection",
+      "relation": "implements",
+      "target": "Dependency Inversion Principle"
+    },
+    {
+      "source": "Manual Constructor Injection",
+      "relation": "implements",
+      "target": "Dependency Injection"
+    },
+    {
+      "source": "Manual Constructor Injection",
+      "relation": "uses",
+      "target": "Composition Root Pattern"
+    },
+    {
+      "source": "Google Wire",
+      "relation": "implements",
+      "target": "Compile-Time DI"
+    },
+    {
+      "source": "Google Wire",
+      "relation": "contains",
+      "target": "Wire Provider"
+    },
+    {
+      "source": "Google Wire",
+      "relation": "contains",
+      "target": "Wire Injector"
+    },
+    {
+      "source": "Google Wire",
+      "relation": "contains",
+      "target": "Wire ProviderSet"
+    },
+    {
+      "source": "goforj/wire",
+      "relation": "extends",
+      "target": "Google Wire"
+    },
+    {
+      "source": "samber/do",
+      "relation": "implements",
+      "target": "Runtime DI"
+    },
+    {
+      "source": "samber/do",
+      "relation": "uses",
+      "target": "Go Generics"
+    },
+    {
+      "source": "samber/do",
+      "relation": "enables",
+      "target": "Container Scoping"
+    },
+    {
+      "source": "samber/do",
+      "relation": "uses",
+      "target": "Lazy Loading"
+    },
+    {
+      "source": "Uber Fx",
+      "relation": "implements",
+      "target": "Runtime DI"
+    },
+    {
+      "source": "Uber Fx",
+      "relation": "depends_on",
+      "target": "uber/dig"
+    },
+    {
+      "source": "Uber Fx",
+      "relation": "contains",
+      "target": "fx.Lifecycle"
+    },
+    {
+      "source": "Uber Fx",
+      "relation": "contains",
+      "target": "fx.Module"
+    },
+    {
+      "source": "Uber Fx",
+      "relation": "contains",
+      "target": "fxtest"
+    },
+    {
+      "source": "uber/dig",
+      "relation": "implements",
+      "target": "Runtime DI"
+    },
+    {
+      "source": "golobby/container",
+      "relation": "implements",
+      "target": "Runtime DI"
+    },
+    {
+      "source": "golobby/container",
+      "relation": "uses",
+      "target": "Singleton Binding"
+    },
+    {
+      "source": "golobby/container",
+      "relation": "uses",
+      "target": "Transient Binding"
+    },
+    {
+      "source": "golobby/container",
+      "relation": "uses",
+      "target": "Struct Tag Injection"
+    },
+    {
+      "source": "Implicit Interface Satisfaction",
+      "relation": "enables",
+      "target": "Dependency Injection"
+    },
+    {
+      "source": "Dependency Injection",
+      "relation": "enables",
+      "target": "Mock Injection"
+    },
+    {
+      "source": "Manual Constructor Injection",
+      "relation": "uses",
+      "target": "Functional Options Pattern"
+    },
+    {
+      "source": "Manual Constructor Injection",
+      "relation": "implements",
+      "target": "Compile-Time DI"
+    },
+    {
+      "source": "Interface Segregation Principle",
+      "relation": "defines",
+      "target": "Dependency Injection"
+    },
+    {
+      "source": "Compile-Time DI",
+      "relation": "prevents",
+      "target": "Runtime DI"
+    }
+  ]
+}

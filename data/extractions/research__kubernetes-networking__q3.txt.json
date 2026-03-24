@@ -1,0 +1,298 @@
+{
+  "source": "research__kubernetes-networking__q3.txt",
+  "extracted_at": "2026-02-22T00:00:00Z",
+  "entities": [
+    {
+      "name": "Ingress",
+      "type": "Concept",
+      "description": "Kubernetes API object that manages external access to services in a cluster, primarily providing HTTP/HTTPS routing. The Ingress API is frozen with no new features planned and is being succeeded by Gateway API."
+    },
+    {
+      "name": "Gateway API",
+      "type": "Concept",
+      "description": "A more expressive, extensible, and role-oriented Kubernetes API for traffic management that supports HTTP, HTTPS, gRPC, TCP, UDP, and WebSockets. Developed by SIG-NETWORK as the successor to Ingress, GA since Kubernetes 1.26+."
+    },
+    {
+      "name": "GatewayClass",
+      "type": "Concept",
+      "description": "A Gateway API resource that serves as a blueprint/template defining how gateways should behave, analogous to StorageClass. Managed by infrastructure providers, it defines the controller that implements gateways of this class."
+    },
+    {
+      "name": "Gateway",
+      "type": "Concept",
+      "description": "A Gateway API resource representing the actual network entry point that specifies listeners for protocols like HTTP, HTTPS, and TCP. Managed by cluster operators and operates based on a GatewayClass definition."
+    },
+    {
+      "name": "HTTPRoute",
+      "type": "Concept",
+      "description": "A Gateway API resource that defines routing rules for HTTP traffic, mapping requests to backend services based on URL paths, headers, hostnames, and query parameters. Supports weighted traffic splitting for canary and blue-green deployments."
+    },
+    {
+      "name": "TCPRoute",
+      "type": "Concept",
+      "description": "A Gateway API resource that defines routing for raw TCP traffic, enabling non-HTTP workloads to be routed through the Gateway API."
+    },
+    {
+      "name": "GRPCRoute",
+      "type": "Concept",
+      "description": "A Gateway API resource providing native gRPC routing support with method-level routing for gRPC services."
+    },
+    {
+      "name": "ReferenceGrant",
+      "type": "Concept",
+      "description": "A Gateway API resource that enables cross-namespace references, allowing routes in one namespace to reference services in another namespace securely."
+    },
+    {
+      "name": "Traffic Splitting",
+      "type": "Pattern",
+      "description": "A deployment pattern supported natively by Gateway API (via HTTPRoute) that distributes traffic between multiple backends using weighted routing, enabling canary and blue-green deployment strategies."
+    },
+    {
+      "name": "Ingress Controller",
+      "type": "Concept",
+      "description": "A component required to fulfill Ingress resources in Kubernetes. Examples include NGINX Ingress Controller, Traefik, and HAProxy."
+    },
+    {
+      "name": "Istio",
+      "type": "Technology",
+      "description": "A service mesh platform that provides a Gateway API implementation, enabling advanced traffic management capabilities in Kubernetes clusters."
+    },
+    {
+      "name": "Envoy Gateway",
+      "type": "Technology",
+      "description": "A Gateway API implementation built on the Envoy proxy, providing a standardized way to manage external traffic routing in Kubernetes."
+    },
+    {
+      "name": "Kong Gateway",
+      "type": "Technology",
+      "description": "An API gateway that provides a Gateway API implementation for Kubernetes, enabling external traffic routing and management."
+    },
+    {
+      "name": "Contour",
+      "type": "Technology",
+      "description": "A Kubernetes ingress controller that provides a Gateway API implementation, built on the Envoy proxy."
+    },
+    {
+      "name": "Traefik",
+      "type": "Technology",
+      "description": "A cloud-native edge router that serves as both a traditional Ingress Controller and a Gateway API implementation for Kubernetes."
+    },
+    {
+      "name": "HAProxy Unified Gateway",
+      "type": "Technology",
+      "description": "HAProxy's 2026 gateway solution that supports both Ingress and Gateway API in a single instance, facilitating gradual migration from Ingress to Gateway API."
+    },
+    {
+      "name": "SIG-NETWORK",
+      "type": "Organization",
+      "description": "The Kubernetes Special Interest Group for Networking that develops and maintains the Gateway API specification and announced the retirement of the Ingress NGINX project."
+    },
+    {
+      "name": "TLS Termination",
+      "type": "Concept",
+      "description": "The process of decrypting TLS/SSL-encrypted traffic at the ingress point before forwarding it to backend services. Supported by both Ingress and Gateway API."
+    },
+    {
+      "name": "Role-Oriented Design",
+      "type": "Pattern",
+      "description": "A design pattern in Gateway API that separates concerns across three roles: infrastructure providers (GatewayClass), cluster operators (Gateway), and application developers (Routes), enabling multi-tenancy."
+    },
+    {
+      "name": "Canary Deployment",
+      "type": "Pattern",
+      "description": "A deployment strategy where a small percentage of traffic is routed to a new version of a service. Natively supported by Gateway API through weighted traffic splitting in HTTPRoute."
+    },
+    {
+      "name": "Blue-Green Deployment",
+      "type": "Pattern",
+      "description": "A deployment strategy that runs two identical production environments, switching traffic between them. Supported by Gateway API through weighted traffic splitting in HTTPRoute."
+    },
+    {
+      "name": "NGINX Ingress Controller",
+      "type": "Technology",
+      "description": "A widely-used Kubernetes Ingress Controller maintained under the Ingress NGINX project. SIG Network announced its retirement with best-effort maintenance until March 2026."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Gateway API",
+      "target": "Ingress",
+      "relation": "extends",
+      "description": "Gateway API is the intended successor to Ingress, providing a more expressive, extensible, and role-oriented API for traffic management."
+    },
+    {
+      "source": "Gateway API",
+      "target": "GatewayClass",
+      "relation": "contains",
+      "description": "GatewayClass is a core resource type within the Gateway API specification."
+    },
+    {
+      "source": "Gateway API",
+      "target": "Gateway",
+      "relation": "contains",
+      "description": "Gateway is a core resource type within the Gateway API that represents the network entry point."
+    },
+    {
+      "source": "Gateway API",
+      "target": "HTTPRoute",
+      "relation": "contains",
+      "description": "HTTPRoute is a core resource type within the Gateway API for defining HTTP traffic routing rules."
+    },
+    {
+      "source": "Gateway API",
+      "target": "TCPRoute",
+      "relation": "contains",
+      "description": "TCPRoute is a resource type within the Gateway API for defining raw TCP traffic routing."
+    },
+    {
+      "source": "Gateway API",
+      "target": "GRPCRoute",
+      "relation": "contains",
+      "description": "GRPCRoute is a resource type within the Gateway API for native gRPC routing support."
+    },
+    {
+      "source": "Gateway API",
+      "target": "ReferenceGrant",
+      "relation": "contains",
+      "description": "ReferenceGrant is a Gateway API resource that enables secure cross-namespace references."
+    },
+    {
+      "source": "Gateway",
+      "target": "GatewayClass",
+      "relation": "depends_on",
+      "description": "A Gateway operates based on a GatewayClass definition that specifies how gateways should behave."
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "Gateway",
+      "relation": "depends_on",
+      "description": "HTTPRoute attaches to a Gateway to define HTTP routing rules for traffic entering through that gateway."
+    },
+    {
+      "source": "TCPRoute",
+      "target": "Gateway",
+      "relation": "depends_on",
+      "description": "TCPRoute attaches to a Gateway to define TCP routing rules for non-HTTP traffic."
+    },
+    {
+      "source": "GRPCRoute",
+      "target": "Gateway",
+      "relation": "depends_on",
+      "description": "GRPCRoute attaches to a Gateway to define gRPC-specific routing rules."
+    },
+    {
+      "source": "HTTPRoute",
+      "target": "Traffic Splitting",
+      "relation": "enables",
+      "description": "HTTPRoute supports weighted traffic splitting, enabling canary and blue-green deployment strategies."
+    },
+    {
+      "source": "Traffic Splitting",
+      "target": "Canary Deployment",
+      "relation": "enables",
+      "description": "Weighted traffic splitting enables canary deployments by routing a small percentage of traffic to new versions."
+    },
+    {
+      "source": "Traffic Splitting",
+      "target": "Blue-Green Deployment",
+      "relation": "enables",
+      "description": "Weighted traffic splitting enables blue-green deployments by shifting traffic between two production environments."
+    },
+    {
+      "source": "Ingress",
+      "target": "Ingress Controller",
+      "relation": "depends_on",
+      "description": "Ingress resources require an Ingress Controller to be fulfilled and to actually route traffic."
+    },
+    {
+      "source": "Ingress",
+      "target": "TLS Termination",
+      "relation": "enables",
+      "description": "Ingress supports TLS termination for decrypting HTTPS traffic at the cluster edge."
+    },
+    {
+      "source": "Gateway",
+      "target": "TLS Termination",
+      "relation": "enables",
+      "description": "Gateway listeners can perform TLS termination for encrypted traffic entering the cluster."
+    },
+    {
+      "source": "Istio",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Istio provides an implementation of the Gateway API specification for Kubernetes traffic management."
+    },
+    {
+      "source": "Envoy Gateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Envoy Gateway provides an implementation of the Gateway API built on the Envoy proxy."
+    },
+    {
+      "source": "Kong Gateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Kong Gateway provides an implementation of the Gateway API for Kubernetes external traffic routing."
+    },
+    {
+      "source": "Contour",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Contour provides a Gateway API implementation built on the Envoy proxy."
+    },
+    {
+      "source": "Traefik",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "Traefik provides a Gateway API implementation alongside its traditional Ingress Controller support."
+    },
+    {
+      "source": "Traefik",
+      "target": "Ingress Controller",
+      "relation": "implements",
+      "description": "Traefik functions as a traditional Kubernetes Ingress Controller in addition to supporting Gateway API."
+    },
+    {
+      "source": "HAProxy Unified Gateway",
+      "target": "Gateway API",
+      "relation": "implements",
+      "description": "HAProxy Unified Gateway implements the Gateway API specification as part of its unified gateway solution."
+    },
+    {
+      "source": "HAProxy Unified Gateway",
+      "target": "Ingress",
+      "relation": "implements",
+      "description": "HAProxy Unified Gateway supports Ingress resources alongside Gateway API in a single instance, easing migration."
+    },
+    {
+      "source": "SIG-NETWORK",
+      "target": "Gateway API",
+      "relation": "creates",
+      "description": "SIG-NETWORK develops and maintains the Gateway API specification as the successor to Ingress."
+    },
+    {
+      "source": "SIG-NETWORK",
+      "target": "NGINX Ingress Controller",
+      "relation": "creates",
+      "description": "SIG Network maintained the Ingress NGINX project and announced its retirement with maintenance ending March 2026."
+    },
+    {
+      "source": "Gateway API",
+      "target": "Role-Oriented Design",
+      "relation": "uses",
+      "description": "Gateway API implements role-oriented design by separating concerns across infrastructure providers, cluster operators, and application developers."
+    },
+    {
+      "source": "NGINX Ingress Controller",
+      "target": "Ingress Controller",
+      "relation": "implements",
+      "description": "NGINX Ingress Controller is one of the most widely-used implementations of the Kubernetes Ingress Controller concept."
+    },
+    {
+      "source": "ReferenceGrant",
+      "target": "Gateway API",
+      "relation": "part_of",
+      "description": "ReferenceGrant enables Gateway API's cross-namespace support, a key advantage over Ingress."
+    }
+  ]
+}

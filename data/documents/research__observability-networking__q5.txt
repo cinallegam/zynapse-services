@@ -1,0 +1,308 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability Networking (Production Skill)
+SUB-QUESTION: What are the observability pipeline architectures (OTel Collector, Vector, Fluent Bit) and sampling strategies?
+PROCESSED: 2026-02-23
+============================================================
+
+## OBSERVABILITY PIPELINES AND DATA ROUTING
+
+### OpenTelemetry Collector Architecture
+
+**Core Pipeline Model:**
+Pipelines define data flow paths through: Receivers → Processors → Exporters
+- Operate on three telemetry types: traces, metrics, logs
+- Multiple receivers can feed one pipeline
+- Last processor uses fanoutconsumer to send to multiple exporters
+- Same receiver can feed multiple pipelines via fan-out
+- Processors in different pipelines are independent instances
+
+**Component Types:**
+
+**1. Receivers (Data Ingestion):**
+- Listen on network ports or actively scrape endpoints
+- OTLP receiver: gRPC (4317) and HTTP (4318) — the standard
+- Prometheus receiver: Scrapes Prometheus endpoints
+- Jaeger receiver: Accepts Jaeger format
+- Zipkin receiver: Accepts Zipkin format
+- Kafka receiver: Consumes from Kafka topics
+- Filelog receiver: Tails log files
+- hostmetrics receiver: System-level metrics (CPU, memory, disk, network)
+- k8s_cluster receiver: Kubernetes cluster metrics
+- Multiple receivers can feed one pipeline
+
+**2. Processors (Data Transformation):**
+- Sequential chain: data flows through each processor in order
+- Can transform, enrich, filter, aggregate, or drop data
+
+Key processors:
+- **batch**: Groups data into batches before export (ESSENTIAL for production)
+  - Dramatically improves performance
+  - Configurable: send_batch_size, timeout
+- **memory_limiter**: Prevents OOM by dropping data when memory threshold hit
+  - Should be FIRST processor in every pipeline
+  - check_interval, limit_mib, spike_limit_mib
+- **resource**: Add/modify resource attributes
+- **attributes**: Add/modify span/metric/log attributes
+- **filter**: Drop data based on conditions
+- **transform**: OTTL-based transformations
+- **tail_sampling**: Sample traces based on completed trace analysis
+- **probabilistic_sampler**: Random head-based sampling
+- **groupbytrace**: Group spans by trace ID (needed before tail sampling)
+- **k8s_attributes**: Enrich with Kubernetes metadata
+- **redaction**: Remove sensitive data (PII)
+- **span**: Modify span name/attributes
+
+**3. Exporters (Data Output):**
+- OTLP exporter: Send to any OTLP-compatible backend
+- Prometheus remote write: Push to Prometheus/Mimir/VictoriaMetrics
+- Loki exporter: Send logs to Loki
+- Elasticsearch exporter: Send to Elasticsearch
+- Kafka exporter: Publish to Kafka topics
+- Debug exporter: Console output for debugging
+- File exporter: Write to files
+- Multiple exporters receive same data via fan-out
+
+**4. Connectors:**
+- Bridge between pipelines
+- spanmetrics connector: Generate RED metrics from traces
+- servicegraph connector: Generate service graph metrics
+- count connector: Count telemetry items
+- forward connector: Simple pipeline linking
+
+**5. Extensions:**
+- health_check: Liveness/readiness endpoints
+- pprof: Go profiling endpoint
+- zpages: Internal diagnostic pages
+- bearertokenauth: Authentication for receivers
+- basicauth: Basic auth for receivers
+
+---
+
+### Deployment Patterns
+
+**Agent Pattern (DaemonSet/Sidecar):**
+- Collector on every node or per-pod
+- Collects local telemetry
+- Minimal processing (batch, memory_limiter, k8s_attributes)
+- Forwards to gateway
+- Low latency, local processing
+
+**Gateway Pattern (Centralized):**
+- Receives from distributed agents
+- Heavy processing (sampling, aggregation, routing)
+- Routes to multiple backends
+- Handles cross-cutting concerns
+- Load balanced for HA
+
+**Recommended Production Architecture:**
+```
+Applications → OTel SDK → Agent Collector (DaemonSet) → Gateway Collector → Backends
+                                                    ↗
+Node-level metrics → Agent Collector → Gateway Collector
+```
+
+**Agent Collector config priorities:**
+1. memory_limiter (prevent OOM)
+2. k8s_attributes (enrich with K8s metadata)
+3. batch (improve throughput)
+4. OTLP export to gateway
+
+**Gateway Collector config priorities:**
+1. memory_limiter
+2. tail_sampling (trace-aware sampling)
+3. filter (drop unwanted data)
+4. transform (normalize data)
+5. batch (optimize for backends)
+6. Multiple exporters (route to different backends)
+
+---
+
+### Sampling Strategies
+
+**Head-Based Sampling:**
+- Decision made at trace start (before full trace available)
+- Simple: Random percentage (e.g., 10% of all traces)
+- Fast, low overhead, no memory requirements
+- Cannot sample based on trace outcome (errors, latency)
+- Configured in SDK or probabilistic_sampler processor
+
+**Tail-Based Sampling:**
+- Decision made after full trace collected
+- Inspects complete trace before deciding
+- Can keep 100% of errors + unusual latency, drop 99% of successes
+- Requires all spans of a trace at same collector instance
+- Higher memory usage (stores traces during decision_wait)
+
+**Tail Sampling Processor Configuration:**
+```yaml
+processors:
+  tail_sampling:
+    decision_wait: 30s          # Wait for complete trace
+    num_traces: 100000          # Max traces in memory
+    expected_new_traces_per_sec: 1000
+    policies:
+      - name: errors            # Keep all errors
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: slow-traces       # Keep slow traces
+        type: latency
+        latency:
+          threshold_ms: 500
+      - name: probabilistic     # Sample 10% of rest
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 10
+```
+
+**Key Tail Sampling Parameters:**
+- decision_wait: 30s covers most synchronous chains; increase for async
+- num_traces: expected_new_traces_per_sec × decision_wait × safety_factor
+- Memory per trace: 10-50KB depending on span count
+- Total memory: num_traces × memory_per_trace
+
+**Multi-Instance Tail Sampling:**
+- All spans from same trace MUST reach same collector
+- Use load balancer with trace-ID routing
+- Or groupbytrace processor before tail sampling
+- Or loadbalancing exporter in agent tier to route by trace ID
+
+**Sampling Policy Types:**
+- status_code: Sample based on span status (ERROR, OK)
+- latency: Sample traces exceeding duration threshold
+- probabilistic: Random percentage
+- string_attribute: Match specific attribute values
+- rate_limiting: Fixed rate per second
+- composite: Combine multiple policies with rates
+- and/or: Logical combinations
+
+---
+
+### Vector (Datadog)
+
+**Overview:**
+- High-performance observability data pipeline
+- Written in Rust (memory safety + performance)
+- Acquired by Datadog (maintained as open source)
+
+**Architecture:**
+- Sources → Transforms → Sinks
+- Declarative TOML/YAML configuration
+- Rich transformation language (VRL — Vector Remap Language)
+- Supports: logs, metrics (partially), traces (limited)
+
+**Strengths:**
+- Powerful data transformation via VRL
+- Excellent routing and filtering
+- High throughput with low resource usage
+- Rust memory safety
+- Good for complex data routing scenarios
+
+**Limitations:**
+- Limited OpenTelemetry metrics support
+- Trace support is incomplete
+- Datadog ownership raises vendor concerns
+- Smaller community than OTel ecosystem
+
+**Best for:** Complex log routing, data transformation, multi-destination delivery
+
+---
+
+### Fluent Bit (CNCF Graduated)
+
+**Overview:**
+- Lightweight, high-performance log processor and forwarder
+- Written in C (minimal resource footprint)
+- CNCF Graduated project
+- "Like Prometheus, but for logs" (originally)
+
+**Architecture:**
+- Input plugins → Parsers → Filters → Output plugins
+- Plugin-based, extensible
+- Extremely low memory and CPU usage
+- Negligible host system impact
+
+**Strengths:**
+- Lightest resource footprint of all pipeline tools
+- Excellent for edge/IoT/resource-constrained environments
+- Native Kubernetes integration (container log collection)
+- Wide input plugin range (syslog, systemd, container logs)
+- Simple configuration, gentle learning curve
+- CNCF graduated maturity
+
+**Limitations:**
+- Primarily log-focused (basic metrics, no traces)
+- Less powerful transformation than Vector or OTel
+- No native OTLP generation (limited OTel integration)
+- Cannot replace OTel Collector for full observability
+
+**Best for:** Log collection, edge computing, resource-constrained environments
+
+---
+
+### Pipeline Tool Comparison
+
+| Feature | OTel Collector | Vector | Fluent Bit | Grafana Alloy |
+|---------|---------------|--------|------------|---------------|
+| Data types | Logs, metrics, traces | Logs, metrics (partial) | Logs (primary) | Logs, metrics, traces, profiles |
+| Language | Go | Rust | C | Go |
+| Resource usage | Medium | Low-medium | Lowest | Medium |
+| Transformation | Processors (OTTL) | VRL (powerful) | Filters (basic) | Alloy syntax |
+| OTel support | Native | Partial | Limited | Native |
+| Prometheus | Yes (receiver) | Limited | No | Native |
+| Sampling | Head + tail | Basic | No | Head + tail |
+| CNCF | Incubating | No (Datadog) | Graduated | No (Grafana) |
+| Config format | YAML | TOML/YAML | INI/YAML | Alloy (River) |
+| Ecosystem | Largest (100+ components) | Medium | Large (logs) | Growing |
+| Best for | Full observability | Log routing/transform | Edge log collection | Grafana LGTM stack |
+
+---
+
+### Hybrid Pipeline Architecture (Production Recommended)
+
+```
+                    ┌─ Fluent Bit (log collection, edge) ─┐
+Applications ──────►│                                      ├──► OTel Collector (Gateway)
+                    ├─ OTel SDK (traces, metrics) ────────┤         │
+                    └─ Prometheus (scrape metrics) ────────┘         │
+                                                                     ▼
+                                                        ┌─── Tempo (traces)
+                                                        ├─── Mimir (metrics)
+                                                        ├─── Loki (logs)
+                                                        └─── Elasticsearch (search)
+```
+
+**Pattern:** Use specialized collectors at the edge (Fluent Bit for logs, OTel SDK for traces/metrics), aggregate at OTel Collector gateway for processing/sampling/routing, then fan out to multiple backends.
+
+---
+
+### Emerging Patterns
+
+**ClickHouse as Unified Backend:**
+- Columnar database for logs, traces, and metrics
+- Used by SigNoz, Uptrace
+- Excellent query performance for analytics
+- Lower cost than separate backends
+
+**Kafka as Buffer:**
+- Decouple collection from processing
+- Handle traffic spikes without data loss
+- Enable replay and reprocessing
+- OTel Collector: kafka receiver + kafka exporter
+
+**GitOps for Pipeline Configuration:**
+- Store OTel Collector configs in Git
+- ArgoCD/Flux deploy config changes
+- Version control for observability infrastructure
+
+---
+
+### References
+- https://opentelemetry.io/docs/collector/architecture/
+- https://opentelemetry.io/docs/concepts/sampling/
+- https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/processor/tailsamplingprocessor/README.md
+- https://signoz.io/comparisons/opentelemetry-collector-vs-fluentbit/
+- https://oneuptime.com/blog/post/2026-02-06-compare-opentelemetry-collector-vs-vector-data-pipelines/view
+- https://signoz.io/blog/opentelemetry-collector-complete-guide/
+- https://grafana.com/docs/alloy/latest/

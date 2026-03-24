@@ -1,0 +1,62 @@
+{
+  "source": "research__implementing-api-gateway-in-go__q5.txt",
+  "extracted_at": "2026-03-03T21:00:00Z",
+  "entities": [
+    {
+      "name": "Graceful Shutdown",
+      "type": "Pattern",
+      "description": "Three-phase: readiness drain (5s) → server.Shutdown (15s) → forced cancel (3s). signal.NotifyContext."
+    },
+    {
+      "name": "Health Checks",
+      "type": "Pattern",
+      "description": "/livez, /readyz, /startupz. K8s probe integration. Fail readiness before shutdown."
+    },
+    {
+      "name": "Configuration-Driven Routing",
+      "type": "Pattern",
+      "description": "YAML/JSON config for routes. Viper. Hot reload via fsnotify. No redeploy for changes."
+    },
+    {
+      "name": "spf13/viper",
+      "type": "Technology",
+      "description": "Most popular Go config. YAML/JSON/TOML/env. Watch for changes. Remote config."
+    },
+    {
+      "name": "wazero",
+      "type": "Technology",
+      "description": "Pure Go WebAssembly runtime. No CGO. Enables Wasm plugins in Go gateways."
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "CNCF standard. Traces, metrics, logs. OTLP exporter. Auto-instrumentation. Configurable sampling."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Graceful Shutdown",
+      "target": "Health Checks",
+      "relation": "uses",
+      "description": "Fail readiness before shutdown for K8s load balancer propagation."
+    },
+    {
+      "source": "Configuration-Driven Routing",
+      "target": "spf13/viper",
+      "relation": "uses",
+      "description": "Viper manages YAML/JSON config with hot reload."
+    },
+    {
+      "source": "API Gateway",
+      "target": "OpenTelemetry",
+      "relation": "uses",
+      "description": "OpenTelemetry provides gateway observability (traces, metrics, logs)."
+    },
+    {
+      "source": "wazero",
+      "target": "WebAssembly",
+      "relation": "implements",
+      "description": "Pure Go Wasm runtime for sandboxed gateway plugins."
+    }
+  ]
+}

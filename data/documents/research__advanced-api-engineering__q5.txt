@@ -1,0 +1,256 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Advanced API Engineering
+SUB-QUESTION: Q5 - What are the key API performance, resilience, and observability patterns (caching, circuit breakers, rate limiting, gateways, OpenTelemetry)?
+PROCESSED: 2026-03-03
+============================================================
+
+## API Caching Strategies
+
+### Caching Layers
+
+#### 1. CDN/Edge Caching
+- **Tools**: Cloudflare, CloudFront, Fastly, Akamai
+- **What to cache**: Static responses, public API responses, media assets
+- **Control**: `Cache-Control` headers, `Vary` headers, cache tags for invalidation
+- **Benefits**: Lowest latency (geographically distributed), offloads origin servers
+- **Limitation**: Not suitable for personalized or authenticated responses
+
+#### 2. API Gateway Caching
+- **Tools**: Kong, AWS API Gateway, Envoy
+- **What to cache**: Frequently accessed, non-sensitive API responses
+- **Control**: TTL-based, key-based (URL + parameters + headers)
+- **Benefits**: Reduces load on backend services, centralized cache management
+- **Pattern**: Cache-aside at gateway level
+
+#### 3. Application-Level Caching
+- **Tools**: Redis, Memcached, in-process caches (Caffeine for Java, groupcache for Go)
+- **Patterns**:
+  - **Cache-Aside (Lazy Loading)**: App checks cache, loads from DB on miss, writes to cache
+  - **Write-Through**: App writes to cache and DB simultaneously
+  - **Write-Behind**: App writes to cache, cache async writes to DB (eventual consistency)
+  - **Read-Through**: Cache itself loads from DB on miss (transparent to app)
+
+#### 4. Database Query Caching
+- **Tools**: PostgreSQL query cache, MySQL query cache, materialized views
+- **When**: Expensive aggregations, reporting queries, read-heavy workloads
+
+### HTTP Caching Headers
+- `Cache-Control: public, max-age=3600` — cacheable for 1 hour
+- `Cache-Control: private, no-cache` — user-specific, must revalidate
+- `Cache-Control: no-store` — never cache (sensitive data)
+- `ETag` + `If-None-Match` — conditional requests (304 Not Modified)
+- `Last-Modified` + `If-Modified-Since` — time-based conditional requests
+- `Vary: Accept, Authorization` — cache varies by these headers
+
+### Cache Invalidation Strategies
+- **TTL-based**: Simple, eventual consistency acceptable
+- **Event-based**: Invalidate on write events (pub/sub, CDC)
+- **Tag-based**: CDN cache tags for surgical invalidation
+- **Versioned keys**: Include version in cache key, increment on change
+
+## Circuit Breaker Pattern
+
+### States
+1. **Closed**: Normal operation; requests flow through, failures counted
+2. **Open**: Circuit tripped after failure threshold; requests immediately rejected with fallback response
+3. **Half-Open**: After timeout, limited test requests allowed; success → Closed, failure → Open
+
+### Configuration Parameters
+- **Failure threshold**: Number or percentage of failures to trip (e.g., 5 failures or 50% error rate)
+- **Timeout duration**: How long to stay Open before trying Half-Open (e.g., 30 seconds)
+- **Success threshold**: Number of successful Half-Open requests before returning to Closed (e.g., 3)
+- **Monitoring window**: Time period for counting failures (e.g., 60 seconds)
+- **Failure types**: Which exceptions/status codes count as failures (5xx, timeouts, connection errors)
+
+### Implementation Libraries
+- **Go**: sony/gobreaker, mercari/go-circuitbreaker
+- **Java**: Resilience4j (recommended over Hystrix), Spring Cloud Circuit Breaker
+- **TypeScript/Node**: opossum, cockatiel
+- **Python**: pybreaker, tenacity (retry + circuit breaker)
+- **Service Mesh**: Istio/Envoy built-in circuit breaking (connection pool limits, outlier detection)
+
+### Advanced Patterns
+- **Bulkhead**: Isolate resources per dependency (separate thread pools/connection pools)
+- **Retry with Backoff**: Exponential backoff + jitter before circuit opens
+- **Fallback**: Return cached data, default values, or degraded response when circuit is open
+- **Adaptive Circuit Breaking**: AI/ML-adjusted thresholds based on real-time traffic patterns and historical failure rates
+- **Request Replay**: Record failed requests for replay when circuit closes
+
+### When to Use
+- Remote service calls that may fail or be slow
+- Database connections
+- Third-party API integrations
+- Microservice-to-microservice communication
+
+### When NOT to Use
+- Local in-memory operations
+- As substitute for proper error handling in business logic
+- When retry alone is sufficient for transient failures
+- Message-driven architectures with built-in dead letter queues
+
+## API Gateway Patterns
+
+### Core Functions
+1. **Request Routing**: Route to appropriate backend service
+2. **Authentication/Authorization**: Centralized auth verification
+3. **Rate Limiting**: Protect backends from overload
+4. **Load Balancing**: Distribute traffic across instances
+5. **Protocol Translation**: REST ↔ gRPC, HTTP ↔ WebSocket
+6. **Request/Response Transformation**: Header injection, body transformation
+7. **Caching**: Gateway-level response caching
+8. **Circuit Breaking**: Protect against downstream failures
+9. **Observability**: Centralized logging, metrics, tracing
+
+### Gateway Technologies (2025-2026)
+
+| Gateway | Architecture | Key Strength | License |
+|---------|-------------|-------------|---------|
+| Kong | NGINX-based, Lua plugins | Mature ecosystem, 200+ plugins | Open core (EE for advanced) |
+| Envoy Gateway | Envoy proxy, K8s Gateway API | Cloud-native, OIDC + rate limiting free | Fully open source |
+| Istio (Ingress) | Envoy-based service mesh | Full mesh capabilities | Open source |
+| AWS API Gateway | Managed service | Serverless integration, WebSocket | Proprietary |
+| Traefik | Go-based, auto-discovery | Docker/K8s native, auto-config | Open source + enterprise |
+| APISIX | NGINX + etcd | High performance, plugin hot-reload | Apache 2.0 |
+| kgateway | Envoy-based (Solo.io) | K8s Gateway API native | Open source |
+
+### Architectural Paradigms (2026)
+1. **Envoy-Native**: Control plane for Envoy proxy (Envoy Gateway, Istio, Gloo) — most momentum
+2. **NGINX-Adapter**: NGINX data plane with custom control (Kong, APISIX) — mature but older
+3. **Kernel-Native eBPF**: Cilium — highest performance, bypasses traditional proxy overhead
+
+### Gateway Patterns
+- **Backend for Frontend (BFF)**: Separate gateway per client type (web, mobile, IoT)
+- **API Composition**: Gateway aggregates responses from multiple microservices
+- **Edge Gateway + Mesh**: External gateway for north-south traffic, service mesh for east-west
+- **Strangler Fig**: Gateway routes progressively from legacy to new services during migration
+
+## API Rate Limiting (Advanced)
+
+### Distributed Rate Limiting
+- **Challenge**: Multiple API instances need shared state for accurate limiting
+- **Solution**: Redis-based distributed counters (Redis INCR + EXPIRE)
+- **Alternatives**: Token bucket in Redis, sliding window in Redis Sorted Sets
+
+### Multi-Tier Rate Limiting
+```
+Global tier:    1000 req/min (protect infrastructure)
+Per-tenant:     100 req/min  (fair sharing)
+Per-endpoint:   20 req/min   (protect expensive operations)
+Per-user:       10 req/min   (prevent abuse)
+```
+
+### Rate Limiting Headers (Standard)
+- `X-RateLimit-Limit`: Maximum requests allowed in window
+- `X-RateLimit-Remaining`: Requests remaining in current window
+- `X-RateLimit-Reset`: Unix timestamp when window resets
+- `Retry-After`: Seconds to wait before retrying (with 429 response)
+
+### IETF Draft: RateLimit Header Fields
+- New standardization effort: `RateLimit-Policy`, `RateLimit` headers
+- More expressive than X-RateLimit-* convention
+
+## API Observability with OpenTelemetry
+
+### Three Pillars
+
+#### 1. Distributed Tracing
+- Track requests across service boundaries
+- Each request gets a Trace ID; each service creates Spans
+- Visualize call chains, identify bottlenecks
+- **W3C Trace Context**: Standard propagation format (traceparent, tracestate headers)
+
+#### 2. Metrics
+- RED method: Rate, Error rate, Duration per endpoint
+- USE method: Utilization, Saturation, Errors per resource
+- Custom business metrics (orders/sec, payment success rate)
+- Histograms for latency percentiles (p50, p95, p99)
+
+#### 3. Structured Logging
+- Correlation: Include trace_id and span_id in every log line
+- Structured format (JSON) for machine parsing
+- Log levels aligned with operational needs
+- Context propagation from request through all log entries
+
+### OpenTelemetry Architecture
+
+#### SDK Components
+- **API**: Vendor-neutral interfaces for instrumentation
+- **SDK**: Implementation with processors, exporters, samplers
+- **Auto-Instrumentation**: Automatic instrumentation of common libraries (HTTP clients, DB drivers, message queues)
+- **Manual Instrumentation**: Custom spans for business-critical code paths
+
+#### Collector
+- Standalone service that receives, processes, and exports telemetry
+- **Receivers**: Accept data (OTLP, Jaeger, Zipkin, Prometheus)
+- **Processors**: Batch, filter, transform, sample, enrich data
+- **Exporters**: Send to backends (Jaeger, Tempo, Prometheus, Datadog, New Relic)
+- **Deployment**: Agent mode (per-instance) or Gateway mode (centralized)
+
+### Best Practices (2025 Consensus)
+
+#### Instrumentation
+- Start with auto-instrumentation, add manual spans for business logic
+- Follow semantic conventions (http.method, db.system, rpc.service)
+- Add meaningful attributes but avoid high-cardinality (no user emails as span attributes)
+- Initialize OTel SDK BEFORE importing instrumented libraries
+
+#### Sampling
+- **Head Sampling**: Decide at trace start (probabilistic %, rate limiting)
+- **Tail Sampling**: Decide after trace completes (keep errors, slow requests)
+- **Composite**: Keep 100% of errors, sample N% of successful requests
+- **Parent-Based**: Child services follow parent's sampling decision
+
+#### Production Deployment
+- Always use Collector in production (never export directly to backends)
+- Implement batching (send_batch_size: 10000) and memory limits
+- Use gzip compression for exports
+- Monitor OTel overhead: CPU, memory, and latency impact
+- Redact PII and sensitive data in collector processors
+- Generate metrics from spans (span metrics processor) for efficient alerting
+
+### Observability Tools Ecosystem
+- **Tracing**: Jaeger, Tempo (Grafana), Zipkin, AWS X-Ray, Datadog APM
+- **Metrics**: Prometheus, Grafana, Datadog, New Relic, Dynatrace
+- **Logging**: Loki (Grafana), Elasticsearch, Splunk, CloudWatch
+- **Unified**: Grafana Stack (Tempo + Prometheus + Loki), Datadog, New Relic, Dynatrace
+- **Service Mesh Observability**: Kiali (Istio), Linkerd Dashboard
+
+## Additional Resilience Patterns
+
+### Timeout Pattern
+- Set timeouts on ALL external calls
+- Propagate deadlines across services (gRPC deadline propagation)
+- Timeout < circuit breaker failure window
+
+### Bulkhead Pattern
+- Isolate resources per dependency (connection pools, thread pools)
+- Prevents one slow dependency from consuming all resources
+- Implementation: Resilience4j Bulkhead, Go semaphore patterns
+
+### Retry with Exponential Backoff + Jitter
+```
+delay = min(base * 2^attempt + random_jitter, max_delay)
+```
+- Prevents thundering herd on recovery
+- Combine with circuit breaker (stop retrying when circuit opens)
+
+### Health Check Endpoints
+- `/health/live`: Is the process running? (Kubernetes liveness probe)
+- `/health/ready`: Can it serve traffic? (Kubernetes readiness probe)
+- `/health/startup`: Has it finished initializing? (Kubernetes startup probe)
+- Check dependencies: DB, cache, downstream services
+
+### Graceful Degradation
+- Return cached/stale data when dependencies are down
+- Disable non-critical features under load
+- Queue requests for later processing when overwhelmed
+
+REFERENCES:
+- Circuit Breaker Pattern: https://learn.microsoft.com/en-us/azure/architecture/patterns/circuit-breaker
+- OpenTelemetry Best Practices: https://betterstack.com/community/guides/observability/opentelemetry-best-practices/
+- OpenTelemetry Official: https://opentelemetry.io
+- API Gateway Comparison 2026: https://dev.to/mechcloud_academy/kubernetes-gateway-api-in-2026-the-definitive-guide-to-envoy-gateway-istio-cilium-and-kong-2bkl
+- Rate Limiting Algorithms: https://knowledgelib.io/software/patterns/api-rate-limiting/2026
+- Microservices Patterns: https://microservices.io/patterns
+- Resilience4j: https://resilience4j.readme.io

@@ -1,0 +1,61 @@
+{
+  "source": "research__implementing-api-gateway-in-go__q3.txt",
+  "extracted_at": "2026-03-03T21:00:00Z",
+  "entities": [
+    {
+      "name": "Token Bucket Rate Limiting",
+      "type": "Pattern",
+      "description": "Tokens refill at steady rate. Burst allowed. golang.org/x/time/rate. Redis for distributed."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Closed → Open → Half-Open. sony/gobreaker. Prevents cascading failures to unhealthy backends."
+    },
+    {
+      "name": "JWT Authentication",
+      "type": "Pattern",
+      "description": "Validate Bearer token: parse, verify JWKS, check exp/iss/aud. golang-jwt/jwt v5."
+    },
+    {
+      "name": "sony/gobreaker",
+      "type": "Technology",
+      "description": "Most popular Go circuit breaker. Configurable thresholds, timeout, ReadyToTrip."
+    },
+    {
+      "name": "golang.org/x/time/rate",
+      "type": "Technology",
+      "description": "Standard Go token bucket rate limiter. NewLimiter(r, b). Allow() / Wait(ctx)."
+    },
+    {
+      "name": "golang-jwt/jwt",
+      "type": "Technology",
+      "description": "Most popular Go JWT library v5. Fork of dgrijalva/jwt-go."
+    },
+    {
+      "name": "rs/cors",
+      "type": "Technology",
+      "description": "Popular Go CORS middleware. Preflight handling. Allowed origins/methods/headers."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Token Bucket Rate Limiting",
+      "target": "golang.org/x/time/rate",
+      "relation": "uses",
+      "description": "Standard Go library for in-memory rate limiting."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "sony/gobreaker",
+      "relation": "uses",
+      "description": "Most popular Go circuit breaker implementation."
+    },
+    {
+      "source": "JWT Authentication",
+      "target": "golang-jwt/jwt",
+      "relation": "uses",
+      "description": "Most popular Go JWT validation library."
+    }
+  ]
+}

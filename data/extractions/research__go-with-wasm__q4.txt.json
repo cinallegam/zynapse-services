@@ -1,0 +1,68 @@
+{
+  "source": "research__go-with-wasm__q4.txt",
+  "extracted_at": "2026-03-03T22:30:00Z",
+  "entities": [
+    {
+      "name": "proxy-wasm",
+      "type": "Technology",
+      "description": "Open ABI spec for proxy WASM extensions. Go SDK (TinyGo) by Tetrate. Supported by Envoy, Istio, Kong. 10-20% overhead vs native."
+    },
+    {
+      "name": "Fermyon Spin",
+      "type": "Technology",
+      "description": "Open-source serverless WASM framework. CNCF (Jan 2025). ~0.5ms cold starts. Go via TinyGo SDK. HTTP/Redis/cron triggers."
+    },
+    {
+      "name": "SpinKube",
+      "type": "Technology",
+      "description": "Run Spin WASM workloads on Kubernetes. CNCF project. containerd shims. Edge K8s with k3s."
+    },
+    {
+      "name": "Fastly Compute",
+      "type": "Technology",
+      "description": "Edge computing with WASM. Sub-ms cold starts. Go/TinyGo support. Global CDN."
+    },
+    {
+      "name": "WASM Plugin System",
+      "type": "Pattern",
+      "description": "Host Go app embeds wazero, loads .wasm plugins at runtime. Sandboxed, multi-language, deny-by-default."
+    },
+    {
+      "name": "Edge Computing with WASM",
+      "type": "Concept",
+      "description": "Running WASM at CDN edge. Use cases: routing, A/B testing, AI inference, security. ~0.5ms cold start vs 100-500ms Lambda."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "proxy-wasm",
+      "target": "Envoy",
+      "relation": "extends",
+      "description": "proxy-wasm enables Go/TinyGo extensions for Envoy without recompilation. Dynamic runtime loading."
+    },
+    {
+      "source": "Fermyon Spin",
+      "target": "TinyGo",
+      "relation": "uses",
+      "description": "Spin compiles Go serverless functions via TinyGo with ~0.5ms cold starts."
+    },
+    {
+      "source": "SpinKube",
+      "target": "Fermyon Spin",
+      "relation": "extends",
+      "description": "SpinKube runs Spin WASM on Kubernetes via containerd shims. Both CNCF projects."
+    },
+    {
+      "source": "WASM Plugin System",
+      "target": "wazero",
+      "relation": "uses",
+      "description": "Plugin systems embed wazero in Go apps for sandboxed WASM plugin execution."
+    },
+    {
+      "source": "Edge Computing with WASM",
+      "target": "Fermyon Spin",
+      "relation": "uses",
+      "description": "Fermyon Spin is the leading framework for serverless WASM at the edge."
+    }
+  ]
+}

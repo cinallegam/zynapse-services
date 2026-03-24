@@ -1,0 +1,454 @@
+{
+  "source": "research__devops-cicd.txt",
+  "extracted_at": "2026-03-03T19:00:00Z",
+  "entities": [
+    {
+      "name": "CALMS Framework",
+      "type": "Concept",
+      "description": "DevOps assessment framework: Culture (collaboration), Automation (eliminate manual work), Lean (continuous improvement), Measurement (data-driven), Sharing (knowledge distribution)."
+    },
+    {
+      "name": "Three Ways of DevOps",
+      "type": "Concept",
+      "description": "Foundational principles from 'The Phoenix Project': First Way (Flow — optimize throughput), Second Way (Feedback — amplify feedback loops), Third Way (Continual Learning — culture of experimentation)."
+    },
+    {
+      "name": "DORA Metrics",
+      "type": "Standard",
+      "description": "Five metrics measuring software delivery performance: Deployment Frequency, Change Lead Time, Change Fail Rate, Recovery Time, Rework Rate (new 2025). Top performers excel at both speed AND stability."
+    },
+    {
+      "name": "Continuous Integration",
+      "type": "Concept",
+      "description": "Developers merge code frequently to shared branch with automated build and test. Prevents integration hell. Foundation of rapid, reliable software delivery."
+    },
+    {
+      "name": "Continuous Delivery",
+      "type": "Concept",
+      "description": "Every change is potentially releasable. Production deployment requires manual approval. Release is a business decision. Build → Test → Stage → Manual Gate → Production."
+    },
+    {
+      "name": "Continuous Deployment",
+      "type": "Concept",
+      "description": "Every passing change automatically deploys to production. No manual gates. Requires excellent testing + monitoring. Maximum deployment velocity."
+    },
+    {
+      "name": "Trunk-Based Development",
+      "type": "Pattern",
+      "description": "All developers merge to single main branch with short-lived branches (hours-days). Feature flags decouple deploy from release. Eliminates merge hell. Recommended over Gitflow."
+    },
+    {
+      "name": "Feature Flags",
+      "type": "Pattern",
+      "description": "Deploy code with features hidden behind toggles. Progressive rollout without redeployment. Types: release, experiment, ops, permission. Enable safe trunk-based development."
+    },
+    {
+      "name": "Immutable Infrastructure",
+      "type": "Concept",
+      "description": "Never modify running infrastructure — always replace. Deploy new → route traffic → destroy old. Eliminates configuration drift. Containers + IaC."
+    },
+    {
+      "name": "DevSecOps",
+      "type": "Concept",
+      "description": "Embed security at every stage of DevOps. Security as everyone's responsibility. Automated security scanning in CI/CD. Shift-left security."
+    },
+    {
+      "name": "Platform Engineering",
+      "type": "Concept",
+      "description": "Build Internal Developer Platforms. Self-service tools, golden paths, service catalogs. Platform as a Product. Reduces cognitive load."
+    },
+    {
+      "name": "Blameless Postmortems",
+      "type": "Pattern",
+      "description": "Learn from incidents without blame. Timeline, root cause analysis, 5 Whys, action items. Publish for organizational learning. Google SRE practice."
+    },
+    {
+      "name": "Shift-Left",
+      "type": "Concept",
+      "description": "Move testing, security, quality checks earlier in the development lifecycle. Catch issues when cheapest to fix. Integrate SAST/SCA/linting into pre-commit and CI."
+    },
+    {
+      "name": "SRE",
+      "type": "Concept",
+      "description": "Site Reliability Engineering. Google's implementation of DevOps. SLI/SLO/error budgets for reliability. On-call, postmortems, toil reduction. 'Class to DevOps interface.'"
+    },
+    {
+      "name": "GitHub Actions",
+      "type": "Technology",
+      "description": "GitHub-native CI/CD. Event-driven YAML workflows. 10K+ marketplace. Blaze runners (3x speed). 68% open-source adoption. 2K free min/month."
+    },
+    {
+      "name": "GitLab CI",
+      "type": "Technology",
+      "description": "All-in-one DevOps platform CI/CD. Built-in security scanning (SAST, DAST, SCA). Auto DevOps. Fastest enterprise growth (+34% YoY). Container-native."
+    },
+    {
+      "name": "Jenkins",
+      "type": "Technology",
+      "description": "Open-source automation server. 2000+ plugins. Groovy Jenkinsfiles. Blue Ocean UI. 80% Fortune 500 backbone. Declining -8% YoY. Maximum flexibility."
+    },
+    {
+      "name": "Tekton",
+      "type": "Technology",
+      "description": "Kubernetes-native CI/CD framework. Pipelines as CRDs (Tasks, Pipelines, PipelineRuns). CD Foundation / Linux Foundation. No vendor lock-in."
+    },
+    {
+      "name": "Argo CD",
+      "type": "Technology",
+      "description": "GitOps continuous delivery for Kubernetes. Git repo as source of truth. Auto-sync with drift detection. CNCF graduated project."
+    },
+    {
+      "name": "Argo Workflows",
+      "type": "Technology",
+      "description": "Kubernetes-native DAG workflow engine. Complex job orchestration. Parallel execution, retries, conditional logic. Used with Argo CD for full CI/CD."
+    },
+    {
+      "name": "Dagger",
+      "type": "Technology",
+      "description": "Portable CI/CD engine. Write pipelines in Go/Python/TS. Runs on any CI platform. Content-addressed caching. Reduces CI vendor lock-in."
+    },
+    {
+      "name": "CircleCI",
+      "type": "Technology",
+      "description": "Cloud-native CI/CD. Orbs (reusable packages). Docker Layer Caching. SOC 2, PCI DSS compliance."
+    },
+    {
+      "name": "Buildkite",
+      "type": "Technology",
+      "description": "Agent-based CI/CD. Run on own infrastructure. Fast at scale. Hybrid cloud/self-hosted model."
+    },
+    {
+      "name": "Terraform",
+      "type": "Technology",
+      "description": "Multi-cloud IaC by HashiCorp. HCL language. Largest provider ecosystem. Plan → Apply workflow. BSL license since Aug 2023 (not fully open-source)."
+    },
+    {
+      "name": "OpenTofu",
+      "type": "Technology",
+      "description": "Open-source fork of Terraform v1.5.x. Linux Foundation, MPL 2.0 license. Drop-in replacement. State encryption, provider-defined functions."
+    },
+    {
+      "name": "Pulumi",
+      "type": "Technology",
+      "description": "IaC using real programming languages (Go/Python/TS/C#/Java). Full IDE support. Pulumi Cloud. CrossGuard policies. Apache 2.0 license."
+    },
+    {
+      "name": "Crossplane",
+      "type": "Technology",
+      "description": "Kubernetes-native IaC via CRDs. Define cloud resources as K8s objects. Reconciliation loop. CNCF incubating."
+    },
+    {
+      "name": "Ansible",
+      "type": "Technology",
+      "description": "Agentless config management. YAML playbooks. SSH-based. Red Hat. Still popular for VM management but declining in cloud-native."
+    },
+    {
+      "name": "LaunchDarkly",
+      "type": "Technology",
+      "description": "Enterprise feature flag platform. Targeting, experiments, progressive rollout."
+    },
+    {
+      "name": "Unleash",
+      "type": "Technology",
+      "description": "Open-source feature flag platform. Self-hosted option."
+    },
+    {
+      "name": "PagerDuty",
+      "type": "Technology",
+      "description": "Incident management platform. On-call scheduling, escalation policies, alerting."
+    },
+    {
+      "name": "Backstage",
+      "type": "Technology",
+      "description": "Internal developer portal. Service catalog. CNCF project. Platform engineering tool."
+    },
+    {
+      "name": "Harbor",
+      "type": "Technology",
+      "description": "Container registry with image scanning. CNCF graduated project."
+    },
+    {
+      "name": "JFrog Artifactory",
+      "type": "Technology",
+      "description": "Universal artifact management. Supports all package types."
+    },
+    {
+      "name": "GitOps",
+      "type": "Pattern",
+      "description": "Git as source of truth for infrastructure and application state. Automated reconciliation. Implemented by Argo CD and Flux."
+    },
+    {
+      "name": "Pipeline as Code",
+      "type": "Pattern",
+      "description": "Define CI/CD pipelines in version-controlled YAML/code. Jenkinsfile, .github/workflows, .gitlab-ci.yml. Review like code."
+    },
+    {
+      "name": "SPACE Framework",
+      "type": "Standard",
+      "description": "Developer experience measurement from Microsoft Research/GitHub. Satisfaction, Performance, Activity, Communication, Efficiency."
+    },
+    {
+      "name": "Observability",
+      "type": "Concept",
+      "description": "Three pillars: Logs (structured, centralized), Metrics (Prometheus, Grafana), Traces (OpenTelemetry, Jaeger). Provides DevOps feedback loops."
+    },
+    {
+      "name": "SLI/SLO/Error Budgets",
+      "type": "Concept",
+      "description": "SLI: quantitative health metric. SLO: target (99.9%). Error budget: 1-SLO = allowed unreliability. Exhausted → freeze features."
+    },
+    {
+      "name": "Incident Management",
+      "type": "Concept",
+      "description": "Lifecycle: Detection → Triage → Response → Resolution → Recovery → Post-incident. Severity levels SEV1-SEV4. On-call rotations."
+    },
+    {
+      "name": "Canary Deployment",
+      "type": "Pattern",
+      "description": "Progressive deployment strategy. Route small percentage of traffic to new version. Monitor metrics. Gradually increase if healthy."
+    },
+    {
+      "name": "Blue-Green Deployment",
+      "type": "Pattern",
+      "description": "Two identical environments. Deploy to inactive, then switch traffic. Instant rollback by switching back."
+    },
+    {
+      "name": "Ephemeral Environments",
+      "type": "Pattern",
+      "description": "Per-PR preview environments. Spin up for review, tear down on merge. Full stack testing."
+    },
+    {
+      "name": "Infrastructure as Code",
+      "type": "Concept",
+      "description": "Infrastructure defined in version-controlled code files. Declarative desired state. Idempotent. Reproducible. Plan/apply workflow."
+    },
+    {
+      "name": "Artifact Management",
+      "type": "Concept",
+      "description": "Store immutable build outputs. Same artifact promoted through environments. Never rebuild. Sign with Sigstore/Cosign."
+    },
+    {
+      "name": "Core 4 Framework",
+      "type": "Standard",
+      "description": "Balanced measurement combining DORA throughput + stability, developer experience, perceived productivity, and business impact."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "CALMS Framework",
+      "target": "Three Ways of DevOps",
+      "relation": "implements",
+      "description": "CALMS operationalizes the Three Ways' theoretical principles."
+    },
+    {
+      "source": "DORA Metrics",
+      "target": "CALMS Framework",
+      "relation": "measures",
+      "description": "DORA metrics objectively measure outcomes of DevOps practices defined by CALMS."
+    },
+    {
+      "source": "Continuous Integration",
+      "target": "Continuous Delivery",
+      "relation": "enables",
+      "description": "CI is the foundation that enables Continuous Delivery pipelines."
+    },
+    {
+      "source": "Continuous Delivery",
+      "target": "Continuous Deployment",
+      "relation": "enables",
+      "description": "Continuous Deployment extends Delivery by removing manual gates entirely."
+    },
+    {
+      "source": "Trunk-Based Development",
+      "target": "Continuous Integration",
+      "relation": "enables",
+      "description": "TBD enables CI by ensuring frequent integration to a single branch."
+    },
+    {
+      "source": "Feature Flags",
+      "target": "Trunk-Based Development",
+      "relation": "enables",
+      "description": "Feature flags decouple deployment from release, enabling safe trunk-based development."
+    },
+    {
+      "source": "GitHub Actions",
+      "target": "Continuous Integration",
+      "relation": "implements",
+      "description": "GitHub Actions implements CI/CD pipeline execution (68% open-source market share)."
+    },
+    {
+      "source": "GitLab CI",
+      "target": "Continuous Integration",
+      "relation": "implements",
+      "description": "GitLab CI implements CI/CD with built-in security scanning (+34% YoY growth)."
+    },
+    {
+      "source": "Jenkins",
+      "target": "Continuous Integration",
+      "relation": "implements",
+      "description": "Jenkins implements CI/CD with 2000+ plugins (80% Fortune 500, declining -8% YoY)."
+    },
+    {
+      "source": "Tekton",
+      "target": "Continuous Integration",
+      "relation": "implements",
+      "description": "Tekton implements Kubernetes-native CI/CD via CRDs."
+    },
+    {
+      "source": "Argo CD",
+      "target": "GitOps",
+      "relation": "implements",
+      "description": "Argo CD implements GitOps continuous delivery for Kubernetes (CNCF graduated)."
+    },
+    {
+      "source": "Dagger",
+      "target": "Pipeline as Code",
+      "relation": "implements",
+      "description": "Dagger provides portable pipeline abstraction that runs on any CI platform."
+    },
+    {
+      "source": "Terraform",
+      "target": "Infrastructure as Code",
+      "relation": "implements",
+      "description": "Terraform implements multi-cloud IaC with HCL. Largest ecosystem. BSL license."
+    },
+    {
+      "source": "OpenTofu",
+      "target": "Terraform",
+      "relation": "extends",
+      "description": "OpenTofu is the open-source fork of Terraform (MPL 2.0, Linux Foundation)."
+    },
+    {
+      "source": "Pulumi",
+      "target": "Infrastructure as Code",
+      "relation": "implements",
+      "description": "Pulumi implements IaC using real programming languages (Go/Python/TS/C#)."
+    },
+    {
+      "source": "Crossplane",
+      "target": "Infrastructure as Code",
+      "relation": "implements",
+      "description": "Crossplane implements Kubernetes-native IaC via CRDs."
+    },
+    {
+      "source": "Immutable Infrastructure",
+      "target": "Infrastructure as Code",
+      "relation": "uses",
+      "description": "Immutable infrastructure uses IaC + containers to eliminate configuration drift."
+    },
+    {
+      "source": "DevSecOps",
+      "target": "Shift-Left",
+      "relation": "uses",
+      "description": "DevSecOps uses shift-left to embed security scanning early in CI/CD pipelines."
+    },
+    {
+      "source": "SRE",
+      "target": "SLI/SLO/Error Budgets",
+      "relation": "uses",
+      "description": "SRE uses SLI/SLO/error budgets to balance reliability with feature velocity."
+    },
+    {
+      "source": "SRE",
+      "target": "Blameless Postmortems",
+      "relation": "uses",
+      "description": "SRE practices blameless postmortems for incident learning (Third Way)."
+    },
+    {
+      "source": "Blameless Postmortems",
+      "target": "Three Ways of DevOps",
+      "relation": "implements",
+      "description": "Blameless postmortems implement the Third Way (Continual Learning)."
+    },
+    {
+      "source": "Platform Engineering",
+      "target": "Backstage",
+      "relation": "uses",
+      "description": "Platform engineering uses Backstage for internal developer portals and service catalogs."
+    },
+    {
+      "source": "Feature Flags",
+      "target": "LaunchDarkly",
+      "relation": "uses",
+      "description": "LaunchDarkly is the leading enterprise feature flag platform."
+    },
+    {
+      "source": "Feature Flags",
+      "target": "Unleash",
+      "relation": "uses",
+      "description": "Unleash is an open-source feature flag platform."
+    },
+    {
+      "source": "Incident Management",
+      "target": "PagerDuty",
+      "relation": "uses",
+      "description": "PagerDuty provides on-call scheduling, escalation, and alerting."
+    },
+    {
+      "source": "Artifact Management",
+      "target": "Harbor",
+      "relation": "uses",
+      "description": "Harbor is a CNCF container registry with image scanning."
+    },
+    {
+      "source": "Artifact Management",
+      "target": "JFrog Artifactory",
+      "relation": "uses",
+      "description": "JFrog Artifactory is a universal artifact management platform."
+    },
+    {
+      "source": "DORA Metrics",
+      "target": "SPACE Framework",
+      "relation": "extends",
+      "description": "SPACE framework extends DORA with developer experience measurement."
+    },
+    {
+      "source": "DORA Metrics",
+      "target": "Core 4 Framework",
+      "relation": "extends",
+      "description": "Core 4 combines DORA metrics with developer experience and business impact."
+    },
+    {
+      "source": "Observability",
+      "target": "Incident Management",
+      "relation": "enables",
+      "description": "Observability (logs, metrics, traces) enables incident detection and management."
+    },
+    {
+      "source": "Canary Deployment",
+      "target": "Continuous Deployment",
+      "relation": "implements",
+      "description": "Canary deployment is a progressive deployment strategy for safe continuous deployment."
+    },
+    {
+      "source": "Blue-Green Deployment",
+      "target": "Continuous Deployment",
+      "relation": "implements",
+      "description": "Blue-green deployment enables instant rollback for continuous deployment."
+    },
+    {
+      "source": "GitOps",
+      "target": "Continuous Delivery",
+      "relation": "extends",
+      "description": "GitOps extends CD with Git as source of truth and automated reconciliation."
+    },
+    {
+      "source": "Pipeline as Code",
+      "target": "Continuous Integration",
+      "relation": "enables",
+      "description": "Pipeline as code enables version-controlled, reviewable CI/CD pipeline definitions."
+    },
+    {
+      "source": "Ephemeral Environments",
+      "target": "Continuous Delivery",
+      "relation": "enables",
+      "description": "Per-PR ephemeral environments enable full-stack testing in CD pipelines."
+    },
+    {
+      "source": "Argo Workflows",
+      "target": "Argo CD",
+      "relation": "extends",
+      "description": "Argo Workflows combined with Argo CD provides full Kubernetes CI/CD."
+    }
+  ]
+}

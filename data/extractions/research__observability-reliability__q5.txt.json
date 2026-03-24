@@ -1,0 +1,433 @@
+{
+  "source": "research__observability-reliability__q5.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "OpenTelemetry",
+      "type": "Standard",
+      "description": "Open standard for observability that provides unified instrumentation across traces, metrics, logs, and profiling; adopted by all major cloud providers and backends with 41% production usage as of 2025-2026"
+    },
+    {
+      "name": "OTLP",
+      "type": "Protocol",
+      "description": "OpenTelemetry Protocol — the native wire protocol for transmitting telemetry data (metrics, traces, logs) between OTel components and backends"
+    },
+    {
+      "name": "OTel Collector",
+      "type": "Technology",
+      "description": "OpenTelemetry Collector — universal telemetry router that receives, processes, and exports telemetry data; central component in platform engineering observability stacks"
+    },
+    {
+      "name": "OpAMP",
+      "type": "Protocol",
+      "description": "Open Agent Management Protocol for remote management of OpenTelemetry collector fleets at scale"
+    },
+    {
+      "name": "OTel Weaver",
+      "type": "Technology",
+      "description": "OpenTelemetry tool for schema management and semantic convention enforcement across telemetry pipelines"
+    },
+    {
+      "name": "Profiling Signal",
+      "type": "Concept",
+      "description": "The 4th pillar of observability (alongside traces, metrics, logs) maturing in OpenTelemetry as of 2025-2026, enabling continuous profiling"
+    },
+    {
+      "name": "Gen AI Observability",
+      "type": "Concept",
+      "description": "Emerging practice of observing AI/LLM systems including token usage, model latency, hallucination rates, RAG quality, and agent execution traces"
+    },
+    {
+      "name": "OTel Gen AI Semantic Conventions",
+      "type": "Standard",
+      "description": "OpenTelemetry semantic conventions introduced in 2025 for generative AI, defining attributes like gen_ai.system, gen_ai.request.model, gen_ai.usage.input_tokens/output_tokens, and gen_ai.response.finish_reasons"
+    },
+    {
+      "name": "AIOps",
+      "type": "Concept",
+      "description": "AI for IT Operations — evolving from copilot to collaborator in 2025-2026 with automated anomaly detection, root cause analysis, predictive alerting, and natural language querying of telemetry"
+    },
+    {
+      "name": "Datadog Bits AI",
+      "type": "Technology",
+      "description": "Datadog's AI feature providing anomaly detection and correlation across observability data"
+    },
+    {
+      "name": "Dynatrace Davis AI",
+      "type": "Technology",
+      "description": "Dynatrace's causal AI engine providing automatic root cause analysis for incidents"
+    },
+    {
+      "name": "Grafana AI Copilot",
+      "type": "Technology",
+      "description": "Grafana's AI assistant for query assistance and alert tuning within observability workflows"
+    },
+    {
+      "name": "incident.io AI Scribe",
+      "type": "Technology",
+      "description": "AI feature from incident.io that automates post-mortem drafting from captured incident data"
+    },
+    {
+      "name": "New Relic AI",
+      "type": "Technology",
+      "description": "New Relic's AI capability enabling natural language querying of observability data"
+    },
+    {
+      "name": "eBPF",
+      "type": "Technology",
+      "description": "Extended Berkeley Packet Filter — Linux kernel technology that runs sandboxed programs in-kernel for zero-instrumentation observability, kernel-level metrics, network inspection, and continuous profiling without code changes"
+    },
+    {
+      "name": "Cilium Hubble",
+      "type": "Technology",
+      "description": "eBPF-based Kubernetes network observability tool providing L3-L7 traffic visibility"
+    },
+    {
+      "name": "Pixie",
+      "type": "Technology",
+      "description": "New Relic's eBPF-based auto-instrumented Kubernetes observability tool requiring no code changes"
+    },
+    {
+      "name": "Coroot",
+      "type": "Technology",
+      "description": "eBPF-based automatic service monitoring tool with auto-discovery capabilities for platform engineers"
+    },
+    {
+      "name": "Parca",
+      "type": "Technology",
+      "description": "Continuous profiling tool using eBPF for low-overhead production profiling"
+    },
+    {
+      "name": "Beyla",
+      "type": "Technology",
+      "description": "Grafana's eBPF-based auto-instrumentation tool for HTTP and gRPC services"
+    },
+    {
+      "name": "Odigos",
+      "type": "Technology",
+      "description": "eBPF-based auto-instrumentation tool that generates OpenTelemetry-compatible data without code changes"
+    },
+    {
+      "name": "Groundcover",
+      "type": "Technology",
+      "description": "eBPF-based observability platform providing infrastructure-level telemetry collection"
+    },
+    {
+      "name": "Unified Observability",
+      "type": "Pattern",
+      "description": "Trend of consolidating observability tools into unified platforms with correlated telemetry (metric to trace to log to profile), single query language, and cross-signal alerting; 73% adoption rate"
+    },
+    {
+      "name": "Adaptive Telemetry",
+      "type": "Pattern",
+      "description": "Intelligent filtering approach to manage observability data volume and cost, using tail-based sampling, log deduplication, pattern extraction, and dynamic sampling to retain 50-80% less data"
+    },
+    {
+      "name": "Tail-Based Sampling",
+      "type": "Method",
+      "description": "Sampling strategy that makes retention decisions after a trace completes, keeping interesting/error traces rather than random head-based sampling"
+    },
+    {
+      "name": "Cribl",
+      "type": "Technology",
+      "description": "Observability data pipeline tool for telemetry routing, reduction, and management"
+    },
+    {
+      "name": "Observability as Code",
+      "type": "Pattern",
+      "description": "Practice of defining observability configuration (dashboards, alerts, SLOs) as version-controlled code, enabling review processes, reproducibility, and audit trails"
+    },
+    {
+      "name": "SLOs",
+      "type": "Concept",
+      "description": "Service Level Objectives — evolving from dashboard metrics to decision drivers influencing sprint planning, deployment gating, and leadership visibility; 86% organizational adoption as of 2025"
+    },
+    {
+      "name": "Error Budget",
+      "type": "Concept",
+      "description": "Quantified allowance of unreliability derived from SLOs, with burn rate alerts triggering when reliability budget is being consumed too quickly"
+    },
+    {
+      "name": "Nobl9",
+      "type": "Technology",
+      "description": "SLO platform supporting multi-source data for defining and tracking service level objectives"
+    },
+    {
+      "name": "Sloth",
+      "type": "Technology",
+      "description": "Tool for easy SLO generation for Prometheus-based monitoring stacks"
+    },
+    {
+      "name": "OpenSLO",
+      "type": "Standard",
+      "description": "Open standard for SLO specification, enabling vendor-neutral SLO definitions"
+    },
+    {
+      "name": "Prometheus",
+      "type": "Technology",
+      "description": "Open-source metrics collection and monitoring system; version 3.x adding OTLP metrics support for OpenTelemetry integration"
+    },
+    {
+      "name": "Grafana Stack",
+      "type": "Technology",
+      "description": "Open-source observability backend consisting of Mimir (metrics), Loki (logs), and Tempo (traces)"
+    },
+    {
+      "name": "SigNoz",
+      "type": "Technology",
+      "description": "Open-source OpenTelemetry-native APM providing full-stack observability"
+    },
+    {
+      "name": "Platform Engineering",
+      "type": "Concept",
+      "description": "Practice where platform teams provide observability-as-a-service to development teams with pre-configured telemetry pipelines, golden signal dashboards, and self-service alert creation"
+    },
+    {
+      "name": "Carbon Footprint SLO",
+      "type": "Concept",
+      "description": "Emerging practice of treating carbon metrics as service level objectives; 53% of European organizations now report carbon metrics, using observability for sustainability reporting and carbon-aware scheduling"
+    },
+    {
+      "name": "Predictive Alerting",
+      "type": "Method",
+      "description": "AI-powered alerting approach that predicts issues before they impact users, moving beyond reactive threshold-based alerts"
+    },
+    {
+      "name": "Checkly",
+      "type": "Technology",
+      "description": "Synthetic monitoring tool for platform engineering observability stacks"
+    },
+    {
+      "name": "k6",
+      "type": "Technology",
+      "description": "Load testing tool used in platform engineering for performance and reliability validation"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "OpenTelemetry",
+      "relation": "defines",
+      "target": "OTLP"
+    },
+    {
+      "source": "OpenTelemetry",
+      "relation": "contains",
+      "target": "OTel Collector"
+    },
+    {
+      "source": "OpenTelemetry",
+      "relation": "contains",
+      "target": "Profiling Signal"
+    },
+    {
+      "source": "OpenTelemetry",
+      "relation": "defines",
+      "target": "OTel Gen AI Semantic Conventions"
+    },
+    {
+      "source": "OpAMP",
+      "relation": "enables",
+      "target": "OTel Collector"
+    },
+    {
+      "source": "OTel Weaver",
+      "relation": "enables",
+      "target": "OpenTelemetry"
+    },
+    {
+      "source": "Prometheus",
+      "relation": "implements",
+      "target": "OTLP"
+    },
+    {
+      "source": "OTel Gen AI Semantic Conventions",
+      "relation": "enables",
+      "target": "Gen AI Observability"
+    },
+    {
+      "source": "AIOps",
+      "relation": "uses",
+      "target": "Predictive Alerting"
+    },
+    {
+      "source": "Datadog Bits AI",
+      "relation": "implements",
+      "target": "AIOps"
+    },
+    {
+      "source": "Dynatrace Davis AI",
+      "relation": "implements",
+      "target": "AIOps"
+    },
+    {
+      "source": "Grafana AI Copilot",
+      "relation": "implements",
+      "target": "AIOps"
+    },
+    {
+      "source": "incident.io AI Scribe",
+      "relation": "implements",
+      "target": "AIOps"
+    },
+    {
+      "source": "New Relic AI",
+      "relation": "implements",
+      "target": "AIOps"
+    },
+    {
+      "source": "eBPF",
+      "relation": "enables",
+      "target": "Profiling Signal"
+    },
+    {
+      "source": "Cilium Hubble",
+      "relation": "uses",
+      "target": "eBPF"
+    },
+    {
+      "source": "Pixie",
+      "relation": "uses",
+      "target": "eBPF"
+    },
+    {
+      "source": "Coroot",
+      "relation": "uses",
+      "target": "eBPF"
+    },
+    {
+      "source": "Parca",
+      "relation": "uses",
+      "target": "eBPF"
+    },
+    {
+      "source": "Beyla",
+      "relation": "uses",
+      "target": "eBPF"
+    },
+    {
+      "source": "Odigos",
+      "relation": "uses",
+      "target": "eBPF"
+    },
+    {
+      "source": "Groundcover",
+      "relation": "uses",
+      "target": "eBPF"
+    },
+    {
+      "source": "Odigos",
+      "relation": "creates",
+      "target": "OpenTelemetry"
+    },
+    {
+      "source": "eBPF",
+      "relation": "enables",
+      "target": "Platform Engineering"
+    },
+    {
+      "source": "Adaptive Telemetry",
+      "relation": "uses",
+      "target": "Tail-Based Sampling"
+    },
+    {
+      "source": "Cribl",
+      "relation": "implements",
+      "target": "Adaptive Telemetry"
+    },
+    {
+      "source": "Unified Observability",
+      "relation": "enables",
+      "target": "Observability as Code"
+    },
+    {
+      "source": "Observability as Code",
+      "relation": "uses",
+      "target": "SLOs"
+    },
+    {
+      "source": "SLOs",
+      "relation": "contains",
+      "target": "Error Budget"
+    },
+    {
+      "source": "Nobl9",
+      "relation": "implements",
+      "target": "SLOs"
+    },
+    {
+      "source": "Sloth",
+      "relation": "implements",
+      "target": "SLOs"
+    },
+    {
+      "source": "OpenSLO",
+      "relation": "defines",
+      "target": "SLOs"
+    },
+    {
+      "source": "Sloth",
+      "relation": "depends_on",
+      "target": "Prometheus"
+    },
+    {
+      "source": "Grafana Stack",
+      "relation": "implements",
+      "target": "Unified Observability"
+    },
+    {
+      "source": "SigNoz",
+      "relation": "implements",
+      "target": "OpenTelemetry"
+    },
+    {
+      "source": "Platform Engineering",
+      "relation": "uses",
+      "target": "OTel Collector"
+    },
+    {
+      "source": "Platform Engineering",
+      "relation": "uses",
+      "target": "Grafana Stack"
+    },
+    {
+      "source": "Platform Engineering",
+      "relation": "uses",
+      "target": "Prometheus"
+    },
+    {
+      "source": "Platform Engineering",
+      "relation": "uses",
+      "target": "Observability as Code"
+    },
+    {
+      "source": "Carbon Footprint SLO",
+      "relation": "extends",
+      "target": "SLOs"
+    },
+    {
+      "source": "Platform Engineering",
+      "relation": "uses",
+      "target": "Checkly"
+    },
+    {
+      "source": "Platform Engineering",
+      "relation": "uses",
+      "target": "k6"
+    },
+    {
+      "source": "Platform Engineering",
+      "relation": "uses",
+      "target": "Cribl"
+    },
+    {
+      "source": "OpenTelemetry",
+      "relation": "enables",
+      "target": "Unified Observability"
+    },
+    {
+      "source": "Adaptive Telemetry",
+      "relation": "enables",
+      "target": "Unified Observability"
+    }
+  ]
+}

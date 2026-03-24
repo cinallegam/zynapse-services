@@ -1,0 +1,132 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Security Engineering
+SUB-QUESTION: What are emerging threats, trends, and best practices for 2024-2026?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## POST-QUANTUM CRYPTOGRAPHY (PQC)
+
+### The Threat: "Harvest Now, Decrypt Later"
+Adversaries are collecting encrypted data today to decrypt once quantum computers become powerful enough. This threat has been dramatically accelerated by AI advancements.
+
+### NIST PQC Standards (Finalized August 2024):
+- **ML-KEM** (CRYSTALS-Kyber) — Key Encapsulation Mechanism for key exchange
+- **ML-DSA** (CRYSTALS-Dilithium) — Digital Signature Algorithm
+- **SLH-DSA** (SPHINCS+) — Hash-based signature scheme
+- **FN-DSA** (FALCON) — Compact lattice-based signatures (expected 2025)
+
+### Migration Timeline:
+- 2024-2025: Inventory cryptographic assets, pilot PQC
+- 2026: PQC pilots become requirements; quantum-safe migration no longer optional
+- 2030: NIST target for deprecating RSA-2048 and ECC-256
+- 2035: Full transition deadline per NSA CNSA 2.0
+
+### Cryptographic Agility:
+Organizations must design systems with rotatable algorithms — ability to swap cryptographic primitives without redesigning entire systems. Key components: crypto inventory, visibility, algorithm abstraction layers.
+
+### Market:
+Global post-quantum cryptography industry: $0.42 billion (2025) → $2.84 billion (2030)
+
+## AI SECURITY
+
+### AI as Attack Tool:
+- Generative AI achieving flawless real-time deepfake replication
+- AI-driven phishing campaigns with personalized, grammatically perfect messages
+- Automated vulnerability discovery and exploit generation
+- AI-powered reconnaissance at scale
+- Ransomware evolving into AI-driven operations (scan, exploit, extort with minimal human input)
+
+### AI as Defense Tool:
+- AI accelerates SOC triage, correlation, and response orchestration
+- SOC transforms from "alert factory" to "decision engine"
+- AI-powered threat hunting and anomaly detection
+- Automated incident response and playbook execution
+- AI security emerging as formal discipline (like AppSec did a decade ago)
+
+### AI-Specific Security Risks:
+- Model poisoning and adversarial attacks
+- Data leakage through LLM outputs
+- Prompt injection attacks
+- Shadow AI (unauthorized AI tool usage)
+- Over 75% of organizations experienced AI-related breaches
+- Agentic AI introduces new attack surfaces (autonomous agents with system access)
+
+### AI Governance:
+- EU AI Act (2024) — risk-based regulation of AI systems
+- NIST AI Risk Management Framework (AI RMF)
+- OWASP Top 10 for LLM Applications
+- Automated data governance platforms for managing agentic tools
+
+## ZERO-DAY ECONOMICS AND EXPLOIT TRENDS
+
+### Current State:
+- Gap between disclosure and weaponization shrinking to minutes in 2026
+- Surge in zero-day attacks targeting application frameworks, open-source components, and APIs
+- Ransomware attacks on critical industries grew 34% year-on-year in 2025
+
+### Attack Surface Evolution:
+Rather than predicting specific threats, defenders should employ:
+- **Automated Moving Target Defense (AMTD)** — continuously change attack surface
+- **Advanced Cyber Deception** — honeypots, deceptoys, misdirection
+- **Continuous Threat Exposure Management (CTEM)** — proactive exposure assessment
+Goal: "shorten the shelf-life of attacker knowledge until planning becomes fragile"
+
+### Supply Chain Attacks:
+Software supply chain attacks continue to escalate. Major vectors: compromised open-source packages, CI/CD pipeline infiltration, dependency confusion attacks.
+
+## REGULATION AS ARCHITECTURE
+
+### Compliance as Design Parameter:
+Regulation frameworks, privacy laws, and geopolitical constraints are now core design parameters — not afterthoughts. Digital sovereignty and sector-specific regulations shape where data resides and how systems operate.
+
+### Key Regulations (2024-2026):
+- **EU NIS2 Directive** (2024) — expanded scope for critical infrastructure cybersecurity
+- **EU Cyber Resilience Act** (2024) — security requirements for products with digital elements
+- **EU AI Act** (2024) — risk-based AI regulation
+- **US SEC Cyber Disclosure Rules** (2023) — mandatory incident reporting for public companies
+- **DORA** (Digital Operational Resilience Act) — EU financial sector resilience
+- **PCI DSS 4.0** (2024) — updated payment security standard
+
+## OPERATIONAL RESILIENCE
+
+### New Success Metrics:
+Security stops being judged by coverage and starts being judged by what it enables: "resilience, clarity, and controlled adaptation."
+
+### Key Approaches:
+- Chaos engineering for security (game days, red team exercises)
+- Resilience testing (blast radius analysis, recovery time optimization)
+- Business continuity and disaster recovery (BC/DR) automation
+- Incident response automation and orchestration
+
+## DATA SECURITY AND GOVERNANCE
+
+### Foundation Questions:
+Organizations must answer: what data exists, where it lives, who accesses it, how it's used.
+
+### Key Trends:
+- Data Security Posture Management (DSPM) — discover, classify, protect data across cloud
+- Data Loss Prevention (DLP) modernization
+- Privacy-enhancing technologies (PETs) — homomorphic encryption, differential privacy, secure MPC
+- Data governance as enabler for scalable AI deployment
+
+## IDENTITY-FIRST SECURITY
+
+### Non-Human Identity (NHI) Management:
+- Service accounts, API tokens, workload identities now outnumber human identities 10:1
+- NHI lifecycle management (creation, rotation, revocation)
+- Machine-to-machine authentication patterns
+
+### Continuous Access Evaluation:
+- Session tokens evaluated continuously, not just at login
+- Real-time risk scoring based on behavior, location, device
+- Step-up authentication for sensitive operations
+
+## REFERENCES
+- ECCU: Cybersecurity Trends 2026 — https://www.eccu.edu/blog/cybersecurity-trends-2026/
+- HBR/Palo Alto: AI Economy Predictions — https://hbr.org/sponsored/2025/12/6-cybersecurity-predictions-for-the-ai-economy-in-2026
+- Thales: AI, Quantum, Cybersecurity 2026 — https://cpl.thalesgroup.com/blog/data-security/ai-quantum-cybersecurity-threats-2026
+- The Hacker News: Cybersecurity Predictions 2026 — https://thehackernews.com/2026/02/cybersecurity-tech-predictions-for-2026.html
+- IBM: Cybersecurity Trends 2026 — https://www.ibm.com/think/news/cybersecurity-trends-predictions-2026
+- Utimaco: Security Trends 2026 — https://utimaco.com/news/press-releases/digital-security-turning-point-three-critical-security-trends-2026
+- GovTech: Top 26 Security Predictions — https://www.govtech.com/blogs/lohrmann-on-cybersecurity/the-top-26-security-predictions-for-2026-part-1

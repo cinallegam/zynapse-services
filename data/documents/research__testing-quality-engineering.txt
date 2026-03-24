@@ -1,0 +1,219 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Testing & Quality Engineering
+PROCESSED: 2026-03-04
+============================================================
+
+## OVERVIEW
+
+Testing & Quality Engineering in 2026 has evolved from a downstream checkpoint to a strategic capability influencing software delivery speed, reliability, and AI trust. The testing landscape is shaped by four major forces: the shift from the classic test pyramid to architecture-specific testing shapes (trophy, honeycomb, diamond), the dominance of Playwright and Vitest as next-generation tools, the integration of AI/LLMs for test generation and self-healing maintenance, and the convergence of shift-left prevention with shift-right production testing.
+
+The global software testing market reached $55.8 billion in 2024, projected to hit $112.5 billion by 2034. AI adoption in testing hit 76.8%, with 81% of development teams using AI in their workflows. The industry consensus has shifted toward integration tests as the highest-ROI test type, with modern frameworks (Testing Library, Testcontainers) making realistic integration testing faster and more reliable than ever.
+
+Quality engineering now spans the entire SDLC — from static analysis and unit tests in pre-commit hooks, through contract testing and chaos engineering in CI/CD, to observability-driven testing and canary releases in production. The QA role is transforming from script execution to AI orchestration, with emerging roles like "AI Quality Architect" appearing across enterprises.
+
+## KEY CONCEPTS
+
+- **Test Pyramid (Mike Cohn)**: Classic model — many unit tests, fewer integration, fewest E2E. Still widely taught but increasingly criticized as oversimplified for modern architectures.
+
+- **Testing Trophy (Kent C. Dodds)**: "Write tests. Not too many. Mostly integration." Static analysis at base, integration tests as largest layer. Dominant in React/JS ecosystem.
+
+- **Testing Honeycomb (Spotify)**: For microservices — integration tests largest, unit tests smallest. Service interactions are the primary complexity.
+
+- **Shift-Left Testing**: Moving testing earlier in SDLC. Companies doing shift-left release 23% faster with half as many production bugs. Includes shift-left security (SAST, DAST, SCA).
+
+- **Contract Testing**: Verifies service communication compatibility without running both services. Pact is the leading tool. Faster and more deterministic than E2E for service boundaries.
+
+- **Mutation Testing**: Measures test suite effectiveness by introducing deliberate code changes. 90%+ score = excellent. Tools: PIT (Java), Stryker (JS/TS), MutPy (Python).
+
+- **Property-Based Testing**: Generates random inputs to verify invariants always hold. Tools: Hypothesis (Python), fast-check (JS), jqwik (Java), QuickCheck (Haskell).
+
+- **Chaos Engineering**: Planned experiments revealing system behavior under failure. Start small, contain blast radius, scale or fix. Tools: LitmusChaos, Gremlin, Chaos Mesh.
+
+- **Observability-Driven Development (ODD)**: Define telemetry before implementation, similar to TDD. OpenTelemetry as the standard. Production observability as test data.
+
+- **AI-Assisted Testing**: LLM-powered test generation, self-healing tests, autonomous testing agents. 25% of GenAI-investing businesses deploying AI agents in 2026.
+
+- **Flaky Tests**: Tests that pass/fail intermittently. Quarantine-triage-resolution framework. Detection via retries, historical analysis, correlation analysis.
+
+- **Progressive Delivery**: Canary releases, feature flags, blue-green deployments. Combines deployment strategies with observability for safe production testing.
+
+## KEY RELATIONSHIPS
+
+- Testing Trophy EVOLVED_FROM Test Pyramid by emphasizing integration tests over unit tests
+- Testing Honeycomb DESIGNED_FOR Microservices architecture where service interactions dominate
+- Contract Testing COMPLEMENTS E2E Testing — faster feedback for service boundaries, E2E for critical paths
+- Mutation Testing COMPLEMENTS Code Coverage — coverage measures execution, mutation measures detection
+- Property-Based Testing COMPLEMENTS Example-Based Testing — properties find edge cases examples miss
+- Shift-Left Testing REQUIRES CI/CD Pipeline with quality gates at each stage
+- Chaos Engineering VALIDATES Resilience Patterns (circuit breaking, retries, sagas)
+- Observability-Driven Development USES OpenTelemetry for vendor-neutral instrumentation
+- Feature Flags ENABLE Testing in Production by separating deployment from release
+- AI Test Generation REQUIRES Human Oversight for edge cases and intent validation
+- Playwright REPLACING Selenium as dominant E2E tool (45.1% vs 22.1% adoption)
+- Vitest REPLACING Jest for Vite-based projects (4x faster cold runs)
+- k6 REPLACING JMeter for cloud-native load testing (100K+ VUs on modest hardware)
+- Testcontainers ENABLES Realistic Integration Testing with real databases in Docker
+- Self-Healing Tests USE LLMs to automatically update selectors and assertions
+- SRE Practices USE SLIs/SLOs/Error Budgets to drive testing priorities
+
+## DETAILED FINDINGS
+
+### 1. Testing Strategies & Shapes
+
+**Testing Shape Models**: 7 recognized shapes — Pyramid (classic, monoliths), Trophy (frontend/JS), Honeycomb (microservices), Diamond (integration-heavy), Crab (UI-critical), Skyscraper (modern alternative, 2025), Ice Cream Cone (anti-pattern).
+
+**Architecture-to-Shape Mapping**: Monolith → Pyramid/Diamond. Frontend SPA → Trophy. Microservices → Honeycomb/Diamond. Small/UI-critical → Crab.
+
+**Key Insight (Martin Fowler)**: "Nearly zero teams write expressive tests that establish clear boundaries, run quickly and reliably, and only fail for useful reasons." Getting basics right matters more than shape.
+
+**TDD vs BDD**: TDD at 23% adoption (up from 18%). BDD for complex business requirements with non-technical stakeholders. 2025 trend: combine both — BDD for high-level scenarios, TDD for technical components.
+
+**Mutation Testing**: PIT (Java), Stryker (JS/TS), MutPy (Python). 10-100x slower execution. Start with critical modules, enforce in nightly builds. Growing in finance/healthcare.
+
+### 2. Test Automation Frameworks & Tools
+
+**E2E Testing**: Playwright dominant (45.1% adoption, 94% retention, 290ms/action, 78.6K GitHub stars). Cypress plateauing (14.4%, 420ms/action). Selenium declining (22.1%, 536ms/action). Migration from Selenium to Playwright is THE theme for 2025-2026.
+
+**Unit Testing**: Vitest rising rapidly (4x faster than Jest cold runs, 30% less memory, native ESM/TypeScript). Jest still most widely used (35M weekly downloads) but satisfaction declining. Testing Library is de facto standard for React components.
+
+**Python**: pytest dominant — fixtures, parameterized testing, 1,000+ plugins, auto-discovery.
+
+**Go**: Standard library testing + Testify (v1.9.0) dominant combo. GoMock v2 for microservices. Ginkgo/Gomega for BDD-style.
+
+**Load Testing**: k6 leads (Go runtime, 100K+ VUs, Grafana integration). Gatling for JVM teams. JMeter declining for new projects. Resource efficiency: k6 > Gatling > JMeter.
+
+**Component Testing**: Storybook v8/v9 with Vitest integration. Stories as tests, play functions, a11y checks, visual regression via Chromatic.
+
+**Mobile Testing**: Appium (broadest cross-platform, 21.2K stars). Detox (React Native specialist). Maestro (YAML-based, low-code, low flakiness). Espresso/XCUITest for platform-native.
+
+### 3. CI/CD Testing Pipelines & Infrastructure
+
+**Pipeline Architecture**: 5 stages — Pre-commit (seconds), PR (2-10 min), Integration (5-20 min), E2E/Acceptance (10-30 min), Pre-Production (30-60+ min).
+
+**Quality Gates**: Code coverage 75-80% minimum, zero critical security vulns, all unit tests pass, no new critical code smells, performance within thresholds.
+
+**Parallel Execution**: 82% reduction in build time with proper parallelization. Test-level, suite-level, matrix, and dynamic parallelization strategies. CircleCI test splitting by timing data.
+
+**Flaky Tests**: Quarantine-triage-resolution framework. Tools: Datadog Test Visibility, Launchable, BuildPulse, Allure TestOps. Azure DevOps has built-in flaky test management.
+
+**Ephemeral Environments**: PR-based, branch-based, task-based. Reduced setup from weeks to <40 minutes. Tools: Bunnyshell, Qovery, Northflank, Uffizzi.
+
+**Testcontainers**: Dominant library for real service dependencies in Docker. Use fixed image tags, dynamic port mapping, container reuse. Supported: Java, Go, Python, .NET, Node.js, Rust.
+
+**Preview Environments**: Vercel (Next.js), Netlify (framework-agnostic), Cloudflare Pages. Integrate E2E tests, visual regression, a11y audits, performance budgets.
+
+**Code Coverage**: 70-90% target. Enforce on new/changed code. Complement with mutation testing. Tools: SonarQube, Codecov, Coveralls, JaCoCo, Istanbul.
+
+**Test Reporting**: Allure Report (open-source, 11 languages), ReportPortal (AI-powered real-time), Datadog Test Visibility, Grafana dashboards.
+
+### 4. AI-Assisted Testing
+
+**AI Test Generation Tools**: Qodo 2.0 (multi-agent, 15+ specialized agents), Diffblue Cover (Java, reinforcement learning, 20x more tested code than general AI), GitHub Copilot (GA for .NET), Testim (agentic AI, self-healing locators), Katalon (Gartner Visionary).
+
+**Academic Research**: 115 publications on LLM test generation (May 2021 - Aug 2025). 89% use prompt engineering. Iterative validation loops are standard for improving compilation/execution pass rates.
+
+**Visual Regression AI**: Applitools Eyes 10.22 (Storybook addon, Figma plugin, Ultrafast Grid). Percy Visual Review Agent (3x faster reviews, 40% false positive reduction).
+
+**Autonomous Testing Agents**: Deloitte: 25% deployment in 2026, 50% in 2027. Tricentis customer: 85% manual effort reduction. Self-healing achieves 90%+ coverage with <15% maintenance overhead.
+
+**Self-Healing Architecture**: 3-stage — Context Composition → LLM Evaluation → Validation. Grid-scale healing: UI change affecting 50 tests fixed simultaneously.
+
+**QA Role Evolution**: From execution to orchestration. "AI Quality Architect" roles emerging. 80% of enterprises expected to include AI QA roles by 2026. Speed ≠ quality — human judgment for edge cases remains essential.
+
+### 5. API, Contract, Chaos & Observability Testing
+
+**API Testing**: Postman (30M+ devs), Bruno (Git-native, open-source), Hurl (Rust CLI, plain-text). OpenAPI as contract foundation — auto-generate tests, validate schemas, detect drift (Dredd, Schemathesis).
+
+**Contract Testing (Pact)**: Consumer-driven workflow — consumer defines expectations → Pact file → Pact Broker → provider verification → can-i-deploy gate. Best practices: loose contracts, real consumer code, provider states, CI/CD integration.
+
+**Chaos Engineering**: LitmusChaos (CNCF incubating, K8s-native), Gremlin (enterprise SaaS), Chaos Mesh (CNCF sandbox), ChaosBlade (Alibaba). Resilience patterns: circuit breaking, retries with jitter, sagas, adaptive backpressure.
+
+**Observability-Driven Testing**: ODD — define telemetry before implementation. Trace-based testing, synthetic monitoring, anomaly detection. Agent-first observability in 2026 with autonomous decision-making.
+
+**Testing in Production**: Feature flags for internal users first, canary releases (1-5% traffic), progressive delivery (ring-based rollout). SRE practices: SLIs/SLOs/error budgets drive testing priorities.
+
+**SRE Data**: Resilience Engineering (41%) > Resilience Testing (40%) > Chaos Engineering (29%) in adoption. Only 17% run chaos experiments regularly in production.
+
+## TOOLS & TECHNOLOGIES
+
+**E2E Testing**: Playwright, Cypress, Selenium
+**Unit Testing (JS)**: Vitest, Jest, Testing Library
+**Unit Testing (Python)**: pytest, Hypothesis
+**Unit Testing (Go)**: testing package, Testify, GoMock, Ginkgo/Gomega
+**Unit Testing (Java)**: JUnit 5, TestNG, PIT (mutation), jqwik (property-based)
+**Unit Testing (JS mutation)**: Stryker
+**Load Testing**: k6, Gatling, JMeter
+**Component Testing**: Storybook, Chromatic
+**Mobile Testing**: Appium, Detox, Maestro, Espresso, XCUITest
+**Contract Testing**: Pact, PactFlow, Spring Cloud Contract, Specmatic, Microcks
+**API Testing**: Postman, Bruno, Hurl, Newman, Dredd, Schemathesis
+**Chaos Engineering**: LitmusChaos, Gremlin, Chaos Mesh, ChaosBlade, Steadybit
+**Visual Testing**: Applitools Eyes, Percy, Chromatic, BackstopJS
+**AI Testing**: Qodo, Diffblue Cover, GitHub Copilot, Testim, Katalon, KaneAI, Momentic
+**Test Infrastructure**: Testcontainers, Bunnyshell, Qovery, Uffizzi
+**Coverage/Quality**: SonarQube, Codecov, Coveralls, JaCoCo, Istanbul
+**Reporting**: Allure Report, ReportPortal, Datadog Test Visibility
+**Flaky Test Tools**: Launchable, BuildPulse, Allure TestOps, Datadog
+**Observability**: OpenTelemetry, Datadog, Prometheus, Grafana
+**Feature Flags**: LaunchDarkly, Unleash, OpenFeature
+**Preview Environments**: Vercel, Netlify, Cloudflare Pages
+
+## TRADE-OFFS & COMPARISONS
+
+| Decision | Option A | Option B | Key Trade-off |
+|----------|----------|----------|---------------|
+| Testing Shape | Pyramid (unit-heavy) | Trophy (integration-heavy) | Fast feedback vs user-like confidence |
+| E2E Tool | Playwright | Cypress | Multi-browser/language vs DX simplicity |
+| JS Unit Testing | Vitest | Jest | Speed/ESM vs ecosystem maturity |
+| Load Testing | k6 | JMeter | Cloud-native/scripting vs protocol breadth |
+| Contract Testing | Pact (consumer-driven) | Specmatic (spec-driven) | Consumer ownership vs spec-first |
+| Chaos Tool | LitmusChaos (open source) | Gremlin (SaaS) | K8s-native/free vs enterprise features |
+| Visual Testing | Applitools | Percy | Advanced AI vs BrowserStack integration |
+| AI Test Gen | Diffblue (deterministic) | Qodo (LLM-based) | Java expertise vs multi-language |
+| Mobile Testing | Appium (broad) | Maestro (simple) | Cross-platform coverage vs ease of use |
+| Coverage Metric | Line Coverage | Mutation Score | Easy/fast vs quality assessment |
+| Test Data | Synthetic generation | Masked production data | Privacy-safe vs realistic |
+| Environments | Ephemeral (PR-based) | Shared staging | Isolation/parity vs cost/simplicity |
+
+## BEST PRACTICES
+
+1. **Choose testing shape by architecture**: Pyramid for monoliths, Trophy for frontend SPAs, Honeycomb for microservices
+2. **Invest most in integration tests**: Highest ROI per modern consensus — test real interactions, not mocked boundaries
+3. **Use Playwright for new E2E projects**: 45.1% adoption, 94% retention, 80-90% flakiness reduction
+4. **Shift left but also shift right**: Pre-commit linting/unit tests + production canary/observability testing
+5. **Implement 5-stage CI/CD pipeline**: Pre-commit → PR → Integration → E2E → Pre-production with quality gates
+6. **Quarantine flaky tests**: Don't let them block pipelines — quarantine, triage, resolve, monitor
+7. **Use Testcontainers for realistic integration tests**: Real databases in Docker, fixed tags, dynamic ports
+8. **Adopt contract testing for microservices**: Pact with can-i-deploy gates before deployment
+9. **Start chaos engineering in staging**: Graduate to production as confidence grows, minimize blast radius
+10. **Use AI for test generation, not replacement**: AI generates 70% of happy-path tests; humans focus on edge cases and intent
+11. **Define observability before implementation (ODD)**: Instrument with OpenTelemetry from the start
+12. **Track mutation score for critical code**: Complement line coverage with mutation testing on payment/auth/core logic
+
+## REFERENCES
+
+### Testing Strategies
+- Martin Fowler, "On the Diverse And Fantastical Shapes of Testing": https://martinfowler.com/articles/2021-test-shapes.html
+- Kent C. Dodds, "The Testing Trophy": https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications
+- web.dev, "Pyramid or Crab?": https://web.dev/articles/ta-strategies
+- PractiTest State of Testing 2024-2025: https://www.practitest.com/state-of-testing/
+
+### Tools & Frameworks
+- Playwright Official: https://playwright.dev
+- Vitest Official: https://vitest.dev
+- Pact Documentation: https://docs.pact.io/
+- k6 Official: https://k6.io
+- Storybook Component Testing: https://storybook.js.org/blog/component-testing/
+- Testcontainers Official: https://testcontainers.com/
+
+### AI Testing
+- Diffblue Cover Benchmark 2025: https://www.diffblue.com/resources/diffblue-cover-vs-ai-coding-assistants-benchmark-2025/
+- Qodo Official: https://www.qodo.ai/
+- MDPI: "A Review of LLMs for Test Case Generation": https://www.mdpi.com/2504-4990/7/3/97
+
+### Infrastructure & Practices
+- Docker Testcontainers Best Practices: https://www.docker.com/blog/testcontainers-best-practices/
+- Gremlin Chaos Engineering: https://www.gremlin.com/chaos-engineering
+- incident.io SRE Report 2026: https://incident.io/blog/sre-tools-reliability-practices-2026
+- OneUptime ODD with OpenTelemetry: https://oneuptime.com/blog/post/2026-02-06-observability-driven-development-opentelemetry/view

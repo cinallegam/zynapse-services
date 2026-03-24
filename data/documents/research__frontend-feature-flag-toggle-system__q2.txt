@@ -1,0 +1,106 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Frontend Feature Flag Toggle System for Dynamic Enable/Disable of UI Features
+SUB-QUESTION: Q2 - Leading frontend feature flag SDKs and platforms
+PROCESSED: 2026-03-02
+============================================================
+
+## MAJOR FEATURE FLAG PLATFORMS — COMPARISON
+
+### 1. LaunchDarkly (Commercial SaaS)
+- TYPE: Purpose-built feature flag management, expanded to experimentation and release automation
+- DEPLOYMENT: SaaS-only — no self-hosted or on-premises option
+- FRONTEND SDK: React SDK with Context API, hooks (useFlag, useFlags), HOC support
+- STRENGTHS: Straightforward UI, extensive documentation, detailed user targeting, enterprise features
+- OPENFEATURE: Strong provider support
+- PRICING: Commercial (starts ~$8.33/seat/month for Pro)
+- GITHUB STARS: 500+ (SDK repos)
+- NOTABLE: Code References feature for tracking flag usage in codebase
+
+### 2. Unleash (Open Source + Commercial)
+- TYPE: Enterprise-grade open-source feature flag management
+- LICENSE: Apache 2.0 (core), commercial license for enterprise features
+- DEPLOYMENT: Self-hosted or cloud, Node.js API + PostgreSQL
+- FRONTEND SDK: React, iOS, Android, Flutter — 15+ server SDKs
+- ARCHITECTURE: Separate Rust-based Edge service for frontend evaluation (local flag assessment without API calls)
+- STRENGTHS: Enterprise maturity (12,000+ GitHub stars), flag type awareness, staleness detection, sophisticated activation strategies
+- WEAKNESSES: A/B testing requires paid tiers, no automated code cleanup PRs
+- OPENFEATURE: Limited official providers (Go, JavaScript)
+- PRICING: Free open-source; Pro ~$80/month; Enterprise custom
+
+### 3. Flagsmith (Open Source)
+- TYPE: 100% open-source feature flag + remote configuration
+- LICENSE: Open source
+- DEPLOYMENT: Flexible — fully on-prem, private cloud, or SaaS
+- FRONTEND SDK: React, React Native, iOS, Android, Flutter — 15+ server SDKs
+- ARCHITECTURE: Python/Django + PostgreSQL, optional Edge Proxy for client-side evaluation
+- STRENGTHS: Combines feature flags with arbitrary key-value remote configuration, built-in A/B testing, user identity management with trait overrides
+- WEAKNESSES: Higher resource consumption (Django stack), server SDKs default to API evaluation (latency concern)
+- SELF-HOST REQUIREMENTS: 768MB RAM for API + PostgreSQL
+- PRICING: Free open-source; cloud starts ~$45/month
+
+### 4. GrowthBook (Open Source)
+- TYPE: Open-source feature flagging + experimentation platform
+- LICENSE: Open source
+- DEPLOYMENT: Self-hosted, Node.js + MongoDB
+- FRONTEND SDK: React, iOS, Android — 10+ server SDKs
+- ARCHITECTURE: SDKs evaluate flags locally from JSON payloads; config delivery via CDN (no continuous API connectivity needed)
+- STRENGTHS: Full statistical analysis engine, data warehouse integration (BigQuery, Snowflake, Postgres), WYSIWYG visual editor for A/B tests
+- WEAKNESSES: MongoDB-only, no built-in flag staleness detection, smaller ecosystem
+- SELF-HOST REQUIREMENTS: 512MB RAM total
+- PRICING: Free open-source; cloud custom
+
+### 5. Flipt (Open Source)
+- TYPE: Open-source feature flag infrastructure
+- LICENSE: Open source
+- DEPLOYMENT: Single Go binary, no external dependencies; embedded SQLite default, supports PostgreSQL/MySQL/CockroachDB
+- FRONTEND SDK: 12+ via OpenFeature, REST/gRPC
+- ARCHITECTURE: GitOps-native — flag definitions stored in Git repos, changes treated like code
+- STRENGTHS: Exceptionally lightweight (128MB RAM), protocol-first design, version-controlled flags
+- WEAKNESSES: No experimentation engine, advanced targeting requires more manual configuration
+- PRICING: Free open-source; commercial plans available
+
+### 6. ConfigCat (Commercial)
+- TYPE: Cross-platform feature flag management
+- DEPLOYMENT: SaaS with CDN-based config delivery
+- STRENGTHS: Best for cross-platform flagging, simple pricing model
+- PRICING: Free tier (10 flags); paid from ~$49/month
+
+### 7. DevCycle (Commercial)
+- TYPE: Feature flag management with OpenFeature focus
+- OPENFEATURE: 76% official coverage — leading among SaaS providers
+- STRENGTHS: Comprehensive server-side, client-side, OFREP support
+- PRICING: Free tier; paid plans available
+
+## OPENFEATURE — THE VENDOR-NEUTRAL STANDARD
+
+OpenFeature is a CNCF-incubated project providing vendor-neutral SDKs that abstract flag evaluation from application code.
+
+KEY BENEFITS:
+- Swap backend providers without rewriting implementation
+- Standardized API across all feature flag tools
+- Growing ecosystem of providers
+- Prevents vendor lock-in
+
+PROVIDER COVERAGE (OpenFeature compliance):
+- DevCycle: 76% official (leading SaaS)
+- LaunchDarkly: Strong support
+- Flagsmith: Supported
+- Unleash: Limited (Go, JavaScript only)
+- GrowthBook: Growing support
+
+## RECOMMENDATION FRAMEWORK
+- ENTERPRISE SCALING: Unleash (12,000+ stars, proven maturity)
+- EXPERIMENTATION FOCUS: GrowthBook (integrated statistics engine)
+- OPERATIONAL SIMPLICITY: Flipt (single binary, GitOps-native)
+- CONFIGURATION FLEXIBILITY: Flagsmith (remote config + identity management)
+- VENDOR NEUTRALITY: OpenFeature + any supported provider
+- CROSS-PLATFORM: ConfigCat
+- FULL-SERVICE SaaS: LaunchDarkly
+
+## REFERENCES
+- FlagShark, "Open Source Feature Flag Tools Compared 2026" — https://flagshark.com/blog/open-source-feature-flag-tools-compared-2026/
+- Flagsmith, "Top 7 Feature Flag Tools for Enterprises in 2025" — https://www.flagsmith.com/blog/top-7-feature-flag-tools
+- ConfigCat, "Top 8 LaunchDarkly Alternatives in 2025" — https://configcat.com/blog/top-eight-launchdarkly-alternatives/
+- DevCycle, "Top 10 OpenFeature Providers Compared" — https://blog.devcycle.com/comparing-top-openfeature-providers/
+- Statsig, "7 Best Open Source Feature Flagging Tools" — https://www.statsig.com/comparison/best-open-source-feature-flags

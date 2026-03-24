@@ -1,0 +1,193 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Golang – Core Foundation & Advanced Concepts
+SUB-QUESTION: Q4 - Go runtime internals: garbage collector, memory allocator, stack management, escape analysis, compiler optimizations
+PROCESSED: 2026-03-03
+============================================================
+
+## GARBAGE COLLECTOR
+
+Go uses a non-generational, concurrent, tri-color mark-and-sweep garbage collector (until Go 1.25 which introduces "Green Tea"):
+
+### Tri-Color Mark-and-Sweep Algorithm
+Objects classified into three sets during collection:
+- WHITE: Potentially unreachable (candidates for collection)
+- GREY: Reachable but not yet fully scanned (references not examined)
+- BLACK: Reachable and fully scanned (all references traced)
+
+Process:
+1. Start: All objects white
+2. Root scanning: Root objects (stack, globals) marked grey
+3. Mark: Pick grey object → scan references → mark referenced objects grey → mark original black
+4. Repeat until no grey objects remain
+5. Sweep: All remaining white objects are garbage → reclaim memory
+
+### GC Phases
+1. STW (Stop-The-World) Mark Setup: Brief pause to enable write barrier and scan stacks (~microseconds)
+2. Concurrent Mark: Traverse heap marking reachable objects (runs alongside application)
+3. STW Mark Termination: Brief pause to ensure consistency (~microseconds)
+4. Concurrent Sweep: Reclaim memory from white objects (runs alongside application)
+
+STW pauses typically under 100 microseconds, even with large heaps.
+
+### Write Barrier
+- Tracks pointer mutations during concurrent marking
+- Ensures the GC doesn't miss reachable objects
+- Uses hybrid write barrier (combination of Dijkstra and Yuasa barriers since Go 1.8)
+- Small performance overhead on pointer writes during GC cycle
+
+### GC Pacer
+Controls when GC triggers based on heap growth:
+- GOGC=100 (default): GC triggers when heap doubles since last collection
+- GOGC=50: Trigger at 50% growth (more frequent, less memory)
+- GOGC=200: Trigger at 200% growth (less frequent, more memory)
+- GOGC=off: Disable automatic GC (use with GOMEMLIMIT)
+
+### GOMEMLIMIT (Go 1.19+)
+Soft memory limit for total Go heap:
+- Set via environment variable: GOMEMLIMIT=400MiB
+- Or programmatically: debug.SetMemoryLimit(400 << 20)
+- Essential for containerized environments (prevents OOM)
+- Can combine GOGC=off + GOMEMLIMIT for maximum efficiency
+
+### Green Tea GC (Go 1.25+)
+New GC algorithm operating at span level rather than individual objects:
+- Reduced synchronization overhead
+- More consistent latency under high concurrency
+- Reduced pause times under bursty workloads
+- Operates at memory span granularity
+
+### GC Tuning Strategies
+- Uber: Dynamic GC tuning across services — "saved tens of thousands of cores"
+- Cloudflare: GOGC=11300 for crypto workload with minimal garbage — "22× performance gains"
+- sync.Pool: Reduce allocation churn for temporary objects
+- Object reuse: Pre-allocate, reuse buffers
+- Value types over pointer types when practical
+
+### Weak References (Go 1.24)
+- weak package enables references that don't prevent GC collection
+- Useful for caches and deduplication maps
+- Avoid artificially extending object lifetimes
+
+## MEMORY ALLOCATOR
+
+Go uses a TCMalloc-inspired memory allocator:
+
+### Hierarchy
+1. mcache (per-P): Thread-local cache, no locking needed
+2. mcentral: Shared cache organized by size class
+3. mheap: Global heap, manages spans from OS
+
+### Size Classes
+- Tiny objects (<16 bytes, no pointers): Packed into 16-byte blocks
+- Small objects (16 bytes to 32KB): Allocated from size-class spans
+- Large objects (>32KB): Allocated directly from mheap
+
+### Memory Spans (mspan)
+- Contiguous pages of memory (8KB per page)
+- Each span holds objects of a single size class
+- Spans managed by mheap
+- Free list tracking within spans
+
+### Key Properties
+- Per-P mcache eliminates lock contention for most allocations
+- Size classes reduce fragmentation
+- Large objects go directly to heap (bypass mcache/mcentral)
+- Memory returned to OS via madvise(MADV_DONTNEED)
+
+## STACK MANAGEMENT
+
+### Growable Stacks
+- Goroutine stacks start at 2KB
+- Grow dynamically up to 1GB (default)
+- Stack growth: allocate new larger stack → copy contents → update pointers
+- Since Go 1.4: Contiguous stacks (copy-based, not segmented)
+
+### Stack Growth Mechanism
+1. Function prologue checks if stack space sufficient
+2. If not: runtime.morestack triggered
+3. New stack allocated (2x size)
+4. Old stack contents copied to new location
+5. All pointers updated (stack is moved, not extended)
+
+### Performance Implications
+- Stack allocation is just pointer increment (very fast)
+- Stack growth involves copying (amortized O(1))
+- Stack shrink during GC (half size if less than 25% used)
+
+## ESCAPE ANALYSIS
+
+Compiler optimization that determines stack vs. heap allocation:
+
+### How It Works
+- Static analysis at compile time
+- Analyzes data flow: does a variable's reference outlive its scope?
+- If no: allocate on stack (fast, no GC)
+- If yes: "escapes" to heap (requires GC)
+
+### Common Escape Triggers
+1. Returning pointer to local variable: return &x
+2. Closure capturing variable: go func() { use(x) }()
+3. Interface conversion: var r io.Reader = &myStruct{}
+4. Storing in global or struct field: global.field = &local
+5. Large composite literals (size-dependent)
+6. Sending pointer on channel: ch <- &x
+
+### Detecting Escapes
+```bash
+go build -gcflags="-m" ./...          # Basic escape analysis output
+go build -gcflags="-m -m" ./...       # Detailed (verbose) output
+```
+
+### Performance Impact
+| Allocation | Time/Op | Bytes/Op | Allocs |
+|-----------|---------|----------|--------|
+| Stack     | 0.26 ns | 0 B      | 0      |
+| Heap      | 10.55 ns| 24 B     | 1      |
+
+Stack allocation is ~40x faster than heap allocation.
+
+### Optimization Strategies
+- Return values instead of pointers when possible
+- Use value receivers for small structs
+- Avoid unnecessary interface conversions in hot paths
+- Pre-allocate slices with known capacity
+- Accept escapes for code clarity in non-hot paths
+
+## COMPILER OPTIMIZATIONS
+
+### Inlining
+- Small functions (cost < threshold) inlined at call site
+- Eliminates function call overhead
+- Enables further optimizations (escape analysis, dead code elimination)
+- Check: go build -gcflags="-m" shows "can inline" / "inlining call"
+- //go:noinline pragma to prevent (for benchmarking)
+
+### Dead Code Elimination
+- Unreachable code removed at compile time
+- Constant expressions evaluated at compile time
+- Build tags enable conditional compilation
+
+### Bounds Check Elimination (BCE)
+- Compiler proves array/slice access is within bounds
+- Eliminates runtime bounds checks for proven-safe accesses
+- Significant speedup in tight loops
+
+### SSA (Static Single Assignment) Backend
+- Since Go 1.7: SSA-based compiler backend
+- Enables: constant propagation, value numbering, dead store elimination
+- Platform-specific optimizations per architecture
+
+### PGO (Profile-Guided Optimization, Go 1.21+)
+- Feed runtime profile data back to compiler
+- Compiler makes better inlining/optimization decisions
+- Typically 2-7% performance improvement
+- Place default.pgo in package directory
+
+## REFERENCES
+- Go GC Guide — https://tip.golang.org/doc/gc-guide
+- Memory Efficiency and Go's GC — https://goperf.dev/01-common-patterns/gc/
+- GC in Go: Tri-Color to Green Tea — https://blog.gaborkoos.com/posts/2025-09-12-Garbage-Collection-In-Go.md/
+- Ardan Labs: GC Semantics — https://www.ardanlabs.com/blog/2018/12/garbage-collection-in-go-part1-semantics.html
+- Stack Allocations and Escape Analysis — https://goperf.dev/01-common-patterns/stack-alloc/
+- Allegro Tech: How GC Works in Go — https://blog.allegro.tech/2025/08/how-garbage-collector-works-in-go-and-how-it-affects-your-programs.html

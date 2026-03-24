@@ -1,0 +1,248 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability Networking (Production Skill)
+SUB-QUESTION: What are the Kubernetes network observability tools and how do they work (eBPF-based: Hubble, Retina, Pixie, Calico, NetObserv)?
+PROCESSED: 2026-02-23
+============================================================
+
+## KUBERNETES NETWORK OBSERVABILITY
+
+### Overview
+
+Kubernetes network observability tools leverage eBPF to provide deep visibility into network traffic without requiring application instrumentation. These tools capture packet-level data at the kernel level, enrich it with Kubernetes metadata (pod, namespace, service, labels), and export as flows, metrics, and service maps.
+
+---
+
+### Cilium Hubble
+
+**Architecture:**
+- Hubble Server: Embedded in Cilium agent (DaemonSet), collects data via eBPF hooks
+- Hubble Relay: Standalone component, connects to all Hubble Servers via gRPC, provides cluster-wide aggregated API
+- Hubble CLI: Command-line query tool, connects to Relay or Server
+- Hubble UI: Web visualization for service maps and flow analysis (beta)
+- Hubble Metrics: Prometheus-compatible metrics exporter (stable)
+
+**Visibility Layers:**
+- L3/L4: TCP/UDP packet inspection, connection states, flags
+- L7: Application-level protocol analysis (HTTP, DNS, Kafka)
+- Network policy: Verdict (allowed/denied) + matching policy mapping
+
+**Key Capabilities:**
+- Flow visibility: Individual network flows with full Kubernetes context
+- DNS awareness: Query/response tracking, failure modes (NXDOMAIN, timeouts)
+- Service dependency mapping: Auto-discovered service communication graph
+- Network policy observation: Records policy enforcement decisions
+- Identity-based tracking: Cilium internal identities for resource distinction
+
+**Metrics Exported:**
+- HTTP request/response latency (p95, p99)
+- Success/error rates by service
+- TCP connection quality metrics
+- DNS resolution statistics
+
+**Integration:**
+- gRPC API for programmatic access with JSON filter specifications
+- Native Prometheus integration
+- Grafana dashboards for visualization
+- Requires Cilium as CNI
+
+**Status:** Server, Relay, CLI, Metrics = Stable. UI = Beta.
+
+---
+
+### Microsoft Retina
+
+**Architecture:**
+- CNI-agnostic: Works with Flannel, Calico, Cilium, Azure CNI, or any CNI
+- eBPF on Linux, HNS on Windows
+- DaemonSet deployment
+- Outputs to Prometheus metrics and flow logs
+
+**Key Features:**
+- Individual flows + aggregated metrics
+- Specialized DNS latency tracking
+- TCP retransmissions and connection reset tracking
+- Drop reasons for troubleshooting
+- Network policy verdict + drop reasons
+- Hubble CLI integration (without requiring Cilium)
+- Cloud-agnostic (multi-cloud support)
+
+**Unique Value:**
+- CNI independence: The defining feature — works regardless of CNI plugin
+- Hubble API compatibility: Can use Hubble CLI without Cilium
+- Windows support via HNS
+- Designed for multi-cloud and hybrid Kubernetes environments
+
+**Integration:**
+- Grafana dashboards
+- Azure Monitor
+- Prometheus metrics export
+- Hubble UI (limited mode)
+
+---
+
+### Pixie (CNCF Sandbox)
+
+**Architecture:**
+- eBPF-based auto-instrumentation for Kubernetes
+- No code changes, no redeployment required
+- Runs entirely in-cluster (no external data transfer)
+- Edge-compute model: Data processed on-node
+
+**Auto-Instrumentation Capabilities:**
+- Full-body request/response capture
+- Protocol parsing: HTTP/HTTPS, gRPC, DNS, MySQL, PostgreSQL, Redis, Kafka, NATS, AMQP
+- Resource metrics (CPU, memory, network)
+- Application profiles (flamegraphs)
+- Network metrics and flow data
+
+**Key Differentiator:**
+- Protocol-level parsing at kernel level without instrumentation libraries
+- Probes Linux kernel syscalls and application library functions
+- Full request/response bodies captured (not just metadata)
+- PxL scripting language for custom queries and dashboards
+
+**Performance:**
+- Less than 5% cluster CPU (typically <2%)
+- In-cluster data storage (privacy-preserving)
+
+**Integration:**
+- New Relic auto-telemetry integration
+- Grafana plugin
+- OpenTelemetry export
+- Standalone UI (Pixie Vizier)
+
+**Status:** CNCF Sandbox project (donated by New Relic)
+
+---
+
+### Calico Network Observability (Tigera)
+
+**Architecture:**
+- Integrated into Calico core components
+- eBPF programs on Linux, HNS on Windows
+- Data flows via gRPC to Calico Whisker visualization
+- Deep integration with Calico network policies
+
+**Key Features:**
+- Aggregated flow data (not individual flows)
+- Full network policy hierarchy visibility
+- Policy verdict + matching policies
+- Dynamic Service Graph: Real-time traffic flow + policy visualization
+- DNS Dashboard: DNS-specific metrics and troubleshooting
+- Flow log aggregation and export
+
+**Unique Value:**
+- Deepest policy integration (shows entire evaluation chain)
+- Commercial features: Calico Cloud/Enterprise for advanced visualization
+- Threat detection and compliance features
+- Open source (Project Calico) + commercial (Calico Cloud/Enterprise)
+
+**Integration:**
+- Calico Whisker visualization
+- Grafana dashboards
+- Prometheus metrics
+
+---
+
+### Red Hat NetObserv (Network Observability Operator)
+
+**Architecture:**
+- eBPF agents deployed across nodes
+- Samples traffic (not full capture)
+- IPFIX standard or JSON export format
+- Tight OpenShift console integration
+
+**Key Features:**
+- Aggregated flows (IPFIX format)
+- RTT (Round Trip Time) calculation
+- Network policy verdict + policy name
+- Owner references in metadata enrichment
+- OpenShift console plugin for visualization
+
+**Integration:**
+- OpenShift console (native)
+- Grafana dashboards (vanilla Kubernetes)
+- Prometheus metrics
+- Loki for flow log storage
+
+---
+
+### Kubeshark
+
+**Architecture:**
+- Deep packet inspection for Kubernetes
+- Captures and decodes all traffic in real-time
+- Protocol-level visibility (HTTP, gRPC, GraphQL, Redis, Kafka, AMQP, DNS)
+- Runs as DaemonSet with kernel-level capture
+
+**Key Features:**
+- Real-time traffic viewer (Wireshark for Kubernetes)
+- Full request/response body capture
+- Service map visualization
+- Traffic recording and replay
+- Regex-based filtering
+- No eBPF dependency (also uses AF_PACKET, PF_RING)
+
+---
+
+### Comparison Matrix
+
+| Feature | Hubble | Retina | Pixie | Calico | NetObserv | Kubeshark |
+|---------|--------|--------|-------|--------|-----------|-----------|
+| CNI Agnostic | No (Cilium) | Yes | Yes | No (Calico) | Yes (OpenShift) | Yes |
+| eBPF | Yes | Yes | Yes | Yes | Yes | Optional |
+| L7 Parsing | HTTP,DNS,Kafka | Limited | HTTP,gRPC,SQL,Redis+ | No | No | HTTP,gRPC,Redis,Kafka+ |
+| Service Map | Yes | Limited | Yes | Yes (commercial) | Yes | Yes |
+| DNS Monitoring | Yes | Yes | Yes | Yes (commercial) | Yes | Yes |
+| Policy Visibility | Yes | Yes | No | Best | Yes | No |
+| Protocol Parsing | Medium | Limited | Best | None | None | Best |
+| Full Body Capture | No | No | Yes | No | No | Yes |
+| Prometheus Export | Yes | Yes | Yes | Yes | Yes | Yes |
+| Grafana Integration | Yes | Yes | Yes | Yes | Yes | Limited |
+| Performance Impact | Low | Low | <5% CPU | Low | Low (sampling) | Medium |
+| Maturity | Stable | Growing | Sandbox | Mature | Stable | Growing |
+
+---
+
+### Cloud Provider Network Observability
+
+**AWS EKS:**
+- Container Network Observability via VPC Flow Logs
+- Service map feature: Dynamic visualization of workload intercommunication
+- Key metrics: Retransmissions, retransmission timeouts, data transferred
+- Integration with CloudWatch and Prometheus
+
+**Azure AKS:**
+- Advanced Container Networking Services (ACNS)
+- Node and Pod metrics with ACNS
+- Container Network Logs
+- Retina integration for eBPF-based observability
+- Azure Monitor integration
+
+**Google GKE:**
+- Dataplane V2 (Cilium-based) with Hubble integration
+- Network Policy logging
+- VPC Flow Logs
+- Cloud Operations (Monitoring + Logging + Trace)
+
+---
+
+### Key Decision Rules
+
+1. **Cilium CNI users**: Hubble is the natural choice — deepest integration, most mature
+2. **Multi-CNI / CNI-agnostic**: Retina — works with any CNI, Hubble API compatible
+3. **Protocol-level debugging**: Pixie or Kubeshark — full request/response capture
+4. **Policy-focused**: Calico — deepest network policy visualization and evaluation
+5. **OpenShift**: NetObserv — native console integration
+6. **Cloud-managed**: Use provider-native observability (EKS service maps, AKS ACNS, GKE Dataplane V2)
+
+### References
+- https://github.com/cilium/hubble
+- https://www.tigera.io/blog/kubernetes-network-observability-comparing-calico-cilium-retina-and-netobserv/
+- https://www.cloudraft.io/blog/ebpf-based-network-observability-using-cilium-hubble
+- https://retina.sh/
+- https://px.dev/
+- https://www.kubeshark.co/
+- https://docs.aws.amazon.com/eks/latest/userguide/network-observability.html
+- https://learn.microsoft.com/en-us/azure/aks/container-network-observability-metrics

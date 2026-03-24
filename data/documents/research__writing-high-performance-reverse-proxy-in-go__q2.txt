@@ -1,0 +1,218 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Writing high-performance reverse proxy in Go
+SUB-QUESTION: What are the key performance optimization techniques for Go reverse proxies (connection pooling, buffer pooling, zero-copy, keep-alive, timeouts, HTTP/2, io.Copy vs custom)?
+PROCESSED: 2026-03-03T23:00:00Z
+============================================================
+
+## Performance Optimization Techniques
+
+### 1. Connection Pooling (http.Transport)
+
+#### Default Transport Bottleneck
+- http.DefaultTransport has MaxIdleConnsPerHost=2 — massive bottleneck for proxies
+- Only 2 idle connections kept per backend host by default
+- Results in constant TCP connection establishment/teardown
+
+#### Optimized Transport Configuration
+```go
+transport := &http.Transport{
+    MaxIdleConns:          100,           // Total idle connections globally
+    MaxIdleConnsPerHost:   50,            // Idle per backend (default 2!)
+    MaxConnsPerHost:       100,           // Hard concurrent limit per backend
+    IdleConnTimeout:       30 * time.Second,
+    TLSHandshakeTimeout:  10 * time.Second,
+    ResponseHeaderTimeout: 30 * time.Second,
+    DisableCompression:    true,          // Avoid decompress/recompress in proxy
+    ForceAttemptHTTP2:     true,          // Enable HTTP/2 when TLS
+}
+```
+
+#### Key Parameters
+| Parameter | Default | Recommended | Why |
+|-----------|---------|-------------|-----|
+| MaxIdleConnsPerHost | 2 | 32-100 | Primary bottleneck in proxy use |
+| MaxIdleConns | 100 | 200-500 | Global idle pool size |
+| MaxConnsPerHost | 0 (unlimited) | 64-200 | Prevents backend overload |
+| IdleConnTimeout | 90s | 30s | Release unused connections faster |
+| DisableCompression | false | true | CPU savings in proxy (don't decompress) |
+
+#### Results
+- Optimized: ~90-92% bandwidth utilization vs ~85% with defaults
+- TLS connection reuse: latency drops from ~200ms to ~50ms per request
+
+### 2. Buffer Pooling (sync.Pool)
+
+#### Problem
+- Without pooling: 8KB buffer allocated per request → 32MB/s at 4,000 RPS
+- GC pressure from constant allocation/deallocation
+
+#### ReverseProxy BufferPool Interface
+```go
+type BufferPool interface {
+    Get() []byte
+    Put([]byte)
+}
+
+// Implementation using sync.Pool
+type bufferPool struct {
+    pool sync.Pool
+}
+
+func newBufferPool(size int) *bufferPool {
+    return &bufferPool{
+        pool: sync.Pool{
+            New: func() interface{} {
+                buf := make([]byte, size)
+                return buf
+            },
+        },
+    }
+}
+
+func (b *bufferPool) Get() []byte  { return b.pool.Get().([]byte) }
+func (b *bufferPool) Put(buf []byte) { b.pool.Put(buf) }
+```
+
+#### Usage
+```go
+proxy := &httputil.ReverseProxy{
+    Rewrite: rewriteFunc,
+    Transport: optimizedTransport,
+    BufferPool: newBufferPool(32 * 1024), // 32KB buffers
+}
+```
+
+#### Results
+| Metric | Before | After | Improvement |
+|--------|--------|-------|-------------|
+| Peak RPS | 4,000 | 7,721 | +93% |
+| Response Time | 0.250ms | 0.130ms | 48% faster |
+| Memory Allocations | Constant | Minimal | ~95% reduction |
+
+### 3. Zero-Copy Techniques
+
+#### io.CopyBuffer (Used by ReverseProxy)
+- ReverseProxy uses io.CopyBuffer internally for response body copy
+- BufferPool provides reusable buffers to io.CopyBuffer
+- Default: allocates 32KB buffer per copy if no pool
+
+#### Slice-Based Zero-Copy
+- Go slices reference underlying array — no copy on slicing
+- Benchmark: BenchmarkSlice 0.592ns vs BenchmarkCopy 4,246ns
+
+#### Memory-Mapped Files (mmap)
+- ~2x faster for large data (4MB: 281μs vs 539μs with copy)
+- Useful for static content caching in proxy
+
+#### sendfile/splice (OS-Level)
+- Linux sendfile() and splice() for kernel-to-kernel data transfer
+- Go's io.Copy uses sendfile when both sides are *os.File or *net.TCPConn
+- Avoids kernel-to-userspace-to-kernel copy
+
+#### Production Examples
+- fasthttp, gRPC-Go, MinIO, InfluxDB use zero-copy techniques
+- Reduce allocations, GC overhead, and system call frequency
+
+### 4. Keep-Alive Management
+
+#### Client-Side (Incoming)
+```go
+server := &http.Server{
+    ReadTimeout:       30 * time.Second,
+    WriteTimeout:      30 * time.Second,
+    IdleTimeout:       120 * time.Second,
+    ReadHeaderTimeout: 10 * time.Second,
+    MaxHeaderBytes:    1 << 20, // 1MB
+}
+```
+
+#### Backend-Side (Outgoing)
+- http.Transport handles keep-alive automatically
+- DisableKeepAlives: false (default) — reuse connections
+- Connection pooling (MaxIdleConnsPerHost) enables keep-alive reuse
+
+### 5. Timeout Configuration
+
+#### Critical Timeouts for Reverse Proxy
+```go
+// Server timeouts (client → proxy)
+server := &http.Server{
+    ReadTimeout:       30 * time.Second,  // Total read timeout
+    ReadHeaderTimeout: 10 * time.Second,  // Header-only timeout (Slowloris protection)
+    WriteTimeout:      60 * time.Second,  // Response write timeout
+    IdleTimeout:       120 * time.Second, // Keep-alive idle timeout
+}
+
+// Transport timeouts (proxy → backend)
+transport := &http.Transport{
+    ResponseHeaderTimeout: 30 * time.Second,  // Time to first response header
+    TLSHandshakeTimeout:  10 * time.Second,   // TLS handshake timeout
+    IdleConnTimeout:      30 * time.Second,    // Idle connection timeout
+    ExpectContinueTimeout: 1 * time.Second,    // 100-Continue timeout
+}
+
+// Per-request timeout via context
+ctx, cancel := context.WithTimeout(req.Context(), 60*time.Second)
+defer cancel()
+req = req.WithContext(ctx)
+```
+
+### 6. HTTP/2 Support
+
+#### Auto-negotiation with TLS
+- Go HTTP client automatically uses HTTP/2 over TLS
+- Falls back to HTTP/1.1 when needed
+- No extra configuration required with default transport
+
+#### Force HTTP/2
+```go
+transport := &http.Transport{
+    ForceAttemptHTTP2: true,
+    TLSClientConfig: &tls.Config{
+        MinVersion: tls.VersionTLS12,
+    },
+}
+```
+
+#### H2C (HTTP/2 over Cleartext)
+- Non-standard, used for backend communication without TLS
+- Requires golang.org/x/net/http2/h2c package
+- Not compatible with all Transport features
+
+#### HTTP/2 Benefits for Proxy
+- Multiplexed streams: many requests over single TCP connection
+- Header compression (HPACK)
+- Server push (limited use in proxy context)
+- Reduces connection pool size needed
+
+### 7. FlushInterval for Streaming
+
+```go
+proxy := &httputil.ReverseProxy{
+    FlushInterval: -1, // Flush immediately (SSE, streaming)
+    // FlushInterval: 100 * time.Millisecond, // Periodic flush
+}
+```
+- Negative value: flush after each write (ideal for SSE, WebSocket-like)
+- Zero: no periodic flushing (buffers until response complete)
+- Positive: periodic flush at interval
+
+### 8. DisableCompression
+
+```go
+transport := &http.Transport{
+    DisableCompression: true,
+}
+```
+- In proxy scenarios, backend response may already be compressed
+- Proxy decompressing and recompressing wastes CPU
+- Pass through compressed responses directly
+- Client-backend negotiate compression via Accept-Encoding
+
+## References
+- goperf.dev — Zero-Copy Techniques in Go
+- dev.to/uthman_dev — Buffer pooling doubled HTTP server throughput
+- dev.to/tobychui — Hack ReverseProxy settings for more requests
+- pkg.go.dev/net/http/httputil — Official httputil documentation
+- victoriametrics.com — How HTTP/2 works in Go

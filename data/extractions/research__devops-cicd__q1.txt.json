@@ -1,0 +1,68 @@
+{
+  "source": "research__devops-cicd__q1.txt",
+  "extracted_at": "2026-03-03T19:00:00Z",
+  "entities": [
+    {
+      "name": "CALMS Framework",
+      "type": "Concept",
+      "description": "DevOps maturity assessment: Culture, Automation, Lean, Measurement, Sharing. From Jez Humble / 'The DevOps Handbook'."
+    },
+    {
+      "name": "Three Ways of DevOps",
+      "type": "Concept",
+      "description": "From 'The Phoenix Project'. Flow (systems thinking), Feedback (amplify loops), Continual Learning (experimentation culture)."
+    },
+    {
+      "name": "DORA Metrics",
+      "type": "Standard",
+      "description": "Five metrics: Deployment Frequency, Change Lead Time, Change Fail Rate, Recovery Time, Rework Rate (new 2025). Founded by Forsgren/Humble/Kim, acquired by Google 2019."
+    },
+    {
+      "name": "Shift-Left",
+      "type": "Concept",
+      "description": "Move testing, security, quality checks earlier in lifecycle. Integrate SAST/SCA/linting into pre-commit and CI."
+    },
+    {
+      "name": "DevSecOps",
+      "type": "Concept",
+      "description": "Embed security at every stage. Security as everyone's responsibility. Automated scanning in CI/CD. Threat modeling in design."
+    },
+    {
+      "name": "SRE",
+      "type": "Concept",
+      "description": "Site Reliability Engineering. Google's DevOps implementation. SLI/SLO/SLA framework. Error budgets. 'Class to DevOps interface.'"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "CALMS Framework",
+      "target": "Three Ways of DevOps",
+      "relation": "implements",
+      "description": "CALMS operationalizes the Three Ways' theoretical principles."
+    },
+    {
+      "source": "DORA Metrics",
+      "target": "CALMS Framework",
+      "relation": "measures",
+      "description": "DORA metrics measure outcomes of DevOps practices."
+    },
+    {
+      "source": "DevSecOps",
+      "target": "Shift-Left",
+      "relation": "uses",
+      "description": "DevSecOps uses shift-left to embed security early in CI/CD."
+    },
+    {
+      "source": "SRE",
+      "target": "Three Ways of DevOps",
+      "relation": "implements",
+      "description": "SRE is Google's specific implementation of DevOps principles."
+    },
+    {
+      "source": "Three Ways of DevOps",
+      "target": "Blameless Postmortems",
+      "relation": "enables",
+      "description": "Third Way (Continual Learning) drives blameless postmortem culture."
+    }
+  ]
+}

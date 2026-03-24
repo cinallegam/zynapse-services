@@ -1,0 +1,123 @@
+{
+  "source": "research__go-fiber-deep-dive__q4.txt",
+  "extracted_at": "2026-03-03T14:00:00Z",
+  "entities": [
+    {
+      "name": "Fiber WebSocket",
+      "type": "Concept",
+      "description": "WebSocket support via gorilla/websocket middleware. Full-duplex communication with fasthttp performance. SSE also supported."
+    },
+    {
+      "name": "Fiber File Uploads",
+      "type": "Concept",
+      "description": "c.FormFile() for single file, MultipartForm() for multiple. BodyLimit (4MB default) controls max size. StreamRequestBody for large file streaming."
+    },
+    {
+      "name": "Fiber Views",
+      "type": "Concept",
+      "description": "Template rendering via Views interface supporting 8 engines: html, amber, handlebars, mustache, pug, django, jet, ace. PassLocalsToViews auto-passes c.Locals()."
+    },
+    {
+      "name": "Static Middleware",
+      "type": "Concept",
+      "description": "v3 serves static files via middleware (app.Use). Supports CompressedFileSuffixes, index customization, Cache-Control, SPA fallback."
+    },
+    {
+      "name": "Prefork Mode",
+      "type": "Concept",
+      "description": "Multiple Go processes on same port via SO_REUSEPORT. One per CPU core. Shared-nothing: no in-memory state between processes."
+    },
+    {
+      "name": "Fiber Graceful Shutdown",
+      "type": "Concept",
+      "description": "GracefulContext with signal.NotifyContext, ShutdownWithTimeout, ShutdownWithContext. Special handling required with Prefork."
+    },
+    {
+      "name": "Fiber Config",
+      "type": "Concept",
+      "description": "35+ options: BodyLimit (4MB), Concurrency (256K), ReadTimeout/WriteTimeout (0=no timeout), Immutable, TrustProxy, JSONEncoder/Decoder, Views."
+    },
+    {
+      "name": "Fiber Services",
+      "type": "Concept",
+      "description": "v3 Service interface: Start(), Terminate(), State(). Auto-managed on Listen/Shutdown. For databases, caches, message queues."
+    },
+    {
+      "name": "StreamRequestBody",
+      "type": "Concept",
+      "description": "Configuration option enabling streaming request body processing instead of buffered. Essential for large file uploads."
+    },
+    {
+      "name": "TrustProxy",
+      "type": "Concept",
+      "description": "Security config: when true, trusts X-Forwarded-* headers. Must ONLY be enabled behind a known reverse proxy."
+    },
+    {
+      "name": "gorilla/websocket",
+      "type": "Technology",
+      "description": "WebSocket implementation library used by Fiber's WebSocket middleware."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Fiber WebSocket",
+      "target": "gorilla/websocket",
+      "relation": "depends_on",
+      "description": "Fiber's WebSocket middleware is built on gorilla/websocket."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber WebSocket",
+      "relation": "contains",
+      "description": "Fiber includes WebSocket support for full-duplex communication."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber File Uploads",
+      "relation": "contains",
+      "description": "Fiber supports file uploads via FormFile/SaveFile with configurable limits."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Views",
+      "relation": "contains",
+      "description": "Fiber provides template rendering with 8 engine options via Views interface."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Prefork Mode",
+      "relation": "contains",
+      "description": "Prefork maximizes CPU utilization via SO_REUSEPORT port sharing."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Graceful Shutdown",
+      "relation": "contains",
+      "description": "Fiber provides 3 graceful shutdown methods with special Prefork handling."
+    },
+    {
+      "source": "Go Fiber",
+      "target": "Fiber Config",
+      "relation": "contains",
+      "description": "Fiber offers 35+ config options for performance, behavior, security, and serialization."
+    },
+    {
+      "source": "Fiber v3",
+      "target": "Fiber Services",
+      "relation": "contains",
+      "description": "v3 introduces Services for dependency lifecycle tied to app startup/shutdown."
+    },
+    {
+      "source": "Fiber Config",
+      "target": "StreamRequestBody",
+      "relation": "contains",
+      "description": "StreamRequestBody config enables streaming vs buffered body processing."
+    },
+    {
+      "source": "Fiber Config",
+      "target": "TrustProxy",
+      "relation": "contains",
+      "description": "TrustProxy controls whether X-Forwarded-* headers are trusted."
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: DevOps & CI/CD
+SUB-QUESTION: What are the infrastructure automation and configuration management practices (IaC with Terraform/Pulumi/OpenTofu, configuration management, containerization, immutable infrastructure)?
+PROCESSED: 2026-03-03T19:00:00Z
+============================================================
+
+## Infrastructure as Code (IaC)
+
+### Core Principles
+- Infrastructure defined in version-controlled code files
+- Declarative: describe desired state, tool reconciles actual state
+- Idempotent: running same code multiple times produces same result
+- Reproducible: same code creates identical infrastructure
+- Version controlled: track changes, review in PRs, audit trail
+
+### Terraform (HashiCorp)
+- Multi-cloud IaC. HCL (HashiCorp Configuration Language).
+- Largest provider ecosystem: AWS, Azure, GCP, Kubernetes, and thousands more
+- Terraform Registry: thousands of reusable modules
+- State management: local or remote (Terraform Cloud, S3, GCS)
+- Plan → Apply workflow: preview changes before applying
+- License: BSL (Business Source License) since August 2023 — not fully open-source
+- Terraform Cloud/Enterprise: team collaboration, policy as code (Sentinel), remote state
+
+### OpenTofu
+- Fork of Terraform v1.5.x (last open-source version)
+- Under Linux Foundation stewardship
+- MPL 2.0 license — fully open-source
+- Drop-in replacement for Terraform (compatible syntax, state, providers)
+- Differentiators: state encryption, provider-defined functions, end-to-end testing framework
+- Growing adoption among organizations concerned about license changes
+- Community-driven roadmap
+
+### Pulumi
+- IaC using real programming languages: TypeScript, Python, Go, C#, Java, YAML
+- Full IDE support (autocompletion, type checking, debugging)
+- Pulumi Cloud: state management, collaboration, policy as code (CrossGuard)
+- Can convert Terraform HCL to Pulumi code
+- Pulumi AI: natural language to infrastructure code
+- New (2025): supports Terraform/OpenTofu as client-side tools with Pulumi Cloud
+- Best for: developer-centric organizations, complex logic in infrastructure
+
+### Crossplane
+- Kubernetes-native IaC via CRDs
+- Define cloud resources as Kubernetes objects
+- Reconciliation loop: Kubernetes controller manages cloud infrastructure
+- CNCF incubating project
+- Best for: Kubernetes-centric organizations wanting unified control plane
+
+### AWS CDK / CDKTF
+- AWS CDK: define AWS infrastructure using programming languages, synthesize to CloudFormation
+- CDKTF (CDK for Terraform): define Terraform using programming languages, synthesize to HCL
+- Bridge between programming languages and existing IaC tools
+
+### Comparison
+
+| Aspect | Terraform | OpenTofu | Pulumi |
+|--------|-----------|----------|--------|
+| Language | HCL | HCL | Go/Python/TS/C# |
+| License | BSL | MPL 2.0 | Apache 2.0 |
+| State | Local/Remote | Local/Remote (encrypted) | Pulumi Cloud/S3 |
+| Ecosystem | Largest | Terraform-compatible | Growing, TF conversion |
+| Learning curve | HCL-specific | Same as Terraform | Familiar languages |
+| Best for | Multi-cloud, mature teams | Open-source priority | Dev-centric IaC |
+
+## Configuration Management
+
+### Traditional Tools (declining usage in cloud-native)
+- **Ansible**: Agentless. YAML playbooks. SSH-based. Red Hat. Still popular for VM management.
+- **Chef**: Ruby-based. Agent-based. Infrastructure as code recipes. Declining.
+- **Puppet**: Declarative. Agent-based. Enterprise focus. Declining.
+- **Salt**: Python-based. Event-driven. Fast remote execution. Declining.
+
+### Modern Approach
+- Configuration management increasingly handled by containers + IaC
+- Container images ARE the configuration (immutable)
+- Helm/Kustomize for Kubernetes configuration
+- Environment variables and ConfigMaps for runtime configuration
+- Secrets managers (Vault, cloud KMS) for sensitive configuration
+
+## Immutable Infrastructure
+
+### Concept
+- Never modify running infrastructure — always replace
+- Deploy new version → route traffic → destroy old version
+- Eliminates configuration drift (snowflake servers)
+- Every deployment starts from known, tested state
+
+### Implementation
+- Container images: build new image, deploy new containers
+- VM images: Packer builds golden images, Terraform deploys new instances
+- Serverless functions: deploy new function version, route traffic
+
+### Benefits
+- No configuration drift
+- Reproducible environments
+- Easy rollback (deploy previous version)
+- Security: patched base images, not in-place patches
+
+### Immutable vs Mutable
+| Aspect | Immutable | Mutable |
+|--------|-----------|---------|
+| Updates | Replace entire instance | Modify in-place |
+| Drift | Impossible | Common over time |
+| Rollback | Deploy old version | Complicated |
+| Security | Fresh patched base | Accumulates patches |
+| Speed | Slower initial deploy | Faster patches |
+
+## Containerization in DevOps
+
+### Docker
+- Container runtime and build tool
+- Dockerfile defines application packaging
+- Multi-stage builds: separate build and runtime layers
+- Docker Compose: local multi-container development
+
+### Container Best Practices
+- Minimal base images (distroless, Alpine, scratch)
+- Multi-stage builds
+- Pin versions by digest
+- Run as non-root
+- One process per container
+- Health checks in Dockerfile
+- .dockerignore for build context
+
+### References
+- opensourceforu.com — Terraform vs Pulumi vs OpenTofu
+- opentofu.org — OpenTofu documentation
+- pulumi.com — Pulumi documentation and comparisons
+- gocodeo.com — Top IaC Tools 2025

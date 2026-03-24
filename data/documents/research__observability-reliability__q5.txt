@@ -1,0 +1,196 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Observability & Reliability
+SUB-QUESTION: What are emerging trends in observability and reliability for 2025-2026?
+PROCESSED: 2026-03-04T00:00:00Z
+============================================================
+
+## OPENTELEMETRY AS THE DEFAULT STANDARD
+
+Every major language, platform, and cloud provider now supports OpenTelemetry natively. The shift eliminates duplicate instrumentation, custom agents, and vendor-specific SDKs.
+
+### Key 2025-2026 Developments:
+- Profiling signal maturing (4th pillar of observability)
+- Gen AI observability semantic conventions (LLM spans, token usage metrics)
+- OpAMP for remote collector fleet management
+- OTel Collector becoming the universal telemetry router
+- OTel Weaver for schema management and semantic convention enforcement
+
+### Market Position:
+- 41% production usage, growing to majority
+- Prometheus 3.x adding OTLP Metrics support
+- All major backends support OTLP natively
+
+## AI AND OBSERVABILITY
+
+### AI for Observability (AIOps Evolution):
+2025-2026 sees AI evolve from copilot to collaborator:
+- Automated anomaly detection without manual threshold configuration
+- AI-driven root cause analysis (historical pattern correlation)
+- Natural language querying of telemetry data ("show me the slowest endpoints this week")
+- AI-drafted post-mortems from captured incident data
+- Predictive alerting — AI predicts issues before they impact users
+- Agentic AI for observability — agents that ingest data, analyze patterns, recommend fixes
+
+### Specific AI Features:
+- Datadog Bits AI — anomaly detection and correlation
+- Dynatrace Davis AI — causal AI for automatic RCA
+- Grafana AI copilot — query assistance and alert tuning
+- incident.io AI Scribe — post-mortem drafting
+- New Relic AI — natural language querying
+
+### AI Limitations in 2026:
+AI doesn't resolve incidents autonomously or guarantee correct root cause identification. It excels at toil reduction — automating repetitive, cognitively expensive tasks during and after incidents.
+
+## OBSERVABILITY FOR AI
+
+### New Requirement:
+As organizations deploy LLMs, RAG pipelines, and AI agents, they need to observe AI systems themselves.
+
+### AI Observability Metrics:
+- Token usage and cost per request
+- Model latency (time to first token, total inference time)
+- Prompt/completion token ratios
+- RAG retrieval quality (relevance scores, hit rates)
+- Model accuracy and hallucination rates
+- Embedding quality and drift
+- Agent chain execution traces
+
+### OpenTelemetry Gen AI Conventions:
+OTel introduced semantic conventions for gen AI in 2025:
+- `gen_ai.system` — model provider (openai, anthropic, etc.)
+- `gen_ai.request.model` — model name
+- `gen_ai.usage.input_tokens` / `output_tokens` — token counts
+- `gen_ai.response.finish_reasons` — completion status
+- AI agent observability standards being developed
+
+### 47% of organizations investigating LLM observability (Grafana Survey 2025)
+
+## eBPF REVOLUTION IN OBSERVABILITY
+
+### What eBPF Enables:
+eBPF (extended Berkeley Packet Filter) allows running sandboxed programs in the Linux kernel, enabling:
+- Zero-instrumentation observability (no code changes needed)
+- Kernel-level metrics collection (syscalls, network, I/O)
+- Automatic service discovery and dependency mapping
+- Deep network observability (L3-L7 traffic inspection)
+- Continuous profiling without overhead
+
+### Shift: Application Teams → Platform Teams
+eBPF moves observability responsibility from application developers to platform teams. Platform teams provide observability-as-a-service.
+
+### eBPF Observability Tools:
+- **Cilium Hubble** — Kubernetes network observability
+- **Pixie (New Relic)** — auto-instrumented Kubernetes observability
+- **Coroot** — eBPF-based automatic service monitoring
+- **Parca** — continuous profiling via eBPF
+- **Beyla (Grafana)** — eBPF-based auto-instrumentation for HTTP/gRPC
+- **Odigos** — eBPF-based auto-instrumentation (generates OTel data)
+- **Groundcover** — eBPF-based observability platform
+
+### Integration with OpenTelemetry:
+OTel's Profiling protocol integrating with eBPF enables standardized platform-level collection and processing.
+
+## UNIFIED OBSERVABILITY
+
+### Trend: Consolidation Over Point Solutions
+Organizations are restructuring around shared data and workflows:
+- 73% have adopted or are transitioning to unified observability
+- Only 14% report "very successful" tool consolidation
+- Average tools per org: 8 (down from 9 in 2024)
+
+### Unified Platforms:
+- Full-stack visibility: infrastructure + application + business metrics
+- Correlated telemetry: click from metric → trace → log → profile
+- Single query language across signals
+- Cross-signal alerting and correlation
+
+## ADAPTIVE TELEMETRY
+
+### Problem: Data Volume and Cost
+Observability spending averages 17% of compute costs. Data volume grows faster than budgets.
+
+### Solution: Intelligent Filtering
+- Retain 50-80% less data while keeping what matters
+- Head-based sampling → tail-based sampling (keep interesting traces)
+- Log deduplication and pattern extraction
+- Metric cardinality management
+- Dynamic sampling rates based on error conditions
+
+### Tools:
+- Grafana Adaptive Telemetry
+- OpenTelemetry Tail Sampling Processor
+- Cribl — observability data pipeline for routing and reduction
+- Mezmo — telemetry pipeline management
+
+## OBSERVABILITY AS CODE
+
+### Concept:
+Define observability configuration (dashboards, alerts, SLOs) as code in version control.
+
+### Tools and Approaches:
+- Terraform providers for Datadog, Grafana, New Relic
+- Grafana Dashboard as Code (Jsonnet, Grafonnet)
+- Prometheus rules in YAML (monitored by Prometheus Operator)
+- SLO definitions as code (Sloth, OpenSLO, Nobl9)
+- Alert definitions in CI/CD pipelines
+
+### Benefits:
+- Version-controlled observability configuration
+- Review process for alert/dashboard changes
+- Reproducible across environments
+- Audit trail for configuration changes
+
+## SLOs AS DECISION TOOLS
+
+### Evolution:
+SLOs moving from dashboards to decision drivers:
+- 86% of organizations using SLOs (Grafana Survey 2025)
+- Influencing sprint planning prioritization
+- Making reliability trade-offs visible to leadership
+- SLO-based deployment gating
+- Error budget burn rate alerts
+
+### SLO Tools:
+- **Nobl9** — SLO platform with multi-source data
+- **Sloth** — easy SLO generation for Prometheus
+- **OpenSLO** — open standard for SLO specification
+- **Google Cloud Service Monitoring** — built-in SLO monitoring
+
+## CARBON FOOTPRINT AS AN SLO
+
+53% of European organizations now report carbon metrics. Observability plays central role in:
+- Cloud cost optimization
+- Performance tuning for efficiency
+- Sustainability reporting
+- Carbon-aware scheduling and workload placement
+
+## PLATFORM ENGINEERING AND OBSERVABILITY
+
+### Trend: Observability as Internal Product
+Platform teams provide observability-as-a-service to development teams:
+- Pre-configured telemetry pipelines
+- Golden signal dashboards-as-code
+- Self-service alert creation
+- Standard instrumentation libraries
+- eBPF-based zero-config collection
+
+### 10 Key Tools for Platform Engineers (2026):
+1. OpenTelemetry Collector — telemetry routing
+2. Grafana Stack (Mimir/Loki/Tempo) — OSS backend
+3. Prometheus — metrics collection
+4. Coroot — eBPF auto-discovery
+5. SigNoz — OSS OTel-native APM
+6. Odigos — eBPF auto-instrumentation
+7. Cribl — telemetry pipeline management
+8. Checkly — synthetic monitoring
+9. k6 — load testing
+10. Sloth — SLO generation
+
+## REFERENCES
+- OpenTelemetry: AI Agent Observability — https://opentelemetry.io/blog/2025/ai-agent-observability/
+- IBM: Observability Trends 2026 — https://www.ibm.com/think/insights/observability-trends
+- Grafana: 2026 Predictions — https://grafana.com/blog/2026-observability-trends-predictions-from-grafana-labs-unified-intelligent-and-open/
+- Platform Engineering: 10 Observability Tools — https://platformengineering.org/blog/10-observability-tools-platform-engineers-should-evaluate-in-2026
+- The New Stack: OpenTelemetry in 2026 — https://thenewstack.io/can-opentelemetry-save-observability-in-2026/
+- Motadata: Observability Trends 2026 — https://www.motadata.com/blog/observability-trends/

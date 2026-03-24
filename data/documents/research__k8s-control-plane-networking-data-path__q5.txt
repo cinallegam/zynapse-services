@@ -1,0 +1,173 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes Control Plane Networking & Data Path Internals
+SUB-QUESTION: What are advanced data path technologies? (eBPF/Cilium, XDP, service mesh data planes)
+PROCESSED: 2026-02-22
+============================================================
+
+## ADVANCED DATA PATH TECHNOLOGIES
+
+### 1. Cilium eBPF-Based Networking
+
+**Architecture Overview:**
+Cilium is the most widely adopted eBPF-based CNI for Kubernetes. It replaces kube-proxy entirely by implementing service load balancing in the kernel using eBPF programs at multiple attachment points:
+
+- **Socket layer** (cgroup hooks): For east-west (pod-to-pod) traffic
+- **TC layer** (traffic control): For per-packet processing of external traffic
+- **XDP layer** (eXpress Data Path): For high-throughput north-south traffic
+
+**Socket-Level Load Balancing (Connect-Time Translation):**
+Cilium attaches eBPF programs to cgroup v2 hooks that intercept system calls BEFORE packets are constructed:
+
+Intercepted syscalls:
+- `connect()` — TCP and connected UDP
+- `sendmsg()` — UDP
+- `recvmsg()` — UDP reverse translation
+- `getpeername()` — address translation awareness
+
+How it works:
+1. Pod calls connect() to Service ClusterIP
+2. eBPF program attached to cgroup intercepts the syscall
+3. Checks destination IP against eBPF LB service map
+4. Selects a backend Pod from the backend map
+5. Rewrites the socket destination to the backend Pod IP
+6. Kernel socket connects directly to backend — NO per-packet DNAT needed
+
+This is fundamentally different from kube-proxy: instead of per-packet NAT at the netfilter layer, the translation happens ONCE at connection time in the socket layer. This means:
+- Zero overhead per packet after connection setup
+- No conntrack entries needed for the NAT
+- Transparent to the entire network stack below
+
+eBPF programs attach to: `/run/cilium/cgroupv2/` with types: connect4, connect6, sendmsg4, sendmsg6, recvmsg4, recvmsg6, getpeername4, getpeername6
+
+---
+
+### 2. XDP (eXpress Data Path)
+
+**What it is:**
+XDP is a Linux kernel framework for high-performance packet processing. eBPF programs run directly in the network device driver, BEFORE the kernel allocates an sk_buff (socket buffer). This means:
+- Packets are processed at the earliest possible point
+- Minimal CPU overhead — no kernel network stack traversal
+- Near-hardware-speed processing
+
+**Cilium XDP Usage:**
+- Accelerates NodePort, LoadBalancer, and ExternalIP services
+- Enabled via `loadBalancer.acceleration=native` (requires driver support)
+- Handles north-south traffic at wire speed
+
+**XDP Actions:**
+- `XDP_PASS`: Send packet to normal kernel stack
+- `XDP_DROP`: Drop packet immediately (fastest path for DDoS mitigation)
+- `XDP_TX`: Transmit packet back out the same interface
+- `XDP_REDIRECT`: Redirect to another interface or CPU
+
+---
+
+### 3. Direct Server Return (DSR)
+
+**Problem it solves:**
+In normal SNAT mode, reply traffic from backend Pod must route back through the original node that received the request (to reverse the NAT). DSR eliminates this extra hop.
+
+**How it works:**
+1. External client → Node A (NodePort) → eBPF selects backend on Node B
+2. Node A encodes the original service IP/port in the packet
+3. Packet forwarded directly to Node B
+4. Node B's backend Pod replies directly to external client (not via Node A)
+5. Reply uses the original service IP as source (not the Pod IP)
+
+**DSR Dispatch Modes in Cilium:**
+- **IPv4 Option / IPv6 Extension Header**: Encodes service IP/port in IP options
+- **Geneve Encapsulation**: Wraps in Geneve headers with service metadata
+- **Hybrid Mode**: DSR for TCP, SNAT for UDP (avoids MTU issues)
+
+---
+
+### 4. Maglev Consistent Hashing
+
+**Purpose:** Consistent backend selection across all nodes without state synchronization.
+
+**Properties:**
+- Same 5-tuple always maps to same backend regardless of which node receives the packet
+- Backend changes cause minimal redistribution (at most ~1% reassignment)
+- Hash table size must be prime: 251, 509, 1021, 2039, 4093, 8191, 16381 (default), 32749, 65521, 131071
+- Recommended: table size > 100x max backends
+- Applied to north-south (external) traffic only
+- East-west uses socket-level direct backend assignment
+
+---
+
+### 5. eBPF Map Structures in Cilium
+
+| Map | Purpose |
+|-----|---------|
+| LB Service Map | Service VIPs → backend lists |
+| Backend Map | Backend endpoint details (IPs, ports, health) |
+| Affinity Map | Session affinity state (3-hour default TTL) |
+| Connection Tracking Map | Stateful load balancing |
+| Maglev Lookup Tables | Per-service consistent hashing |
+
+Default capacity: 65,536 entries (configurable via `bpf.lbMapMax`).
+
+---
+
+### 6. Istio Service Mesh Data Planes
+
+**Traditional Sidecar Mode (Envoy):**
+- Every Pod gets an Envoy sidecar proxy container injected
+- All traffic intercepted via iptables REDIRECT rules
+- Full L7 processing: HTTP routing, retries, circuit breaking, mTLS, observability
+- Overhead: ~50MB memory per sidecar, ~10ms additional latency per hop
+- Each sidecar needs its own xDS configuration from Istiod control plane
+
+**Ambient Mesh Mode (Sidecar-less, introduced Istio 1.18+):**
+Two-layer architecture replacing sidecars:
+
+**Layer 1: ztunnel (Zero-Trust Tunnel)**
+- Lightweight Rust-based agent deployed as DaemonSet (one per node)
+- Handles: mTLS, L4 authorization, TCP metrics, logging
+- No L7 processing — much leaner than sidecars
+- Transparent to application pods (no sidecar injection)
+- Uses HBONE protocol (HTTP-Based Overlay Network Environment): HTTP CONNECT tunneling with mTLS
+
+**Layer 2: Waypoint Proxy (optional, Envoy-based)**
+- Deployed as separate Kubernetes Deployment (not inside app pods)
+- Full L7 processing when needed: HTTP routing, retries, traffic splitting
+- Scales independently from application
+- Only deployed for services that need L7 features
+
+**Performance comparison (Ambient vs Sidecar):**
+- Memory reduction: >90%
+- CPU reduction: >50%
+- Even greater savings when only ztunnel is used (no waypoint proxies)
+
+---
+
+### 7. Cilium Service Mesh (eBPF-native)
+
+Cilium also offers its own service mesh capabilities:
+- L7 traffic management using Envoy integrated into the Cilium agent (not sidecar)
+- Per-node Envoy proxy instead of per-pod sidecars
+- eBPF handles L3/L4, Envoy handles L7 only when needed
+- Mutual authentication without mTLS overhead for same-node traffic
+- Network policies enforced in eBPF (kernel space) not in userspace proxy
+
+---
+
+### 8. Comparison Matrix
+
+| Feature | kube-proxy (iptables) | kube-proxy (nftables) | Cilium eBPF | Istio Sidecar | Istio Ambient |
+|---------|----------------------|----------------------|-------------|---------------|---------------|
+| L4 Load Balancing | Yes | Yes | Yes | Yes | Yes (ztunnel) |
+| L7 Load Balancing | No | No | Optional (Envoy) | Yes (Envoy) | Yes (waypoint) |
+| mTLS | No | No | Yes (WireGuard/SPIFFE) | Yes (Envoy) | Yes (ztunnel) |
+| Per-packet overhead | DNAT every packet | DNAT every packet | Zero (socket-level) | Envoy hop | HBONE tunnel |
+| Observability | Basic | Basic | Hubble (eBPF) | Full L7 | L4 (ztunnel) + L7 (waypoint) |
+| Network Policy | Via CNI | Via CNI | eBPF-native | Envoy authz | ztunnel + waypoint |
+| Resource overhead | Low | Low | Low-Medium | High (per-pod) | Low |
+| Scalability | Degrades >10k svc | Good to 30k+ | Excellent | Limited by sidecars | Good |
+
+### References
+- https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/
+- https://docs.cilium.io/en/stable/overview/intro/
+- https://istio.io/latest/docs/ambient/overview/
+- https://istio.io/latest/docs/overview/dataplane-modes/

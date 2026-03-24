@@ -1,0 +1,186 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Gateway API & Edge Architecture
+SUB-QUESTION: How do edge architectures work (API gateways, edge proxies, TLS termination, WAF, CDN)?
+PROCESSED: 2026-02-22
+============================================================
+
+## EDGE ARCHITECTURE PATTERNS
+
+### Multi-Layer Traffic Architecture
+
+Modern cloud-native edge architectures use multiple layers for traffic handling:
+
+```
+Internet Client
+    ↓
+[Layer 1: Cloud Edge / CDN]
+  - Global Anycast VIP
+  - DDoS protection (Cloud Armor, AWS Shield)
+  - CDN caching for static assets
+  - Geographic routing
+    ↓
+[Layer 2: External Load Balancer]
+  - L7 Application Load Balancer
+  - TLS termination (public certificates)
+  - WAF rules (OWASP, custom)
+  - Identity-Aware Proxy (IAP)
+  - URL redirects/rewrites
+  - Health checking of downstream
+    ↓
+[Layer 3: Kubernetes Gateway / Ingress]
+  - Gateway API (HTTPRoute, GRPCRoute)
+  - API Gateway features (auth, rate limiting, request transformation)
+  - TLS re-encryption or passthrough
+  - Traffic splitting, canary routing
+  - Application-level routing (path, header, method)
+    ↓
+[Layer 4: Service Mesh]
+  - mTLS between all services
+  - L7 authorization policies
+  - Observability (metrics, traces)
+  - Retries, circuit breaking, timeouts
+    ↓
+[Application Pods]
+```
+
+---
+
+### Layer 1: Cloud Edge / CDN
+
+**CDN (Content Delivery Network):**
+- Caches static assets at edge locations worldwide
+- Reduces latency by serving from nearest edge POP
+- Offloads origin for static content (images, JS, CSS)
+- Providers: CloudFlare, AWS CloudFront, Google Cloud CDN, Akamai, Fastly
+
+**Edge Computing:**
+- Run compute at CDN edge locations
+- CloudFlare Workers, AWS Lambda@Edge, Fastly Compute
+- Use cases: A/B testing, geolocation, header manipulation, authentication
+- Sub-millisecond routing decisions at edge
+
+**Global Load Balancing:**
+- Anycast VIP for single global IP address
+- Geographic DNS routing
+- Latency-based routing to nearest region
+- Cross-region failover
+
+---
+
+### Layer 2: External Load Balancer
+
+**Cloud Provider Load Balancers:**
+- AWS ALB/NLB, Google Cloud Load Balancing, Azure Application Gateway
+- Managed TLS termination with automatic certificate management
+- Health checking of backend targets (K8s nodes/pods)
+- Auto-scaling based on traffic
+
+**TLS Termination:**
+- HTTPS terminated at load balancer (client → LB encrypted)
+- LB → backend can be HTTP (within VPC) or re-encrypted (TLS to mesh)
+- Certificate management: AWS ACM, Google Certificate Manager, cert-manager
+- Modern: TLS 1.3 with AEAD ciphers, OCSP stapling
+
+**DDoS Protection:**
+- Volumetric attack mitigation at cloud edge
+- L7 DDoS protection via rate limiting and request inspection
+- Providers: AWS Shield, Google Cloud Armor, Azure DDoS Protection, CloudFlare
+- Automatic scaling absorbs traffic spikes
+
+**WAF (Web Application Firewall):**
+- Inspects HTTP requests for malicious patterns
+- OWASP Top 10 protection (SQL injection, XSS, SSRF, etc.)
+- Custom rules for application-specific threats
+- Rate limiting per IP/client/header
+
+**WAF Placement Options:**
+1. Cloud edge WAF (AWS WAF, Cloud Armor) — before load balancer
+2. Gateway-integrated WAF (Edge Stack, Coraza plugin) — at K8s gateway
+3. Sidecar WAF (ModSecurity in Envoy) — per-service
+
+**Open Source WAFs:**
+- ModSecurity: Classic WAF engine, OWASP Core Rule Set (CRS)
+- Coraza: Go-native WAF compatible with ModSecurity rules, runs as Envoy filter
+- Both can be integrated into Envoy/Gateway API via Wasm or extensionRef
+
+**Identity-Aware Proxy (IAP):**
+- Google Cloud IAP, Azure AD Application Proxy
+- Authenticates users before traffic reaches application
+- Zero-trust access to web applications
+- Replaces VPN for internal application access
+
+---
+
+### Layer 3: Kubernetes Gateway / API Gateway
+
+**API Gateway vs Ingress Controller:**
+- Ingress Controller: Simple L7 routing (path, host-based)
+- API Gateway: Full edge functionality (auth, rate limiting, transformation, caching)
+- Gateway API: Unified standard replacing both, with policy attachment for extensibility
+
+**API Gateway Edge Concerns:**
+- Authentication: OAuth 2.0, OIDC, JWT validation, API keys
+- Authorization: RBAC, ABAC, scope-based
+- Rate limiting: Per-client, per-route, per-IP quotas
+- Request transformation: Header manipulation, path rewriting, body modification
+- Response transformation: Header injection, CORS
+- Caching: Response caching at gateway level
+- Logging: Access logs, audit trails
+- Monetization: Usage tracking, billing integration
+
+**Notable Kubernetes API Gateways:**
+- Envoy Gateway: Envoy-based, Gateway API native, rich policy CRDs
+- Kong Gateway: Plugin-based, API management features, developer portal
+- Edge Stack (Ambassador): Envoy-based, built-in WAF, OAuth, rate limiting
+- Tyk: Full API management platform with Kubernetes operator
+- Gravitee: API management with developer portal and analytics
+
+**TLS in Kubernetes:**
+- TLS termination at Gateway (most common)
+- TLS passthrough to backend (Gateway doesn't decrypt)
+- TLS re-encryption (terminate at Gateway, re-encrypt to backend)
+- mTLS between Gateway and backend (BackendTLSPolicy)
+- cert-manager automates certificate lifecycle (Let's Encrypt, Vault, custom CA)
+
+---
+
+### Layer 4: Service Mesh (East-West)
+
+**Transition from Edge to Mesh:**
+- Traffic enters via Gateway (north-south)
+- Gateway routes to mesh ingress proxies
+- Inside mesh: mTLS everywhere, AuthorizationPolicy
+- Service-to-service: handled by sidecar/ambient proxies
+
+**Edge-to-Mesh Pattern (Google Cloud Reference):**
+```
+Client → Cloud LB (GKE Gateway) → Mesh Ingress Proxies → Sidecar Proxies → Application Pods
+```
+- Cloud ingress: edge security, global load balancing, DDoS, IAP
+- Mesh ingress: application-level routing, traffic splitting
+- Service mesh: mTLS, authorization, observability
+
+**Security Zones:**
+- Client → LB: HTTPS with public certificates
+- LB → Mesh Ingress: Encrypted (HTTP/2 with TLS or plaintext in VPC)
+- Within Mesh: mTLS between all proxies (SPIFFE-based)
+
+---
+
+### Edge Architecture Best Practices
+
+1. **Defense in depth**: Multiple security layers (edge CDN → WAF → Gateway auth → mesh mTLS)
+2. **Terminate TLS early**: At the outermost layer for performance, re-encrypt inside if needed
+3. **Cache at edge**: Static assets at CDN, API responses at gateway when appropriate
+4. **Rate limit at edge**: Block abuse before traffic reaches application
+5. **Separate edge from mesh**: Cloud LB for global routing + K8s Gateway for app routing
+6. **Use Gateway API**: Standardized, portable, replaces vendor-specific annotations
+7. **Automate certificates**: cert-manager with ACME (Let's Encrypt) or internal CA
+8. **Health check cascade**: Edge checks gateway health, gateway checks app health
+
+### References
+- https://docs.google.com/architecture/exposing-service-mesh-apps-through-gke-ingress
+- https://www.gravitee.io/blog/waf-architecture-cloud-native-solutions
+- https://www.getambassador.io/products/edge-stack/api-gateway
+- https://blog.4geeks.io/a-technical-deep-dive-comparing-ebpf-service-mesh-and-api-gateways/

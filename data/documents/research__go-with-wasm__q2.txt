@@ -1,0 +1,131 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Go with WASM
+SUB-QUESTION: What is TinyGo and how does it improve Go-to-WASM compilation (smaller binaries, WASI support, limitations vs standard Go)?
+PROCESSED: 2026-03-03T22:00:00Z
+============================================================
+
+## TinyGo Overview
+
+### What is TinyGo
+- Alternative Go compiler for small places: microcontrollers, WebAssembly, CLI tools
+- Based on LLVM (not the standard Go compiler)
+- Produces much smaller WebAssembly binaries than standard Go
+- GitHub: github.com/tinygo-org/tinygo
+- Actively maintained, 15K+ stars
+
+### Binary Size Comparison
+| Compiler | Simple Program | With Runtime |
+|----------|---------------|-------------|
+| Standard Go | 2-10MB+ | Includes full GC, runtime |
+| TinyGo | 50-500KB | Minimal runtime, LLVM-optimized |
+| TinyGo + wasm-opt | 30-400KB | Further Binaryen optimization |
+
+### Specific Example (Favicon Server)
+- Initial TinyGo build: 1.1MB
+- With `-no-debug`: 396KB (64% reduction)
+- After `wasm-opt -O`: 377KB (66% total reduction)
+- Standard Go equivalent: ~5MB+
+
+### Compilation Commands
+
+#### Browser Target
+```bash
+tinygo build -o main.wasm -target=wasm ./main.go
+```
+
+#### WASI Target
+```bash
+tinygo build -o main.wasm -target=wasi ./main.go
+```
+
+#### WASI Preview 2 (wasip2)
+```bash
+tinygo build -o main.wasm -target=wasip2 ./main.go
+```
+
+### Optimization Flags
+- `-no-debug`: Strip debug symbols. Most impactful (700KB reduction)
+- `-opt=z`: Default size optimization
+- `-opt=2`: Balance speed and size
+- `-opt=s`: Size optimization (slightly less than z)
+- `-gc=leaking`: Minimal GC for short-lived modules (smallest size)
+- `-gc=conservative`: Default GC (larger but handles long-running)
+- `-panic=trap`: Smaller panic handler
+
+### wasm-opt (Binaryen)
+- Post-compilation optimizer for any Wasm binary
+- `wasm-opt -O main.wasm -o optimized.wasm`
+- Levels: -O1 through -O4, -Os (size), -Oz (aggressive size)
+- Language-agnostic — works on any .wasm file
+- Typically saves 5-20% additional size
+
+## TinyGo vs Standard Go for WASM
+
+### TinyGo Advantages
+- **10-100x smaller binaries** (50KB-500KB vs 2-10MB)
+- **WASI support earlier** (supported WASI before Go 1.21)
+- **WASI Preview 2 support** (wasip2 target)
+- **Better for browser** (smaller download = faster load)
+- **Microcontroller support** (Arduino, ESP32, etc.)
+- **LLVM-based optimization** (more aggressive code size reduction)
+
+### TinyGo Limitations (vs Standard Go)
+- **Not all Go packages supported**: reflect has limitations, some stdlib packages missing
+- **No full reflect**: Partial reflect support (limited method calls)
+- **No goroutine parallelism**: Goroutines work but single-threaded (same as std Go in Wasm)
+- **CGO not supported**: No C interop
+- **map limitations**: Some map operations slower
+- **interface method sets**: May not match standard Go behavior in edge cases
+- **Compilation speed**: LLVM compilation slower than standard Go
+- **Less test coverage**: Not all Go tests pass
+- **Channel limitations**: Some advanced channel patterns may differ
+
+### Supported Go Features in TinyGo
+- Goroutines (cooperative, single-threaded in Wasm)
+- Channels (basic patterns)
+- Interfaces
+- Generics (Go 1.18+)
+- Most of fmt, strings, strconv, math, sort, encoding/json
+- net/http client (WASI with extensions)
+- Slices, maps, structs
+- Error handling
+- Defer, panic, recover (limited)
+
+### Not Fully Supported
+- Full reflect package
+- Plugin package
+- Some os/exec functionality
+- Some crypto packages
+- Race detector
+- Full net package
+
+## TinyGo WASI Support
+
+### WASI Preview 1 (wasi_snapshot_preview1)
+- File system access
+- Environment variables
+- Command-line arguments
+- Clock/time
+- Random number generation
+- Standard I/O
+
+### WASI Preview 2 (wasip2) — Emerging
+- Component Model support
+- Improved networking (sockets)
+- HTTP support
+- Async I/O
+- TinyGo has early wasip2 target support
+
+## Use Cases for TinyGo + WASM
+- Browser applications (small download size critical)
+- Serverless/edge functions (Fermyon Spin, Fastly Compute)
+- Plugin systems (small, sandboxed modules)
+- IoT/embedded (microcontroller + Wasm)
+- Envoy proxy filters (proxy-wasm)
+
+## References
+- tinygo.org — Official TinyGo documentation
+- fermyon.com — Optimizing TinyGo Wasm (60% size reduction)
+- github.com/tinygo-org/tinygo — TinyGo repository
+- wazero.io/languages/tinygo — TinyGo with wazero runtime

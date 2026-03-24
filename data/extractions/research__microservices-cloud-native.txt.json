@@ -1,0 +1,721 @@
+{
+  "source": "research__microservices-cloud-native.txt",
+  "extracted_at": "2026-03-03T17:00:00Z",
+  "entities": [
+    {
+      "name": "Microservices Architecture",
+      "type": "Concept",
+      "description": "Decomposes applications into small, independently deployable services organized around business capabilities. Each service owns its data and communicates via APIs or events."
+    },
+    {
+      "name": "Bounded Context",
+      "type": "Concept",
+      "description": "DDD concept defining boundary within which a particular domain model applies. Each context has its own ubiquitous language and rules. Primary mechanism for identifying microservice boundaries."
+    },
+    {
+      "name": "Domain-Driven Design",
+      "type": "Concept",
+      "description": "Software design approach centering on the core domain and domain logic. Provides bounded contexts, ubiquitous language, and strategic/tactical patterns for complex systems."
+    },
+    {
+      "name": "Decompose by Business Capability",
+      "type": "Pattern",
+      "description": "Define services corresponding to business capabilities — things a business does to generate value. Produces stable boundaries aligned with organizational structure."
+    },
+    {
+      "name": "Decompose by Subdomain",
+      "type": "Pattern",
+      "description": "DDD-based decomposition aligning services with subdomains: core (differentiator), supporting (needed), generic (commodity like auth, email)."
+    },
+    {
+      "name": "Strangler Fig Pattern",
+      "type": "Pattern",
+      "description": "Incrementally migrate from monolith to microservices by routing through a facade and gradually replacing functionality. Named after strangler fig trees."
+    },
+    {
+      "name": "API Gateway",
+      "type": "Pattern",
+      "description": "Single entry point for all clients. Handles routing, auth, rate limiting, aggregation. BFF variant provides per-client-type gateways (web, mobile, IoT)."
+    },
+    {
+      "name": "Backend for Frontend",
+      "type": "Pattern",
+      "description": "API Gateway variant providing separate gateways per client type (web, mobile, IoT). Each BFF optimized for its specific client's needs."
+    },
+    {
+      "name": "Sidecar Pattern",
+      "type": "Pattern",
+      "description": "Attach auxiliary containers alongside primary service for cross-cutting concerns (logging, config, proxy). Foundation of service mesh architecture."
+    },
+    {
+      "name": "Service Mesh",
+      "type": "Concept",
+      "description": "Infrastructure layer for service-to-service communication handling mTLS, retries, circuit breaking, load balancing, observability. Istio and Linkerd are leading implementations."
+    },
+    {
+      "name": "Saga Pattern",
+      "type": "Pattern",
+      "description": "Sequence of local transactions with compensating actions for rollback. Two types: choreography (event-driven) and orchestration (central coordinator). Replaces 2PC."
+    },
+    {
+      "name": "Saga Choreography",
+      "type": "Pattern",
+      "description": "Services publish domain events triggering subsequent transactions. Decentralized, loose coupling. Best for simple workflows (2-4 services)."
+    },
+    {
+      "name": "Saga Orchestration",
+      "type": "Pattern",
+      "description": "Central orchestrator instructs participants on local transactions. Manages workflow state machine. Best for complex workflows (5+ services)."
+    },
+    {
+      "name": "Event Sourcing",
+      "type": "Pattern",
+      "description": "Persist entities as sequence of immutable state-changing events. Reconstruct state by replaying events. Provides 100% audit trail and temporal queries."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation — separate read/write models. Write optimized for consistency, read for query performance with denormalized views."
+    },
+    {
+      "name": "Eventual Consistency",
+      "type": "Concept",
+      "description": "Data changes propagate asynchronously; all replicas converge to same state over time. Trades consistency for availability (CAP theorem). Default in microservices."
+    },
+    {
+      "name": "Transactional Outbox",
+      "type": "Pattern",
+      "description": "Write events to outbox table within same database transaction as data changes. Separate process publishes to message broker. Ensures atomic data+event writes."
+    },
+    {
+      "name": "Change Data Capture",
+      "type": "Pattern",
+      "description": "Capture database changes from transaction log and publish as events. Debezium is leading platform. Log-based CDC reads WAL/binlog."
+    },
+    {
+      "name": "Database per Service",
+      "type": "Pattern",
+      "description": "Each microservice owns its data store — no shared databases. Enables polyglot persistence and loose coupling. Requires Saga/CQRS for cross-service queries."
+    },
+    {
+      "name": "Two-Phase Commit",
+      "type": "Concept",
+      "description": "Distributed transaction protocol: prepare → commit/abort. Blocking, coordinator SPOF, reduced availability. Generally avoided in microservices; use Saga instead."
+    },
+    {
+      "name": "Kubernetes",
+      "type": "Technology",
+      "description": "Container orchestration platform. De facto standard (93% adoption, 80% production). Manages deployment, scaling, networking of containerized workloads."
+    },
+    {
+      "name": "CNCF",
+      "type": "Organization",
+      "description": "Cloud Native Computing Foundation. Stewards 150+ projects across provisioning, runtime, orchestration, observability, serverless. Maturity: sandbox → incubating → graduated."
+    },
+    {
+      "name": "Istio",
+      "type": "Technology",
+      "description": "Service mesh with Envoy proxy. Ambient Mesh (sidecarless) mode. mTLS, traffic management, observability. CNCF graduated 2025."
+    },
+    {
+      "name": "Ambient Mesh",
+      "type": "Concept",
+      "description": "Istio's sidecar-less architecture. Uses ztunnel (L4) + waypoint proxies (L7). Removes per-pod Envoy overhead."
+    },
+    {
+      "name": "Linkerd",
+      "type": "Technology",
+      "description": "Lightweight service mesh with Rust-based micro-proxy (linkerd2-proxy). Developer-friendly, simpler than Istio."
+    },
+    {
+      "name": "Envoy",
+      "type": "Technology",
+      "description": "High-performance L4/L7 proxy. Data plane for service meshes. xDS API for dynamic configuration. CNCF graduated."
+    },
+    {
+      "name": "eBPF",
+      "type": "Technology",
+      "description": "Extended Berkeley Packet Filter — programmable kernel-level technology for networking, security, observability without kernel modifications or sidecars."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "eBPF-based networking, security, load balancing, observability for Kubernetes. High-performance kernel-level. CNCF graduated 2024."
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "Vendor-neutral observability framework (metrics, logs, traces). APIs, SDKs, OTLP protocol, Collector. De facto instrumentation standard. CNCF incubating."
+    },
+    {
+      "name": "Prometheus",
+      "type": "Technology",
+      "description": "Metrics collection and alerting. Pull-based model. PromQL query language. Time-series database. CNCF graduated."
+    },
+    {
+      "name": "Jaeger",
+      "type": "Technology",
+      "description": "Distributed tracing backend. OpenTracing compatible. Visualizes request paths across services. CNCF graduated."
+    },
+    {
+      "name": "Grafana",
+      "type": "Technology",
+      "description": "Visualization and dashboarding platform. Pairs with Prometheus (metrics), Loki (logs), Tempo (traces)."
+    },
+    {
+      "name": "Three Pillars of Observability",
+      "type": "Concept",
+      "description": "Logs (events), Metrics (aggregations over time), Traces (request paths across services). Together provide complete distributed system visibility."
+    },
+    {
+      "name": "Distributed Tracing",
+      "type": "Concept",
+      "description": "Records request path across multiple services. Spans (work units) form traces (DAGs). Context propagation via W3C Trace Context headers."
+    },
+    {
+      "name": "SLI",
+      "type": "Concept",
+      "description": "Service Level Indicator — quantitative metric measuring service behavior from user perspective. Examples: p99 latency, error rate, throughput."
+    },
+    {
+      "name": "SLO",
+      "type": "Concept",
+      "description": "Service Level Objective — target value for an SLI. Error budget = 1 - SLO (e.g., 99.9% = 43.8 min/month downtime). Balances reliability with velocity."
+    },
+    {
+      "name": "SLA",
+      "type": "Concept",
+      "description": "Service Level Agreement — contractual commitment with customers. Typically less strict than internal SLOs. Includes consequences for violations."
+    },
+    {
+      "name": "Error Budget",
+      "type": "Concept",
+      "description": "1 - SLO = allowed unreliability. When exhausted: freeze features, focus on reliability. When available: ship faster. Google SRE concept."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Monitor remote calls; open circuit on failure threshold. States: Closed → Open → Half-Open. Prevents cascading failures. resilience4j, Polly, service meshes."
+    },
+    {
+      "name": "Bulkhead Pattern",
+      "type": "Pattern",
+      "description": "Isolate resources for different service calls (separate thread/connection pools). Failure in one downstream doesn't exhaust resources for others."
+    },
+    {
+      "name": "Chaos Engineering",
+      "type": "Concept",
+      "description": "Discipline of experimenting on systems to build resilience confidence. Introduced by Netflix (Chaos Monkey, 2011). Principles: hypothesis, real-world events, production."
+    },
+    {
+      "name": "GitOps",
+      "type": "Concept",
+      "description": "Git as single source of truth for infrastructure/app state. Changes via PRs. Automated reconciliation. Drift detection. Primary delivery model in 2025."
+    },
+    {
+      "name": "Argo CD",
+      "type": "Technology",
+      "description": "Declarative GitOps continuous delivery for Kubernetes. Application CRD, sync policies, multi-cluster support. CNCF graduated."
+    },
+    {
+      "name": "Flux",
+      "type": "Technology",
+      "description": "GitOps toolkit for Kubernetes. Source controllers, Kustomize/Helm reconciliation. CNCF graduated."
+    },
+    {
+      "name": "Canary Deployment",
+      "type": "Pattern",
+      "description": "Release incrementally (2% → 25% → 75% → 100%) monitoring metrics at each stage. Lowest risk deployment strategy."
+    },
+    {
+      "name": "Blue-Green Deployment",
+      "type": "Pattern",
+      "description": "Two identical environments. Deploy to inactive, verify, switch traffic. Instant rollback. Requires duplicate infrastructure."
+    },
+    {
+      "name": "Rolling Deployment",
+      "type": "Pattern",
+      "description": "Update instances in batches (e.g., 25% at a time). Kubernetes default strategy. Requires backward-compatible versions."
+    },
+    {
+      "name": "Progressive Delivery",
+      "type": "Concept",
+      "description": "Combines GitOps with canary/blue-green via Argo Rollouts or Flagger. Automated promotion based on metric analysis."
+    },
+    {
+      "name": "Platform Engineering",
+      "type": "Concept",
+      "description": "Build Internal Developer Platforms (IDPs) with self-service tools. Service catalogs, golden paths. Treats developers as customers. Reduces cognitive load."
+    },
+    {
+      "name": "Backstage",
+      "type": "Technology",
+      "description": "Internal developer portal. Service catalog, templates, plugins. Born at Spotify. CNCF incubating."
+    },
+    {
+      "name": "Terraform",
+      "type": "Technology",
+      "description": "Multi-cloud Infrastructure as Code. HCL language. State management. Provider ecosystem. HashiCorp."
+    },
+    {
+      "name": "Helm",
+      "type": "Technology",
+      "description": "Kubernetes package manager. Charts for templating and versioning. v3 (no Tiller). CNCF graduated."
+    },
+    {
+      "name": "Apache Kafka",
+      "type": "Technology",
+      "description": "Distributed event streaming platform. High throughput. Event log with replay capability. Key infrastructure for event-driven microservices."
+    },
+    {
+      "name": "Debezium",
+      "type": "Technology",
+      "description": "Leading CDC platform. Connectors for MySQL, PostgreSQL, MongoDB, SQL Server. Log-based CDC reads database transaction logs."
+    },
+    {
+      "name": "Knative",
+      "type": "Technology",
+      "description": "Kubernetes-based serverless platform. Serving (scale-to-zero) and Eventing components. CNCF incubating."
+    },
+    {
+      "name": "Dapr",
+      "type": "Technology",
+      "description": "Distributed Application Runtime. Sidecar providing building blocks: state, pub/sub, service invocation. Language agnostic. CNCF incubating."
+    },
+    {
+      "name": "OPA",
+      "type": "Technology",
+      "description": "Open Policy Agent. Policy-as-code engine using Rego language. Admission control, API authorization. CNCF graduated."
+    },
+    {
+      "name": "Litmus",
+      "type": "Technology",
+      "description": "Kubernetes-native chaos engineering platform. CNCF incubating."
+    },
+    {
+      "name": "Chaos Mesh",
+      "type": "Technology",
+      "description": "Kubernetes chaos engineering with dashboard. CNCF incubating."
+    },
+    {
+      "name": "Argo Rollouts",
+      "type": "Technology",
+      "description": "Progressive delivery controller for Kubernetes. Canary, blue-green, analysis-driven promotion. Part of Argo project."
+    },
+    {
+      "name": "Flagger",
+      "type": "Technology",
+      "description": "Progressive delivery operator. Works with Istio, Linkerd, App Mesh. Automated canary analysis and promotion."
+    },
+    {
+      "name": "containerd",
+      "type": "Technology",
+      "description": "Industry-standard container runtime. Used by Kubernetes (CRI). Lightweight daemon managing container lifecycle. CNCF graduated."
+    },
+    {
+      "name": "etcd",
+      "type": "Technology",
+      "description": "Distributed key-value store. Kubernetes control plane backend. Raft consensus algorithm. CNCF graduated."
+    },
+    {
+      "name": "Harbor",
+      "type": "Technology",
+      "description": "Container image registry with vulnerability scanning and RBAC. CNCF graduated."
+    },
+    {
+      "name": "Sigstore",
+      "type": "Technology",
+      "description": "Cryptographic container image signing and verification (cosign). Supply chain security. CNCF project."
+    },
+    {
+      "name": "Falco",
+      "type": "Technology",
+      "description": "Runtime security monitoring. Detects anomalous behavior in containers/hosts. CNCF incubating."
+    },
+    {
+      "name": "Kyverno",
+      "type": "Technology",
+      "description": "Kubernetes-native policy management. YAML-based policies (no Rego required). CNCF incubating."
+    },
+    {
+      "name": "gRPC",
+      "type": "Technology",
+      "description": "High-performance RPC framework. Protocol Buffers, HTTP/2, bidirectional streaming, code generation. For internal service-to-service communication."
+    },
+    {
+      "name": "Anti-Corruption Layer",
+      "type": "Pattern",
+      "description": "Translation layer to protect one bounded context from another's domain model. Prevents model pollution across service boundaries."
+    },
+    {
+      "name": "Crossplane",
+      "type": "Technology",
+      "description": "Kubernetes-native Infrastructure as Code via CRDs. Control plane for cloud resources. CNCF incubating."
+    },
+    {
+      "name": "KEDA",
+      "type": "Technology",
+      "description": "Kubernetes Event-Driven Autoscaler. Scale based on external metrics (queue length, etc.). CNCF incubating."
+    },
+    {
+      "name": "Fluentd",
+      "type": "Technology",
+      "description": "Unified logging layer. Collect, transform, route logs. CNCF graduated."
+    },
+    {
+      "name": "Site Reliability Engineering",
+      "type": "Concept",
+      "description": "Google's approach to operations. SLI/SLO/SLA framework. Error budgets. Toil reduction. Blameless postmortems. Four golden signals."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Microservices Architecture",
+      "target": "Bounded Context",
+      "relation": "uses",
+      "description": "Bounded contexts from DDD provide the primary mechanism for identifying microservice boundaries."
+    },
+    {
+      "source": "Bounded Context",
+      "target": "Domain-Driven Design",
+      "relation": "part_of",
+      "description": "Bounded context is a core concept from Domain-Driven Design."
+    },
+    {
+      "source": "Microservices Architecture",
+      "target": "Decompose by Business Capability",
+      "relation": "uses",
+      "description": "Services are decomposed by business capabilities for stable boundaries."
+    },
+    {
+      "source": "Microservices Architecture",
+      "target": "Decompose by Subdomain",
+      "relation": "uses",
+      "description": "Alternative decomposition strategy using DDD subdomains."
+    },
+    {
+      "source": "Microservices Architecture",
+      "target": "API Gateway",
+      "relation": "uses",
+      "description": "API Gateway provides single entry point for clients to access microservices."
+    },
+    {
+      "source": "API Gateway",
+      "target": "Backend for Frontend",
+      "relation": "extends",
+      "description": "BFF is a variant of API Gateway providing per-client-type gateways."
+    },
+    {
+      "source": "Microservices Architecture",
+      "target": "Database per Service",
+      "relation": "uses",
+      "description": "Each microservice owns its data store for loose coupling."
+    },
+    {
+      "source": "Database per Service",
+      "target": "Saga Pattern",
+      "relation": "enables",
+      "description": "Database per service creates the need for Saga to maintain data consistency across services."
+    },
+    {
+      "source": "Saga Pattern",
+      "target": "Saga Choreography",
+      "relation": "contains",
+      "description": "Choreography is event-driven Saga type for simple workflows."
+    },
+    {
+      "source": "Saga Pattern",
+      "target": "Saga Orchestration",
+      "relation": "contains",
+      "description": "Orchestration is centrally-coordinated Saga type for complex workflows."
+    },
+    {
+      "source": "Saga Pattern",
+      "target": "Two-Phase Commit",
+      "relation": "extends",
+      "description": "Saga replaces 2PC for distributed transactions in microservices."
+    },
+    {
+      "source": "Saga Pattern",
+      "target": "Transactional Outbox",
+      "relation": "uses",
+      "description": "Saga implementations use Transactional Outbox for atomic data+event writes."
+    },
+    {
+      "source": "Event Sourcing",
+      "target": "CQRS",
+      "relation": "enables",
+      "description": "Event Sourcing requires CQRS for efficient read queries alongside append-only event log."
+    },
+    {
+      "source": "Event Sourcing",
+      "target": "Eventual Consistency",
+      "relation": "uses",
+      "description": "Event Sourcing inherently produces eventually consistent read models."
+    },
+    {
+      "source": "Change Data Capture",
+      "target": "Transactional Outbox",
+      "relation": "extends",
+      "description": "CDC is an alternative to Transactional Outbox for reliable event propagation via log tailing."
+    },
+    {
+      "source": "Debezium",
+      "target": "Change Data Capture",
+      "relation": "implements",
+      "description": "Debezium is the leading CDC platform with database connectors."
+    },
+    {
+      "source": "Apache Kafka",
+      "target": "Event Sourcing",
+      "relation": "enables",
+      "description": "Kafka serves as event log infrastructure for event sourcing implementations."
+    },
+    {
+      "source": "Kubernetes",
+      "target": "CNCF",
+      "relation": "part_of",
+      "description": "Kubernetes is the foundational CNCF graduated project."
+    },
+    {
+      "source": "Service Mesh",
+      "target": "Sidecar Pattern",
+      "relation": "uses",
+      "description": "Traditional service mesh deploys sidecar proxies alongside each service."
+    },
+    {
+      "source": "Istio",
+      "target": "Service Mesh",
+      "relation": "implements",
+      "description": "Istio is the leading service mesh implementation. CNCF graduated 2025."
+    },
+    {
+      "source": "Istio",
+      "target": "Envoy",
+      "relation": "uses",
+      "description": "Istio uses Envoy as its data plane proxy."
+    },
+    {
+      "source": "Istio",
+      "target": "Ambient Mesh",
+      "relation": "implements",
+      "description": "Ambient Mesh is Istio's sidecarless architecture eliminating per-pod proxies."
+    },
+    {
+      "source": "Linkerd",
+      "target": "Service Mesh",
+      "relation": "implements",
+      "description": "Linkerd is a lightweight service mesh with Rust-based micro-proxy."
+    },
+    {
+      "source": "Cilium",
+      "target": "eBPF",
+      "relation": "uses",
+      "description": "Cilium uses eBPF for kernel-level networking, security, and observability."
+    },
+    {
+      "source": "eBPF",
+      "target": "Service Mesh",
+      "relation": "extends",
+      "description": "eBPF provides lighter alternative to service mesh sidecars for networking/observability."
+    },
+    {
+      "source": "OpenTelemetry",
+      "target": "Three Pillars of Observability",
+      "relation": "implements",
+      "description": "OpenTelemetry provides unified instrumentation for all three pillars (logs, metrics, traces)."
+    },
+    {
+      "source": "OpenTelemetry",
+      "target": "Distributed Tracing",
+      "relation": "enables",
+      "description": "OpenTelemetry provides APIs and SDKs for distributed tracing with context propagation."
+    },
+    {
+      "source": "Prometheus",
+      "target": "Three Pillars of Observability",
+      "relation": "implements",
+      "description": "Prometheus handles the metrics pillar with collection, alerting, and PromQL."
+    },
+    {
+      "source": "Jaeger",
+      "target": "Distributed Tracing",
+      "relation": "implements",
+      "description": "Jaeger is a distributed tracing backend for visualizing request paths."
+    },
+    {
+      "source": "SLO",
+      "target": "SLI",
+      "relation": "uses",
+      "description": "SLOs are targets set for SLI metrics."
+    },
+    {
+      "source": "SLA",
+      "target": "SLO",
+      "relation": "uses",
+      "description": "SLAs are contractual commitments based on SLOs."
+    },
+    {
+      "source": "Error Budget",
+      "target": "SLO",
+      "relation": "uses",
+      "description": "Error budget (1 - SLO) balances reliability with development velocity."
+    },
+    {
+      "source": "Site Reliability Engineering",
+      "target": "SLO",
+      "relation": "defines",
+      "description": "Google SRE introduced the SLI/SLO/SLA framework and error budgets."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "Microservices Architecture",
+      "relation": "enables",
+      "description": "Circuit breakers prevent cascading failures across microservices."
+    },
+    {
+      "source": "Chaos Engineering",
+      "target": "Circuit Breaker",
+      "relation": "uses",
+      "description": "Chaos engineering validates circuit breaker and resilience patterns."
+    },
+    {
+      "source": "Litmus",
+      "target": "Chaos Engineering",
+      "relation": "implements",
+      "description": "Litmus is Kubernetes-native chaos engineering. CNCF incubating."
+    },
+    {
+      "source": "Chaos Mesh",
+      "target": "Chaos Engineering",
+      "relation": "implements",
+      "description": "Chaos Mesh provides Kubernetes chaos engineering with dashboard."
+    },
+    {
+      "source": "GitOps",
+      "target": "Argo CD",
+      "relation": "uses",
+      "description": "Argo CD implements GitOps for declarative Kubernetes deployment."
+    },
+    {
+      "source": "GitOps",
+      "target": "Flux",
+      "relation": "uses",
+      "description": "Flux implements GitOps with source controllers and reconciliation."
+    },
+    {
+      "source": "Progressive Delivery",
+      "target": "GitOps",
+      "relation": "extends",
+      "description": "Progressive delivery combines GitOps with canary/blue-green automated promotion."
+    },
+    {
+      "source": "Progressive Delivery",
+      "target": "Argo Rollouts",
+      "relation": "uses",
+      "description": "Argo Rollouts provides canary and blue-green progressive delivery."
+    },
+    {
+      "source": "Progressive Delivery",
+      "target": "Flagger",
+      "relation": "uses",
+      "description": "Flagger automates canary analysis and promotion with service meshes."
+    },
+    {
+      "source": "Platform Engineering",
+      "target": "Backstage",
+      "relation": "uses",
+      "description": "Backstage provides internal developer portal with service catalog for platform engineering."
+    },
+    {
+      "source": "Strangler Fig Pattern",
+      "target": "Microservices Architecture",
+      "relation": "enables",
+      "description": "Strangler Fig enables incremental migration from monolith to microservices."
+    },
+    {
+      "source": "Kubernetes",
+      "target": "etcd",
+      "relation": "uses",
+      "description": "etcd is Kubernetes' distributed key-value store for control plane state."
+    },
+    {
+      "source": "Kubernetes",
+      "target": "containerd",
+      "relation": "uses",
+      "description": "containerd is Kubernetes' container runtime via CRI interface."
+    },
+    {
+      "source": "Kubernetes",
+      "target": "Helm",
+      "relation": "uses",
+      "description": "Helm is Kubernetes' package manager for application deployment."
+    },
+    {
+      "source": "Knative",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "Knative provides serverless capabilities (scale-to-zero) on Kubernetes."
+    },
+    {
+      "source": "KEDA",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "KEDA adds event-driven autoscaling to Kubernetes based on external metrics."
+    },
+    {
+      "source": "Microservices Architecture",
+      "target": "gRPC",
+      "relation": "uses",
+      "description": "gRPC provides high-performance internal service-to-service communication."
+    },
+    {
+      "source": "Anti-Corruption Layer",
+      "target": "Bounded Context",
+      "relation": "enables",
+      "description": "ACL translates between bounded contexts preventing model pollution."
+    },
+    {
+      "source": "Dapr",
+      "target": "Sidecar Pattern",
+      "relation": "uses",
+      "description": "Dapr uses sidecar pattern to provide distributed application building blocks."
+    },
+    {
+      "source": "OPA",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "OPA provides policy-as-code admission control for Kubernetes."
+    },
+    {
+      "source": "Kyverno",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "Kyverno provides Kubernetes-native policy management with YAML."
+    },
+    {
+      "source": "Falco",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "Falco provides runtime security monitoring for Kubernetes."
+    },
+    {
+      "source": "Sigstore",
+      "target": "Harbor",
+      "relation": "enables",
+      "description": "Sigstore signs container images stored in registries like Harbor for supply chain security."
+    },
+    {
+      "source": "Crossplane",
+      "target": "Kubernetes",
+      "relation": "extends",
+      "description": "Crossplane provides Kubernetes-native IaC via CRDs."
+    },
+    {
+      "source": "Fluentd",
+      "target": "Three Pillars of Observability",
+      "relation": "implements",
+      "description": "Fluentd handles the logging pillar with unified log collection and routing."
+    }
+  ]
+}

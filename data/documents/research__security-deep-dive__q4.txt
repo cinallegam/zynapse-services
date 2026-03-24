@@ -1,0 +1,156 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Security Deep Dive
+SUB-QUESTION: What are the infrastructure and supply chain security concerns (container security, Kubernetes security, secrets management, image signing, SBOM, CI/CD pipeline security)?
+PROCESSED: 2026-03-03T18:00:00Z
+============================================================
+
+## Container Security
+
+### Container Threats (2025)
+- 90% of organizations experienced at least one Kubernetes security incident
+- 42% discovered major vulnerabilities due to lack of thorough testing
+- Top threats: vulnerable base images, privilege escalation, container escape, runtime attacks, supply chain compromise
+
+### Image Security
+- Scan images for CVEs: Trivy, Grype, Snyk Container, Clair
+- Use minimal base images: distroless, Alpine, scratch (Go)
+- Pin image versions by digest (not tag): image@sha256:abc123
+- Multi-stage builds: separate build and runtime layers
+- Run as non-root user (USER directive in Dockerfile)
+- Read-only root filesystem
+
+### Runtime Security
+- Container sandboxing: gVisor (Google), Kata Containers (hardware VM isolation)
+- Seccomp profiles: restrict system calls
+- AppArmor / SELinux: mandatory access control
+- Falco: runtime threat detection via syscall monitoring
+- Tetragon: eBPF-based runtime enforcement
+
+## Kubernetes Security Hardening
+
+### API Server
+- RBAC-only authorization (disable ABAC, Node)
+- Disable anonymous authentication
+- Enable audit logging (request/response capture)
+- Use webhook token authentication
+- Restrict API access via network policies
+
+### RBAC Best Practices
+- Scope roles to namespaces (Role, not ClusterRole) when possible
+- Principle of least privilege: minimal verbs and resources
+- Explicit service account binding (disable auto-mount of tokens)
+- Use short-lived, projected service account tokens
+- Cloud workload identity (GKE WI, EKS IRSA, AKS WI) instead of static credentials
+
+### Network Policies
+- Default deny all ingress and egress
+- Allow specific traffic per service
+- Use Cilium or Calico for L7 policies and DNS restrictions
+- Egress control prevents data exfiltration
+- Encrypt pod-to-pod traffic with service mesh mTLS
+
+### Pod Security
+- Run as non-root (runAsNonRoot: true)
+- Drop all capabilities, add only needed (drop: [ALL])
+- Read-only root filesystem
+- Prevent privilege escalation (allowPrivilegeEscalation: false)
+- Set seccomp profiles (RuntimeDefault or custom)
+- Resource limits (CPU, memory) to prevent DoS
+- Pod Security Admission (PSA): restricted/baseline/privileged levels via namespace labels
+
+### Admission Controllers
+- Pod Security Admission (PSA): built-in, namespace-level enforcement
+- ValidatingAdmissionPolicy: CEL-based policies (no webhooks)
+- Kyverno: Kubernetes-native policy engine (YAML policies)
+- OPA Gatekeeper: Rego-based policy engine
+- Image verification: Kyverno or Gatekeeper can verify Cosign signatures
+
+## Secrets Management
+
+### Kubernetes Native Secrets
+- Base64 encoded (NOT encrypted by default)
+- Enable encryption at rest in etcd (EncryptionConfiguration)
+- Restrict RBAC access to secrets
+- Use volume mounts instead of env vars (env vars appear in process listings)
+- Rotate secrets regularly
+
+### External Secrets Managers
+- **HashiCorp Vault**: Industry standard. Dynamic secrets, PKI, encryption as a service. K8s auth via service account.
+- **AWS Secrets Manager / SSM Parameter Store**: AWS-native. Automatic rotation. IAM-based access.
+- **Google Secret Manager**: GCP-native. IAM and audit logging.
+- **Azure Key Vault**: Azure-native. Keys, secrets, certificates.
+- **CyberArk Conjur**: Enterprise privilege access management.
+
+### Kubernetes Integration
+- **Secrets Store CSI Driver**: Mount external secrets as volumes. Supports Vault, AWS, Azure, GCP.
+- **External Secrets Operator (ESO)**: Sync external secrets into K8s Secret objects.
+- **Vault Sidecar Injector**: HashiCorp's sidecar for dynamic secret injection.
+
+## Supply Chain Security
+
+### SLSA Framework (Supply-chain Levels for Software Artifacts)
+- v1.0 GA (October 2024). 4-level maturity model:
+  - Level 0: No provenance
+  - Level 1: Provenance exists (documentation of build process)
+  - Level 2: Hosted build platform (GitHub Actions, etc.)
+  - Level 3: Hardened build platform (hermetic, non-falsifiable)
+  - Level 4: Two-party review (all changes reviewed by another person)
+- Provenance: machine-readable attestation of how artifact was built
+
+### SBOM (Software Bill of Materials)
+- List of all components/dependencies in software
+- Formats: CycloneDX (OWASP, focused on security), SPDX (Linux Foundation, broader scope, ISO standard)
+- CycloneDX 1.6: added VEX (Vulnerability Exploitability eXchange) for filtering exploitable CVEs
+- SPDX 3.0: RC2 as of March 2025
+- Generation tools: Syft, Trivy, CycloneDX CLI
+- Mandated: US Executive Order 14028, EU Cyber Resilience Act
+
+### Sigstore
+- Public signing infrastructure for supply chain security
+- **Cosign**: Sign and verify container images and artifacts
+- **Fulcio**: Certificate authority using OIDC (ephemeral PKI, no long-lived keys)
+- **Rekor**: Transparency log (immutable audit trail of signing events)
+- Keyless signing: OIDC identity from CI/CD (GitHub Actions, GitLab CI)
+- No key management burden — identity-based signing
+
+### Implementation Phases
+1. Sprint 1: Cosign detached signatures in staging
+2. Sprint 2-3: SBOM generation with Syft/Trivy
+3. Quarter 1: Provenance capture via slsa-generator GitHub Actions
+4. Quarter 2: Policy enforcement with Kyverno/OPA admission controllers
+
+### Common Pitfalls
+- Clock skew in OIDC tokens breaking signing
+- Oversized SBOMs causing CI timeouts
+- Premature policy lockouts blocking deployments
+
+### Regulatory Drivers
+- US Executive Order 14028 (May 2021): SBOM requirement for federal suppliers
+- EU Cyber Resilience Act (2024): SBOM for all products sold in EU
+- PCI DSS v4.0: software supply chain requirements
+- Log4Shell, SolarWinds, xz-utils: incidents driving adoption
+
+## CI/CD Pipeline Security
+
+### Pipeline Threats
+- Poisoned pipeline execution: attacker modifies CI config to run malicious code
+- Dependency confusion: public package with same name as private
+- Secret leakage: credentials exposed in logs or artifacts
+- Compromised build environment: shared runners running untrusted code
+
+### Pipeline Hardening
+- Isolated build environments (ephemeral runners)
+- Pin all tool versions and dependencies
+- Secret masking in logs
+- Separate CI/CD credentials from application credentials
+- Require code review before CI runs
+- Sign all artifacts produced by CI
+- Scan for secrets before commit (detect-secrets, GitLeaks, TruffleHog)
+
+### References
+- sealos.io — Kubernetes Security Hardening Guide
+- faithforgelabs.com — Supply Chain Security 2025
+- oneuptime.com — Supply Chain Security for Kubernetes
+- slsa.dev — SLSA Framework
+- sigstore.dev — Sigstore Project

@@ -1,0 +1,83 @@
+{
+  "source": "research__enterprise-grade-topics__q4.txt",
+  "extracted_at": "2026-03-03T20:00:00Z",
+  "entities": [
+    {
+      "name": "Observability",
+      "type": "Concept",
+      "description": "Three pillars: Logs (ELK, Loki), Metrics (Prometheus, RED/USE/Golden Signals), Traces (OpenTelemetry, Jaeger)."
+    },
+    {
+      "name": "SLI/SLO/SLA",
+      "type": "Concept",
+      "description": "SLI (metric), SLO (99.9% target), SLA (contract). Error budget = 1-SLO. Tiers: 99.99% to 99.5%."
+    },
+    {
+      "name": "RPO/RTO",
+      "type": "Concept",
+      "description": "RPO: max data loss. RTO: max downtime. Set per app tier. Critical <15min, Low <24hrs."
+    },
+    {
+      "name": "Circuit Breaker",
+      "type": "Pattern",
+      "description": "Stop calling failing dependency. Closed → Open → Half-open states. Prevent cascading failures."
+    },
+    {
+      "name": "Bulkhead Pattern",
+      "type": "Pattern",
+      "description": "Isolate resources per service/tenant. One failure doesn't exhaust all resources."
+    },
+    {
+      "name": "Chaos Mesh",
+      "type": "Technology",
+      "description": "K8s-native chaos engineering. CNCF. Pod/network/I/O/stress experiments."
+    },
+    {
+      "name": "LitmusChaos",
+      "type": "Technology",
+      "description": "K8s chaos engineering. CNCF. Chaos workflows. Observability integration."
+    },
+    {
+      "name": "Active-Active DR",
+      "type": "Pattern",
+      "description": "Multiple regions serve traffic. Near-zero RTO/RPO. Most complex and costly."
+    },
+    {
+      "name": "Active-Passive DR",
+      "type": "Pattern",
+      "description": "Standby region with synced data. Near-instant failover. Moderate cost."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Observability",
+      "target": "Incident Management",
+      "relation": "enables",
+      "description": "Observability enables incident detection and response."
+    },
+    {
+      "source": "SLI/SLO/SLA",
+      "target": "RPO/RTO",
+      "relation": "defines",
+      "description": "SLO tiers drive RPO/RTO target selection."
+    },
+    {
+      "source": "Chaos Mesh",
+      "target": "Chaos Engineering",
+      "relation": "implements",
+      "description": "Chaos Mesh implements K8s-native chaos experiments."
+    },
+    {
+      "source": "Circuit Breaker",
+      "target": "Graceful Degradation",
+      "relation": "enables",
+      "description": "Circuit breaker triggers fallback responses."
+    },
+    {
+      "source": "Active-Active DR",
+      "target": "RPO/RTO",
+      "relation": "implements",
+      "description": "Active-active achieves near-zero RPO/RTO."
+    }
+  ]
+}

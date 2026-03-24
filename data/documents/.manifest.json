@@ -1,0 +1,110 @@
+{
+  "research__security-engineering__q1.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Security Engineering - Core Principles",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__security-engineering__q2.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Security Engineering - Security Domains",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__security-engineering__q3.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Security Engineering - Tools and Frameworks",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__security-engineering__q4.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Security Engineering - DevSecOps and Secure SDLC",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__security-engineering__q5.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Security Engineering - Emerging Threats 2024-2026",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__security-engineering.txt": {
+    "source": "web research",
+    "type": "research compilation",
+    "topic": "Security Engineering",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__observability-reliability__q1.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Observability & Reliability - Core Concepts",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__observability-reliability__q2.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Observability & Reliability - SRE Fundamentals",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__observability-reliability__q3.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Observability & Reliability - Tools and Platforms",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__observability-reliability__q4.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Observability & Reliability - Reliability Practices",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__observability-reliability__q5.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Observability & Reliability - Emerging Trends 2025-2026",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__observability-reliability.txt": {
+    "source": "web research",
+    "type": "research compilation",
+    "topic": "Observability & Reliability",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__performance-scalability__q1.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Performance & Scalability - Core Concepts",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__performance-scalability__q2.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Performance & Scalability - Scalability Patterns",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__performance-scalability__q3.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Performance & Scalability - Caching and CDN",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__performance-scalability__q4.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Performance & Scalability - Infrastructure Scalability",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__performance-scalability__q5.txt": {
+    "source": "web research",
+    "type": "research sub-question",
+    "topic": "Performance & Scalability - Testing and Optimization",
+    "added": "2026-03-04T00:00:00Z"
+  },
+  "research__performance-scalability.txt": {
+    "source": "web research",
+    "type": "research compilation",
+    "topic": "Performance & Scalability",
+    "added": "2026-03-04T00:00:00Z"
+  }
+}

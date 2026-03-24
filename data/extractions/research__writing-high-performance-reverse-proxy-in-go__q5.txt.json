@@ -1,0 +1,57 @@
+{
+  "source": "research__writing-high-performance-reverse-proxy-in-go__q5.txt",
+  "extracted_at": "2026-03-03T23:00:00Z",
+  "entities": [
+    {
+      "name": "Caddy",
+      "type": "Technology",
+      "description": "Go reverse proxy, automatic HTTPS (ACME). net/http-based. Multi-threaded by default. 30-100MB. 0% errors at 10K clients (graceful degradation)."
+    },
+    {
+      "name": "Traefik",
+      "type": "Technology",
+      "description": "Go cloud-native ingress. K8s/Docker auto-discovery. vulcand/oxy middleware. 22% market share. 50-200MB. IngressRoute CRDs."
+    },
+    {
+      "name": "fasthttp",
+      "type": "Technology",
+      "description": "valyala/fasthttp: Zero-allocation Go HTTP. 5x server, 10x client vs net/http. 0 allocs/op. 200K RPS in production. Not API-compatible."
+    },
+    {
+      "name": "Go Runtime Tax",
+      "type": "Concept",
+      "description": "~0.02ms latency penalty for Go proxies vs C (Nginx). GC stairsteps visible under load. Negligible for real-world I/O-bound workloads."
+    },
+    {
+      "name": "Zoraxy",
+      "type": "Technology",
+      "description": "Open-source Go reverse proxy. Documented MaxIdleConnsPerHost=2 bottleneck. Achieved 90-92% bandwidth with optimized Transport."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Caddy",
+      "target": "httputil.ReverseProxy",
+      "relation": "uses",
+      "description": "Caddy built on net/http. Competitive with Nginx at moderate load, better graceful degradation."
+    },
+    {
+      "source": "fasthttp",
+      "target": "httputil.ReverseProxy",
+      "relation": "alternative_to",
+      "description": "fasthttp is 5-10x faster but API-incompatible. Zero allocs vs 21-36/op. For extreme throughput only."
+    },
+    {
+      "source": "Traefik",
+      "target": "vulcand/oxy",
+      "relation": "uses",
+      "description": "Traefik uses oxy for middleware. Feature-rich but slightly slower than Caddy in raw throughput."
+    },
+    {
+      "source": "Go Runtime Tax",
+      "target": "Caddy",
+      "relation": "affects",
+      "description": "~0.02ms penalty and GC stairsteps visible in Caddy benchmarks. Negligible for real workloads."
+    }
+  ]
+}

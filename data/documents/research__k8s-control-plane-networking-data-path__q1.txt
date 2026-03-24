@@ -1,0 +1,98 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes Control Plane Networking & Data Path Internals
+SUB-QUESTION: How does the Kubernetes control plane communicate internally?
+PROCESSED: 2026-02-22
+============================================================
+
+## CONTROL PLANE INTERNAL COMMUNICATION
+
+### Hub-and-Spoke Architecture
+Kubernetes uses a "hub-and-spoke" API pattern where the API server is the central hub. ALL communication between components flows through the API server — it is the only component that communicates directly with etcd.
+
+### Core Control Plane Components
+
+1. **kube-apiserver**: Central gateway and REST frontend for the entire cluster
+   - Exposes the Kubernetes API over HTTPS (port 443)
+   - Performs Authentication → Authorization (RBAC) → Admission Control → Validation → etcd persistence
+   - Only component with direct etcd read/write access
+   - Supports the Watch mechanism: clients establish long-lived watches on resources and receive real-time change notifications (create, modify, delete)
+
+2. **etcd**: Consistent, highly-available key-value store
+   - Stores ALL cluster state: pods, services, secrets, configmaps, etc.
+   - Uses Raft consensus for distributed consistency
+   - Communicates with API server over gRPC with mutual TLS
+   - Typical port: 2379 (client), 2380 (peer)
+
+3. **kube-scheduler**: Watches for unscheduled Pods via API server
+   - Selects optimal node based on resource requirements, affinity, taints/tolerations
+   - Writes scheduling decision back to API server (binds Pod to Node)
+
+4. **kube-controller-manager**: Runs controller loops
+   - Each controller watches cluster state through API server
+   - Detects drift between desired and actual state
+   - Makes changes to correct deviations (reconciliation loop)
+   - Examples: ReplicaSet controller, Deployment controller, Node controller
+
+### API Server Request Processing Pipeline
+
+```
+Client Request → Authentication → Authorization (RBAC) → Mutating Admission → Schema Validation → Validating Admission → etcd Persistence
+```
+
+1. **Authentication**: Verify identity via client certificates, bearer tokens, service account tokens, or OIDC
+2. **Authorization**: RBAC determines if the authenticated user can perform the requested action
+3. **Mutating Admission Controllers**: Intercept and modify requests (e.g., inject defaults, add labels)
+4. **Object Schema Validation**: Ensure request conforms to Kubernetes object model
+5. **Validating Admission Controllers**: Final validation before persistence (e.g., OPA/Gatekeeper policies)
+6. **etcd Write**: Deserialized → runtime object → persisted in etcd
+
+### Node-to-Control-Plane Communication
+
+- Nodes connect to API server over HTTPS (port 443)
+- Kubelet authenticates using client certificates (TLS bootstrapping)
+- Pods reach the API server via the `kubernetes` Service in `default` namespace
+- Service account tokens + CA cert are automatically injected into pods
+- This path is SECURE by default and safe for untrusted networks
+
+### Control-Plane-to-Node Communication
+
+Two primary paths:
+
+1. **API Server → Kubelet (port 10250, HTTPS)**
+   - Used for: fetching pod logs, attaching to pods, port-forwarding
+   - DEFAULT: API server does NOT verify kubelet's serving certificate (MITM-vulnerable)
+   - Fix: Use `--kubelet-certificate-authority` flag
+   - Enable kubelet authentication/authorization
+
+2. **API Server → Nodes/Pods/Services (proxy)**
+   - DEFAULT: Plain HTTP, no auth, no cert validation (NOT safe for public networks)
+   - Can prefix with `https:` but still no cert validation
+
+### Konnectivity Service (replaces deprecated SSH tunnels)
+- Beta since Kubernetes v1.18
+- Two components: Konnectivity Server (control plane) + Konnectivity Agents (nodes)
+- Agents initiate persistent TCP connections to server
+- All control-plane-to-node traffic flows through these connections
+- Eliminates need for inbound port openings on nodes
+
+### TLS Bootstrapping
+- Kubelet requests a client certificate from the API server during initial join
+- Uses a bootstrap token for initial authentication
+- Certificate Signing Request (CSR) is approved (manually or auto-approved)
+- Kubelet then uses the issued certificate for all future communication
+
+### Port Summary
+| Component | Port | Protocol | Direction |
+|-----------|------|----------|-----------|
+| API Server | 443 | HTTPS | Inbound from all |
+| etcd (client) | 2379 | gRPC+mTLS | API Server only |
+| etcd (peer) | 2380 | gRPC+mTLS | etcd peers only |
+| Kubelet | 10250 | HTTPS | API Server → Node |
+| Kube-scheduler | 10259 | HTTPS | Health checks |
+| Controller-manager | 10257 | HTTPS | Health checks |
+
+### References
+- https://kubernetes.io/docs/concepts/architecture/control-plane-node-communication/
+- https://kubernetes.io/docs/concepts/overview/components/
+- https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/

@@ -1,0 +1,62 @@
+{
+  "source": "research__writing-high-performance-reverse-proxy-in-go__q1.txt",
+  "extracted_at": "2026-03-03T23:00:00Z",
+  "entities": [
+    {
+      "name": "httputil.ReverseProxy",
+      "type": "Technology",
+      "description": "Go stdlib reverse proxy. Rewrite API (Go 1.20+), BufferPool, ModifyResponse, ErrorHandler, FlushInterval, Transport."
+    },
+    {
+      "name": "Rewrite API",
+      "type": "Concept",
+      "description": "Go 1.20+ ProxyRequest with In/Out. SetURL(), SetXForwarded(). Replaces deprecated Director. Fixes security issues."
+    },
+    {
+      "name": "MaxIdleConnsPerHost",
+      "type": "Concept",
+      "description": "http.Transport default 2 — primary proxy bottleneck. Raise to 32-100 for 90-92% bandwidth utilization."
+    },
+    {
+      "name": "DisableCompression",
+      "type": "Concept",
+      "description": "Transport setting preventing proxy from decompressing backend responses. Saves CPU in proxy scenarios."
+    },
+    {
+      "name": "ModifyResponse",
+      "type": "Concept",
+      "description": "Callback modifying backend response before client forwarding. Called after hop-by-hop removal. Error triggers ErrorHandler."
+    },
+    {
+      "name": "ProxyRequest",
+      "type": "Concept",
+      "description": "Go 1.20+ type with In (read-only incoming) and Out (modifiable outgoing) request. Used by Rewrite function."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "Rewrite API",
+      "relation": "uses",
+      "description": "Rewrite API is the recommended Go 1.20+ way to modify requests in ReverseProxy."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "http.Transport",
+      "relation": "uses",
+      "description": "Transport controls backend connection pooling. MaxIdleConnsPerHost=2 default is key bottleneck."
+    },
+    {
+      "source": "Rewrite API",
+      "target": "ProxyRequest",
+      "relation": "uses",
+      "description": "Rewrite function receives ProxyRequest with In/Out request pair for safe modification."
+    },
+    {
+      "source": "httputil.ReverseProxy",
+      "target": "ModifyResponse",
+      "relation": "contains",
+      "description": "ModifyResponse is an optional callback for modifying backend responses before forwarding."
+    }
+  ]
+}

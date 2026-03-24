@@ -1,0 +1,122 @@
+{
+  "source": "research__frontend-feature-flag-toggle-system__q2.txt",
+  "extracted_at": "2026-03-02T12:01:00Z",
+  "entities": [
+    {
+      "name": "LaunchDarkly",
+      "type": "Technology",
+      "description": "Market-leading commercial SaaS feature flag platform with detailed user targeting, SaaS-only deployment."
+    },
+    {
+      "name": "Unleash",
+      "type": "Technology",
+      "description": "Enterprise-grade open-source feature flag platform (Apache 2.0) with 12,000+ GitHub stars and Rust-based Edge service."
+    },
+    {
+      "name": "Flagsmith",
+      "type": "Technology",
+      "description": "100% open-source feature flag + remote configuration platform with Python/Django backend."
+    },
+    {
+      "name": "GrowthBook",
+      "type": "Technology",
+      "description": "Open-source feature flagging + experimentation with built-in statistical analysis and data warehouse integration."
+    },
+    {
+      "name": "Flipt",
+      "type": "Technology",
+      "description": "Single Go binary feature flag infrastructure (128MB RAM) with GitOps-native workflows."
+    },
+    {
+      "name": "ConfigCat",
+      "type": "Technology",
+      "description": "Commercial cross-platform feature flag management with CDN-based config delivery."
+    },
+    {
+      "name": "DevCycle",
+      "type": "Technology",
+      "description": "Commercial feature flag platform leading OpenFeature compliance at 76% coverage."
+    },
+    {
+      "name": "OpenFeature",
+      "type": "Standard",
+      "description": "CNCF-incubated vendor-neutral SDK standard for feature flag evaluation preventing lock-in."
+    },
+    {
+      "name": "Unleash Edge",
+      "type": "Technology",
+      "description": "Rust-based Edge service from Unleash enabling frontend local flag evaluation without API calls."
+    },
+    {
+      "name": "PostgreSQL",
+      "type": "Technology",
+      "description": "Relational database used by Unleash, Flagsmith, and Flipt as backend storage for flag configurations."
+    },
+    {
+      "name": "MongoDB",
+      "type": "Technology",
+      "description": "Document database required by GrowthBook as its only supported storage backend."
+    },
+    {
+      "name": "Remote Configuration",
+      "type": "Concept",
+      "description": "Capability of storing arbitrary key-value pairs alongside boolean flags, offered by Flagsmith for customer-specific configurations."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Unleash",
+      "target": "Unleash Edge",
+      "relation": "contains",
+      "description": "Unleash includes a separate Rust-based Edge service for local frontend flag evaluation."
+    },
+    {
+      "source": "Unleash",
+      "target": "PostgreSQL",
+      "relation": "depends_on",
+      "description": "Unleash uses PostgreSQL as its backend database for flag configuration storage."
+    },
+    {
+      "source": "Flagsmith",
+      "target": "PostgreSQL",
+      "relation": "depends_on",
+      "description": "Flagsmith uses PostgreSQL as its backend database."
+    },
+    {
+      "source": "GrowthBook",
+      "target": "MongoDB",
+      "relation": "depends_on",
+      "description": "GrowthBook requires MongoDB as its only supported storage backend."
+    },
+    {
+      "source": "Flagsmith",
+      "target": "Remote Configuration",
+      "relation": "implements",
+      "description": "Flagsmith uniquely combines feature flags with remote configuration for arbitrary key-value pairs."
+    },
+    {
+      "source": "DevCycle",
+      "target": "OpenFeature",
+      "relation": "implements",
+      "description": "DevCycle leads OpenFeature provider compliance at 76% official coverage."
+    },
+    {
+      "source": "OpenFeature",
+      "target": "LaunchDarkly",
+      "relation": "enables",
+      "description": "OpenFeature abstracts LaunchDarkly as a swappable backend provider."
+    },
+    {
+      "source": "OpenFeature",
+      "target": "Unleash",
+      "relation": "enables",
+      "description": "OpenFeature supports Unleash with limited official providers (Go, JavaScript)."
+    },
+    {
+      "source": "Flipt",
+      "target": "OpenFeature",
+      "relation": "implements",
+      "description": "Flipt provides SDK support primarily through OpenFeature providers (12+ languages)."
+    }
+  ]
+}

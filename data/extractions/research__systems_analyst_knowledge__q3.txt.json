@@ -1,0 +1,273 @@
+{
+  "source": "research__systems_analyst_knowledge__q3.txt",
+  "extracted_at": "2026-02-24T00:00:00Z",
+  "entities": [
+    {
+      "name": "Waterfall Model",
+      "type": "Method",
+      "description": "Traditional sequential software development methodology following Requirements, Design, Implementation, Verification, and Maintenance phases. Best suited for projects with stable, well-defined requirements. Common in government, defense, and regulated industries."
+    },
+    {
+      "name": "Scrum",
+      "type": "Method",
+      "description": "Agile framework using sprint-based delivery in 2-4 week iterations. Defines roles (Product Owner, Scrum Master, Development Team), artifacts (Product Backlog, Sprint Backlog, Increment), and ceremonies (Sprint Planning, Daily Standup, Sprint Review, Sprint Retrospective)."
+    },
+    {
+      "name": "Kanban",
+      "type": "Method",
+      "description": "Agile workflow management method using visual boards and cards with Work-in-Progress (WIP) limits. Emphasizes continuous flow rather than fixed sprints. Well-suited for maintenance and support work."
+    },
+    {
+      "name": "SAFe",
+      "type": "Method",
+      "description": "Scaled Agile Framework for enterprise-scale Agile adoption in large organizations. Operates at Team, Program, Large Solution, and Portfolio levels. Uses Program Increment (PI) Planning as a key ceremony."
+    },
+    {
+      "name": "Extreme Programming",
+      "type": "Method",
+      "description": "Agile methodology emphasizing technical practices including pair programming, Test-Driven Development (TDD), and continuous integration. Uses short 1-2 week iterations."
+    },
+    {
+      "name": "Agile Methodologies",
+      "type": "Concept",
+      "description": "The dominant approach in modern software development, encompassing iterative and incremental delivery frameworks such as Scrum, Kanban, SAFe, and Extreme Programming."
+    },
+    {
+      "name": "DevOps",
+      "type": "Concept",
+      "description": "Culture and practice combining software development and IT operations. Encompasses CI/CD pipelines, Infrastructure as Code, and monitoring/observability. Systems analysts need to understand deployment processes and environment management."
+    },
+    {
+      "name": "UML",
+      "type": "Standard",
+      "description": "Unified Modeling Language, the standard notation for software system visualization. Includes Use Case, Activity, Sequence, Class, State Machine, Component, and Deployment diagrams."
+    },
+    {
+      "name": "BPMN",
+      "type": "Standard",
+      "description": "Business Process Model and Notation, the industry standard for process modeling. Uses Events, Activities, Gateways, Pools, Lanes, data objects, and message flows. Widely used in business process automation and BPM suites."
+    },
+    {
+      "name": "SysML",
+      "type": "Standard",
+      "description": "Systems Modeling Language, an extension of UML for systems engineering. Includes Requirements Diagrams, Block Definition Diagrams, and Internal Block Diagrams. Primary modeling language for Model-Based Systems Engineering (MBSE)."
+    },
+    {
+      "name": "ArchiMate",
+      "type": "Standard",
+      "description": "Enterprise architecture modeling language organized into Business, Application, and Technology layers. Commonly used alongside the TOGAF enterprise architecture framework."
+    },
+    {
+      "name": "TOGAF",
+      "type": "Method",
+      "description": "The Open Group Architecture Framework, an enterprise architecture methodology. Features the Architecture Development Method (ADM), an iterative approach to architecture planning. Systems analysts contribute to architecture decisions and technology selection."
+    },
+    {
+      "name": "ITIL",
+      "type": "Method",
+      "description": "IT Infrastructure Library, a service management framework covering Service Strategy, Service Design, Service Transition, Service Operation, and Continual Improvement. ITIL 4 integrates with Agile and DevOps practices."
+    },
+    {
+      "name": "COBIT",
+      "type": "Method",
+      "description": "Control Objectives for Information and Related Technologies, an IT governance and management framework focused on alignment of IT and business goals."
+    },
+    {
+      "name": "MBSE",
+      "type": "Concept",
+      "description": "Model-Based Systems Engineering, a paradigm emphasizing rigorous architecture modeling that replaces document-centric approaches with model-centric ones. Growing adoption in aerospace, defense, and complex systems."
+    },
+    {
+      "name": "Jira",
+      "type": "Technology",
+      "description": "Most widely used issue tracking and Agile project management tool. Supports backlog management, sprint planning, and requirements tracking for systems analysts."
+    },
+    {
+      "name": "Enterprise Architect",
+      "type": "Technology",
+      "description": "Full-featured modeling tool by Sparx Systems supporting UML, BPMN, and SysML. Used for comprehensive system architecture modeling and documentation."
+    },
+    {
+      "name": "Systems Analyst",
+      "type": "Concept",
+      "description": "Professional role requiring proficiency in development methodologies, modeling languages, requirements management tools, and SDLC frameworks. Often serves as Product Owner or collaborates closely with one in Agile environments."
+    },
+    {
+      "name": "ERD",
+      "type": "Standard",
+      "description": "Entity-Relationship Diagrams used for data modeling, available in Chen notation and Crow's foot notation. Essential for representing database structure and data relationships."
+    },
+    {
+      "name": "Data Flow Diagrams",
+      "type": "Standard",
+      "description": "DFD notation for modeling data flows through a system, using either Yourdon-DeMarco or Gane-Sarson notation. Used by systems analysts to map how data moves between processes, stores, and external entities."
+    },
+    {
+      "name": "CI/CD",
+      "type": "Concept",
+      "description": "Continuous Integration and Continuous Delivery pipeline practices. Implemented through tools like Jenkins, GitHub Actions, GitLab CI, and Azure DevOps. Core practice within DevOps culture."
+    },
+    {
+      "name": "Spiral Model",
+      "type": "Method",
+      "description": "Risk-driven iterative software development approach combining prototyping and waterfall elements. Each iteration involves risk analysis before proceeding to the next phase."
+    },
+    {
+      "name": "Infrastructure as Code",
+      "type": "Concept",
+      "description": "Practice of managing and provisioning infrastructure through machine-readable configuration files rather than manual processes. Implemented through tools like Terraform and Ansible."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Agile Methodologies",
+      "target": "Scrum",
+      "relation": "contains",
+      "description": "Scrum is the most widely adopted Agile framework for iterative software delivery"
+    },
+    {
+      "source": "Agile Methodologies",
+      "target": "Kanban",
+      "relation": "contains",
+      "description": "Kanban is an Agile method focused on visual workflow management and continuous flow"
+    },
+    {
+      "source": "Agile Methodologies",
+      "target": "SAFe",
+      "relation": "contains",
+      "description": "SAFe scales Agile methodologies to enterprise-level large organizations"
+    },
+    {
+      "source": "Agile Methodologies",
+      "target": "Extreme Programming",
+      "relation": "contains",
+      "description": "XP is an Agile methodology emphasizing technical engineering practices"
+    },
+    {
+      "source": "SysML",
+      "target": "UML",
+      "relation": "extends",
+      "description": "SysML is an extension of UML adapted for systems engineering applications"
+    },
+    {
+      "source": "MBSE",
+      "target": "SysML",
+      "relation": "uses",
+      "description": "MBSE uses SysML as its primary modeling language for rigorous architecture modeling"
+    },
+    {
+      "source": "ArchiMate",
+      "target": "TOGAF",
+      "relation": "uses",
+      "description": "ArchiMate is the modeling language commonly used alongside the TOGAF enterprise architecture framework"
+    },
+    {
+      "source": "DevOps",
+      "target": "CI/CD",
+      "relation": "contains",
+      "description": "CI/CD pipelines are a core practice within DevOps culture and methodology"
+    },
+    {
+      "source": "DevOps",
+      "target": "Infrastructure as Code",
+      "relation": "contains",
+      "description": "Infrastructure as Code is a key DevOps practice for managing infrastructure through configuration"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "Agile Methodologies",
+      "relation": "requires",
+      "description": "Systems analysts must be proficient in Agile methodologies as the dominant modern development approach"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "UML",
+      "relation": "uses",
+      "description": "Systems analysts use UML diagrams, especially Use Case Diagrams, for software system visualization"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "BPMN",
+      "relation": "uses",
+      "description": "Systems analysts use BPMN for business process modeling and automation documentation"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "Jira",
+      "relation": "uses",
+      "description": "Jira is the most widely used tool for systems analysts to manage requirements, backlogs, and issue tracking"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "ERD",
+      "relation": "uses",
+      "description": "Systems analysts use Entity-Relationship Diagrams for data modeling and database design"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "Data Flow Diagrams",
+      "relation": "uses",
+      "description": "Systems analysts use DFDs to model how data moves through systems"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "TOGAF",
+      "relation": "uses",
+      "description": "Systems analysts contribute to enterprise architecture decisions using TOGAF's Architecture Development Method"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "DevOps",
+      "relation": "requires",
+      "description": "Systems analysts need to understand DevOps deployment processes and environment management"
+    },
+    {
+      "source": "Enterprise Architect",
+      "target": "UML",
+      "relation": "implements",
+      "description": "Sparx Enterprise Architect provides full UML diagram modeling capabilities"
+    },
+    {
+      "source": "Enterprise Architect",
+      "target": "BPMN",
+      "relation": "implements",
+      "description": "Sparx Enterprise Architect supports BPMN process modeling"
+    },
+    {
+      "source": "Enterprise Architect",
+      "target": "SysML",
+      "relation": "implements",
+      "description": "Sparx Enterprise Architect supports SysML for systems engineering modeling"
+    },
+    {
+      "source": "ITIL",
+      "target": "Agile Methodologies",
+      "relation": "uses",
+      "description": "ITIL 4 integrates with Agile practices for modern IT service management"
+    },
+    {
+      "source": "ITIL",
+      "target": "DevOps",
+      "relation": "uses",
+      "description": "ITIL 4 integrates with DevOps practices for updated service management"
+    },
+    {
+      "source": "Scrum",
+      "target": "Jira",
+      "relation": "uses",
+      "description": "Scrum teams commonly use Jira for sprint planning, backlog management, and issue tracking"
+    },
+    {
+      "source": "Systems Analyst",
+      "target": "Waterfall Model",
+      "relation": "uses",
+      "description": "Systems analysts produce comprehensive BRD and FRS documents in Waterfall projects, still common in regulated industries"
+    },
+    {
+      "source": "COBIT",
+      "target": "Agile Methodologies",
+      "relation": "enables",
+      "description": "COBIT provides IT governance alignment ensuring Agile delivery meets business goals"
+    }
+  ]
+}

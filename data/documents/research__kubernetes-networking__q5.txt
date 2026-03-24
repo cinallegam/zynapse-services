@@ -1,0 +1,137 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes networking
+SUB-QUESTION: What are Kubernetes Network Policies and how do you implement network security?
+PROCESSED: 2026-02-22T00:00:00Z
+============================================================
+
+## Kubernetes Network Policies
+
+### Overview
+- NetworkPolicies are Kubernetes resources that control traffic flow at OSI Layer 3-4 (IP address/port level)
+- Support TCP, UDP, and SCTP protocols
+- Application-centric constructs specifying how Pods communicate with network entities
+- Require a CNI plugin that supports NetworkPolicy enforcement (e.g., Calico, Cilium)
+- Creating a NetworkPolicy without an implementing controller has NO effect
+
+### Core Concepts
+
+#### Pod Isolation
+- By default, Pods are non-isolated: all ingress and egress traffic is allowed
+- A Pod becomes isolated for a direction (ingress/egress) when a NetworkPolicy selecting it includes that direction in policyTypes
+- Ingress and egress isolation are evaluated independently
+
+#### Policy Combination
+- Policies are additive (union of all matching rules)
+- For a connection to succeed: source's egress policy AND destination's ingress policy must both allow it
+- Order of evaluation does not matter
+
+### NetworkPolicy Spec Structure
+
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: policy-name
+  namespace: default
+spec:
+  podSelector:           # Which pods this policy applies to (required)
+    matchLabels:
+      role: db
+  policyTypes:           # Directions to control: Ingress, Egress, or both
+  - Ingress
+  - Egress
+  ingress:               # Inbound traffic rules
+  - from:                # Sources (OR logic between items)
+    - podSelector: {}
+    - namespaceSelector: {}
+    - ipBlock: {}
+    ports:               # Destination ports (OR logic)
+    - protocol: TCP
+      port: 6379
+  egress:                # Outbound traffic rules
+  - to:                  # Destinations (OR logic)
+    - podSelector: {}
+    - namespaceSelector: {}
+    - ipBlock: {}
+    ports:
+    - protocol: TCP
+      port: 5978
+```
+
+### Selector Types
+
+#### podSelector
+- Targets specific Pods in the same namespace as the NetworkPolicy
+- Uses label matching (matchLabels or matchExpressions)
+- Empty {} selects all Pods in namespace
+
+#### namespaceSelector
+- Targets all Pods in matching namespaces
+- Uses namespace labels for matching
+
+#### Combined podSelector + namespaceSelector
+- When in the same `from`/`to` entry: AND logic (both must match)
+- When in separate entries: OR logic (either can match)
+- This distinction is a common source of misconfiguration
+
+#### ipBlock
+- Targets specific IP CIDR ranges
+- Typically used for cluster-external IPs
+- Supports `except` field for exclusion ranges
+- Warning: cluster ingress/egress mechanisms may rewrite source/destination IPs
+
+### Default Policies
+
+#### Default Deny All Ingress
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+```
+
+#### Default Deny All Egress
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+spec:
+  podSelector: {}
+  policyTypes:
+  - Egress
+```
+
+### Important Behaviors
+- A Pod can never block access to itself
+- Traffic to/from a Pod's own node is always allowed regardless of policy
+- Policies combine additively - there is no "deny" rule, only the absence of "allow"
+
+### Security Best Practices
+
+1. **Default Deny-All**: Apply default deny policies to every namespace, then explicitly allow necessary traffic
+2. **Principle of Least Privilege**: Only allow the minimum required communication paths
+3. **Use Labels for Stability**: Labels provide stable selectors even as Pods restart or move across nodes
+4. **Namespace-Level Policies**: Restrict traffic between namespaces to prevent cross-namespace access
+5. **Micro-segmentation**: Implement fine-grained policies for individual services
+6. **Precise Selectors**: Keep Pod selectors, namespace selectors, and ipBlock ranges as narrow as possible
+7. **Regular Audits**: Review policies quarterly; remove unnecessary rules
+8. **Visibility Tools**: Use Cilium Hubble, Retina, Prometheus, Grafana to monitor traffic and policy effectiveness
+9. **Holistic Security**: Combine with RBAC, Pod Security Standards, container security contexts
+10. **Document Policies**: Maintain documentation of intended traffic flows
+
+### Limitations
+- L3-L4 only: Cannot inspect application-layer content (use Cilium for L7 policies)
+- No deny rules: Can only whitelist traffic, not explicitly blacklist
+- IP rewriting: Cloud load balancers and ingress controllers may alter source IPs before policy evaluation
+- CNI dependency: Policies are only as good as the CNI plugin implementing them
+
+REFERENCES:
+- https://kubernetes.io/docs/concepts/services-networking/network-policies/
+- https://www.tigera.io/learn/guides/kubernetes-security/kubernetes-network-policy/
+- https://daily.dev/blog/kubernetes-network-policies-best-practices

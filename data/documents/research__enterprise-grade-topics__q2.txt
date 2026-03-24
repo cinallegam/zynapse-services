@@ -1,0 +1,112 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Enterprise-Grade Topics
+SUB-QUESTION: What are enterprise messaging and event-driven architecture patterns (message queues, event streaming, Kafka, RabbitMQ, NATS, CQRS, event sourcing, saga patterns)?
+PROCESSED: 2026-03-03T20:00:00Z
+============================================================
+
+## Messaging Platform Comparison
+
+### Apache Kafka
+- Distributed log architecture. Java/Scala. Custom binary protocol.
+- Always-persistent immutable event log
+- Throughput: 2.1M msg/sec (persistent), 500K msg/sec fan-out
+- P99 latency: 15-25ms (persistent log)
+- Delivery: at-most-once, at-least-once (default), exactly-once (transactions)
+- Partition-based distribution using message keys
+- Requires ZooKeeper or KRaft for coordination
+- Memory: 8-16GB, storage always required
+- High operational complexity, requires specialized expertise
+- Strimzi Kubernetes operator
+- Best for: event sourcing, CQRS, high-throughput data pipelines, stream processing, audit trails
+
+### RabbitMQ
+- Traditional message broker. Erlang. AMQP, MQTT, STOMP protocols.
+- Configurable durability (memory/disk hybrid)
+- Throughput: 80K msg/sec (fire-and-forget), 25K msg/sec (persistent)
+- P99 latency: 5-15ms
+- Delivery: at-most-once, at-least-once, exactly-once (deduplication)
+- Exchange-based routing: direct, topic, fanout, headers
+- Erlang clustering with queue mirroring
+- Memory: 100-500MB
+- Moderate complexity, well-documented
+- RabbitMQ Kubernetes operator
+- Best for: complex routing, task queues, AMQP compatibility, enterprise integrations
+
+### NATS
+- Lightweight server. Go. Custom binary protocol.
+- Optional persistence via JetStream module
+- Throughput: 8M msg/sec (fire-and-forget), 1.2M msg/sec (persistent), 2.5M fan-out
+- P99 latency: 0.5-2ms (in-memory)
+- Delivery: at-most-once (default), at-least-once (JetStream). No exactly-once.
+- Subject-based routing with wildcard hierarchical matching
+- Full mesh cluster, automatic discovery, self-healing
+- Memory: 10-50MB (minimal footprint)
+- Minimal ops overhead
+- NATS Kubernetes operator
+- Best for: maximum performance, request-response, resource-constrained, cloud-native, serverless
+
+### Performance Comparison
+| Scenario | NATS | Kafka | RabbitMQ |
+|----------|------|-------|----------|
+| Fire-and-Forget | 8M msg/sec | 2.1M msg/sec | 80K msg/sec |
+| Persistent | 1.2M msg/sec | 2.1M msg/sec | 25K msg/sec |
+| Request-Response | 450K req/sec | N/A | 15K req/sec |
+| Fan-out (1:1000) | 2.5M msg/sec | 500K msg/sec | 5K msg/sec |
+| P99 Latency | 0.5-2ms | 15-25ms | 5-15ms |
+
+### Enterprise Security Features
+| Feature | NATS | Kafka | RabbitMQ |
+|---------|------|-------|----------|
+| TLS | Full TLS 1.3 | SSL/TLS | TLS + client certs |
+| Auth | JWT/NKEY | SASL/SCRAM | Plugin-based |
+| ACL | Subject-level | Topic/group | Resource-level |
+| Multi-tenancy | Account isolation | Limited | Virtual hosts |
+
+### Other Messaging Platforms
+- **Amazon SQS/SNS**: Managed AWS messaging. SQS for queues, SNS for pub/sub. Serverless.
+- **Google Pub/Sub**: Managed event streaming. Global. Exactly-once delivery.
+- **Azure Service Bus**: Enterprise message broker. AMQP. Premium tier dedicated.
+- **Apache Pulsar**: Multi-tenant messaging. Tiered storage. BookKeeper for persistence.
+- **Redis Streams**: Lightweight event streaming within Redis. Good for moderate throughput.
+
+## Event-Driven Architecture Patterns
+
+### Event Sourcing
+- Store state changes as sequence of events (not current state)
+- Immutable event log enables full audit trail
+- Rebuild state by replaying events
+- Natural fit with Kafka's persistent log
+- Enables temporal queries (state at any point in time)
+- Complexity: event versioning, schema evolution, eventual consistency
+
+### CQRS (Command Query Responsibility Segregation)
+- Separate models for reads and writes
+- Write model: optimized for command validation and event generation
+- Read model: optimized for query patterns (denormalized projections)
+- Different data stores for each side possible
+- Often paired with Event Sourcing
+- Best for high read-to-write ratio systems
+
+### Saga Pattern
+- Manage distributed transactions across services
+- **Choreography**: Each service publishes events, others react. Simple but hard to track.
+- **Orchestration**: Central orchestrator coordinates steps. Easier to manage, single point of failure.
+- Compensating transactions for rollback on failure
+- Replace 2PC (two-phase commit) which doesn't scale
+
+### Other Messaging Patterns
+- **Publish-Subscribe**: One-to-many event distribution
+- **Point-to-Point**: One-to-one message delivery (queue)
+- **Request-Reply**: Synchronous-style over async transport
+- **Dead Letter Queue**: Failed messages routed to DLQ for analysis
+- **Competing Consumers**: Multiple consumers process from same queue (load distribution)
+- **Idempotent Consumer**: Handle duplicate deliveries safely
+- **Transactional Outbox**: Write events to outbox table in same DB transaction, then publish
+- **Change Data Capture (CDC)**: Capture DB changes as events (Debezium)
+
+## References
+- sanj.dev — NATS vs Kafka vs RabbitMQ messaging comparison
+- onidel.com — NATS JetStream vs RabbitMQ vs Kafka 2025 benchmarks
+- backendbytes.com — Message queue comparison
+- growin.com — Event-driven architecture in 2025

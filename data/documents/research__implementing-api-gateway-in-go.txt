@@ -1,0 +1,191 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: Implementing API Gateway in Go
+PROCESSED: 2026-03-03T21:00:00Z
+============================================================
+
+## OVERVIEW
+
+An API Gateway is the single entry point for all client requests to a microservices architecture, acting as an evolved reverse proxy that handles cross-cutting concerns like authentication, rate limiting, circuit breaking, load balancing, and observability. Go is an ideal language for building API gateways due to its high concurrency via goroutines, excellent standard library (net/http, httputil.ReverseProxy), low memory footprint, and fast compilation — as proven by production gateways like KrakenD (70,000+ rps), Tyk, Traefik, and Caddy.
+
+The core building blocks in Go are httputil.ReverseProxy for request forwarding (with the modern Rewrite function in Go 1.20+), the http.Handler middleware pattern for composable cross-cutting concerns, and routers like chi for path-based routing with middleware groups. Key cross-cutting concerns include JWT authentication (golang-jwt/jwt), rate limiting (golang.org/x/time/rate or Redis-based), circuit breaking (sony/gobreaker), and observability (OpenTelemetry). Configuration-driven routing allows route changes without code deployment.
+
+Five architecture patterns exist for API gateways: centralized edge (simplest), two-tier (security separation), microgateway (per-service), per-pod (K8s fine-grained), and sidecar/service mesh (most distributed). The BFF (Backends for Frontends) variant creates client-specific gateways. Production deployment requires graceful shutdown (three-phase: readiness drain → server.Shutdown → forced cancel), health checks (/livez, /readyz), connection pooling, and comprehensive metrics. Existing Go gateways (KrakenD, Tyk, Traefik) serve as reference architectures, while the Lura framework provides reusable building blocks for custom implementations.
+
+## KEY CONCEPTS
+
+- Name: API Gateway
+  Description: Single entry point for microservices. Reverse proxy + cross-cutting concerns (auth, rate limiting, caching, transformation). Routes and composes requests.
+  Why it matters: Shields clients from microservice topology. Centralizes security and observability.
+
+- Name: httputil.ReverseProxy
+  Description: Go standard library reverse proxy. Key fields: Rewrite (Go 1.20+), ModifyResponse, ErrorHandler, Transport, FlushInterval, BufferPool.
+  Why it matters: Foundation of every Go API gateway. No external dependencies needed.
+
+- Name: Middleware Chain
+  Description: func(http.Handler) http.Handler decorator pattern. Composable. Applied via r.Use() in chi or manual wrapping.
+  Why it matters: Enables clean separation of cross-cutting concerns (auth, logging, rate limiting) from routing logic.
+
+- Name: BFF Pattern
+  Description: Backends for Frontends — separate API gateway per client type (web, mobile, third-party). Each optimizes payload for its client.
+  Why it matters: Prevents over-fetching for mobile and under-fetching for web clients.
+
+- Name: Rate Limiting
+  Description: Token bucket (golang.org/x/time/rate), sliding window, fixed window. Per-client IP or per-tenant. 429 response.
+  Why it matters: Protects backends from abuse and overload. Required for public APIs.
+
+- Name: Circuit Breaker
+  Description: Closed → Open → Half-Open states. Stop calling failing backend. sony/gobreaker most popular Go library.
+  Why it matters: Prevents cascading failures to unhealthy backends. Essential for resilience.
+
+- Name: JWT Authentication
+  Description: Validate Bearer token: parse, verify signature (RS256/ES256 via JWKS), check exp/iss/aud. Set claims in context.
+  Why it matters: Stateless authentication at gateway level. Protects all downstream services.
+
+- Name: KrakenD
+  Description: Go-based stateless API gateway. JSON config, no database. 70,000+ rps. Built on Lura framework. Request aggregation.
+  Why it matters: Proves high-performance Go gateway is achievable without database dependencies.
+
+- Name: Traefik
+  Description: Go-based cloud-native ingress controller. Auto-discovery (K8s, Docker). Auto Let's Encrypt. IngressRoute CRDs.
+  Why it matters: Most popular Go gateway for Kubernetes environments.
+
+- Name: Tyk
+  Description: Go-based full API management platform. GUI dashboard. Go/Python/JS plugins. Redis+MongoDB backend.
+  Why it matters: Complete API lifecycle management built in Go.
+
+- Name: Graceful Shutdown
+  Description: Three-phase: readiness drain (5s) → server.Shutdown (15s) → forced cancel (3s). signal.NotifyContext for SIGTERM/SIGINT.
+  Why it matters: Zero-downtime deployments in Kubernetes require proper connection draining.
+
+- Name: Configuration-Driven Routing
+  Description: YAML/JSON config defines routes, backends, middleware per route. Hot reload via fsnotify. No code deploy for route changes.
+  Why it matters: Operational flexibility — change routing without gateway redeployment.
+
+## KEY RELATIONSHIPS
+- API Gateway uses httputil.ReverseProxy as the core request forwarding mechanism in Go
+- Middleware Chain wraps httputil.ReverseProxy with cross-cutting concerns (auth, rate limiting, circuit breaking)
+- chi Router provides route groups and middleware composition for API gateway routing
+- Rate Limiting uses golang.org/x/time/rate (in-memory) or Redis (distributed) for request throttling
+- Circuit Breaker (sony/gobreaker) wraps backend proxy calls to prevent cascading failures
+- JWT Authentication uses golang-jwt/jwt for token validation and lestrrat-go/jwx for JWKS
+- gRPC-Gateway translates REST/JSON to gRPC, extending API gateway to gRPC backends
+- KrakenD is built on Lura framework, providing reusable Go gateway building blocks
+- Traefik uses Kubernetes CRDs for configuration-driven routing and auto-discovery
+- Tyk uses Go plugin system for extensible middleware
+- OpenTelemetry provides distributed tracing, metrics, and logging for gateway observability
+- Graceful Shutdown uses signal.NotifyContext and server.Shutdown for zero-downtime deploys
+- BFF Pattern creates specialized API gateways per client type (web, mobile)
+
+## DETAILED FINDINGS
+
+### API Gateway Architecture (Q1)
+Five deployment patterns: centralized edge (simplest, single gateway), two-tier (client + backend gateway), microgateway (per-service), per-pod (K8s), sidecar/service mesh (most distributed). BFF creates client-specific gateways. Gateway handles north-south traffic; service mesh handles east-west. Two request modes: simple proxy routing and request aggregation/composition. Best practice: keep gateway focused on routing, no business logic. Use declarative configuration.
+
+### Go Libraries & Implementation (Q2)
+httputil.ReverseProxy is the foundation. Modern Go 1.20+ uses Rewrite function (replaces deprecated Director). ModifyResponse for response transformation. Custom Transport for connection pooling. Chi router recommended for middleware composability (100% net/http compatible). Go Fiber alternative for maximum performance (but not net/http compatible). gRPC-Gateway for REST→gRPC translation. Key patterns: dynamic proxy selection (map of service→proxy), path rewriting, custom transport with connection pooling.
+
+### Cross-Cutting Concerns (Q3)
+Rate limiting: token bucket (x/time/rate), Redis for distributed. JWT: golang-jwt/jwt v5, lestrrat-go/jwx for JWKS. Circuit breaking: sony/gobreaker (most popular). Load balancing: round-robin (atomic counter), weighted, least connections, health-aware. Caching: go-cache, ristretto (in-memory), Redis (distributed). CORS: rs/cors middleware. Request validation: size limits, content-type. Timeout: http.TimeoutHandler or context.WithTimeout.
+
+### Open-Source Go Gateways (Q4)
+KrakenD (Go, stateless, 70K+ rps, JSON config, aggregation), Tyk (Go, full API mgmt, GUI, Redis+Mongo), Traefik (Go, K8s-native, auto-discovery, auto-TLS), APISIX (Lua/NGINX, dynamic config, etcd), Kong (Lua/NGINX, largest ecosystem, PostgreSQL). Lura framework provides reusable Go gateway building blocks. Caddy for simple auto-HTTPS reverse proxy. Key lessons: stateless design (KrakenD), CRD config (Traefik), plugin extensibility (Tyk).
+
+### Production Best Practices (Q5)
+Graceful shutdown: three-phase (readiness drain → Shutdown → forced cancel). Health checks: /livez, /readyz with dependency checks. OpenTelemetry: traces, metrics, logs with OTLP exporter. Connection pooling: custom http.Transport with tuned pool sizes. Buffer pooling: sync.Pool for proxy buffers. Config management: Viper for YAML/env/remote. Hot reload via fsnotify. Plugin approaches: interface-based (compiled), Wasm (emerging via wazero). Security: TLS 1.2+, header stripping, input validation.
+
+## TOOLS & TECHNOLOGIES
+
+### Core Go Libraries
+- net/http: HTTP server and client foundation
+- net/http/httputil: ReverseProxy for request forwarding
+- go-chi/chi: Lightweight composable router with middleware
+- golang-jwt/jwt: JWT parsing and validation (v5)
+- lestrrat-go/jwx: Full JOSE (JWK, JWS, JWE, JWT) with JWKS
+- golang.org/x/time/rate: Token bucket rate limiter
+- sony/gobreaker: Circuit breaker implementation
+- rs/cors: CORS middleware for Go
+- spf13/viper: Configuration management (YAML/JSON/env)
+
+### Go API Gateways (Open-Source)
+- KrakenD: Stateless, 70K+ rps, JSON config, aggregation (Go)
+- Tyk: Full API management, GUI, plugins (Go)
+- Traefik: K8s-native ingress, auto-discovery, auto-TLS (Go)
+- Caddy: Auto-HTTPS reverse proxy (Go)
+- Lura: Framework for building custom gateways (Go)
+- Gloo Edge: Envoy-based, K8s-native (Go)
+
+### Non-Go Gateways (for comparison)
+- Apache APISIX: Dynamic config, NGINX+Lua, etcd
+- Kong: Enterprise, NGINX+Lua, PostgreSQL
+- Envoy: C++ proxy, foundation for service meshes
+
+### Observability
+- OpenTelemetry Go SDK: Traces, metrics, logs
+- Prometheus client_golang: Metrics exposition
+- Grafana: Dashboard visualization
+- Jaeger: Distributed tracing backend
+
+### Supporting Libraries
+- go-redis/redis: Redis client for distributed rate limiting/caching
+- fsnotify: File system change notifications for config hot reload
+- uber-go/automaxprocs: Auto-tune GOMAXPROCS in containers
+- wazero: Pure Go WebAssembly runtime for Wasm plugins
+
+## TRADE-OFFS & COMPARISONS
+
+### Custom Go Gateway vs Off-the-Shelf
+| Aspect | Custom (httputil) | KrakenD | Traefik | Tyk |
+|--------|------------------|---------|---------|-----|
+| Flexibility | Maximum | Config-driven | K8s-focused | Plugin-based |
+| Dev effort | High | Low | Low | Low |
+| Performance | Depends | 70K+ rps | 40K+ rps | 30K+ rps |
+| Maintenance | Team owns | Community | Community | Community |
+| Learning curve | Go knowledge | JSON config | K8s CRDs | Dashboard |
+| Best for | Unique needs | Aggregation | K8s ingress | API mgmt |
+
+### Go Router Choice for Gateway
+| Router | net/http compat | Performance | Middleware | Best for |
+|--------|----------------|-------------|-----------|----------|
+| chi | 100% | Fast | Rich built-in | Most gateways |
+| ServeMux (1.22+) | Native | Fastest | Manual | Simple gateways |
+| Fiber | No (fasthttp) | Fastest | Express-like | Max performance |
+| gorilla/mux | 100% | Good | Manual | Legacy |
+
+### Rate Limiting: In-Memory vs Redis
+| Aspect | golang.org/x/time/rate | Redis-based |
+|--------|----------------------|-------------|
+| Latency | Nanoseconds | Milliseconds |
+| State | Per-instance | Shared |
+| Multi-instance | Each instance independent | Consistent across instances |
+| Complexity | Simple | Requires Redis |
+| Best for | Single instance | Multi-instance production |
+
+## BEST PRACTICES
+
+1. **Use httputil.ReverseProxy.Rewrite** (Go 1.20+) instead of deprecated Director
+2. **Chi router for middleware composition** — 100% net/http compatible, rich built-in middleware
+3. **Custom http.Transport** — tune MaxIdleConnsPerHost, IdleConnTimeout for connection pooling
+4. **Per-route middleware** — apply auth, rate limiting only where needed (chi route groups)
+5. **sony/gobreaker per backend** — separate circuit breaker instance per upstream service
+6. **Token bucket rate limiting** — golang.org/x/time/rate for single instance, Redis for distributed
+7. **JWT validation at gateway** — verify signature, exp, iss, aud. Pass claims in context.
+8. **Three-phase graceful shutdown** — readiness drain → server.Shutdown → forced cancel
+9. **Health checks** — /livez (liveness), /readyz (readiness with dependency checks)
+10. **OpenTelemetry integration** — traces, metrics, structured logs with trace_id correlation
+11. **Configuration-driven routing** — YAML/JSON config, hot reload via fsnotify, no redeploy for route changes
+12. **No business logic in gateway** — keep it focused on routing and cross-cutting concerns
+13. **Buffer pooling** — sync.Pool for proxy buffers to reduce GC pressure
+14. **Set timeouts everywhere** — ReadTimeout, WriteTimeout, IdleTimeout on server; context timeout on backend calls
+15. **Horizontal scaling** — stateless design enables multiple gateway instances behind load balancer
+
+## REFERENCES
+- microservices.io/patterns/apigateway — API Gateway / BFF pattern definition
+- solo.io — API Gateway pattern comparison (5 designs)
+- pkg.go.dev/net/http/httputil — Go httputil.ReverseProxy documentation
+- github.com/go-chi/chi — Chi router for Go
+- api7.ai — API Gateway comparison (APISIX, Kong, Traefik, KrakenD, Tyk)
+- victoriametrics.com — Graceful shutdown in Go: practical patterns
+- leapcell.io — Building lightweight Go API gateway
+- github.com/luraproject/lura — Lura gateway framework
+- github.com/sony/gobreaker — Circuit breaker for Go

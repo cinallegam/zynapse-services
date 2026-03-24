@@ -1,0 +1,180 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Backend Architecture Design Clean Architecture & DDD
+SUB-QUESTION: Q3 - How do Clean Architecture and DDD integrate in practice — layer mapping, project structure?
+PROCESSED: 2026-03-03
+============================================================
+
+## Clean Architecture + DDD Integration in Practice
+
+### Conceptual Alignment
+Clean Architecture and DDD describe the same fundamental architecture using different vocabulary. Both place domain logic at the center with dependencies pointing inward. The mapping is:
+
+| Clean Architecture Layer | DDD Concept | Contents |
+|--------------------------|-------------|----------|
+| Entities (innermost) | Domain Layer (Entities, Value Objects, Aggregates, Domain Services, Domain Events) | Core business rules, enterprise-wide policies |
+| Use Cases | Application Layer (Application Services, Commands, Queries, DTOs) | Application-specific orchestration |
+| Interface Adapters | Infrastructure ports + Adapters (Controllers, Presenters, Gateways, Repositories impl) | Data format conversion |
+| Frameworks & Drivers | Infrastructure (Databases, Web Frameworks, External APIs, Message Brokers) | Technical details, glue code |
+
+### Combined Project Structure (Language-Agnostic)
+
+```
+project/
+├── domain/                          # DDD Domain Layer = CA Entities
+│   ├── model/
+│   │   ├── order.go                 # Aggregate Root (Entity)
+│   │   ├── order_item.go            # Child Entity
+│   │   ├── money.go                 # Value Object
+│   │   ├── address.go               # Value Object
+│   │   └── order_status.go          # Value Object (Enum)
+│   ├── event/
+│   │   ├── order_created.go         # Domain Event
+│   │   └── order_cancelled.go       # Domain Event
+│   ├── service/
+│   │   └── pricing_service.go       # Domain Service
+│   └── repository/
+│       └── order_repository.go      # Repository Interface (Port)
+│
+├── application/                     # DDD Application Layer = CA Use Cases
+│   ├── command/
+│   │   ├── create_order.go          # Command Handler
+│   │   └── cancel_order.go          # Command Handler
+│   ├── query/
+│   │   ├── get_order.go             # Query Handler
+│   │   └── list_orders.go           # Query Handler
+│   └── dto/
+│       └── order_dto.go             # Data Transfer Objects
+│
+├── infrastructure/                  # DDD Infrastructure = CA Frameworks & Drivers
+│   ├── persistence/
+│   │   ├── postgres_order_repo.go   # Repository Implementation (Adapter)
+│   │   └── migrations/
+│   ├── messaging/
+│   │   └── rabbitmq_publisher.go    # Event Publisher (Adapter)
+│   └── external/
+│       └── payment_gateway.go       # External Service (Adapter)
+│
+├── interfaces/                      # CA Interface Adapters
+│   ├── http/
+│   │   ├── order_handler.go         # HTTP Controller
+│   │   └── middleware/
+│   ├── grpc/
+│   │   └── order_service.go         # gRPC Controller
+│   └── cli/
+│       └── admin_commands.go        # CLI Interface
+│
+└── main.go                          # Composition Root / DI Setup
+```
+
+### Combining DDD, CQRS, and Clean Architecture (Go Example — Three Dots Labs)
+
+The Three Dots Labs "Wild Workouts" application demonstrates a practical combination:
+
+#### Domain Layer
+```go
+// domain/training.go
+type Training struct {
+    uuid     string    // private fields enforce encapsulation
+    userUUID string
+    time     time.Time
+    notes    string
+    canceled bool
+}
+
+func NewTraining(uuid, userUUID string, time time.Time) (*Training, error) {
+    // Validation in constructor ensures valid state
+    if uuid == "" { return nil, errors.New("empty training uuid") }
+    return &Training{uuid: uuid, userUUID: userUUID, time: time}, nil
+}
+
+func (t *Training) Cancel() error {
+    if t.canceled { return ErrAlreadyCanceled }
+    t.canceled = true
+    return nil
+}
+```
+
+#### Application Layer (CQRS Commands)
+```go
+// application/command/cancel_training.go
+type CancelTrainingHandler struct {
+    repo training.Repository  // depends on domain interface
+}
+
+func (h CancelTrainingHandler) Handle(ctx context.Context, cmd CancelTraining) error {
+    return h.repo.UpdateTraining(ctx, cmd.TrainingUUID, func(t *training.Training) error {
+        return t.Cancel()  // delegates to domain
+    })
+}
+```
+
+#### Interface Adapter (HTTP Port)
+```go
+// interfaces/http/training_handler.go
+func (h HttpServer) CancelTraining(w http.ResponseWriter, r *http.Request) {
+    cmd := command.CancelTraining{TrainingUUID: chi.URLParam(r, "trainingUUID")}
+    err := h.app.Commands.CancelTraining.Handle(r.Context(), cmd)
+    // handle response...
+}
+```
+
+### Layer Mapping: DDD ↔ Clean Architecture Vocabulary
+
+| DDD Term | Clean Architecture Term | Same Concept? |
+|----------|------------------------|---------------|
+| Entity | Entity | Yes — objects with identity and behavior |
+| Value Object | (part of Entities layer) | Yes — DDD is more specific |
+| Aggregate | (part of Entities layer) | DDD-specific, fits in CA Entities |
+| Domain Service | (part of Entities layer) | DDD names it; CA includes it implicitly |
+| Application Service | Use Case / Interactor | Yes — orchestration layer |
+| Repository (interface) | Gateway (interface) | Similar — abstract data access |
+| Repository (impl) | Gateway (impl) | Both in outer layers |
+| Domain Event | (not explicit in CA) | DDD contribution to CA |
+| Bounded Context | (not explicit in CA) | DDD contribution — system decomposition |
+
+### Key Integration Principles
+
+1. **Domain layer has zero dependencies** — no imports from any other layer
+2. **Interfaces are defined in the domain** — repositories, services, event publishers
+3. **Infrastructure implements domain interfaces** — dependency inversion at work
+4. **Application layer orchestrates** — coordinates domain objects, manages transactions
+5. **Encapsulation enforced** — private fields in entities, validation in constructors
+6. **Composition Root** — all dependencies wired at startup (main.go, DI container)
+
+### Real-World Examples by Language
+
+| Language | Framework | Notable Project |
+|----------|-----------|-----------------|
+| Go | Fiber/Chi/Gin | Three Dots Labs Wild Workouts, go-clean-ddd |
+| TypeScript | NestJS | domain-driven-hexagon (Sairyss), DDD-Clean-Architecture-backend |
+| C# | .NET 8 | Clean Architecture Solution Template, eShopOnContainers |
+| Java | Spring Boot | Axon Framework + Spring, jMolecules |
+| Python | FastAPI | python-clean-architecture |
+
+### Vertical Slices vs Clean Architecture
+
+A modern hybrid approach organizes by feature (vertical slice) within clean architecture layers:
+
+```
+features/
+├── orders/
+│   ├── domain/
+│   ├── application/
+│   ├── infrastructure/
+│   └── interfaces/
+├── payments/
+│   ├── domain/
+│   ├── application/
+│   ├── infrastructure/
+│   └── interfaces/
+```
+
+This maps naturally to DDD bounded contexts — each feature folder can be a bounded context.
+
+REFERENCES:
+- Three Dots Labs, "Combining DDD, CQRS, and Clean Architecture": https://threedots.tech/post/ddd-cqrs-clean-architecture-combined/
+- Khalil Stemmler, "DDD vs Clean Architecture": https://khalilstemmler.com/articles/software-design-architecture/domain-driven-design-vs-clean-architecture/
+- Domain-Driven Hexagon: https://github.com/Sairyss/domain-driven-hexagon
+- Wojciechowski, "Clean Architecture and DDD in Practice 2025": https://wojciechowski.app/en/articles/clean-architecture-domain-driven-design-2025
+- Clean DDD Lessons: https://medium.com/unil-ci-software-engineering/clean-ddd-lessons-project-structure-and-naming-conventions-00d0b9c57610

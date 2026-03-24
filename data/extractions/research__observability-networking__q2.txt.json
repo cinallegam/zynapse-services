@@ -1,0 +1,305 @@
+{
+  "entities": [
+    {
+      "name": "Grafana LGTM Stack",
+      "type": "Technology",
+      "description": "Grafana Labs' unified observability platform consisting of four integrated tools: Loki (Logs), Grafana (Visualization), Tempo (Traces), and Mimir (Metrics). Provides a complete open-source observability solution with cross-signal correlation."
+    },
+    {
+      "name": "Loki",
+      "type": "Technology",
+      "description": "Horizontally-scalable, multi-tenant log aggregation system inspired by Prometheus. Indexes only metadata labels (not full log content), making it 10x cheaper than Elasticsearch. Uses LogQL query language and stores data in object storage with Index and Chunk file types."
+    },
+    {
+      "name": "Grafana",
+      "type": "Technology",
+      "description": "Unified dashboarding and visualization layer for all observability signals. Supports 100+ data sources, cross-signal correlation (metrics to traces to logs), unified alerting engine, Explore view for ad-hoc querying, and dashboard-as-code provisioning via JSON/YAML or Terraform."
+    },
+    {
+      "name": "Tempo",
+      "type": "Technology",
+      "description": "Distributed tracing backend designed for cost efficiency at scale. Uses no indexing (trace ID lookups and object storage only), achieving 10-100x less storage than Jaeger. Designed to store 100% of traces without sampling. Uses TraceQL query language and automatically generates RED metrics from traces."
+    },
+    {
+      "name": "Mimir",
+      "type": "Technology",
+      "description": "Horizontally-scalable, multi-tenant Prometheus long-term storage. Uses ring-based sharding and object storage compaction. Provides native multi-tenancy with per-tenant isolation and quotas, handles 500K-2M samples/sec per ingester pod, and is PromQL compatible."
+    },
+    {
+      "name": "Prometheus",
+      "type": "Technology",
+      "description": "Pull-based metrics collection system via HTTP scrape. Core features include PromQL query language (de facto standard), local TSDB storage with default 15-day retention, single-node architecture, service discovery (Kubernetes, Consul, DNS, file-based), recording rules, alerting rules, and AlertManager."
+    },
+    {
+      "name": "Thanos",
+      "type": "Technology",
+      "description": "Prometheus extension using a sidecar approach that attaches to existing Prometheus instances. Uploads TSDB blocks to object storage, provides global query view across multiple Prometheus instances, supports downsampling (5m and 1h resolutions), achieves 2-4x compression, and is PromQL compatible. Components include Sidecar, Store Gateway, Querier, Compactor, and Ruler."
+    },
+    {
+      "name": "VictoriaMetrics",
+      "type": "Technology",
+      "description": "High-performance metrics storage with single binary deployment (simplest operations). Achieves up to 10x compression vs Prometheus, uses MetricsQL (PromQL-compatible superset), handles up to 1M samples/sec single-node on 8-core VPS or 10M+ in cluster mode. Uses 50% lower memory than Prometheus. Best performance-to-complexity ratio."
+    },
+    {
+      "name": "Grafana Alloy",
+      "type": "Technology",
+      "description": "Telemetry collector that is the successor to Grafana Agent (EOL November 1, 2025). An OpenTelemetry Collector distribution with Prometheus pipeline support, 100% OTLP compatible, supports metrics, logs, traces, and profiles with 120+ built-in components. Uses Alloy configuration syntax (formerly River) for programmable pipelines."
+    },
+    {
+      "name": "Grafana Beyla",
+      "type": "Technology",
+      "description": "eBPF-based automatic instrumentation tool providing zero-code, zero-config observability. Generates RED metrics and distributed traces, supports HTTP, gRPC, SQL, Redis, and Kafka protocols. Runs as sidecar or DaemonSet and is language-agnostic (works at kernel level). Part of the Grafana LGTM ecosystem."
+    },
+    {
+      "name": "Grafana Pyroscope",
+      "type": "Technology",
+      "description": "Continuous profiling backend in the LGTM+ stack. Provides CPU, memory, and goroutine profiling with flame graph visualization in Grafana. Links profiles to traces (profile to trace to log). Uses storage-efficient columnar format on object storage. Supports Go, Java, Python, Ruby, .NET, Rust, and Node.js."
+    },
+    {
+      "name": "Jaeger",
+      "type": "Technology",
+      "description": "Distributed tracing system with full indexing, tag-based search by service and operation. Uses Cassandra or Elasticsearch as storage backends. Requires sampling at scale. Provides its own standalone Jaeger UI. Higher storage cost due to database overhead compared to Tempo."
+    },
+    {
+      "name": "SigNoz",
+      "type": "Technology",
+      "description": "Open-source, all-in-one observability platform with ClickHouse-based storage (columnar, fast analytics). Native OpenTelemetry support (OTel-first). Provides metrics, traces, and logs in a single platform. Available as self-hosted or cloud."
+    },
+    {
+      "name": "Elastic Observability",
+      "type": "Technology",
+      "description": "Observability platform built on Elasticsearch + Kibana + Elastic Agent (ELK stack). Offers powerful full-text search for logs, APM for traces with ML-powered anomaly detection. Highest storage cost due to full indexing but most mature search/filter capabilities."
+    },
+    {
+      "name": "Elasticsearch",
+      "type": "Technology",
+      "description": "Distributed search and analytics engine used for full-text log indexing. Serves as a storage backend for Elastic Observability and Jaeger. Provides powerful search capabilities but at higher storage cost compared to label-only indexing approaches like Loki."
+    },
+    {
+      "name": "Datadog",
+      "type": "Technology",
+      "description": "Commercial fully managed SaaS observability platform providing all three signals plus profiling, RUM, and synthetics. Features AI-assisted root cause analysis with per-host or per-GB pricing. Vendor lock-in concerns."
+    },
+    {
+      "name": "New Relic",
+      "type": "Technology",
+      "description": "Commercial fully managed SaaS observability platform providing metrics, traces, logs, profiling, RUM, and synthetics. Features AI-assisted root cause analysis with per-host or per-GB pricing."
+    },
+    {
+      "name": "Dynatrace",
+      "type": "Technology",
+      "description": "Commercial fully managed SaaS observability platform providing all observability signals plus profiling, RUM, and synthetics. Features AI-assisted root cause analysis with per-host or per-GB pricing."
+    },
+    {
+      "name": "Honeycomb",
+      "type": "Technology",
+      "description": "Event-driven observability platform (SaaS only). Features BubbleUp for automatic anomaly identification and Query-in-context for exploring data without pre-defined dashboards. Strong for high-cardinality debugging using structured events."
+    },
+    {
+      "name": "OpenTelemetry",
+      "type": "Technology",
+      "description": "Open-source observability framework providing SDKs and a Collector for telemetry data collection and routing. Acts as the vendor-neutral data pipeline in the LGTM stack, routing traces to Tempo, metrics to Mimir, and logs to Loki via the OpenTelemetry Collector."
+    },
+    {
+      "name": "OpenTelemetry Collector",
+      "type": "Technology",
+      "description": "Component of the OpenTelemetry project that receives, processes, and exports telemetry data. Routes traces, metrics, and logs to their respective backends. Grafana Alloy is an OpenTelemetry Collector distribution with Prometheus pipeline support."
+    },
+    {
+      "name": "PromQL",
+      "type": "Concept",
+      "description": "Prometheus Query Language, the de facto standard query language for metrics. Used by Prometheus, Mimir, and Thanos. VictoriaMetrics provides MetricsQL as a compatible superset. Inspired the design of LogQL (Loki) and TraceQL (Tempo)."
+    },
+    {
+      "name": "LogQL",
+      "type": "Concept",
+      "description": "Query language used by Loki for log queries. Inspired by PromQL, allows filtering logs by labels and content patterns. Enables correlation with metrics and traces through shared labels."
+    },
+    {
+      "name": "TraceQL",
+      "type": "Concept",
+      "description": "Query language used by Grafana Tempo for attribute-based trace filtering. Allows queries like { status.code=500 && service.name=\"api\" && http.method=\"POST\" } to search traces by attributes without full indexing."
+    },
+    {
+      "name": "MetricsQL",
+      "type": "Concept",
+      "description": "VictoriaMetrics query language that is a PromQL-compatible superset. Extends PromQL with additional functions and optimizations while maintaining backward compatibility."
+    },
+    {
+      "name": "RED Metrics",
+      "type": "Concept",
+      "description": "Rate, Error, Duration metrics methodology for monitoring request-driven services. Rate measures requests/sec, Error measures error rate, Duration measures latency distribution. Tempo automatically generates RED metrics from incoming traces and pushes them to Mimir."
+    },
+    {
+      "name": "Cross-Signal Correlation",
+      "type": "Pattern",
+      "description": "Observability pattern linking different telemetry signals together. In the LGTM stack: metrics exemplars link to traces in Tempo, traces link to logs via trace_id in Loki, logs link to traces through derived field extraction, and all signals share resource labels for entity correlation."
+    },
+    {
+      "name": "Object Storage",
+      "type": "Concept",
+      "description": "Cloud storage backend (S3, GCS, Azure Blob) used by Loki, Tempo, Mimir, Thanos, and Pyroscope for cost-effective, scalable data storage. Enables the cost advantages of the LGTM stack components over traditional database-backed alternatives."
+    },
+    {
+      "name": "Multi-Tenancy",
+      "type": "Concept",
+      "description": "Architecture pattern supporting multiple isolated tenants in a shared system. Mimir provides native multi-tenancy with per-tenant isolation and quotas, Thanos uses external labels, VictoriaMetrics offers basic tenant ID-based multi-tenancy, and Loki is natively multi-tenant."
+    },
+    {
+      "name": "eBPF",
+      "type": "Technology",
+      "description": "Extended Berkeley Packet Filter — Linux kernel technology enabling programs to run in kernel space without modifying kernel source. Used by Grafana Beyla for zero-code, language-agnostic automatic instrumentation at the kernel level for observability."
+    },
+    {
+      "name": "Continuous Profiling",
+      "type": "Concept",
+      "description": "Practice of continuously collecting application performance profiles (CPU, memory, goroutines) in production. Grafana Pyroscope implements this as part of the LGTM+ stack, linking profiles to traces and logs for deep performance analysis."
+    },
+    {
+      "name": "ClickHouse",
+      "type": "Technology",
+      "description": "Columnar database optimized for fast analytics. Used by SigNoz as its storage backend for metrics, traces, and logs, providing efficient analytical query performance."
+    },
+    {
+      "name": "AlertManager",
+      "type": "Technology",
+      "description": "Prometheus component for alert routing, grouping, and silencing. Handles notifications from alerting rules defined in Prometheus, deduplicates alerts, and routes them to appropriate receivers."
+    },
+    {
+      "name": "OTLP",
+      "type": "Concept",
+      "description": "OpenTelemetry Protocol — the standard protocol for transmitting telemetry data. Grafana Alloy is 100% OTLP compatible, and Tempo accepts OTLP along with Jaeger and Zipkin formats."
+    },
+    {
+      "name": "Distributed Tracing",
+      "type": "Concept",
+      "description": "Observability technique for tracking requests as they flow through distributed systems. Implemented by Tempo, Jaeger, and commercial platforms. Uses trace IDs to correlate spans across services."
+    },
+    {
+      "name": "Simple Scalable Deployment",
+      "type": "Pattern",
+      "description": "Loki's recommended deployment mode splitting components into read, write, and backend tiers. Balances operational simplicity with horizontal scaling capability. Sits between single binary (dev) and full microservices (max scale) modes."
+    },
+    {
+      "name": "Ring-Based Sharding",
+      "type": "Pattern",
+      "description": "Distributed systems pattern used by Mimir for sharding data across ingesters. Uses a consistent hash ring to distribute write and read load across multiple ingester pods for horizontal scalability."
+    },
+    {
+      "name": "Grafana Agent",
+      "type": "Technology",
+      "description": "Deprecated telemetry collector from Grafana Labs (EOL November 1, 2025). Replaced by Grafana Alloy which provides OpenTelemetry Collector compatibility with Prometheus pipeline support. Had Static, Flow, and Operator variants."
+    },
+    {
+      "name": "Promtail",
+      "type": "Technology",
+      "description": "Deprecated log collector that was the primary agent for shipping logs to Loki. Now replaced by Grafana Alloy which handles logs along with metrics, traces, and profiles in a unified collector."
+    },
+    {
+      "name": "Zipkin",
+      "type": "Technology",
+      "description": "Distributed tracing system whose format is supported by Tempo's distributor for trace ingestion alongside OTLP and Jaeger formats."
+    },
+    {
+      "name": "Grafana Cloud",
+      "type": "Technology",
+      "description": "Managed SaaS offering from Grafana Labs providing the LGTM stack as a hosted service with a free tier. Eliminates the operational overhead of self-hosting Loki, Tempo, Mimir, and Grafana."
+    },
+    {
+      "name": "Downsampling",
+      "type": "Concept",
+      "description": "Data reduction technique for historical metrics, reducing resolution over time to save storage. Thanos supports downsampling to 5-minute and 1-hour resolutions for historical data, achieving 2-4x compression."
+    },
+    {
+      "name": "TSDB",
+      "type": "Technology",
+      "description": "Time Series Database format used by Prometheus for local storage and recommended by Loki as its index format. Provides efficient time-series data storage with configurable retention periods."
+    },
+    {
+      "name": "Dashboard-as-Code",
+      "type": "Pattern",
+      "description": "Practice of defining Grafana dashboards programmatically using JSON/YAML provisioning or Terraform provider, enabling version control, review, and automated deployment of observability dashboards."
+    }
+  ],
+  "relationships": [
+    {"source": "Grafana LGTM Stack", "target": "Loki", "relation": "includes"},
+    {"source": "Grafana LGTM Stack", "target": "Grafana", "relation": "includes"},
+    {"source": "Grafana LGTM Stack", "target": "Tempo", "relation": "includes"},
+    {"source": "Grafana LGTM Stack", "target": "Mimir", "relation": "includes"},
+    {"source": "Loki", "target": "LogQL", "relation": "queries_with"},
+    {"source": "Loki", "target": "Object Storage", "relation": "stores_in"},
+    {"source": "Loki", "target": "TSDB", "relation": "uses"},
+    {"source": "Loki", "target": "Prometheus", "relation": "inspired_by"},
+    {"source": "LogQL", "target": "PromQL", "relation": "inspired_by"},
+    {"source": "Tempo", "target": "TraceQL", "relation": "queries_with"},
+    {"source": "Tempo", "target": "Object Storage", "relation": "stores_in"},
+    {"source": "Tempo", "target": "RED Metrics", "relation": "generates"},
+    {"source": "Tempo", "target": "Mimir", "relation": "pushes_metrics_to"},
+    {"source": "Tempo", "target": "Jaeger", "relation": "alternative_to"},
+    {"source": "Tempo", "target": "OTLP", "relation": "accepts"},
+    {"source": "Tempo", "target": "Zipkin", "relation": "accepts_format_of"},
+    {"source": "Tempo", "target": "Jaeger", "relation": "accepts_format_of"},
+    {"source": "Tempo", "target": "Distributed Tracing", "relation": "implements"},
+    {"source": "Mimir", "target": "PromQL", "relation": "queries_with"},
+    {"source": "Mimir", "target": "Object Storage", "relation": "stores_in"},
+    {"source": "Mimir", "target": "Ring-Based Sharding", "relation": "uses"},
+    {"source": "Mimir", "target": "Multi-Tenancy", "relation": "provides"},
+    {"source": "Mimir", "target": "Prometheus", "relation": "extends"},
+    {"source": "Prometheus", "target": "PromQL", "relation": "queries_with"},
+    {"source": "Prometheus", "target": "TSDB", "relation": "stores_in"},
+    {"source": "Prometheus", "target": "AlertManager", "relation": "uses"},
+    {"source": "Thanos", "target": "Prometheus", "relation": "extends"},
+    {"source": "Thanos", "target": "Object Storage", "relation": "stores_in"},
+    {"source": "Thanos", "target": "PromQL", "relation": "queries_with"},
+    {"source": "Thanos", "target": "Downsampling", "relation": "supports"},
+    {"source": "Thanos", "target": "Mimir", "relation": "alternative_to"},
+    {"source": "VictoriaMetrics", "target": "MetricsQL", "relation": "queries_with"},
+    {"source": "VictoriaMetrics", "target": "Prometheus", "relation": "alternative_to"},
+    {"source": "VictoriaMetrics", "target": "Mimir", "relation": "alternative_to"},
+    {"source": "VictoriaMetrics", "target": "Thanos", "relation": "alternative_to"},
+    {"source": "MetricsQL", "target": "PromQL", "relation": "superset_of"},
+    {"source": "Grafana", "target": "Loki", "relation": "visualizes"},
+    {"source": "Grafana", "target": "Tempo", "relation": "visualizes"},
+    {"source": "Grafana", "target": "Mimir", "relation": "visualizes"},
+    {"source": "Grafana", "target": "Prometheus", "relation": "visualizes"},
+    {"source": "Grafana", "target": "Elasticsearch", "relation": "visualizes"},
+    {"source": "Grafana", "target": "Cross-Signal Correlation", "relation": "enables"},
+    {"source": "Grafana", "target": "Dashboard-as-Code", "relation": "supports"},
+    {"source": "Grafana", "target": "Grafana Cloud", "relation": "offered_as"},
+    {"source": "Grafana Alloy", "target": "OpenTelemetry Collector", "relation": "distribution_of"},
+    {"source": "Grafana Alloy", "target": "Grafana Agent", "relation": "replaces"},
+    {"source": "Grafana Alloy", "target": "Promtail", "relation": "replaces"},
+    {"source": "Grafana Alloy", "target": "OTLP", "relation": "supports"},
+    {"source": "Grafana Alloy", "target": "Grafana LGTM Stack", "relation": "part_of"},
+    {"source": "Grafana Beyla", "target": "eBPF", "relation": "uses"},
+    {"source": "Grafana Beyla", "target": "RED Metrics", "relation": "generates"},
+    {"source": "Grafana Beyla", "target": "Distributed Tracing", "relation": "generates"},
+    {"source": "Grafana Beyla", "target": "Grafana LGTM Stack", "relation": "part_of"},
+    {"source": "Grafana Pyroscope", "target": "Continuous Profiling", "relation": "implements"},
+    {"source": "Grafana Pyroscope", "target": "Object Storage", "relation": "stores_in"},
+    {"source": "Grafana Pyroscope", "target": "Grafana LGTM Stack", "relation": "extends"},
+    {"source": "Grafana Pyroscope", "target": "Grafana", "relation": "visualized_by"},
+    {"source": "OpenTelemetry", "target": "OpenTelemetry Collector", "relation": "includes"},
+    {"source": "OpenTelemetry", "target": "OTLP", "relation": "defines"},
+    {"source": "OpenTelemetry", "target": "Tempo", "relation": "sends_traces_to"},
+    {"source": "OpenTelemetry", "target": "Mimir", "relation": "sends_metrics_to"},
+    {"source": "OpenTelemetry", "target": "Loki", "relation": "sends_logs_to"},
+    {"source": "SigNoz", "target": "ClickHouse", "relation": "stores_in"},
+    {"source": "SigNoz", "target": "OpenTelemetry", "relation": "uses"},
+    {"source": "SigNoz", "target": "Grafana LGTM Stack", "relation": "alternative_to"},
+    {"source": "Elastic Observability", "target": "Elasticsearch", "relation": "stores_in"},
+    {"source": "Elastic Observability", "target": "Grafana LGTM Stack", "relation": "alternative_to"},
+    {"source": "Datadog", "target": "Grafana LGTM Stack", "relation": "alternative_to"},
+    {"source": "New Relic", "target": "Grafana LGTM Stack", "relation": "alternative_to"},
+    {"source": "Dynatrace", "target": "Grafana LGTM Stack", "relation": "alternative_to"},
+    {"source": "Honeycomb", "target": "Grafana LGTM Stack", "relation": "alternative_to"},
+    {"source": "Jaeger", "target": "Elasticsearch", "relation": "stores_in"},
+    {"source": "Jaeger", "target": "Distributed Tracing", "relation": "implements"},
+    {"source": "Cross-Signal Correlation", "target": "Tempo", "relation": "links_metrics_to"},
+    {"source": "Cross-Signal Correlation", "target": "Loki", "relation": "links_traces_to"},
+    {"source": "Loki", "target": "Simple Scalable Deployment", "relation": "supports"},
+    {"source": "Loki", "target": "Multi-Tenancy", "relation": "provides"},
+    {"source": "Grafana Cloud", "target": "Grafana LGTM Stack", "relation": "hosts"},
+    {"source": "Continuous Profiling", "target": "Distributed Tracing", "relation": "complements"}
+  ]
+}

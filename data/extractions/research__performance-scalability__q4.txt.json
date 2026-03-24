@@ -1,0 +1,256 @@
+{
+  "source": "research__performance-scalability__q4.txt",
+  "extracted_at": "2026-03-04T00:00:00Z",
+  "entities": [
+    {
+      "name": "Kubernetes Autoscaling",
+      "type": "Concept",
+      "description": "Autoscaling in Kubernetes operates at two layers: pod-level (replica count and resource allocation via HPA/VPA/KEDA) and node-level (infrastructure provisioning via Karpenter or Cluster Autoscaler). Recommended combinations include HPA + Karpenter for web APIs, KEDA + Karpenter for background workers, and VPA + Cluster Autoscaler for legacy apps."
+    },
+    {
+      "name": "HPA",
+      "type": "Technology",
+      "description": "Horizontal Pod Autoscaler — native Kubernetes feature that scales the number of pod replicas based on metrics. Queries metrics server every 15 seconds by default. Scales on CPU, memory, or custom metrics from Prometheus or Datadog. Limitations include reactive lag during spikes, inability to exceed node capacity, and risk of thrashing. Best for stateless APIs and web servers."
+    },
+    {
+      "name": "VPA",
+      "type": "Technology",
+      "description": "Vertical Pod Autoscaler — adjusts pod resource requests (CPU/memory) based on actual usage. Composed of three components: Recommender, Updater, and Admission Controller. Must restart pods to change resources, causing brief downtime. Cannot coexist with HPA on the same metrics. Best for legacy/stateful applications and right-sizing analysis."
+    },
+    {
+      "name": "KEDA",
+      "type": "Technology",
+      "description": "Kubernetes Event-Driven Autoscaling — scales based on external event sources such as queues, topics, and custom metrics. Acts as a custom metrics server for HPA. Provides scale-to-zero capability for cost savings on dormant workloads. Supports 50+ scalers including SQS, Kafka, Redis, Prometheus, RabbitMQ, and Azure Service Bus. Has cold-start penalty when scaling from zero. Best for event-driven architectures, queue workers, and batch jobs."
+    },
+    {
+      "name": "Karpenter",
+      "type": "Technology",
+      "description": "Node-level provisioner replacing Cluster Autoscaler. Analyzes pending pods' exact requirements and provisions optimal instance types dynamically. Achieves under 60-second scale-up compared to 2-5 minutes for Cluster Autoscaler. Features intelligent bin-packing to reduce costs and handles Spot Instance interruptions and diversification. Best for spiky workloads, CI/CD, and cost-conscious environments."
+    },
+    {
+      "name": "Cluster Autoscaler",
+      "type": "Technology",
+      "description": "Traditional Kubernetes node-level autoscaler. Monitors pending pods and requests nodes from cloud Auto Scaling Groups (ASGs). Mature and battle-tested with cloud-agnostic support. Limitations include rigid node groups, slow provisioning, and no cost optimization. Best for standard workloads where speed is non-critical."
+    },
+    {
+      "name": "Nginx",
+      "type": "Technology",
+      "description": "Widely used L7 reverse proxy and software load balancer. Available as open-source and commercial (Plus) editions. Used for HTTP load balancing, SSL termination, and reverse proxying."
+    },
+    {
+      "name": "HAProxy",
+      "type": "Technology",
+      "description": "High-performance L4/L7 software load balancer known for low latency. Supports both TCP (Layer 4) and HTTP (Layer 7) load balancing."
+    },
+    {
+      "name": "Envoy",
+      "type": "Technology",
+      "description": "Modern L7 proxy with gRPC-native support and built-in observability. Used by Istio as its data plane proxy. Designed for cloud-native service mesh architectures."
+    },
+    {
+      "name": "Traefik",
+      "type": "Technology",
+      "description": "Cloud-native software load balancer and reverse proxy with auto-discovery support for Kubernetes and Docker environments."
+    },
+    {
+      "name": "Caddy",
+      "type": "Technology",
+      "description": "Web server and reverse proxy with automatic HTTPS and simple configuration. Provides software load balancing capabilities."
+    },
+    {
+      "name": "Istio",
+      "type": "Technology",
+      "description": "Envoy-based service mesh providing mTLS, traffic management, load balancing, and observability for microservice architectures."
+    },
+    {
+      "name": "Linkerd",
+      "type": "Technology",
+      "description": "Lightweight service mesh with a Rust-based proxy. Provides service mesh load balancing, mTLS, and observability with minimal resource overhead."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "eBPF-based networking and load balancing technology for Kubernetes. Operates at the kernel level for high-performance service mesh and network policy enforcement."
+    },
+    {
+      "name": "AWS Lambda",
+      "type": "Technology",
+      "description": "AWS event-driven serverless compute platform. Pay-per-invocation model with 15-minute maximum execution time and up to 10GB memory. Automatically scales from 0 to thousands of instances."
+    },
+    {
+      "name": "Cloudflare Workers",
+      "type": "Technology",
+      "description": "Edge-first serverless platform using V8 isolates. Achieves 0ms cold start by running at the edge in V8 isolate sandboxes rather than traditional containers."
+    },
+    {
+      "name": "AWS Fargate",
+      "type": "Technology",
+      "description": "Serverless container compute engine for ECS and EKS. Eliminates infrastructure management by running containers without managing servers."
+    },
+    {
+      "name": "Google Cloud Run",
+      "type": "Technology",
+      "description": "Serverless container platform on GCP that supports scale-to-zero. Runs containerized workloads without infrastructure management."
+    },
+    {
+      "name": "Knative",
+      "type": "Technology",
+      "description": "Kubernetes-based serverless platform that provides building blocks for deploying and managing serverless workloads on Kubernetes clusters."
+    },
+    {
+      "name": "Apache Kafka",
+      "type": "Technology",
+      "description": "Distributed event streaming platform capable of handling millions of messages per second. Used for queue-based scaling and decoupling of distributed systems."
+    },
+    {
+      "name": "RabbitMQ",
+      "type": "Technology",
+      "description": "Traditional message broker implementing the AMQP protocol. Used for message queuing and decoupling services in distributed architectures."
+    },
+    {
+      "name": "Amazon SQS",
+      "type": "Technology",
+      "description": "AWS managed message queue service that auto-scales. Provides fully managed queue infrastructure for decoupling distributed system components."
+    },
+    {
+      "name": "NATS",
+      "type": "Technology",
+      "description": "Lightweight, high-performance messaging system. Used for service-to-service communication with minimal overhead in cloud-native architectures."
+    },
+    {
+      "name": "Apache Pulsar",
+      "type": "Technology",
+      "description": "Distributed messaging and streaming platform with multi-tenant support, geo-replication, and tiered storage capabilities."
+    },
+    {
+      "name": "CockroachDB",
+      "type": "Technology",
+      "description": "Distributed NewSQL database providing SQL semantics with serializable isolation and auto-sharding. Designed for horizontal write scaling across multiple nodes."
+    },
+    {
+      "name": "TiDB",
+      "type": "Technology",
+      "description": "MySQL-compatible distributed NewSQL database. Provides horizontal scaling while maintaining MySQL wire protocol compatibility."
+    },
+    {
+      "name": "YugabyteDB",
+      "type": "Technology",
+      "description": "PostgreSQL-compatible distributed NewSQL database. Provides horizontal scaling while maintaining PostgreSQL wire protocol compatibility."
+    },
+    {
+      "name": "Google Spanner",
+      "type": "Technology",
+      "description": "Google's globally distributed NewSQL database with external consistency guarantees. Provides horizontally scalable SQL with global distribution."
+    },
+    {
+      "name": "Vitess",
+      "type": "Technology",
+      "description": "Database clustering system for horizontal scaling of MySQL. Provides sharding middleware to scale MySQL beyond single-node limits."
+    },
+    {
+      "name": "Scale-to-Zero",
+      "type": "Pattern",
+      "description": "Capability to scale workloads down to zero instances when idle, saving costs on dormant workloads. Supported by KEDA, Google Cloud Run, Knative, and serverless platforms. Incurs cold-start penalty when scaling back up."
+    },
+    {
+      "name": "Load Balancing",
+      "type": "Concept",
+      "description": "Distribution of network traffic across multiple servers to ensure reliability and performance. Operates at L4 (transport/TCP) or L7 (application/HTTP) layers. Implemented via software load balancers, cloud load balancers, or service mesh proxies."
+    },
+    {
+      "name": "Service Mesh",
+      "type": "Pattern",
+      "description": "Infrastructure layer for managing service-to-service communication with built-in load balancing, mTLS, traffic management, and observability. Implementations include Istio, Linkerd, and Cilium."
+    },
+    {
+      "name": "Serverless Computing",
+      "type": "Concept",
+      "description": "Cloud execution model with automatic scaling, pay-per-use pricing, and no infrastructure management. Advantages include automatic scaling from 0 to thousands and pay-only-for-execution-time. Challenges include cold start latency (100ms-10s), stateless execution, vendor lock-in, cost unpredictability at scale, and debugging limitations."
+    },
+    {
+      "name": "Queue-Based Scaling",
+      "type": "Pattern",
+      "description": "Scalability pattern using message queues to decouple producers from consumers. Sub-patterns include work queue (competing consumers), publish-subscribe (fan-out), request-reply (async RPC), event sourcing + CQRS, and saga pattern for distributed transactions."
+    },
+    {
+      "name": "CQRS",
+      "type": "Pattern",
+      "description": "Command Query Responsibility Segregation — pattern that separates read and write models for independent scaling. Used in both queue-based scaling (event sourcing + CQRS) and database read scaling strategies."
+    },
+    {
+      "name": "Sharding",
+      "type": "Pattern",
+      "description": "Horizontal partitioning of data across multiple database nodes for write scaling. Distributes data so each shard handles a subset of the total data, enabling horizontal write throughput."
+    },
+    {
+      "name": "Read Replicas",
+      "type": "Pattern",
+      "description": "Database read scaling strategy that creates copies of the primary database to distribute read queries. Supported by PostgreSQL, MySQL, and Aurora."
+    },
+    {
+      "name": "NewSQL",
+      "type": "Concept",
+      "description": "Category of distributed databases that provide SQL semantics with horizontal scalability. Includes CockroachDB, TiDB, YugabyteDB, and Google Spanner. Combines ACID transactions with distributed architecture."
+    },
+    {
+      "name": "Pod Disruption Budget",
+      "type": "Concept",
+      "description": "Kubernetes resource (PDB) that limits the number of pods that can be simultaneously unavailable during voluntary disruptions. A best practice for autoscaling configuration to maintain availability."
+    },
+    {
+      "name": "AMQP",
+      "type": "Protocol",
+      "description": "Advanced Message Queuing Protocol — wire-level protocol for message-oriented middleware. Implemented by RabbitMQ for reliable message delivery between distributed services."
+    }
+  ],
+  "relationships": [
+    {"source": "Kubernetes Autoscaling", "target": "HPA", "relation": "contains"},
+    {"source": "Kubernetes Autoscaling", "target": "VPA", "relation": "contains"},
+    {"source": "Kubernetes Autoscaling", "target": "KEDA", "relation": "contains"},
+    {"source": "Kubernetes Autoscaling", "target": "Karpenter", "relation": "contains"},
+    {"source": "Kubernetes Autoscaling", "target": "Cluster Autoscaler", "relation": "contains"},
+    {"source": "KEDA", "target": "HPA", "relation": "extends"},
+    {"source": "KEDA", "target": "Scale-to-Zero", "relation": "enables"},
+    {"source": "KEDA", "target": "Apache Kafka", "relation": "uses"},
+    {"source": "KEDA", "target": "Amazon SQS", "relation": "uses"},
+    {"source": "KEDA", "target": "RabbitMQ", "relation": "uses"},
+    {"source": "Karpenter", "target": "Cluster Autoscaler", "relation": "extends"},
+    {"source": "HPA", "target": "Karpenter", "relation": "uses"},
+    {"source": "VPA", "target": "Cluster Autoscaler", "relation": "uses"},
+    {"source": "Istio", "target": "Envoy", "relation": "uses"},
+    {"source": "Service Mesh", "target": "Load Balancing", "relation": "implements"},
+    {"source": "Service Mesh", "target": "Istio", "relation": "contains"},
+    {"source": "Service Mesh", "target": "Linkerd", "relation": "contains"},
+    {"source": "Service Mesh", "target": "Cilium", "relation": "contains"},
+    {"source": "Cilium", "target": "Load Balancing", "relation": "implements"},
+    {"source": "Serverless Computing", "target": "AWS Lambda", "relation": "contains"},
+    {"source": "Serverless Computing", "target": "Cloudflare Workers", "relation": "contains"},
+    {"source": "Serverless Computing", "target": "AWS Fargate", "relation": "contains"},
+    {"source": "Serverless Computing", "target": "Google Cloud Run", "relation": "contains"},
+    {"source": "Serverless Computing", "target": "Knative", "relation": "contains"},
+    {"source": "Serverless Computing", "target": "Scale-to-Zero", "relation": "enables"},
+    {"source": "Google Cloud Run", "target": "Scale-to-Zero", "relation": "implements"},
+    {"source": "Knative", "target": "Kubernetes Autoscaling", "relation": "uses"},
+    {"source": "Queue-Based Scaling", "target": "Apache Kafka", "relation": "uses"},
+    {"source": "Queue-Based Scaling", "target": "RabbitMQ", "relation": "uses"},
+    {"source": "Queue-Based Scaling", "target": "Amazon SQS", "relation": "uses"},
+    {"source": "Queue-Based Scaling", "target": "NATS", "relation": "uses"},
+    {"source": "Queue-Based Scaling", "target": "Apache Pulsar", "relation": "uses"},
+    {"source": "Queue-Based Scaling", "target": "CQRS", "relation": "uses"},
+    {"source": "RabbitMQ", "target": "AMQP", "relation": "implements"},
+    {"source": "NewSQL", "target": "CockroachDB", "relation": "contains"},
+    {"source": "NewSQL", "target": "TiDB", "relation": "contains"},
+    {"source": "NewSQL", "target": "YugabyteDB", "relation": "contains"},
+    {"source": "NewSQL", "target": "Google Spanner", "relation": "contains"},
+    {"source": "NewSQL", "target": "Sharding", "relation": "implements"},
+    {"source": "Vitess", "target": "Sharding", "relation": "implements"},
+    {"source": "Read Replicas", "target": "CQRS", "relation": "enables"},
+    {"source": "Sharding", "target": "NewSQL", "relation": "enables"},
+    {"source": "Kubernetes Autoscaling", "target": "Pod Disruption Budget", "relation": "uses"},
+    {"source": "Load Balancing", "target": "Nginx", "relation": "contains"},
+    {"source": "Load Balancing", "target": "HAProxy", "relation": "contains"},
+    {"source": "Load Balancing", "target": "Envoy", "relation": "contains"},
+    {"source": "Load Balancing", "target": "Traefik", "relation": "contains"},
+    {"source": "Load Balancing", "target": "Caddy", "relation": "contains"}
+  ]
+}

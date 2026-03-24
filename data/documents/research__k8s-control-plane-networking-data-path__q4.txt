@@ -1,0 +1,191 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Kubernetes Control Plane Networking & Data Path Internals
+SUB-QUESTION: How does Service networking work internally? (ClusterIP, CoreDNS, EndpointSlices, load balancing)
+PROCESSED: 2026-02-22
+============================================================
+
+## SERVICE NETWORKING INTERNALS
+
+### Service Discovery Flow (End-to-End)
+```
+1. Pod wants to reach "my-svc.default.svc.cluster.local"
+2. Pod's /etc/resolv.conf points to CoreDNS ClusterIP (e.g., 10.96.0.10)
+3. CoreDNS resolves → returns Service ClusterIP (e.g., 10.96.5.42)
+4. Pod sends packet to 10.96.5.42:80
+5. kube-proxy rules on the node intercept the packet
+6. DNAT rewrites destination to backend Pod IP (e.g., 10.244.2.15:8080)
+7. Packet routed to backend Pod via CNI network
+8. conntrack tracks the translation for return traffic
+```
+
+---
+
+### ClusterIP Allocation
+
+**Dual-Band Allocation Strategy:**
+Kubernetes divides the Service CIDR into two bands to prevent collisions:
+
+```
+Band Offset = min(max(16, cidrSize / 16), 256)
+```
+
+- **Lower Band** (first N IPs): Reserved for static allocations (user-specified IPs)
+- **Upper Band** (remaining IPs): Used for dynamic allocations (auto-assigned)
+- If dynamic band exhausted, allocator falls back to lower band
+
+**Example for /24 range (10.96.0.0/24):**
+- Static Band: 10.96.0.1 - 10.96.0.16 (16 IPs)
+- Dynamic Band: 10.96.0.17 - 10.96.0.254 (238 IPs)
+
+**Example for /16 range (10.96.0.0/16):**
+- Static Band: 10.96.0.1 - 10.96.1.0 (256 IPs)
+- Dynamic Band: 10.96.1.1 - 10.96.255.254 (65,278 IPs)
+
+**Convention:** DNS service (CoreDNS) typically uses 10th address (e.g., 10.96.0.10)
+
+---
+
+### CoreDNS Service Discovery
+
+**Architecture:**
+- CoreDNS runs as a Deployment in kube-system namespace
+- Exposed via a ClusterIP Service (typically 10.96.0.10)
+- Watches Kubernetes API for Service/Endpoint changes
+- Automatically creates/updates DNS records
+
+**DNS Record Types Created:**
+
+| Record Type | Format | Resolves To |
+|-------------|--------|-------------|
+| A/AAAA | `<svc>.<ns>.svc.cluster.local` | ClusterIP |
+| SRV | `_<port>._<proto>.<svc>.<ns>.svc.cluster.local` | Port + ClusterIP |
+| PTR | Reverse IP lookup | Service name |
+| A (headless) | `<svc>.<ns>.svc.cluster.local` | All Pod IPs directly |
+| A (endpoint) | `<pod-name>.<svc>.<ns>.svc.cluster.local` | Individual Pod IP |
+
+**Headless Services (clusterIP: None):**
+- No ClusterIP allocated
+- DNS A record returns ALL Pod IPs (not a single VIP)
+- Client-side load balancing or direct Pod addressing
+- Used by StatefulSets for stable DNS names per Pod
+
+**DNS Resolution Search Path (Pod's /etc/resolv.conf):**
+```
+nameserver 10.96.0.10
+search default.svc.cluster.local svc.cluster.local cluster.local
+ndots: 5
+```
+
+Resolution order for "my-svc":
+1. my-svc.default.svc.cluster.local
+2. my-svc.svc.cluster.local
+3. my-svc.cluster.local
+4. my-svc (external DNS)
+
+**ndots:5 implication:** Any name with fewer than 5 dots gets the search domains appended first, which means external names (e.g., "google.com" has 1 dot) trigger 4 DNS queries before the actual external lookup. This is a known performance concern.
+
+---
+
+### EndpointSlices
+
+**Why EndpointSlices replaced Endpoints:**
+- Original Endpoints object: ONE object per Service containing ALL endpoints
+- At scale (thousands of Pods): Single Endpoints object becomes massive
+- Any single Pod change → entire Endpoints object updated → large watch events
+
+**EndpointSlice Design:**
+- Break endpoints into smaller chunks (default: max 100 endpoints per slice)
+- Multiple EndpointSlices per Service
+- Grouped by protocol, port, and service
+- Only the affected slice is updated on changes → dramatically smaller watch events
+
+**Structure:**
+```yaml
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: my-svc-abc12
+  labels:
+    kubernetes.io/service-name: my-svc
+addressType: IPv4
+ports:
+  - name: http
+    port: 8080
+    protocol: TCP
+endpoints:
+  - addresses: ["10.244.1.5"]
+    conditions:
+      ready: true
+      serving: true
+      terminating: false
+    nodeName: node-1
+    zone: us-east-1a
+```
+
+**Key fields for topology-aware routing:**
+- `nodeName`: Which node the endpoint runs on
+- `zone`: Availability zone (enables topology-aware hints)
+- `conditions.ready/serving/terminating`: Endpoint health states
+
+---
+
+### Load Balancing Implementation
+
+**Layer 4 Load Balancing (kube-proxy):**
+- kube-proxy programs rules for each Service → endpoint mapping
+- iptables mode: Random selection using probability chains
+- IPVS mode: Round-robin, least-connections, or other algorithms
+- nftables mode: Verdict maps with random selection
+
+**iptables probability example for 3 endpoints:**
+```
+-A KUBE-SVC-xxx -m statistic --mode random --probability 0.333 -j KUBE-SEP-1
+-A KUBE-SVC-xxx -m statistic --mode random --probability 0.500 -j KUBE-SEP-2
+-A KUBE-SVC-xxx -j KUBE-SEP-3
+```
+(First rule: 1/3 chance. If not matched, second rule: 1/2 of remaining = 1/3 overall. Third rule gets the rest = 1/3.)
+
+**Session Affinity:**
+- `sessionAffinity: ClientIP` — routes same client to same backend
+- Uses conntrack or cookie-based tracking
+- `sessionAffinityConfig.clientIP.timeoutSeconds` — how long affinity persists (default: 10800 = 3 hours)
+
+**Topology-Aware Routing (formerly Topology Aware Hints):**
+- Prefers routing to endpoints in the same zone
+- Reduces cross-zone traffic and latency
+- Enabled via `service.kubernetes.io/topology-mode: Auto` annotation
+- Requires EndpointSlice zone information
+- Falls back to cluster-wide if zone doesn't have enough endpoints
+
+---
+
+### Service Types Internal Implementation
+
+**ClusterIP:**
+- Allocates virtual IP from Service CIDR
+- kube-proxy programs DNAT rules: ClusterIP:Port → PodIP:TargetPort
+- Only accessible from within the cluster
+
+**NodePort:**
+- Allocates ClusterIP + a port on every node (30000-32767)
+- kube-proxy rules: NodeIP:NodePort → DNAT → PodIP:TargetPort
+- Also applies SNAT (masquerade) unless externalTrafficPolicy: Local
+- Accessible from outside the cluster via any node's IP
+
+**LoadBalancer:**
+- Allocates ClusterIP + NodePort + external cloud load balancer
+- Cloud controller manager provisions the external LB
+- LB sends traffic to NodePort on cluster nodes
+- kube-proxy rules handle from NodePort onward
+
+**ExternalName:**
+- No proxy rules, no ClusterIP allocation
+- CoreDNS returns a CNAME record pointing to the external name
+- Example: `my-svc.default.svc.cluster.local → CNAME → api.external.com`
+
+### References
+- https://kubernetes.io/docs/concepts/services-networking/cluster-ip-allocation/
+- https://kubernetes.io/docs/concepts/services-networking/service/
+- https://github.com/kubernetes/dns/blob/master/docs/specification.md
+- https://kubernetes.io/docs/concepts/services-networking/

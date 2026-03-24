@@ -1,0 +1,312 @@
+{
+  "source": "research__k8s-control-plane-networking-data-path__q3.txt",
+  "extracted_at": "2026-02-22T22:35:00Z",
+  "entities": [
+    {
+      "name": "Pod Data Path",
+      "type": "Concept",
+      "description": "The end-to-end network path that packets traverse when traveling from one Pod to another, encompassing CNI setup, veth pairs, bridging or routing, and optional encapsulation for cross-node traffic."
+    },
+    {
+      "name": "Kubernetes Networking Model",
+      "type": "Concept",
+      "description": "The three fundamental rules of Kubernetes networking: every Pod gets a unique IP, Pod-to-Pod communication requires no NAT (flat network), and the IP a Pod sees for itself is the same IP others see."
+    },
+    {
+      "name": "Network Namespace",
+      "type": "Concept",
+      "description": "A Linux kernel feature that provides network isolation for each Pod, giving it its own interfaces, routing table, and iptables rules, separate from the host's root network namespace."
+    },
+    {
+      "name": "CNI",
+      "type": "Standard",
+      "description": "Container Network Interface specification that defines how container runtimes configure Pod networking. It supports ADD, DEL, CHECK, and VERSION operations and uses a plugin chain architecture."
+    },
+    {
+      "name": "CNI Plugin Chain",
+      "type": "Pattern",
+      "description": "The ordered sequence of CNI plugins defined in /etc/cni/net.d/ that are invoked by the container runtime to set up Pod networking, including creating veth pairs, allocating IPs, and configuring routes."
+    },
+    {
+      "name": "Veth Pair",
+      "type": "Concept",
+      "description": "A pair of virtual ethernet interfaces connected like a cable. One end (eth0) is placed in the Pod's network namespace and the other end is attached to the host network via a bridge or direct routing."
+    },
+    {
+      "name": "IPAM",
+      "type": "Concept",
+      "description": "IP Address Management plugins responsible for allocating IP addresses from a node's Pod CIDR range. Common implementations include host-local (file-based) and calico-ipam (etcd/API-backed), supporting IPv4, IPv6, and dual-stack."
+    },
+    {
+      "name": "Pod CIDR",
+      "type": "Concept",
+      "description": "A subnet range assigned to each node (e.g., 10.244.1.0/24) from which the IPAM plugin allocates unique IP addresses for Pods running on that node."
+    },
+    {
+      "name": "Bridge Mode",
+      "type": "Pattern",
+      "description": "A same-node Pod communication pattern where a cni0 bridge acts as a virtual L2 switch connecting veth pairs. Used by Flannel and kindnet, it provides pure L2 switching with no encapsulation or routing overhead."
+    },
+    {
+      "name": "cni0 Bridge",
+      "type": "Technology",
+      "description": "A Linux bridge on the host node that acts as a virtual L2 switch, connecting the host-side ends of veth pairs and enabling same-node Pod-to-Pod communication via ARP resolution and L2 switching."
+    },
+    {
+      "name": "Routed Mode",
+      "type": "Pattern",
+      "description": "A same-node Pod communication pattern that uses L3 routing instead of a bridge. The host routing table contains per-Pod routes and proxy ARP on veth interfaces enables forwarding. Used by Calico."
+    },
+    {
+      "name": "Proxy ARP",
+      "type": "Concept",
+      "description": "A mechanism enabled on veth interfaces in routed mode that allows the host to respond to ARP requests on behalf of Pods, making L3 routing work without a bridge."
+    },
+    {
+      "name": "VXLAN",
+      "type": "Protocol",
+      "description": "Virtual Extensible LAN overlay protocol that encapsulates Pod packets in outer Ethernet, IP, UDP (port 4789), and VXLAN headers, adding approximately 50 bytes of overhead per packet. Works across any L3 network."
+    },
+    {
+      "name": "VTEP",
+      "type": "Concept",
+      "description": "VXLAN Tunnel Endpoint that performs encapsulation and decapsulation of VXLAN packets on each node, wrapping inner Pod-to-Pod frames in outer node-to-node IP/UDP headers."
+    },
+    {
+      "name": "IP-in-IP Encapsulation",
+      "type": "Protocol",
+      "description": "An overlay tunneling protocol (IP Protocol 4) that wraps Pod-to-Pod IP packets inside an outer IP header with node addresses, adding only about 20 bytes of overhead. Used by Calico as the default for cross-subnet traffic."
+    },
+    {
+      "name": "BGP",
+      "type": "Protocol",
+      "description": "Border Gateway Protocol used for native routing of Pod traffic without encapsulation. Nodes peer with Top-of-Rack switches to advertise Pod CIDRs, achieving zero per-packet overhead and full packet visibility."
+    },
+    {
+      "name": "Flannel",
+      "type": "Technology",
+      "description": "A CNI plugin that uses VXLAN encapsulation by default and bridge mode for same-node communication. It provides simple, universal overlay networking for Kubernetes clusters."
+    },
+    {
+      "name": "Calico",
+      "type": "Technology",
+      "description": "A CNI plugin supporting multiple networking modes: routed mode with proxy ARP for same-node traffic, IP-in-IP for cross-subnet overlay, VXLAN as an option, and native BGP peering for zero-overhead routing."
+    },
+    {
+      "name": "Conntrack",
+      "type": "Technology",
+      "description": "Linux connection tracking subsystem that records NAT translations in a state table, enabling return packets to have their addresses correctly reversed when traversing kube-proxy iptables/nftables rules."
+    },
+    {
+      "name": "Netfilter",
+      "type": "Technology",
+      "description": "The Linux kernel packet filtering framework that provides PREROUTING, FORWARD, and POSTROUTING chains used by kube-proxy for DNAT (Service IP to Pod IP translation) and SNAT for NodePort traffic."
+    },
+    {
+      "name": "PREROUTING Chain",
+      "type": "Concept",
+      "description": "A netfilter chain where DNAT rules translate Service ClusterIP addresses to selected backend Pod IP addresses before routing decisions are made."
+    },
+    {
+      "name": "POSTROUTING Chain",
+      "type": "Concept",
+      "description": "A netfilter chain where SNAT rules are applied when needed, such as masquerading source addresses for NodePort traffic leaving the cluster."
+    },
+    {
+      "name": "Kubelet",
+      "type": "Technology",
+      "description": "The node agent that detects new Pods scheduled to its node and initiates the networking setup by calling the Container Runtime Interface, which in turn invokes the CNI plugin chain."
+    },
+    {
+      "name": "CRI",
+      "type": "Standard",
+      "description": "Container Runtime Interface that kubelet uses to create containers and Pod network namespaces. After creating the namespace, CRI invokes the CNI plugin chain to configure networking."
+    },
+    {
+      "name": "Weave Net",
+      "type": "Technology",
+      "description": "A CNI plugin that uses VXLAN overlay networking for cross-node Pod communication in Kubernetes clusters."
+    },
+    {
+      "name": "Cilium",
+      "type": "Technology",
+      "description": "A CNI plugin that supports BGP peering for native routing of Pod traffic, providing zero-overhead cross-node communication when the network infrastructure supports it."
+    }
+  ],
+  "relationships": [
+    {
+      "source": "Kubernetes Networking Model",
+      "target": "Pod Data Path",
+      "relation": "defines",
+      "description": "The Kubernetes networking model defines the fundamental rules that the Pod data path must implement: unique Pod IPs, no NAT, and consistent IP visibility."
+    },
+    {
+      "source": "Pod Data Path",
+      "target": "Network Namespace",
+      "relation": "uses",
+      "description": "Each Pod in the data path runs in its own Linux network namespace for network isolation."
+    },
+    {
+      "source": "Pod Data Path",
+      "target": "CNI",
+      "relation": "depends_on",
+      "description": "The Pod data path depends on CNI plugins to set up networking when Pods are created or deleted."
+    },
+    {
+      "source": "CNI",
+      "target": "CNI Plugin Chain",
+      "relation": "defines",
+      "description": "The CNI specification defines the plugin chain architecture with ADD, DEL, CHECK, and VERSION operations."
+    },
+    {
+      "source": "CNI Plugin Chain",
+      "target": "Veth Pair",
+      "relation": "creates",
+      "description": "The CNI plugin chain creates a veth pair during Pod setup, placing one end in the Pod namespace and attaching the other to the host network."
+    },
+    {
+      "source": "CNI Plugin Chain",
+      "target": "IPAM",
+      "relation": "uses",
+      "description": "The CNI plugin chain calls an IPAM plugin to allocate an IP address from the node's Pod CIDR range."
+    },
+    {
+      "source": "IPAM",
+      "target": "Pod CIDR",
+      "relation": "uses",
+      "description": "IPAM plugins allocate Pod IP addresses from the Pod CIDR subnet assigned to each node."
+    },
+    {
+      "source": "Kubelet",
+      "target": "CRI",
+      "relation": "uses",
+      "description": "Kubelet calls CRI to create containers and their Pod network namespaces when new Pods are scheduled to the node."
+    },
+    {
+      "source": "CRI",
+      "target": "CNI Plugin Chain",
+      "relation": "uses",
+      "description": "CRI invokes the CNI plugin chain defined in /etc/cni/net.d/ after creating the Pod's network namespace."
+    },
+    {
+      "source": "CRI",
+      "target": "Network Namespace",
+      "relation": "creates",
+      "description": "CRI creates the Pod's network namespace before invoking CNI plugins to configure networking."
+    },
+    {
+      "source": "Bridge Mode",
+      "target": "cni0 Bridge",
+      "relation": "uses",
+      "description": "Bridge mode uses a cni0 Linux bridge as a virtual L2 switch to connect veth pairs for same-node Pod communication."
+    },
+    {
+      "source": "Bridge Mode",
+      "target": "Veth Pair",
+      "relation": "uses",
+      "description": "Bridge mode attaches the host-side end of each veth pair to the cni0 bridge for L2 switching."
+    },
+    {
+      "source": "Routed Mode",
+      "target": "Proxy ARP",
+      "relation": "uses",
+      "description": "Routed mode enables proxy ARP on veth interfaces so the host can respond to ARP requests on behalf of Pods, enabling L3 routing without a bridge."
+    },
+    {
+      "source": "Routed Mode",
+      "target": "Veth Pair",
+      "relation": "uses",
+      "description": "Routed mode connects Pods via veth pairs but routes packets through the host routing table instead of a bridge."
+    },
+    {
+      "source": "Flannel",
+      "target": "VXLAN",
+      "relation": "uses",
+      "description": "Flannel uses VXLAN encapsulation by default for cross-node Pod-to-Pod communication."
+    },
+    {
+      "source": "Flannel",
+      "target": "Bridge Mode",
+      "relation": "implements",
+      "description": "Flannel implements bridge mode with a cni0 bridge for same-node Pod communication."
+    },
+    {
+      "source": "VXLAN",
+      "target": "VTEP",
+      "relation": "uses",
+      "description": "VXLAN uses VTEP endpoints on each node to encapsulate and decapsulate tunneled Pod traffic."
+    },
+    {
+      "source": "Calico",
+      "target": "IP-in-IP Encapsulation",
+      "relation": "uses",
+      "description": "Calico uses IP-in-IP encapsulation as the default overlay mode for cross-subnet Pod traffic."
+    },
+    {
+      "source": "Calico",
+      "target": "Routed Mode",
+      "relation": "implements",
+      "description": "Calico implements routed mode with proxy ARP and per-Pod host routes for same-node Pod communication."
+    },
+    {
+      "source": "Calico",
+      "target": "BGP",
+      "relation": "uses",
+      "description": "Calico supports BGP peering with network infrastructure for native routing of Pod traffic with zero encapsulation overhead."
+    },
+    {
+      "source": "Cilium",
+      "target": "BGP",
+      "relation": "uses",
+      "description": "Cilium supports BGP peering for native routing of Pod traffic without encapsulation."
+    },
+    {
+      "source": "Weave Net",
+      "target": "VXLAN",
+      "relation": "uses",
+      "description": "Weave Net uses VXLAN overlay networking for cross-node Pod communication."
+    },
+    {
+      "source": "BGP",
+      "target": "Pod CIDR",
+      "relation": "uses",
+      "description": "BGP advertises Pod CIDR routes to Top-of-Rack switches so the network fabric can natively route Pod traffic."
+    },
+    {
+      "source": "Netfilter",
+      "target": "PREROUTING Chain",
+      "relation": "contains",
+      "description": "Netfilter contains the PREROUTING chain where DNAT rules translate Service ClusterIPs to backend Pod IPs."
+    },
+    {
+      "source": "Netfilter",
+      "target": "POSTROUTING Chain",
+      "relation": "contains",
+      "description": "Netfilter contains the POSTROUTING chain where SNAT rules masquerade source addresses for NodePort traffic."
+    },
+    {
+      "source": "Conntrack",
+      "target": "Netfilter",
+      "relation": "part_of",
+      "description": "Conntrack is part of the netfilter framework, recording NAT state so return packets can have their translations correctly reversed."
+    },
+    {
+      "source": "IP-in-IP Encapsulation",
+      "target": "VXLAN",
+      "relation": "replaces",
+      "description": "IP-in-IP can replace VXLAN as a lighter-weight overlay option with only ~20 bytes overhead compared to VXLAN's ~50 bytes."
+    },
+    {
+      "source": "BGP",
+      "target": "VXLAN",
+      "relation": "replaces",
+      "description": "BGP native routing replaces VXLAN overlay when network infrastructure supports BGP peering, eliminating all encapsulation overhead."
+    },
+    {
+      "source": "BGP",
+      "target": "IP-in-IP Encapsulation",
+      "relation": "replaces",
+      "description": "BGP native routing replaces IP-in-IP encapsulation for zero-overhead cross-node Pod communication when the network fabric supports it."
+    }
+  ]
+}

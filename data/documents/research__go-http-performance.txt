@@ -1,0 +1,342 @@
+SOURCE: web research
+TYPE: research compilation
+TOPIC: High-Performance HTTP APIs in Golang
+PROCESSED: 2026-03-05
+============================================================
+
+## OVERVIEW
+
+Building high-performance HTTP APIs in Go requires understanding the runtime's goroutine scheduler, memory allocation patterns, JSON serialization bottlenecks, and transport-level optimizations. Go's M:N scheduler (GMP model) enables efficient handling of tens of thousands of concurrent connections with minimal overhead, while the integrated network poller (epoll/kqueue) provides non-blocking I/O transparently behind synchronous APIs.
+
+Performance optimization follows a clear hierarchy: choosing the right JSON library (easyjson achieves 363x faster marshaling than encoding/json), using sync.Pool for buffer reuse (93% throughput improvement), avoiding heap allocations through escape analysis awareness (40x cost difference between stack and heap), and tuning connection pools and transport settings. Framework choice (Fiber vs Echo vs net/http) matters less than these application-level optimizations, with real-world differences under 10% once I/O is involved.
+
+Profiling and benchmarking form the foundation of optimization: pprof for CPU/memory profiling, go tool trace for execution analysis, PGO for 2-14% compiler-guided improvement, and latency percentile analysis (P50/P95/P99) for understanding real user experience. The Go 1.25+ flight recorder enables post-hoc debugging without continuous overhead.
+
+## KEY CONCEPTS
+
+### Goroutine Scheduler (GMP Model)
+- **Name**: GMP Model (Goroutines, Machine threads, Processors)
+- **Description**: Go's M:N scheduler multiplexes M goroutines onto N OS threads running on GOMAXPROCS logical processors. Goroutines start at 2KB stack (vs 1-8MB for OS threads), with 200ns context switches (vs 1000ns for OS threads).
+- **Why it matters**: Enables goroutine-per-connection model in HTTP servers, handling 100K+ concurrent connections with minimal memory (200-800MB for stack alone).
+
+### Work-Stealing Scheduler
+- **Name**: Work-Stealing Algorithm
+- **Description**: Each P has a 256-capacity local run queue (lock-free ring buffer). Idle Ps steal half of a random victim P's queue. Global Run Queue checked every 1/61 ticks for fairness.
+- **Why it matters**: Ensures even distribution of HTTP requests across CPU cores without manual load balancing.
+
+### Asynchronous Preemption
+- **Name**: Asynchronous Preemption (Go 1.14+)
+- **Description**: sysmon detects goroutines running >10ms and sends SIGURG to force yield. Eliminates tight-loop starvation that existed with cooperative-only scheduling.
+- **Why it matters**: Prevents single compute-heavy HTTP handlers from blocking all other requests on the same P. Improves tail latency and GC pause times.
+
+### Network Poller (netpoller)
+- **Name**: Integrated Network Poller
+- **Description**: Uses epoll (Linux), kqueue (macOS), or IOCP (Windows) for non-blocking I/O. Goroutines are "parked" on EAGAIN and resumed when FDs become ready, freeing the OS thread.
+- **Why it matters**: The key subsystem enabling Go's efficient concurrent connection handling. Developers write blocking-style code while the runtime handles async I/O.
+
+### GOMAXPROCS Container Problem
+- **Name**: GOMAXPROCS Container Misconfiguration
+- **Description**: Before Go 1.25, GOMAXPROCS defaults to host CPU count, not container limit. Causes CFS throttling with 100ms latency spikes. Go 1.25 auto-detects container CPU limits via cgroups v2. Pre-1.25: use go.uber.org/automaxprocs.
+- **Why it matters**: One of the most common production performance issues for containerized Go HTTP APIs.
+
+### JSON Serialization Optimization
+- **Name**: Alternative JSON Libraries
+- **Description**: easyjson (code-gen, 363x faster marshal), sonic (JIT/SIMD, ~5x faster), jsoniter (drop-in, 2.5x), go-json (1.4x). encoding/json/v2 (Go 1.25 experimental) is 5.6-12x faster than v1.
+- **Why it matters**: JSON serialization is often the largest CPU consumer in API handlers. Library choice has more impact than framework choice.
+
+### sync.Pool Buffer Reuse
+- **Name**: sync.Pool
+- **Description**: Concurrent-safe object pool using P-local storage with lock-free ring buffers. Two-cycle victim cache survives GC. Used in 35 locations within fasthttp.
+- **Why it matters**: Documented 93% throughput improvement (4,000 to 7,721 RPS) by eliminating buffer allocation GC pressure.
+
+### Escape Analysis
+- **Name**: Escape Analysis
+- **Description**: Compile-time analysis determining stack vs heap allocation. Heap is 40x slower. Key triggers: returning pointers, interface{} boxing, closures, global storage. Inspect with -gcflags="-m".
+- **Why it matters**: Understanding escape analysis enables 20-50% performance improvement by keeping allocations on the stack.
+
+### Profile-Guided Optimization (PGO)
+- **Name**: PGO (Go 1.21+)
+- **Description**: Feeds production CPU profiles to compiler for better inlining, devirtualization, and escape analysis. Place default.pgo in main package directory. 2-14% improvement.
+- **Why it matters**: Free performance improvement from production profiling data with no code changes.
+
+### Latency Percentiles
+- **Name**: P50/P95/P99 Latency Analysis
+- **Description**: P50=median, P95=1-in-20, P99=1-in-100 worst. Averages hide tail latency. In microservices, tail latencies compound ("tail at scale"). CockroachDB found 22x amplification between scheduling P99 and request P99.
+- **Why it matters**: P99 captures the experience of the worst-affected users and drives cascading failures in distributed systems.
+
+### Connection Pooling
+- **Name**: HTTP/Database/Redis Connection Pooling
+- **Description**: http.Transport MaxIdleConnsPerHost defaults to 2 (critical bottleneck). database/sql MaxOpenConns defaults to unlimited (must set). pgxpool provides PostgreSQL-optimized pooling. go-redis uses LIFO pool.
+- **Why it matters**: Misconfigured pools cause connection churn, TIME_WAIT storms, or database overload.
+
+## KEY RELATIONSHIPS
+
+- "GMP Model uses Netpoller for non-blocking network I/O in HTTP servers"
+- "Work-Stealing ensures even goroutine distribution across Processors (Ps)"
+- "Asynchronous Preemption (Go 1.14+) eliminates goroutine starvation from cooperative-only scheduling"
+- "GOMAXPROCS misconfiguration in containers causes CFS throttling with 100ms P99 latency spikes"
+- "automaxprocs library resolves GOMAXPROCS container problem for pre-Go 1.25"
+- "easyjson generates specialized code at build time, eliminating all reflection overhead"
+- "sonic uses JIT compilation and SIMD instructions for runtime JSON optimization"
+- "sync.Pool uses P-local storage to minimize contention between goroutines"
+- "fasthttp achieves zero-allocation hot paths using sync.Pool in 35 locations"
+- "Fiber is built on fasthttp, gaining its performance but losing net/http compatibility and HTTP/2"
+- "Echo is built on net/http, gaining full HTTP/2 support and ecosystem compatibility"
+- "PGO uses pprof CPU profiles to guide compiler inlining and devirtualization decisions"
+- "Scheduling latency amplifies into request latency with ~22x factor (CockroachDB data)"
+- "Database connection pool MaxOpenConns must be explicitly set to prevent database overload"
+- "http.Transport MaxIdleConnsPerHost=2 default causes massive connection churn under concurrency"
+- "encoding/json/v2 is 5.6-12x faster than v1, approaching sonic performance without external dependencies"
+
+## DETAILED FINDINGS
+
+### Goroutine Scheduler and HTTP API Performance
+
+Go implements an M:N scheduler with three core abstractions:
+
+**G (Goroutine)**: Lightweight user-space thread, 2KB initial stack (grows dynamically), 1-20us creation cost. Carries stack pointer, program counter, and scheduling metadata.
+
+**M (Machine)**: OS thread that executes goroutines. Created as needed (up to 10,000 default limit). Detaches from P on blocking syscalls so other goroutines continue.
+
+**P (Processor)**: Logical processor with 256-capacity Local Run Queue (lock-free ring buffer). Number equals GOMAXPROCS (default: CPU cores since Go 1.5). A goroutine runs only when assigned to a P bound to an M.
+
+**Work-Stealing**: When a P needs work, it checks: (1) GRQ every 1/61 ticks, (2) own LRQ, (3) steal half of random victim P's queue, (4) GRQ again, (5) netpoller. Spinning threads keep idle Ms looking for work to reduce latency.
+
+**Preemption**: Before Go 1.14, only cooperative (at function calls). Go 1.14+ added async preemption via SIGURG signals for goroutines running >10ms. Eliminates tight-loop starvation. Go 1.24 further refined the mechanism.
+
+**GOMAXPROCS in Containers**: Go 1.25 introduces container-aware defaults via cgroups v2. Fractional limits rounded up (2.5 CPUs -> GOMAXPROCS=3). Periodic dynamic adjustment. No code changes needed.
+
+**Netpoller**: Uses epoll/kqueue/IOCP. Non-blocking sockets registered at creation. EAGAIN parks goroutine (removed from run queue). Event notification resumes goroutine. Synchronous API over async execution.
+
+**net/http goroutine-per-connection**: `go c.serve(connCtx)` spawns goroutine per TCP connection. 10K connections = 20-80MB stack memory. Scales to 50K-100K+ connections.
+
+**Context switch cost**: Goroutines 200ns (user-space, no kernel transition, no TLB flush) vs OS threads 1000ns.
+
+### JSON Serialization and Memory Allocation Optimization
+
+**encoding/json v1 limitations**: Runtime reflection, case-insensitive field matching, non-addressable value issues, allocation overhead from intermediate buffers and interface{} boxing.
+
+**encoding/json/v2** (Go 1.25 experimental): Two packages (jsontext + json). ~2.6x faster marshal (1 vs 5 allocations), ~2.5x faster unmarshal. Case-sensitive matching by default.
+
+**Alternative library benchmarks** (complex struct, 50 objects, marshal):
+| Library | ns/op | Speedup |
+|---------|-------|---------|
+| easyjson | 2,450 | 158x |
+| jsoniter | 117,440 | 3.3x |
+| sonic | 183,264 | 2.1x |
+| encoding/json | 387,108 | baseline |
+
+**sync.Pool**: P-local architecture with private slot (zero synchronization) and shared chain (lock-free ring buffer dequeues). Two-cycle victim cache survives GC. 93% throughput improvement documented. Always Reset() before reuse. 35 pool instances in fasthttp.
+
+**Escape analysis**: Stack allocation 0.26 ns/op vs heap 10.55 ns/op (40x). Triggers: returning pointers, interface{} boxing, closures, globals. Inspect with `go build -gcflags="-m"`. Concrete types over interface{} cut 25% heap allocations.
+
+**Struct field alignment**: Proper ordering saves 33% memory (24 -> 16 bytes). fieldalignment linter available. False sharing mitigation with 56-byte padding between cache lines.
+
+**Zero-copy patterns**: unsafe.Pointer string/byte conversion (140x faster). Go 1.22+ compiler optimizes read-only string-to-[]byte. Slice-based zero-copy: 0.592 ns/op vs copy 4,246 ns/op.
+
+**Arena allocation** (Go 1.20 experimental): 8% CPU reduction, 50% GC overhead reduction (Pyroscope data). Request-scoped arenas free all objects at once. On indefinite hold, NOT recommended for production.
+
+**unique package** (Go 1.23): Standard library string interning. Pointer-based equality (2.60 ns/op constant). 4x memory reduction for repeated strings.
+
+### Fiber vs Echo vs net/http Comparison
+
+**Architecture**:
+- Fiber: Built on fasthttp. sync.Pool request reuse. Zero-allocation hot paths. Express.js-inspired API. NOT net/http compatible. NO HTTP/2.
+- Echo: Built on net/http. Standard library compatible. Idiomatic context.Context + error returns. Optimized trie router.
+- net/http: Standard library. Go 1.22+ path parameters. Per-request allocation with sync.Pool for I/O buffers. Native HTTP/2.
+
+**TechEmpower Round 23 JSON RPS**: Fiber 735,200 | Echo 712,340 | Gin 702,115 | Chi 598,120. Database-heavy operations narrow the gap to <10%.
+
+**Real-world API benchmarks (2025)**: Fiber ~36K RPS, Gin ~34K, Echo ~34K. Differences negligible with real I/O.
+
+**fasthttp vs net/http**: 10x in synthetic benchmarks, 3x in production, <10% with database queries.
+
+**HTTP/2**: Critical differentiator. net/http/Echo/Gin/Chi have native HTTP/2. Fiber/fasthttp fundamentally cannot support HTTP/2 (incompatible with multiplexed streams). Mitigation: reverse proxy terminates HTTP/2.
+
+**Community (2025-2026)**: Gin 81K stars (48% adoption), Fiber 35K (11%), Echo 30K (16%).
+
+**When to choose**: Fiber for maximum raw throughput behind reverse proxy. Echo for production REST APIs with HTTP/2. net/http for zero dependencies. Chi for standard library purity with enhanced routing.
+
+### Benchmarking and Profiling with pprof
+
+**Profile types**: CPU (100Hz sampling), Heap (inuse_space/alloc_space), Goroutine, Block (sync primitives), Mutex (contention at Unlock), Threadcreate.
+
+**net/http/pprof**: Serve on separate port in production. Endpoints: /debug/pprof/{profile,heap,goroutine,block,mutex,allocs,trace}.
+
+**Flame graphs**: Built-in since Go 1.11 via `go tool pprof -http=:8080`. Width = time, Y = call depth.
+
+**go tool trace**: Complete execution trace showing goroutine states, scheduling delays, sync blocking. Go 1.21+ reduced overhead to 1-2%. Go 1.25 flight recorder: circular buffer for post-hoc debugging.
+
+**Benchmarks**: go test -bench=. -benchmem -count=10. benchstat for statistical comparison with confidence intervals and p-values. Target <5% variance.
+
+**PGO workflow**: Collect production CPU profile -> place as default.pgo in main package -> rebuild (auto-detected). 2-14% improvement. Stale profiles better than no profiles.
+
+**Latency percentiles**: P50 median, P95 (SLO target), P99 (tail), P99.9 (high-traffic). Typical SLOs: P99 <100ms internal, <500ms user-facing. HDR Histogram for accurate measurement.
+
+**Load testing tools**: vegeta (constant-rate, Go), k6 (JavaScript scripting, CI/CD), wrk (max throughput), hey (quick ad-hoc).
+
+**Continuous profiling**: Pyroscope (push/pull, Grafana integration), Parca (eBPF, <1% overhead).
+
+**Memory leak detection**: Heap diff profiling (inuse_space growing). Common: unclosed response bodies, unbounded caches, goroutine leaks.
+
+**Goroutine leak detection**: runtime.NumGoroutine() monitoring, goleak for tests, Go 1.26 goroutineleak profile.
+
+### Connection Pooling and Transport Optimization
+
+**http.Transport**: MaxIdleConnsPerHost=2 default is critical bottleneck. Set to match concurrency per host (100-1000 for microservices). Always defer resp.Body.Close() + io.Copy(io.Discard, resp.Body). Never create http.Client per request.
+
+**http.Server timeouts**: ReadTimeout 5-10s, ReadHeaderTimeout 2-5s, WriteTimeout 10s, IdleTimeout 60-120s. Never use zero values in production. http.TimeoutHandler for per-handler control. MaxBytesReader for body limits.
+
+**HTTP/2**: Auto-enabled with TLS via ALPN. Tune MaxConcurrentStreams (default 250). h2c for internal services without TLS. Can be 5x slower than HTTP/1.1 in some Go benchmarks due to TCP HOL blocking.
+
+**database/sql pool**: SetMaxOpenConns (start with 25), SetMaxIdleConns (= MaxOpenConns), SetConnMaxLifetime (5min), SetConnMaxIdleTime (3-5min). MaxIdleConns <= MaxOpenConns always.
+
+**pgxpool**: MaxConns (CPU cores * 2 + 1 baseline), MinConns (baseline concurrency), health checking, prepared statement caching, LISTEN/NOTIFY support.
+
+**Redis (go-redis)**: PoolSize (10 * GOMAXPROCS default), MinIdleConns (25-50% of PoolSize), LIFO access mode. Pipeline for batching.
+
+**TCP tuning**: TCP_NODELAY enabled by default (critical for latency). SO_REUSEPORT via unix syscall for multi-process. SOMAXCONN default 4096 on Linux 5.4+. TCP keepalive 15s default.
+
+**TLS optimization**: Session tickets (1-RTT resume), TLS 1.3 (1-RTT/0-RTT), ECDSA P-256 (10x faster than RSA-2048), AES-GCM with AES-NI.
+
+**Response compression**: gzip (general), brotli (15-25% better ratio, slower), zstd (best balance, 1.4-1.9x faster than gzip). Minimum 200-1000 byte threshold.
+
+## TOOLS & TECHNOLOGIES
+
+| Tool/Library | Description |
+|---|---|
+| Fiber (gofiber/fiber) | Go web framework on fasthttp, 735K RPS JSON, Express.js-like API |
+| Echo (labstack/echo) | Go web framework on net/http, 712K RPS JSON, idiomatic Go |
+| net/http | Go standard library HTTP, Go 1.22+ path params, native HTTP/2 |
+| fasthttp | HTTP engine with zero-allocation design, sync.Pool reuse, 10x net/http synthetic |
+| easyjson | Code-gen JSON library, 363x faster marshal than encoding/json |
+| sonic | ByteDance JIT/SIMD JSON library, ~5x faster than encoding/json |
+| jsoniter | Drop-in JSON replacement, 2.5x faster, zero code changes |
+| encoding/json/v2 | Go 1.25 experimental, 5.6-12x faster than v1 |
+| sync.Pool | Standard library object pool with P-local storage, 93% throughput improvement |
+| pprof | Built-in Go profiler: CPU, heap, goroutine, block, mutex profiles |
+| go tool trace | Execution tracer showing goroutine states and scheduling |
+| benchstat | Statistical benchmark comparison tool |
+| PGO | Profile-Guided Optimization, 2-14% improvement, Go 1.21+ |
+| vegeta | Go load testing tool with constant-rate generation and percentile reporting |
+| k6 | Grafana load testing with JavaScript scripting and threshold-based pass/fail |
+| wrk | High-throughput HTTP benchmarking with epoll/kqueue |
+| hey | Simple Go HTTP load generator for quick ad-hoc tests |
+| Pyroscope | Grafana continuous profiling platform, push/pull modes |
+| Parca | eBPF-based continuous profiling, <1% overhead |
+| HDR Histogram | Accurate latency percentile measurement library |
+| goleak | Uber goroutine leak detection for tests |
+| automaxprocs | Uber library for container-aware GOMAXPROCS (pre-Go 1.25) |
+| pgxpool | PostgreSQL-optimized connection pool with health checking |
+| go-redis | Redis client with built-in connection pooling and pipeline support |
+| fieldalignment | Linter for detecting suboptimal struct field ordering |
+| gzhttp | klauspost high-performance gzip HTTP middleware |
+| httpcompression | Multi-algorithm HTTP compression middleware (gzip, brotli, zstd) |
+| unique (Go 1.23) | Standard library string interning with GC-friendly canonical storage |
+
+## TRADE-OFFS & COMPARISONS
+
+### Framework Comparison Matrix
+
+| Feature | Fiber | Echo | net/http | Chi | Gin |
+|---|---|---|---|---|---|
+| Base | fasthttp | net/http | stdlib | net/http | net/http |
+| JSON RPS (TechEmpower R23) | 735K | 712K | ~600K | 598K | 702K |
+| HTTP/2 | No | Yes | Yes | Yes | Yes |
+| net/http Compatible | No | Yes | Yes | Yes | Yes |
+| Object Pooling | Aggressive | Manual | Internal buffers | Manual | Manual |
+| Stars (2026) | 35K | 30K | N/A | 18K | 81K |
+| Adoption | 11% | 16% | N/A | Growing | 48% |
+
+### JSON Library Comparison
+
+| Library | Approach | Marshal Speedup | Unmarshal Speedup | Trade-off |
+|---|---|---|---|---|
+| easyjson | Code generation | 158-363x | 448-3681x | Requires build step |
+| sonic | JIT + SIMD | 2.1x | 1.6-1.9x | amd64 only for full JIT, uses unsafe |
+| jsoniter | Stream-based | 3.1-3.3x | 1.4x | Drop-in compatible |
+| go-json | Runtime codegen | 1.4-1.7x | 2.0x | Drop-in compatible |
+| encoding/json/v2 | Improved stdlib | 2.6x | 2.5x | Experimental, Go 1.25+ |
+
+### Connection Pool Defaults vs Recommended
+
+| Setting | Default | Recommended | Why |
+|---|---|---|---|
+| http.Transport MaxIdleConnsPerHost | 2 | 100-1000 | Default causes connection churn |
+| database/sql MaxOpenConns | Unlimited | 25 (start) | Default can overload database |
+| database/sql MaxIdleConns | 2 | = MaxOpenConns | Default wastes connections |
+| pgxpool MaxConns | 4 | CPU*2+1 | Default too low for most workloads |
+| go-redis PoolSize | 10*GOMAXPROCS | 64-128 | Default usually adequate |
+
+## BEST PRACTICES
+
+### Optimization Priority Order
+1. Choose the right JSON library (easyjson or sonic for orders-of-magnitude improvement)
+2. Use sync.Pool for buffers (93% throughput improvement documented)
+3. Avoid interface{} in hot paths (25% allocation reduction)
+4. Understand escape analysis (-gcflags="-m", 20-50% improvement possible)
+5. Optimize struct field alignment (free optimization, 4% speedup)
+6. Use zero-copy []byte/string patterns where safe (140x faster conversions)
+7. Tune connection pools (fix MaxIdleConnsPerHost=2 default)
+8. Apply PGO from production profiles (2-14% free improvement)
+9. Set all HTTP server timeouts (never zero values in production)
+
+### Production Profiling Strategy
+1. Always-on: CPU + heap profiling via continuous profiler (Pyroscope/Parca)
+2. On-demand: goroutine, block, mutex profiles for specific investigations
+3. pprof on separate port, never exposed publicly
+4. PGO: collect production profile -> rebuild -> deploy periodically
+5. Flight recorder (Go 1.25+) for incident investigation
+6. Monitor goroutine count, alert on unexpected growth
+
+### Container Deployment
+1. Set GOMAXPROCS correctly (Go 1.25 auto-detects, or use automaxprocs)
+2. Use GOMEMLIMIT=80% of container memory limit
+3. Consider GOGC=off + GOMEMLIMIT for maximum CPU efficiency (Uber pattern)
+4. Graceful shutdown with SIGTERM handling and 2-5s Kubernetes delay
+
+### Connection Management
+1. Reuse http.Client instances (never create per request)
+2. Always close response bodies: defer resp.Body.Close() + io.Copy(io.Discard, resp.Body)
+3. Set MaxIdleConnsPerHost to match expected concurrency
+4. Database: SetMaxOpenConns explicitly, ConnMaxLifetime < firewall timeout
+5. Monitor pool statistics as metrics
+
+## REFERENCES
+
+### Goroutine Scheduler
+- Go Blog: Container-aware GOMAXPROCS (2026) - https://go.dev/blog/container-aware-gomaxprocs
+- Go Performance Guide: Networking Internals - https://goperf.dev/02-networking/networking-internals/
+- Ardan Labs: Scheduling In Go Part II - https://www.ardanlabs.com/blog/2018/08/scheduling-in-go-part2.html
+- Morsing's Blog: The Go Netpoller - https://morsmachine.dk/netpoller
+- ByteSizeGo: Go Scheduler Deep Dive 2025 - https://www.bytesizego.com/blog/go-scheduler-deep-dive-2025
+
+### JSON & Memory Optimization
+- Saraikin: Go JSON Marshalling Benchmarks - https://saraikin.com/posts/golang-json-marshalling/
+- Go Blog: encoding/json/v2 experimental - https://go.dev/blog/jsonv2-exp
+- WunderGraph: sync.Pool Guide - https://wundergraph.com/blog/golang-sync-pool
+- VictoriaMetrics: Go sync.Pool Internals - https://victoriametrics.com/blog/go-sync-pool/
+- Go Performance Guide: Stack Allocation - https://goperf.dev/01-common-patterns/stack-alloc/
+- Go Performance Guide: Fields Alignment - https://goperf.dev/01-common-patterns/fields-alignment/
+- Go Performance Guide: Zero Copy - https://goperf.dev/01-common-patterns/zero-copy/
+
+### Framework Comparison
+- TechEmpower Benchmarks Round 23 - https://www.techempower.com/benchmarks/
+- Fiber Official Benchmarks - https://docs.gofiber.io/extra/benchmarks/
+- Encore.dev Go Framework Comparison 2026 - https://encore.dev/articles/best-go-backend-frameworks
+- JetBrains Go Ecosystem 2025 - https://blog.jetbrains.com/go/2025/11/10/go-language-trends-ecosystem-2025/
+
+### Profiling & Benchmarking
+- Go Diagnostics Documentation - https://go.dev/doc/diagnostics
+- Go Blog: Profile-Guided Optimization - https://go.dev/blog/pgo
+- Go Blog: Execution Traces 2024 - https://go.dev/blog/execution-traces-2024
+- Go Blog: Flight Recorder - https://go.dev/blog/flight-recorder
+- Vegeta Load Testing - https://github.com/tsenart/vegeta
+- k6 Load Testing - https://github.com/grafana/k6
+- Pyroscope - https://grafana.com/docs/pyroscope/latest/configure-client/language-sdks/go_push/
+
+### Connection & Transport
+- Cloudflare: Go net/http Timeouts - https://blog.cloudflare.com/the-complete-guide-to-golang-net-http-timeouts/
+- David Bacisin: Go HTTP Connection Pools - https://davidbacisin.com/writing/golang-http-connection-pools-1
+- Alex Edwards: Configuring sql.DB - https://www.alexedwards.net/blog/configuring-sqldb
+- VictoriaMetrics: HTTP/2 in Go - https://victoriametrics.com/blog/go-http2/

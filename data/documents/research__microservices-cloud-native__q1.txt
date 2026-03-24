@@ -1,0 +1,81 @@
+SOURCE: web research
+TYPE: research sub-question
+TOPIC: Microservices & Cloud Native
+SUB-QUESTION: What are the core principles and architecture patterns of microservices (bounded contexts, decomposition strategies, communication patterns)?
+PROCESSED: 2026-03-03T17:00:00Z
+============================================================
+
+## Core Principles of Microservices Architecture
+
+### Bounded Context (Domain-Driven Design)
+- A bounded context is a business domain concept from DDD that defines the boundary within which a particular domain model is defined and applicable
+- Each bounded context has its own ubiquitous language, domain model, and business rules
+- A bounded context is a business domain concept while a microservice is a technical implementation unit
+- Sometimes a microservice spans multiple small bounded contexts, or a bounded context may be split across services
+- Context Mapper tool facilitates visualization of relationships between bounded contexts using DDD patterns
+
+### Bounded Context Relationships
+- Shared Kernel: Two contexts share a subset of the domain model
+- Customer-Supplier: Upstream context provides data downstream context needs
+- Anti-Corruption Layer (ACL): Translation layer to protect one context from another's model
+- Conformist: Downstream context conforms to upstream's model
+- Open Host Service: Context exposes a well-defined protocol/API
+- Published Language: Shared schema/protocol between contexts (e.g., JSON, Protobuf)
+
+### Decomposition Strategies
+
+**Decompose by Business Capability**
+- Define services corresponding to business capabilities — things a business does to generate value
+- Identify capabilities through organizational structure and high-level domain model
+- Example: online store → product catalog, inventory, order management, delivery
+- Benefits: stable architecture (capabilities rarely change), autonomous cross-functional teams
+- Drawback: requires deep understanding of the business domain
+
+**Decompose by Subdomain**
+- Alternative DDD-based approach — align services with subdomains
+- Core domain: competitive differentiator
+- Supporting domain: needed but not differentiating
+- Generic domain: commodity (e.g., email, auth)
+
+**Strangler Fig Pattern**
+- Incremental migration from monolith to microservices
+- Route traffic through a facade, gradually replacing monolith functionality
+- Named after strangler fig trees that grow around and eventually replace host trees
+
+### Communication Patterns
+
+**Synchronous Communication**
+- REST over HTTP: Most common, simple, well-understood. Resource-oriented. Coupling concern.
+- gRPC: Protocol Buffers, HTTP/2, bidirectional streaming, code generation. Lower latency. For internal service-to-service.
+- GraphQL: Client-specified queries. Flexible but complex server-side.
+
+**Asynchronous Communication**
+- Message queues (RabbitMQ, Amazon SQS): Point-to-point, decoupled producer/consumer
+- Event streaming (Apache Kafka, NATS): Pub/sub, event log, replay capability, high throughput
+- Domain events: Services publish events when state changes, others react
+
+**API Gateway Pattern**
+- Single entry point for all clients
+- Handles cross-cutting concerns: auth, rate limiting, routing, aggregation
+- Examples: Kong, AWS API Gateway, Traefik, Ambassador/Emissary
+- Backend for Frontend (BFF): Separate gateways per client type (web, mobile, IoT)
+
+**Service Mesh**
+- Infrastructure layer for service-to-service communication
+- Handles: mTLS, retries, circuit breaking, load balancing, observability
+- Sidecar proxy pattern: Envoy proxy alongside each service
+- Examples: Istio, Linkerd, Consul Connect
+
+### Key Architecture Patterns
+
+**Sidecar Pattern**: Attach auxiliary containers to primary service (logging, config, proxy)
+**Ambassador Pattern**: Route outbound traffic through a proxy (connection management)
+**Database per Service**: Each service owns its database; no shared databases
+**API Composition**: Aggregate data from multiple services via an API composer
+**Transactional Outbox**: Write events to an outbox table in the same transaction as data changes
+
+### References
+- microservices.io/patterns/decomposition/decompose-by-business-capability.html
+- Microsoft Azure Architecture Center — Domain Analysis for Microservices
+- architecti.blog — Understanding Bounded Context
+- Martin Fowler — Microservices patterns (martinfowler.com)
